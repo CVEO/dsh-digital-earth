@@ -20,7 +20,7 @@ import { createRasterFrameController } from '../scene/raster-frame-controller.js
 import { resolveFrameSource, temporalSignature } from '../scene/raster-time.js'
 import { createLayerKindProbe } from '../scene/layer-kind.js'
 import { flyToBookmark } from '../scene/bookmarks.js'
-import { flyToCartographic, frameAllLayers } from '../scene/frame.js'
+import { flyToCartographic, frameAllLayers, frameLoadedTileset } from '../scene/frame.js'
 import { flyToCoordinates, parseLonLat, placeBounds } from '../scene/fly-target.js'
 import { tilesetGeorefIssue } from '../scene/georef-check.js'
 import { flightDuration } from '../scene/motion.js'
@@ -37,6 +37,8 @@ import { createSelectionController } from '../scene/selection-controller.js'
 import { cancelSelection, disposeSelection, getSelectionTool, isSelectionActive, peekSelection } from '../scene/selection-tools.js'
 import { installCanvasInput } from '../scene/canvas-input.js'
 import { createCommandBridge } from '../scene/command-bridge.js'
+import { useViewerSurfaceExtension } from '../scene/surface-extension.js'
+import { announceViewerReady, onViewerReady } from '../scene/surface-extension.js'
 import { createSceneReport } from '../scene/report.js'
 import { createSceneStatus } from '../scene/status.js'
 import { createHostSceneStore } from '../scene/host-scene-store.js'
@@ -49,11 +51,12 @@ import { useEnvironmentDark } from '../theme.js'
 import { ShaderWorkbench } from '../ui/cards.js'
 import { CSS } from '../ui/css.js'
 import { revealPanel } from '../ui/reveal-panel.js'
-import { HealthDialog, PathAccessDialog, ScanDialog, SourcesDialog } from '../ui/dialogs.js'
+import { ViewerDialogs } from '../ui/viewer-dialogs.js'
 import { UrlBar } from '../ui/url-bar.js'
 import { Compass } from '../ui/compass.js'
 import { StatusHud } from '../ui/hud.js'
 import { ViewerIcon } from '../ui/icons.js'
+import { CanvasOverlayHost } from '../ui/extension-slots.js'
 import { TopBar } from '../ui/topbar.js'
 import { SceneDialogs } from '../ui/scene-dialogs.js'
 import { RightStack } from '../ui/right-stack.js'
@@ -507,15 +510,11 @@ const TOOL_WINDOW_OF_MODE = {
           // never fail or delay the load itself. The classification lands after the
           // row is rendered, so refresh the projection once it is known.
           void hydrateLayerKind(layer).then(() => syncLayers())
+          layer.framing = options.fly === false ? 'preserved' : 'unreferenced'
           if (georefIssue !== null) {
             if (options.fly !== false) showToast(t('toast.notGeoreferenced'))
           } else if (options.fly !== false) {
-            // Never block the command acknowledgement on the camera flight: the
-            // flight is driven by the render loop and never resolves while the
-            // panel is hidden or the window is in the background (v1.5.1 A1).
-            // The layer is already added, so treating the load as done is both
-            // correct and the only way later commands are not stalled behind it.
-            void viewer.flyTo(tileset, { duration: 1.2 }).catch(() => {})
+            layer.framing = frameLoadedTileset(viewer, Cesium, tileset) ? 'framed' : 'unavailable'
           }
           return layer
         } finally {
@@ -1508,15 +1507,22 @@ const TOOL_WINDOW_OF_MODE = {
         return layersRef.current.find((layer) => layer.name.toLowerCase() === lowered) ?? null
       }
 
+      // Boolean contract for the public seam: `true` once the flight is
+      // dispatched, `false` when layer/viewer is missing or Cesium refuses it.
       function flyToLayer(id) {
         const layer = layersRef.current.find((item) => item.id === id)
         const viewer = viewerRef.current
         const Cesium = cesiumRef.current
-        if (!layer || !viewer) return
+        if (!layer || !viewer) return false
         // Distance-adaptive so flying to a province does not look like a cut.
         const center = layer.tileset?.boundingSphere?.center
         const distance = Cesium && center ? Cesium.Cartesian3.distance(viewer.camera.positionWC, center) : 0
-        viewer.flyTo(layer.tileset, { duration: flightDuration(distance) })
+        try {
+          viewer.flyTo(layer.tileset, { duration: flightDuration(distance) })
+        } catch {
+          return false
+        }
+        return true
       }
 
       // ---- L3 raster overlays: the panel edits the catalog, then one sync()
@@ -1691,6 +1697,16 @@ const TOOL_WINDOW_OF_MODE = {
       function collectSceneStatus() {
         return sceneStatus.collectSceneStatus()
       }
+      // Extension seam: lazy handles, since the viewer is null until Cesium boots.
+      const peekLiveSelection = () => peekSelection(viewerRef.current)
+      const surfaceId = useViewerSurfaceExtension({
+        sessionId, docked,
+        viewerRef, cesiumRef, layersRef,
+        getSelection: peekLiveSelection,
+        flyToLayer, flyToView: (view) => flyToBookmark(viewerRef.current, cesiumRef.current, view),
+        setLayerVisible, loadTileset,
+        subscribeViewerReady: (callback) => onViewerReady(viewerRef, callback),
+      })
 
       /**
        * The single command dispatcher shared by the Agent bridge and (where it
@@ -1704,6 +1720,7 @@ const TOOL_WINDOW_OF_MODE = {
         getLayers: () => layersRef.current,
         getMeta: () => metaRef.current,
         getAgentOverlays: () => agentOverlayRef.current,
+        getSelection: peekLiveSelection,
         t,
         findLayer,
         normalizeAccessRequest,
@@ -1916,7 +1933,7 @@ const TOOL_WINDOW_OF_MODE = {
             // keep that invariant if you touch either site.
             contextOptions: { webgl: { preserveDrawingBuffer: false } },
             })
-            viewerRef.current = viewer
+            viewerRef.current = viewer; announceViewerReady(viewerRef, viewer)
             vectorRef.current = createVectorInteraction({ Cesium, viewer, root: rootRef.current, getTool: () => toolRef.current,
               onSelect: (selection) => setVectorSelection(selection) })
             viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString('#060a12')
@@ -2417,6 +2434,7 @@ const TOOL_WINDOW_OF_MODE = {
         },
         h('style', { key: 'css' }, CSS),
         h('div', { key: 'globe', ref: globeRef, className: 'mv-globe' }),
+        h(CanvasOverlayHost, { key: 'ext-overlay', surfaceId, sessionId, docked, t }),
         activeImagery?.credit
           ? h('div', { key: 'attr', className: 'mv-attr' }, `${t('credit.imagery')} © ${activeImagery.credit}`)
           : null,
@@ -2494,6 +2512,9 @@ const TOOL_WINDOW_OF_MODE = {
         }),
         h(RightStack, {
           t,
+          surfaceId,
+          sessionId,
+          docked,
           busy: Boolean(measureMode || tool === 'annotation'),
           dockRequest,
           objectPanel,
@@ -2811,65 +2832,36 @@ const TOOL_WINDOW_OF_MODE = {
         }),
         // Shared destructive-action confirmation (focus trap, Esc = cancel).
         confirmDialog,
-        scan
-          ? h(ScanDialog, {
-              key: 'scan',
-              scan,
-              t,
-              onClose: () => setScan(null),
-              onSelect: (item) =>
-                addTileset(item.url, item.name.split(/[\\/]/).filter(Boolean).slice(-2).join('/'), {
-                  kind: 'local',
-                  path: net.joinLocalPath(scan.dir, item.name),
-                }),
-            })
-          : null,
-        health
-          ? h(HealthDialog, {
-              key: 'health',
-              state: health,
-              messages: t,
-              onClose: closeHealth,
-              onCopy: async () => {
-                const path = health.reportPath ?? health.report?.reportPath
-                if (!path) return
-                try {
-                  await navigator.clipboard.writeText(path)
-                  showToast(t('health.copied'))
-                } catch {
-                  showToast(t('health.copyFailed'))
-                }
-              },
-            })
-          : null,
-        settingsOpen && sources && defaults
-          ? h(SourcesDialog, {
-              key: 'settings',
-              config: sources,
-              defaults,
-              environmentDark,
-              themeMode,
-              messages: t,
-              meta,
-              bridgeOn,
-              bridgeReload,
-              onPickLocal: pickLocalTiles,
-              onSave: saveSources,
-              onClose: () => setSettingsOpen(false),
-              askConfirm: confirm,
-              notify: showToast,
-            })
-          : null,
-        accessRequest
-          ? h(PathAccessDialog, {
-              key: 'access',
-              request: accessRequest,
-              busy: accessBusy,
-              t,
-              onAllow: allowPathAccess,
-              onDeny: () => settleAccess({ allowed: false, message: t('access.denied') }),
-            })
-          : null,
+        h(ViewerDialogs, {
+          key: 'viewer-dialogs',
+          t,
+          scan,
+          onCloseScan: () => setScan(null),
+          onSelectScanItem: (item) =>
+            addTileset(item.url, item.name.split(/[\\/]/).filter(Boolean).slice(-2).join('/'), {
+              kind: 'local',
+              path: net.joinLocalPath(scan.dir, item.name),
+            }),
+          health,
+          onCloseHealth: closeHealth,
+          notify: showToast,
+          settingsOpen,
+          sources,
+          defaults,
+          environmentDark,
+          themeMode,
+          meta,
+          bridgeOn,
+          bridgeReload,
+          onPickLocalTiles: pickLocalTiles,
+          onSaveSources: saveSources,
+          onCloseSettings: () => setSettingsOpen(false),
+          askConfirm: confirm,
+          accessRequest,
+          accessBusy,
+          onAllowAccess: allowPathAccess,
+          onDenyAccess: () => settleAccess({ allowed: false, message: t('access.denied') }),
+        }),
         imageryBusy || terrainBusy
           ? h('div', { key: 'busy', className: 'mv-measure mv-glass', style: { bottom: '44px' } }, t('toast.loadingData'))
           : null,
