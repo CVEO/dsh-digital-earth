@@ -34,6 +34,32 @@ export function combinedBoundingSphere(Cesium, layers) {
   return new Cesium.BoundingSphere(center, radius)
 }
 
+/** Ensure the camera is in world coordinates (Matrix4.IDENTITY), never left in a local lookAt frame. */
+export function releaseCameraTransform(camera, Cesium) {
+  if (Cesium?.Matrix4?.IDENTITY && typeof camera?.lookAtTransform === 'function') {
+    camera.lookAtTransform(Cesium.Matrix4.IDENTITY)
+  }
+}
+
+/** Place the camera above the loaded layer immediately, including in a hidden panel. */
+export function frameLoadedTileset(viewer, Cesium, tileset) {
+  const sphere = tileset?.boundingSphere
+  const camera = viewer?.camera
+  if (!camera || !sphere?.center || !Number.isFinite(sphere.radius) || sphere.radius < 0) return false
+  try {
+    camera.cancelFlight()
+    const target = new Cesium.BoundingSphere(sphere.center, Math.max(1, sphere.radius) * 1.15)
+    camera.viewBoundingSphere(target, new Cesium.HeadingPitchRange(0, -Math.PI / 2, 0))
+    // viewBoundingSphere leaves camera.transform locked to target.center via lookAt;
+    // release it back to world coordinates so middle-drag tilt and globe pan stay active.
+    releaseCameraTransform(camera, Cesium)
+    viewer.scene.requestRender()
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Frame every visible 3D Tiles layer, or return false when there is nothing to frame. */
 export function frameAllLayers(viewer, Cesium, layers, duration) {
   if (!viewer || !Cesium) return false

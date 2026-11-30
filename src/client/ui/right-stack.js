@@ -48,6 +48,9 @@ export function RightStack({
   showLayers,
   toolsPanel,
   showTools,
+  surfaceId = null,
+  sessionId = null,
+  docked = false,
   placesPanel = null,
   openWindows = [],
   onSelectTool,
@@ -187,6 +190,9 @@ export function RightStack({
         : h(ToolsPanel, {
             key: 'tools',
             t,
+            surfaceId,
+            sessionId,
+            docked,
             ...(toolsPanel ?? {}),
             embedded: true,
             onSelectTool: (toolId) => {

@@ -7,6 +7,7 @@ import React from 'react'
 
 import { MESSAGES } from './messages.js'
 import { setAppCtx } from './runtime.js'
+import { digitalEarthClientApi } from './scene/extension-bridge.js'
 import { extractInitialSceneParam, normalizeInitialScene } from './scene/initial-scene.js'
 import { ViewerIcon } from './ui/icons.js'
 import { EarthTabBody, ViewerPanel } from './ui/layout.js'
@@ -127,6 +128,9 @@ const h = React.createElement
           yield ctx.slots.register({ name: 'tool.call.toolview', key: 'earth_shader', locale: NS }, EarthToolRow)
           yield ctx.slots.register({ name: 'tool.call.toolview', key: 'earth_extract', locale: NS }, EarthToolRow)
         })
+        if (typeof ctx.provide === 'function') { // render-smoke's fake ctx has no `provide`
+          ctx.effect(() => ctx.provide('digitalEarthClient', digitalEarthClientApi), 'digital-earth: client extension service')
+        }
       },
     }
 

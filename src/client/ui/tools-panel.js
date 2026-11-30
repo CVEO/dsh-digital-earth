@@ -7,6 +7,7 @@
  */
 import React from 'react'
 
+import { ToolsExtensionHost } from './extension-slots.js'
 import { ResizeHandle, usePanelResize } from './resizable.js'
 import { mergeRefs, useFloatingWindow } from './floating.js'
 import { TOOLS_MINIMIZED_KEY, readPanelFlag, writePanelFlag } from './panel-prefs.js'
@@ -25,6 +26,9 @@ export function ToolsPanel({
   embedded = false,
   forceFloat = false,
   onFloatingChange,
+  surfaceId = null,
+  sessionId = null,
+  docked = false,
 }) {
   const resize = usePanelResize({
     storageKey: 'tools',
@@ -167,6 +171,7 @@ export function ToolsPanel({
               ...group.entries.map(row),
             ]),
           ),
+          h(ToolsExtensionHost, { key: 'extension', surfaceId, sessionId, docked, t }),
           h('p', { className: 'mv-tools-hint' }, t('tools.independentHint')),
         ),
     indexMinimized

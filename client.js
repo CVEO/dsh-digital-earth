@@ -50,7 +50,7 @@ __export(index_exports, {
 module.exports = __toCommonJS(index_exports);
 
 // src/client/plugin.js
-var import_react59 = __toESM(require("react"), 1);
+var import_react63 = __toESM(require("react"), 1);
 
 // src/client/messages-v17.js
 var V17_MESSAGES = {
@@ -2779,6 +2779,409 @@ var service = (key) => {
   }
 };
 
+// src/client/scene/extension-bridge.js
+var import_react5 = __toESM(require("react"), 1);
+
+// src/client/scene/extension-registry.js
+var import_react = __toESM(require("react"), 1);
+var EMPTY = Object.freeze([]);
+var KINDS = {
+  overlays: { duplicate: "duplicate_overlay", invalid: "invalid_overlay" },
+  toolsSections: { duplicate: "duplicate_tools_section", invalid: "invalid_tools_section" }
+};
+var assertEntry = (kind, entry2) => {
+  const tag = KINDS[kind].invalid;
+  if (typeof entry2.id !== "string" || entry2.id === "") {
+    throw new Error(`[${tag}] id must be a non-empty string`);
+  }
+  if (typeof entry2.component !== "function") {
+    throw new Error(`[${tag}] component must be a function`);
+  }
+  if (typeof entry2.order !== "number" || !Number.isFinite(entry2.order)) {
+    throw new Error(`[${tag}] order must be a finite number`);
+  }
+  if (kind === "toolsSections" && entry2.title !== void 0 && entry2.title !== null && typeof entry2.title !== "string") {
+    throw new Error(`[${tag}] title must be a string`);
+  }
+};
+var rowOf = (kind, entry2, seq) => {
+  const row2 = kind === "overlays" ? { id: entry2.id, order: entry2.order, component: entry2.component } : { id: entry2.id, order: entry2.order, title: entry2.title, component: entry2.component };
+  Object.defineProperty(row2, "seq", { value: seq });
+  return Object.freeze(row2);
+};
+function createExtensionRegistry() {
+  const maps = { overlays: /* @__PURE__ */ new Map(), toolsSections: /* @__PURE__ */ new Map() };
+  const listeners = { overlays: /* @__PURE__ */ new Set(), toolsSections: /* @__PURE__ */ new Set() };
+  const snapshots = { overlays: EMPTY, toolsSections: EMPTY };
+  const counters = { overlays: 0, toolsSections: 0 };
+  const rebuild = (kind) => {
+    snapshots[kind] = Object.freeze(
+      [...maps[kind].values()].sort((left, right) => left.order - right.order || left.seq - right.seq)
+    );
+  };
+  const notify = (kind) => {
+    for (const listener of [...listeners[kind]]) {
+      try {
+        listener();
+      } catch {
+      }
+    }
+  };
+  const register = (kind, input) => {
+    const value = { ...input ?? {} };
+    value.order = value.order === void 0 ? 0 : value.order;
+    assertEntry(kind, value);
+    if (maps[kind].has(value.id)) throw new Error(`[${KINDS[kind].duplicate}] ${value.id}`);
+    const row2 = rowOf(kind, value, ++counters[kind]);
+    maps[kind].set(row2.id, row2);
+    rebuild(kind);
+    notify(kind);
+    let disposed = false;
+    return () => {
+      if (disposed) return;
+      disposed = true;
+      if (maps[kind].get(row2.id) !== row2) return;
+      maps[kind].delete(row2.id);
+      rebuild(kind);
+      notify(kind);
+    };
+  };
+  const subscribe = (kind, listener) => {
+    listeners[kind].add(listener);
+    return () => {
+      listeners[kind].delete(listener);
+    };
+  };
+  const reset = () => {
+    for (const kind of Object.keys(maps)) {
+      maps[kind].clear();
+      rebuild(kind);
+      notify(kind);
+    }
+  };
+  return {
+    registerOverlay: (entry2) => register("overlays", entry2),
+    registerToolsSection: (entry2) => register("toolsSections", entry2),
+    getOverlaysSnapshot: () => snapshots.overlays,
+    subscribeOverlays: (listener) => subscribe("overlays", listener),
+    getToolsSectionsSnapshot: () => snapshots.toolsSections,
+    subscribeToolsSections: (listener) => subscribe("toolsSections", listener),
+    reset
+  };
+}
+var defaultExtensionRegistry = createExtensionRegistry();
+function useRegisteredOverlays() {
+  return import_react.default.useSyncExternalStore(
+    defaultExtensionRegistry.subscribeOverlays,
+    defaultExtensionRegistry.getOverlaysSnapshot,
+    defaultExtensionRegistry.getOverlaysSnapshot
+  ) ?? EMPTY;
+}
+function useRegisteredToolsSections() {
+  return import_react.default.useSyncExternalStore(
+    defaultExtensionRegistry.subscribeToolsSections,
+    defaultExtensionRegistry.getToolsSectionsSnapshot,
+    defaultExtensionRegistry.getToolsSectionsSnapshot
+  ) ?? EMPTY;
+}
+
+// src/client/ui/tool-row.js
+var import_react4 = __toESM(require("react"), 1);
+
+// src/client/i18n.js
+var import_react2 = __toESM(require("react"), 1);
+var localeId = () => {
+  const active = service("locale")?.getSnapshot?.()?.active;
+  if (typeof active === "string" && active !== "") return active;
+  return typeof navigator !== "undefined" && navigator.language ? navigator.language : "en";
+};
+var isChinese = () => localeId().toLowerCase().startsWith("zh");
+var t = (key, params) => {
+  const table = isChinese() ? MESSAGES.zh : MESSAGES.en;
+  let text = table[key] ?? MESSAGES.en[key] ?? key;
+  if (params !== void 0) {
+    for (const [name, value] of Object.entries(params)) text = text.replaceAll(`{${name}}`, String(value));
+  }
+  return text;
+};
+function useTranslation() {
+  import_react2.default.useSyncExternalStore(
+    import_react2.default.useCallback((callback) => service("locale")?.subscribe?.(callback) ?? (() => {
+    }), []),
+    localeId
+  );
+  return t;
+}
+
+// src/client/format.js
+var message = (error) => error instanceof Error ? error.message : String(error);
+var redactUrl = (value) => typeof value === "string" ? value.replace(/\/api\/3dviewer\/(tiles|files)\/[^/]+\//g, "/api/3dviewer/$1/<token>/") : value;
+var b64url = (value) => {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+var formatValue = (value) => {
+  const text = typeof value === "string" ? value : JSON.stringify(value) ?? String(value);
+  return text.length > 200 ? `${text.slice(0, 200)}…` : text;
+};
+var formatBytes = (value) => {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return "–";
+  if (value >= 1 << 30) return `${(value / (1 << 30)).toFixed(2)} GB`;
+  if (value >= 1 << 20) return `${(value / (1 << 20)).toFixed(1)} MB`;
+  if (value >= 1 << 10) return `${(value / 1024).toFixed(0)} KB`;
+  return `${value} B`;
+};
+var formatCount = (value) => {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "–";
+  if (value >= 1e6) return `${(value / 1e6).toFixed(2)}M`;
+  if (value >= 1e3) return `${(value / 1e3).toFixed(1)}k`;
+  return String(value);
+};
+var formatDistance = (meters) => meters >= 1e3 ? `${(meters / 1e3).toFixed(3)} km` : `${meters.toFixed(2)} m`;
+var formatArea = (squareMeters) => squareMeters >= 1e6 ? `${(squareMeters / 1e6).toFixed(3)} km²` : squareMeters >= 1e4 ? `${(squareMeters / 1e4).toFixed(2)} ${t("unit.hectare")}` : `${squareMeters.toFixed(1)} m²`;
+var formatHeight = (meters) => Math.abs(meters) >= 1e3 ? `${(meters / 1e3).toFixed(2)} km` : `${meters.toFixed(1)} m`;
+var escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => {
+  switch (character) {
+    case "&":
+      return "&amp;";
+    case "<":
+      return "&lt;";
+    case ">":
+      return "&gt;";
+    case '"':
+      return "&quot;";
+    default:
+      return "&#39;";
+  }
+});
+var arrayBufferToBase64 = (buffer) => {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunk = 32768;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(index, index + chunk));
+  }
+  return btoa(binary);
+};
+function geodesicLength(Cesium, points) {
+  let total = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    const left = Cesium.Cartographic.fromCartesian(points[index - 1]);
+    const right = Cesium.Cartographic.fromCartesian(points[index]);
+    total += new Cesium.EllipsoidGeodesic(left, right).surfaceDistance;
+  }
+  return total;
+}
+function planarArea(Cesium, points) {
+  if (points.length < 3) return 0;
+  const enu = Cesium.Transforms.eastNorthUpToFixedFrame(points[0]);
+  const inverse = Cesium.Matrix4.inverseTransformation(enu, new Cesium.Matrix4());
+  const local = points.map((point) => Cesium.Matrix4.multiplyByPoint(inverse, point, new Cesium.Cartesian3()));
+  let sum = 0;
+  for (let index = 0; index < local.length; index += 1) {
+    const current2 = local[index];
+    const next = local[(index + 1) % local.length];
+    sum += current2.x * next.y - next.x * current2.y;
+  }
+  return Math.abs(sum) / 2;
+}
+var clone = (value) => JSON.parse(JSON.stringify(value));
+
+// src/client/api.js
+var metaPromise = null;
+var cesiumPromise = null;
+var cesiumStylePromise = null;
+var saveChain = Promise.resolve();
+var loadMeta = (force = false) => {
+  if (force) metaPromise = null;
+  metaPromise ??= fetch("/api/3dviewer/meta", { credentials: "same-origin" }).then((response) => {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  }).catch((error) => {
+    metaPromise = null;
+    throw error;
+  });
+  return metaPromise;
+};
+var loadCesium = () => {
+  cesiumPromise ??= (async () => {
+    const meta = await loadMeta();
+    window.CESIUM_BASE_URL = meta.cesiumBase;
+    return import(meta.cesiumBase + "index.js");
+  })();
+  return cesiumPromise;
+};
+var loadCesiumStyle = () => {
+  cesiumStylePromise ??= (async () => {
+    if (document.getElementById("mv-cesium-style")) return;
+    const meta = await loadMeta();
+    await new Promise((resolve) => {
+      const link = document.createElement("link");
+      link.id = "mv-cesium-style";
+      link.rel = "stylesheet";
+      link.href = meta.cesiumBase + "Widgets/widgets.css";
+      link.onload = resolve;
+      link.onerror = resolve;
+      document.head.appendChild(link);
+    });
+  })();
+  return cesiumStylePromise;
+};
+var loadSources = async (meta) => {
+  try {
+    const response = await fetch(meta.sourcesUrl, { credentials: "same-origin" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  } catch {
+    const config = {
+      imagery: [
+        {
+          id: "esri-world-imagery",
+          name: "Esri World Imagery",
+          type: "xyz",
+          url: "https://wi.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          tilingScheme: "geographic",
+          maximumLevel: 19,
+          credit: "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+        }
+      ],
+      terrain: [
+        {
+          id: "arcgis-world-elevation",
+          name: "ArcGIS WorldElevation3D",
+          type: "arcgis",
+          url: "https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer",
+          credit: "Esri, CGIAR, USGS"
+        }
+      ],
+      settings: { theme: "auto", imagery: "esri-world-imagery", terrain: null }
+    };
+    return { config, defaults: clone(config) };
+  }
+};
+var persistSources = (meta, config) => {
+  const run = saveChain.then(async () => {
+    const response = await fetch(meta.sourcesUrl, {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(config)
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return (await response.json()).config;
+  });
+  saveChain = run.catch(() => {
+  });
+  return run;
+};
+var scanLocalDirectory = async (meta, directory) => {
+  const response = await fetch(
+    `${meta.scanUrl}?token=${encodeURIComponent(meta.token)}&dir=${encodeURIComponent(directory)}`,
+    { credentials: "same-origin", headers: { "x-dsh-panel": "1" } }
+  );
+  if (!response.ok) {
+    const detail = (await response.text().catch(() => "")).trim();
+    const error = new Error(detail ? `HTTP ${response.status}: ${detail}` : `HTTP ${response.status}`);
+    error.status = response.status;
+    error.detail = detail;
+    throw error;
+  }
+  return response.json().catch(() => ({}));
+};
+var ACCESS_TIMEOUT_MS = 28e3;
+async function imageryProvider(Cesium, source) {
+  const options = {};
+  if (source.credit) options.credit = source.credit;
+  if (source.type === "arcgis") return Cesium.ArcGisMapServerImageryProvider.fromUrl(source.url, options);
+  if (source.type === "wms") {
+    const parameters = { service: "WMS", version: "1.1.1", transparent: true, format: "image/png" };
+    if (typeof source.wmsTime === "string" && source.wmsTime !== "") parameters.TIME = source.wmsTime;
+    return new Cesium.WebMapServiceImageryProvider({
+      url: source.url,
+      layers: source.layers ?? "",
+      parameters,
+      ...options
+    });
+  }
+  if (source.maximumLevel !== void 0) options.maximumLevel = source.maximumLevel;
+  if (source.subdomains) options.subdomains = source.subdomains;
+  if (source.tilingScheme === "geographic") options.tilingScheme = new Cesium.GeographicTilingScheme();
+  if (source.tilingScheme === "web-mercator") options.tilingScheme = new Cesium.WebMercatorTilingScheme();
+  const template = source.reverseY ? source.url.replace(/\{y\}/g, "{reverseY}") : source.url;
+  return new Cesium.UrlTemplateImageryProvider({ url: template, ...options });
+}
+var prefetchedTerrain = /* @__PURE__ */ new Map();
+var terrainPrefetchKey = (source) => source ? `${source.type ?? ""}|${source.url ?? ""}|${source.requestVertexNormals ? 1 : 0}|${source.requestWaterMask ? 1 : 0}` : "";
+function createTerrainProviderPromise(Cesium, source) {
+  const options = {};
+  if (source.credit) options.credit = source.credit;
+  if (source.requestVertexNormals) options.requestVertexNormals = true;
+  if (source.requestWaterMask) options.requestWaterMask = true;
+  if (source.type === "cesium") return Cesium.CesiumTerrainProvider.fromUrl(source.url, options);
+  return Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(source.url, options);
+}
+function prefetchTerrainProvider(Cesium, source) {
+  if (!Cesium || !source) return;
+  const key = terrainPrefetchKey(source);
+  if (!key || prefetchedTerrain.has(key)) return;
+  const promise = Promise.resolve().then(() => createTerrainProviderPromise(Cesium, source));
+  promise.catch(() => {
+    if (prefetchedTerrain.get(key) === promise) prefetchedTerrain.delete(key);
+  });
+  prefetchedTerrain.set(key, promise);
+}
+async function terrainProvider(Cesium, source) {
+  const key = terrainPrefetchKey(source);
+  if (key && prefetchedTerrain.has(key)) {
+    const pending = prefetchedTerrain.get(key);
+    prefetchedTerrain.delete(key);
+    return pending;
+  }
+  return createTerrainProviderPromise(Cesium, source);
+}
+
+// src/client/preferences.js
+var AUTO_OPEN_KEY = "dsh.digital-earth.autoOpenPanel";
+var readAutoOpen = () => {
+  try {
+    const stored = window.localStorage.getItem(AUTO_OPEN_KEY);
+    return stored === null ? true : stored === "1";
+  } catch {
+    return true;
+  }
+};
+var writeAutoOpen = (value) => {
+  try {
+    window.localStorage.setItem(AUTO_OPEN_KEY, value ? "1" : "0");
+  } catch {
+  }
+};
+var toolArg = (block, key) => {
+  const call = block?.call;
+  if (typeof call?.argsRaw === "string") {
+    try {
+      const parsed = JSON.parse(call.argsRaw);
+      if (parsed && typeof parsed === "object" && typeof parsed[key] === "string") return parsed[key];
+    } catch {
+    }
+  }
+  const view = block?.args;
+  if (view && typeof view === "object") {
+    try {
+      if (typeof view.text === "function") {
+        const text = view.text(key);
+        if (typeof text === "string" && text !== "") return text;
+      }
+      if (typeof view[key] === "string") return view[key];
+    } catch {
+    }
+  }
+  return void 0;
+};
+var folderName = (dir) => String(dir).replace(/[\\/]+$/, "").split(/[\\/]/).pop() || String(dir);
+
 // src/client/scene/initial-scene.js
 var RASTER_LAYER_TYPES = /* @__PURE__ */ new Set(["xyz", "arcgis", "wms"]);
 var MAX_INITIAL_RASTER_OVERLAYS = 8;
@@ -3315,9 +3718,1252 @@ function createInitialSceneCoordinator() {
 }
 var initialSceneCoordinator = createInitialSceneCoordinator();
 
+// src/client/ui/vector-css.js
+var VECTOR_CSS = `
+.mv-elevation-legend{padding:12px;border:1px solid var(--mv-line);border-radius:9px;background:var(--mv-glass-strong);font-size:12px;line-height:1.5}
+.mv-elevation-legend p{margin:0 0 8px;color:var(--mv-dim)}
+.mv-elevation-legend .ramp{height:10px;border-radius:4px;background:linear-gradient(90deg,#172466,#147db3 25%,#3dcc99 50%,#fcc951 75%,#f05c4d)}
+.mv-elevation-legend .ticks{display:flex;justify-content:space-between;gap:8px;margin:5px 0 9px;font-variant-numeric:tabular-nums;color:var(--mv-text);font-size:11px}
+.mv-elevation-legend .warning{color:#d48222}
+.mv-elevation-legend .mv-cta{width:100%;font-size:12px}
+.mv-vector-labels{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+.mv-vector-label{position:absolute;box-sizing:border-box;appearance:none;pointer-events:auto;max-width:calc(100% - 16px);margin:0;padding:7px 11px;border:1px solid #cad7e3;border-radius:8px;background:#fcfdff;color:#20344c;font:500 13px/19px "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px #07152926,0 1px 2px #07152914;cursor:pointer;transition:background .14s ease-out,border-color .14s ease-out,box-shadow .14s ease-out}
+.mv-vector-label[data-style]{border-left:3.5px solid var(--mv-label-accent,#5796cb)}
+.mv-vector-label[data-kind="note"]{font-weight:600;border-left-width:4px}
+.mv-vector-label[hidden]{display:none}
+.mv-vector-label:disabled{pointer-events:none;cursor:default}
+.mv-vector-label[data-state="hover"],.mv-vector-label[data-state="selected"]{border-color:#5796cb;background:#edf6ff;box-shadow:0 0 0 2px #79b6e83d,0 3px 12px #07152933}
+.mv-vector-label:focus-visible{outline:2px solid #5796cb;outline-offset:2px}
+.mv-root[data-mv-scheme="dark"] .mv-vector-label{background:#17212f;color:#edf5ff;border-color:#3c4d63;box-shadow:0 2px 8px #0006}
+.mv-root[data-mv-scheme="dark"] .mv-vector-label:is([data-state="hover"],[data-state="selected"]){background:#223b53;border-color:#79b6e8}
+.mv-vector-hovering .cesium-widget canvas{cursor:pointer}
+.mv-vector-card{position:absolute;left:12px;bottom:48px;z-index:13;box-sizing:border-box;width:min(344px,calc(100% - 24px));max-height:min(520px,68%);overflow:auto;padding:16px;border:1px solid var(--mv-line);border-radius:12px;background:var(--mv-glass-strong);box-shadow:var(--mv-shadow);font-size:13px;line-height:1.6;animation:mv-fade .16s ease-out}
+.mv-vector-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.mv-vector-card header>div{flex:1;min-width:0}
+.mv-vector-card .eyebrow{display:block;font-size:11px;color:var(--mv-dim);margin-bottom:3px}
+.mv-vector-card h3{margin:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.mv-vector-card .summary{margin:10px 0;color:var(--mv-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mv-vector-card dl{margin:10px 0}
+.mv-vector-card dl>div{display:grid;grid-template-columns:minmax(60px,1fr) minmax(0,2fr);gap:12px;border-top:1px solid var(--mv-line);padding:6px 0}
+.mv-vector-card dt{color:var(--mv-dim);overflow-wrap:anywhere}
+.mv-vector-card dd{margin:0;overflow-wrap:anywhere}
+.mv-vector-card footer{margin-top:10px;padding-top:10px;border-top:1px solid var(--mv-line);font-size:11px;color:var(--mv-dim)}
+.mv-vector-card .mv-vector-edit{display:grid;gap:10px;margin:10px 0}
+.mv-vector-card .mv-vector-edit label,.mv-vector-field{display:grid;gap:4px}
+.mv-vector-card .mv-vector-edit label>span,.mv-vector-field-label{font-size:11px;color:var(--mv-dim)}
+.mv-vector-card .mv-vector-edit input:not([type="checkbox"]),.mv-vector-card .mv-vector-edit textarea,.mv-vector-card .mv-vector-edit select{width:100%;box-sizing:border-box;border:1px solid var(--mv-line);border-radius:7px;background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:12px;padding:6px 8px;resize:vertical}
+.mv-vector-card .mv-vector-edit select{cursor:pointer}
+.mv-vector-card .mv-vector-edit input:focus-visible,.mv-vector-card .mv-vector-edit textarea:focus-visible,.mv-vector-card .mv-vector-edit select:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-vector-row-2{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr);gap:10px;align-items:end}
+.mv-swatch-row{display:flex;align-items:center;gap:7px;min-height:30px}
+.mv-swatch{appearance:none;position:relative;width:20px;height:20px;padding:0;border-radius:999px;border:2px solid transparent;background:var(--mv-swatch,#38c9ff);cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
+.mv-swatch:hover{transform:scale(1.1)}
+.mv-swatch.on{border-color:#fff;box-shadow:0 0 0 2px var(--mv-swatch,#38c9ff)}
+.mv-root[data-mv-scheme="dark"] .mv-swatch.on{border-color:#0f172a}
+.mv-swatch:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
+.mv-anno-palette{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;margin-top:4px;border:1px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 65%,transparent)}
+.mv-anno-palette-label{font-size:11px;color:var(--mv-dim);white-space:nowrap}
+.mv-extrude-box{display:grid;gap:7px;padding:8px 10px;border:1px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 60%,transparent)}
+.mv-extrude-toggle{display:flex!important;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--mv-text)!important}
+.mv-extrude-toggle input{appearance:auto;width:14px;height:14px;margin:0;cursor:pointer}
+.mv-extrude-toggle span{font-size:12px!important;color:var(--mv-text)!important;font-weight:500}
+.mv-extrude-height{display:grid;grid-template-columns:1fr 96px;align-items:center;gap:8px}
+.mv-extrude-hint{font-size:11px;color:var(--mv-dim);line-height:1.45}
+.mv-vector-shortcuts{margin:8px 0 0;padding:7px 9px;border-radius:8px;background:color-mix(in srgb,var(--mv-accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--mv-accent) 26%,transparent);color:var(--mv-text);font-size:11px;line-height:1.45}
+.mv-point-coords{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mv-attr-box{display:grid;gap:7px;padding:8px 10px;border:1px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 55%,transparent)}
+.mv-attr-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mv-attr-toggle{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;color:var(--mv-text);font:inherit;font-size:11.5px;font-weight:500;cursor:pointer}
+.mv-attr-add{padding:2px 7px;border:1px solid var(--mv-line);border-radius:6px;background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:11px;cursor:pointer}
+.mv-attr-add:hover{border-color:color-mix(in srgb,var(--mv-accent) 40%,var(--mv-line))}
+.mv-attr-list{display:grid;gap:6px}
+.mv-attr-row{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) auto;gap:6px;align-items:center}
+.mv-attr-json{font-size:11px;color:var(--mv-dim);padding:5px 7px;border:1px solid var(--mv-line);border-radius:7px;background:var(--mv-glass);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-attr-hint{font-size:11px;color:var(--mv-dim);line-height:1.4}
+.mv-overlay-toggle{flex:0 0 auto;width:20px;height:20px;font-size:11px}
+.mv-overlay-features{display:grid;gap:2px;margin:2px 0 6px 14px;padding-left:8px;border-left:1px solid var(--mv-line)}
+.mv-overlay-feature{display:flex;align-items:center;gap:4px;min-width:0}
+.mv-overlay-feature-pick{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:4px 6px;border:0;border-radius:6px;background:transparent;color:var(--mv-text);font:inherit;font-size:11.5px;text-align:left;cursor:pointer}
+.mv-overlay-feature-pick:hover{background:color-mix(in srgb,var(--mv-lift) 70%,transparent)}
+.mv-overlay-feature-dot{width:7px;height:7px;border-radius:999px;flex:0 0 auto}
+.mv-overlay-feature-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-overlay-feature-meta{font-size:10px;color:var(--mv-accent);font-variant-numeric:tabular-nums;white-space:nowrap;flex:0 0 auto}
+.mv-overlay-feature-tag{font-size:10px;color:var(--mv-dim);flex:0 0 auto}
+.mv-layer-dim-btn{min-block-size:24px;min-inline-size:28px;padding:0 5px;border-radius:6px;border:1px solid var(--mv-line);font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--mv-dim)}
+.mv-layer-dim-btn.on{border-color:color-mix(in srgb,var(--mv-accent) 60%,transparent);background:color-mix(in srgb,var(--mv-accent) 18%,transparent);color:var(--mv-fg)}
+.mv-layer-dim-btn:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
+@media(forced-colors:active){.mv-layer-dim-btn.on{border:2px solid Highlight;color:HighlightText;background:Highlight}}
+.mv-vector-card .mv-vector-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mv-vector-card .mv-btn.mv-danger{color:#fca5a5}
+.mv-vector-card .mv-btn.mv-danger:hover{background:color-mix(in srgb,#f87171 22%,transparent)}
+.mv-vector-card .mv-btn:disabled{opacity:.45;cursor:default}
+.mv-vertex-layer{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden}
+.mv-vertex{position:absolute;left:0;top:0;box-sizing:border-box;width:13px;height:13px;margin:-7px 0 0 -7px;border:2px solid #f8fafc;border-radius:50%;background:#f59e0b;box-shadow:0 1px 4px #07152966;pointer-events:auto;cursor:grab;touch-action:none}
+.mv-vertex:hover,.mv-vertex:active{background:#fbbf24}
+.mv-vertex:active{cursor:grabbing}
+.mv-vertex.center{width:0;height:0;margin:0;border:0;background:none;box-shadow:none;cursor:move}
+.mv-vertex.center::before{content:'';position:absolute;left:-8px;top:-8px;width:16px;height:16px;box-sizing:border-box;border:2px solid #0f172a;border-radius:3px;background:#7dd3fc;transform:rotate(45deg);box-shadow:0 1px 4px #07152966}
+.mv-vertex.center:hover::before{background:#bae6fd}
+.mv-root[data-mv-scheme="dark"] .mv-vertex{border-color:#0f172a}
+.mv-profile-readout{position:absolute;left:0;top:0;z-index:12;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;border:1px solid color-mix(in srgb,#0ea5e9 34%,var(--mv-line));background:color-mix(in srgb,var(--mv-glass-strong) 94%,transparent);backdrop-filter:blur(12px) saturate(1.25);-webkit-backdrop-filter:blur(12px) saturate(1.25);box-shadow:0 8px 22px rgba(15,23,42,.18),0 1px 3px rgba(15,23,42,.10);color:var(--mv-text);font:500 12px/1.2 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;will-change:transform}
+.mv-profile-readout::after{content:'';position:absolute;left:50%;bottom:-5px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:5px solid color-mix(in srgb,var(--mv-glass-strong) 94%,transparent);transform:translateX(-50%);filter:drop-shadow(0 1px 0 color-mix(in srgb,#0ea5e9 34%,var(--mv-line)))}
+.mv-profile-readout[data-placement="bottom"]::after{bottom:auto;top:-5px;border-top:0;border-bottom:5px solid color-mix(in srgb,var(--mv-glass-strong) 94%,transparent);filter:drop-shadow(0 -1px 0 color-mix(in srgb,#0ea5e9 34%,var(--mv-line)))}
+.mv-profile-readout .mv-pr-dot{width:6px;height:6px;border-radius:50%;background:#0ea5e9;box-shadow:0 0 0 3px color-mix(in srgb,#0ea5e9 22%,transparent);flex:none}
+.mv-profile-readout .mv-pr-item{display:inline-flex;align-items:baseline;gap:2px}
+.mv-profile-readout .mv-pr-val{font-weight:600;letter-spacing:-.01em}
+.mv-profile-readout .mv-pr-unit{font-size:10.5px;color:var(--mv-dim);font-weight:500}
+.mv-profile-readout .mv-pr-sep{width:1px;height:11px;background:var(--mv-line);flex:none}
+.mv-profile-readout .mv-pr-elev .mv-pr-k{font-size:8.5px;color:#0284c7;margin-right:2px;line-height:1}
+.mv-profile-readout .mv-pr-elev .mv-pr-val{color:#0284c7;font-weight:700}
+.mv-profile-readout .mv-pr-elev.empty .mv-pr-val{color:var(--mv-dim);font-weight:500}
+.mv-root[data-mv-scheme="dark"] .mv-profile-readout{background:rgba(15,23,42,.90);border-color:rgba(56,189,248,.38);box-shadow:0 10px 26px rgba(0,0,0,.48),0 0 0 .5px rgba(255,255,255,.06) inset}
+.mv-root[data-mv-scheme="dark"] .mv-profile-readout::after{border-top-color:rgba(15,23,42,.90);filter:drop-shadow(0 1px 0 rgba(56,189,248,.38))}
+.mv-root[data-mv-scheme="dark"] .mv-profile-readout[data-placement="bottom"]::after{border-bottom-color:rgba(15,23,42,.90);filter:drop-shadow(0 -1px 0 rgba(56,189,248,.38))}
+.mv-root[data-mv-scheme="dark"] .mv-profile-readout .mv-pr-dot{background:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.24)}
+.mv-root[data-mv-scheme="dark"] .mv-profile-readout .mv-pr-elev .mv-pr-k,.mv-root[data-mv-scheme="dark"] .mv-profile-readout .mv-pr-elev .mv-pr-val{color:#38bdf8}
+.mv-pick{font-size:13px;line-height:1.6}
+.mv-pick td{padding:5px 8px;font-size:12px}
+.mv-analysis .stat{font-size:12.5px;line-height:1.65}
+.mv-analysis .chart text{font-size:10px;font-weight:500}
+.mv-sel-anchor .chip{font-size:12px;padding:4px 8px;border-radius:7px;border-width:1px}
+@media(prefers-reduced-motion:reduce){.mv-vector-label{transition:none}.mv-vector-card{animation:none}}
+`;
+
+// src/client/ui/vision-css.js
+var VISION_CSS = `
+.mv-vision-screen{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:12px;background:var(--mv-scrim);box-sizing:border-box;pointer-events:auto}
+.mv-vision{box-sizing:border-box;display:flex;flex-direction:column;gap:10px;width:min(560px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;padding:16px;border-radius:14px;background:var(--mv-glass-strong);border:1px solid var(--mv-line);box-shadow:var(--mv-shadow);color:var(--mv-text);outline:none;animation:mv-fade .16s ease-out}
+.mv-vision>*{flex-shrink:0;min-width:0}
+.mv-vision header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mv-vision-head-actions{display:flex;align-items:center;gap:6px}
+.mv-vision h3{margin:0;font-size:15px;line-height:1.4}
+.mv-vision p{margin:0;overflow-wrap:anywhere}
+.mv-vision-note{font-size:12px;line-height:1.6;color:var(--mv-dim)}
+.mv-vision-image{position:relative;width:100%;overflow:hidden;border-radius:8px;background:#0b111a;touch-action:none}
+.mv-vision-image img,.mv-vision-image svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mv-vision-image polygon{fill:#39b7ff30;stroke:#70d8ff;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
+.mv-vision-image circle{fill:#fff;stroke:#092638;stroke-width:2}
+.mv-vision-image circle.mv-vision-handle{fill:#70d8ff;stroke:#092638;stroke-width:2;cursor:grab}
+.mv-vision-image circle.mv-vision-handle:active{cursor:grabbing;fill:#fff}
+.mv-vision-busy-badge{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--mv-glass-strong);color:var(--mv-text);border:1px solid var(--mv-line);font-size:11px;line-height:1.4;backdrop-filter:blur(6px);pointer-events:none}
+.mv-vision-busy-dot{width:7px;height:7px;border-radius:50%;background:#70d8ff;animation:mv-pulse 1.1s ease-in-out infinite}
+@keyframes mv-pulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+.mv-vision-status{font-size:13px;line-height:1.5}
+.mv-vision-error{font-size:13px;line-height:1.5;color:light-dark(#a52f37,#ffadb4)}
+.mv-vision-diag{font-size:11px;line-height:1.5;color:var(--mv-dim);padding:6px 10px;border-radius:8px;border:1px solid var(--mv-line);background:color-mix(in srgb,var(--mv-glass) 70%,transparent)}
+.mv-vision-diag summary{cursor:pointer;font-weight:500;color:var(--mv-text)}
+.mv-vision-diag pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.mv-vision-cfg{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;border:1px solid var(--mv-line);background:color-mix(in srgb,var(--mv-glass) 75%,transparent)}
+.mv-vision-cfg label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--mv-dim)}
+.mv-vision-cfg input,.mv-vision-cfg select{box-sizing:border-box;width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--mv-line);background:var(--mv-bg,transparent);color:var(--mv-text);font-size:12px}
+.mv-vision-cfg-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mv-vision-actions{display:flex;flex-wrap:wrap;gap:8px}
+.mv-vision-actions .mv-cta{flex:1 1 120px;min-height:38px;font-size:12px}
+.mv-root:has(.mv-vision-screen) :is(.mv-top,.mv-right,.mv-shader,.mv-tour,.mv-scene-details,.mv-floating,.mv-toolwin){visibility:hidden;pointer-events:none}
+`;
+
+// src/client/ui/selection-question-css.js
+var SELECTION_QUESTION_CSS = `
+.mv-selection-question{box-sizing:border-box;min-width:0;margin:2px 0 4px;padding:12px;border:1px solid color-mix(in srgb,var(--mv-accent) 35%,var(--mv-line));border-radius:12px;background:var(--mv-glass-strong);box-shadow:0 3px 12px #00000008}
+.mv-question-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mv-question-head strong{font-size:13px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.mv-selection-question .mv-question-note{margin:6px 0 10px;font-size:12px;line-height:1.6;color:var(--mv-dim);overflow-wrap:anywhere}
+.mv-question-preview{display:block;width:100%;height:auto;max-height:160px;object-fit:contain;background:#0b1320;border-radius:7px;margin-bottom:10px}
+.mv-question-label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mv-text)}
+.mv-question-label textarea{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:86px;resize:vertical;max-height:220px;padding:10px;border:1px solid var(--mv-line);border-radius:8px;background:var(--mv-input);color:var(--mv-text);font:inherit;line-height:1.6;outline-offset:2px}
+.mv-question-label textarea:focus-visible{outline:2px solid var(--mv-accent)}
+.mv-question-prompts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.mv-question-prompts button{appearance:none;min-height:30px;padding:4px 8px;border:1px solid var(--mv-line);border-radius:6px;background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:11px;cursor:pointer}
+.mv-question-prompts button:hover{border-color:var(--mv-accent)}
+.mv-question-prompts button:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
+.mv-question-image{display:flex;align-items:flex-start;gap:7px;margin:10px 0;font-size:11px;line-height:1.6;color:var(--mv-dim);overflow-wrap:anywhere;cursor:pointer}
+.mv-question-image input{flex:none;margin:3px 0 0;accent-color:var(--mv-accent)}
+.mv-question-actions{display:flex;flex-wrap:wrap;gap:6px}
+.mv-question-actions .mv-cta{flex:1 1 100px;white-space:normal}
+.mv-selection-question .mv-question-status,.mv-selection-question .mv-question-error{margin:10px 0 0;font-size:12px;line-height:1.6;overflow-wrap:anywhere;color:var(--mv-dim)}
+.mv-selection-question .mv-question-error{color:var(--dsw-alias-state-error-primary,#c43b3b)}
+.mv-root[data-mv-scheme="dark"] .mv-question-error{color:var(--dsw-alias-state-error-primary,#ffa69c)}
+.mv-selection-question button:disabled{opacity:.5;cursor:default}
+@media(pointer:coarse){.mv-question-prompts button,.mv-question-image{min-height:44px}.mv-question-label textarea{font-size:16px}}
+`;
+
+// src/client/ui/parse-css.js
+var PARSE_CSS = `
+.mv-parse{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;flex:1 1 auto}
+.mv-parse-workbench{container-type:inline-size;gap:8px}
+.mv-parse-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.mv-parse-title{font-size:11.5px;font-weight:600;color:var(--mv-text);white-space:nowrap}
+.mv-parse-model{margin:0;padding:6px 8px;border:1px solid var(--mv-line);border-radius:7px;min-width:0;display:grid;gap:5px;color:var(--mv-text)}
+.mv-parse-model legend{padding:0 4px;font-weight:600}
+.mv-parse-model-field{display:grid;grid-template-columns:minmax(50px,auto) minmax(0,1fr);gap:7px;align-items:center;color:var(--mv-dim);font-size:11px}
+.mv-parse-model-field input,.mv-parse-model-field select{box-sizing:border-box;width:100%;min-width:0;max-inline-size:none;min-height:26px;border-radius:5px}
+.mv-parse-model-field select{appearance:auto}
+.mv-parse-model-apply,.mv-parse-scale{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mv-parse-sec{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mv-parse-sec-label{font-size:10.5px;font-weight:600;color:var(--mv-dim)}
+.mv-parse-note{font-size:10.5px;line-height:1.4;color:var(--mv-dim);overflow-wrap:anywhere}
+.mv-parse-invalid{font-size:10.5px;color:var(--mv-danger)}
+.mv-parse-mini-btn{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);border-radius:6px;padding:2px 7px;min-block-size:24px;font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.mv-parse-mini-btn:hover{border-color:var(--mv-accent)}
+.mv-parse-mini-btn:disabled{opacity:.45;cursor:not-allowed}
+.mv-parse-seg{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.mv-parse-seg-btn{appearance:none;flex:1 1 96px;min-width:0;min-block-size:26px;padding:3px 8px;border-radius:7px;border:.5px solid var(--mv-line);background:transparent;color:var(--mv-dim);font:inherit;font-size:11px;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.mv-parse-seg-btn.on{background:color-mix(in srgb,var(--mv-accent) 16%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 52%,transparent);color:var(--mv-text);font-weight:600}
+.mv-parse-seg-btn:disabled{opacity:.45;cursor:not-allowed}
+.mv-parse-aoi{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.mv-parse-aoi .mv-parse-note{flex:1 1 120px;min-width:0}
+.mv-parse-run{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mv-parse-run-btn{width:100%;min-width:0}
+.mv-parse-confirm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.mv-parse-confirm-text{flex:1 1 100%;font-size:10.5px;line-height:1.35;color:var(--mv-dim)}
+.mv-parse-reason{font-size:10.5px;line-height:1.4;color:var(--mv-dim)}
+.mv-parse-chips{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:1px 0;min-block-size:26px;min-width:0}
+.mv-parse-chip{appearance:none;display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;max-inline-size:100%;min-block-size:24px;padding:3px 8px;border-radius:999px;border:.5px solid var(--mv-line);background:transparent;color:var(--mv-dim);font:inherit;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.mv-parse-chip.on{background:color-mix(in srgb,var(--mv-accent) 16%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 50%,transparent);color:var(--mv-text);font-weight:600}
+.mv-parse-chip:disabled{opacity:.45;cursor:not-allowed}
+.mv-parse-chip-add{border-style:dashed}
+.mv-parse-dot{--mv-dot:var(--mv-accent);background:var(--mv-dot);width:8px;height:8px;border-radius:999px;flex:0 0 auto;border:1px solid var(--mv-line)}
+.mv-parse-inline-input{appearance:none;flex:0 0 auto;min-block-size:24px;max-inline-size:132px;padding:2px 8px;border-radius:999px;border:.5px solid var(--mv-line);background:var(--mv-input);color:var(--mv-text);font:inherit;font-size:11px}
+.mv-parse-status{font-size:10.5px;line-height:1.4;color:var(--mv-dim);min-block-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mv-parse-error{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 8px;border-radius:8px;border:.5px solid color-mix(in srgb,var(--mv-danger) 42%,var(--mv-line));background:color-mix(in srgb,var(--mv-danger) 9%,transparent);font-size:11px;line-height:1.45;color:var(--mv-text)}
+.mv-parse-error-msg{flex:1 1 120px;min-width:0}
+.mv-parse-settings{display:flex;flex-direction:column;gap:4px;padding:7px 8px;border-radius:8px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 55%,transparent)}
+.mv-parse-profile{display:flex;gap:8px;align-items:center;color:var(--mv-dim)}
+.mv-parse-profile select{appearance:auto;max-inline-size:none}
+.mv-parse-definitions summary{cursor:pointer;color:var(--mv-dim);padding-block:3px}
+.mv-parse-defs{display:flex;flex-direction:column;gap:3px;max-block-size:180px;overflow:auto}
+.mv-parse-def{display:flex;flex-direction:column;gap:0;font-size:10.5px;line-height:1.4}
+.mv-parse-def-name{color:var(--mv-text);font-weight:600}
+.mv-parse-def-text{color:var(--mv-dim);overflow-wrap:anywhere}
+.mv-parse-queue{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0}
+.mv-parse-queue-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}
+.mv-parse-queue-counts{font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mv-parse-queue-tools{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.mv-parse-select{appearance:none;min-block-size:24px;max-inline-size:96px;padding:2px 6px;border-radius:6px;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:10.5px;cursor:pointer}
+.mv-parse-rows{display:flex;flex-direction:column;gap:2px;max-block-size:240px;overflow:auto;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 55%,transparent);min-width:0}
+.mv-parse-item-wrap{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mv-parse-row{display:flex;align-items:center;gap:4px;min-width:0;min-block-size:28px;padding:2px 5px;border-radius:6px;border:1px solid transparent;font-size:11.5px;cursor:pointer}
+.mv-parse-row:hover{background:color-mix(in srgb,var(--mv-accent) 8%,transparent)}
+.mv-parse-row.on{background:color-mix(in srgb,var(--mv-accent) 10%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 26%,transparent)}
+.mv-parse-row.active{box-shadow:inset 2px 0 0 var(--mv-accent)}
+.mv-parse-check{flex:0 0 auto;inline-size:12px;block-size:12px;margin:0;accent-color:var(--mv-accent)}
+.mv-parse-item-class{border:0;background:transparent;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer;flex:1 1 auto;min-width:0;max-inline-size:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mv-text)}
+.mv-parse-item-area{flex:0 0 auto;font-size:10px;color:var(--mv-dim);font-variant-numeric:tabular-nums;white-space:nowrap;max-inline-size:72px;overflow:hidden;text-overflow:ellipsis}
+.mv-parse-item-tag{flex:0 0 auto;padding:0 4px;border-radius:4px;border:.5px solid var(--mv-line);color:var(--mv-dim);font-size:9.5px;line-height:15px;white-space:nowrap}
+.mv-parse-item-actions{display:inline-flex;align-items:center;gap:1px;flex:0 0 auto}
+.mv-parse-icon-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-inline-size:22px;min-block-size:22px;padding:0;border-radius:6px;border:.5px solid transparent;background:transparent;color:var(--mv-dim);font:inherit;font-size:12px;line-height:1;cursor:pointer}
+.mv-parse-icon-btn:hover{border-color:var(--mv-line);background:var(--mv-lift);color:var(--mv-text)}
+.mv-parse-icon-btn:disabled{opacity:.4;cursor:not-allowed}
+.mv-parse-empty{padding:10px 8px;font-size:11px;color:var(--mv-dim);text-align:center}
+.mv-parse-export{display:flex;flex-direction:column;gap:4px;margin-top:auto;padding-top:4px;min-width:0}
+.mv-parse-export-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.mv-parse-export-do{flex:1 1 120px;min-width:0}
+.mv-parse-row:focus-visible,.mv-parse-chip:focus-visible,.mv-parse-seg-btn:focus-visible,.mv-parse-icon-btn:focus-visible,.mv-parse-mini-btn:focus-visible,.mv-parse-inline-input:focus-visible,.mv-parse-select:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
+@container (max-width:340px){.mv-parse-item-class{max-inline-size:64px}.mv-parse-item-area{max-inline-size:56px}.mv-parse-chip{font-size:10.5px}}
+@media(forced-colors:active){.mv-parse-seg-btn.on,.mv-parse-chip.on{border:2px solid Highlight;color:HighlightText;background:Highlight}}
+`;
+
+// src/client/ui/raster-timeline-css.js
+var RASTER_TIMELINE_CSS = `
+.mv-overlay-item{display:flex;flex-direction:column;gap:4px}
+.mv-rtime{display:flex;flex-direction:column;gap:5px;margin:2px 0 4px;padding:7px 9px;border-radius:9px;background:color-mix(in srgb,var(--mv-lift) 68%,transparent);border:.5px solid var(--mv-line)}
+.mv-rtime.dim{opacity:.66}
+.mv-rtime-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.mv-rtime-tag{flex:none;font-size:10px;font-weight:600;padding:1px 6px;border-radius:999px;color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 14%,transparent);border:.5px solid color-mix(in srgb,var(--mv-accent) 28%,transparent)}
+.mv-rtime-current{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:5px;overflow:hidden}
+.mv-rtime-label{font-size:11px;font-weight:600;color:var(--mv-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-rtime-date{flex:none;font-size:10px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
+.mv-rtime-count{flex:none;font-size:10px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
+.mv-rtime-range{--slider-track-size:4px;--slider-thumb-size:13px;--slider-track-color:color-mix(in srgb,var(--mv-dim) 32%,transparent);--slider-fill-color:var(--mv-accent);--slider-thumb-color:var(--mv-accent);--slider-progress:calc((var(--control-value,0) - var(--attr-min,0)) / max(1,var(--attr-max,1) - var(--attr-min,0)) * 100%);appearance:none;inline-size:100%;block-size:22px;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
+.mv-rtime-range:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px;border-radius:4px}
+.mv-rtime-range::-webkit-slider-runnable-track{block-size:var(--slider-track-size);border:0;border-radius:999px;background:linear-gradient(to right,var(--slider-fill-color) var(--slider-progress),var(--slider-track-color) var(--slider-progress))}
+.mv-rtime-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;inline-size:var(--slider-thumb-size);block-size:var(--slider-thumb-size);margin-block-start:calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);border:0;border-radius:50%;background:var(--slider-thumb-color);box-shadow:0 1px 4px rgba(15,23,42,.3)}
+.mv-rtime-range::-moz-range-track{block-size:var(--slider-track-size);border:0;border-radius:999px;background:var(--slider-track-color)}
+.mv-rtime-range::-moz-range-progress{block-size:var(--slider-track-size);border-radius:999px;background:var(--slider-fill-color)}
+.mv-rtime-range::-moz-range-thumb{inline-size:var(--slider-thumb-size);block-size:var(--slider-thumb-size);border:0;border-radius:50%;background:var(--slider-thumb-color)}
+.mv-rtime-bounds{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--mv-dim);font-variant-numeric:tabular-nums;margin-top:-3px}
+.mv-rtime-bounds span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-rtime-controls{display:flex;align-items:center;gap:4px}
+.mv-rtime-btn{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-glass-strong);color:var(--mv-text);font:inherit;font-size:11px;line-height:1;padding:4px 7px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.mv-rtime-btn:hover:not(:disabled){border-color:var(--mv-accent);color:var(--mv-accent)}
+.mv-rtime-btn:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-rtime-btn:disabled{opacity:.42;cursor:not-allowed}
+.mv-rtime-btn.play{flex:1 1 auto}
+.mv-rtime-btn.on{background:color-mix(in srgb,var(--mv-accent) 18%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 45%,transparent);color:var(--mv-accent)}
+.mv-rtime-btn.speed{min-width:36px;font-variant-numeric:tabular-nums;color:var(--mv-dim)}
+.mv-overlay-form textarea{width:100%;box-sizing:border-box;min-height:54px;resize:vertical;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:7px;padding:6px 8px;font:inherit;font-size:11px;outline:none}
+.mv-overlay-form textarea:focus{border-color:var(--mv-accent)}
+`;
+
+// src/client/ui/compare-css.js
+var COMPARE_CSS = `
+.mv-swipe-select{max-width:140px;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:7px;padding:4px 7px;font:inherit;font-size:11px;outline:none}
+.mv-swipe-select:focus{border-color:var(--mv-accent)}
+.mv-swipe-pct{font-size:11px;color:var(--mv-dim);font-variant-numeric:tabular-nums;padding:0 2px}
+.mv-compare{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-width:0;accent-color:var(--mv-accent)}
+.mv-compare-sec{display:flex;flex-direction:column;gap:6px;padding-top:7px;border-top:.5px solid var(--mv-line);min-width:0}
+.mv-compare-sec:first-child{border-top:0;padding-top:0}
+.mv-compare-sec-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.mv-compare-sec-title{font-size:11px;font-weight:600;color:var(--mv-dim)}
+.mv-compare-field{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--mv-dim);min-width:0}
+.mv-compare-field>span{flex:none}
+.mv-compare-field select,.mv-compare-field input[type="number"]{flex:1;min-width:0;max-width:185px;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:4px 7px;font:inherit;font-size:11px;outline:none}
+.mv-compare-field select:focus,.mv-compare-field input[type="number"]:focus{border-color:var(--mv-accent)}
+.mv-compare-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mv-compare-row .mv-cta{flex:1;min-width:0;padding:5px 8px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-compare-slider-row{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--mv-dim)}
+.mv-compare-slider-row input[type="range"]{flex:1;min-width:0;accent-color:var(--mv-accent);cursor:pointer}
+.mv-compare-slider-row b{font-variant-numeric:tabular-nums;color:var(--mv-text);font-weight:600;min-width:34px;text-align:right}
+.mv-compare-toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.mv-compare-toggles .mv-cta{padding:5px 7px;font-size:11px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-compare-sse-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.mv-compare-sse-pill{appearance:none;border:.5px solid var(--mv-line);background:transparent;color:var(--mv-dim);border-radius:6px;padding:2px 7px;font:inherit;font-size:10.5px;cursor:pointer;font-variant-numeric:tabular-nums}
+.mv-compare-sse-pill:hover{border-color:var(--mv-accent);color:var(--mv-text)}
+.mv-compare-sse-pill.on{background:color-mix(in srgb,var(--mv-accent) 18%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 50%,transparent);color:var(--mv-text);font-weight:600}
+.mv-compare-sse-input{width:54px;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:2px 5px;font:inherit;font-size:11px;text-align:right;font-variant-numeric:tabular-nums;margin-left:auto}
+.mv-compare-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;padding:5px 7px;border:.5px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-bg) 42%,transparent);font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
+.mv-compare-stats span{display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}
+.mv-compare-stats b{color:var(--mv-text);font-weight:600}
+.mv-compare-checks{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.mv-compare-check{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mv-dim);cursor:pointer}
+.mv-compare-check input{accent-color:var(--mv-accent);margin:0}
+.mv-compare-pose-box{display:flex;flex-direction:column;gap:5px}
+.mv-compare-pose-box textarea{width:100%;box-sizing:border-box;min-height:86px;resize:vertical;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:7px;padding:6px 8px;font:11px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;outline:none}
+.mv-compare-pose-box textarea:focus{border-color:var(--mv-accent)}
+.mv-compare-sec:last-child{flex:1 1 auto}
+.mv-compare-status{margin-top:auto;min-height:14px;font-size:10.5px;line-height:1.4;color:var(--mv-dim)}
+.mv-compare-warn{margin:0;font-size:10.5px;line-height:1.45;color:color-mix(in srgb,#f0b84b 72%,var(--mv-text))}
+`;
+
+// src/client/ui/layers-css.js
+var LAYERS_CSS = `
+/* ---- scene secondary segmented control (三维 / 地表) ---- */
+.mv-layers .mv-layer-tabs{display:flex;gap:2px;margin:8px 10px 4px;padding:2px;border-radius:8px;border:.5px solid color-mix(in srgb,var(--mv-line) 75%,transparent);background:color-mix(in srgb,var(--mv-lift) 80%,transparent)}
+.mv-layers .mv-layer-tab{padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:500;line-height:1.4;color:var(--mv-dim);transition:background-color .14s ease,color .14s ease,box-shadow .14s ease}
+.mv-layers .mv-layer-tab:hover{color:var(--mv-text)}
+.mv-layers .mv-layer-tab.on{background:var(--mv-glass-strong);color:var(--mv-text);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+/* ---- group header: clean transparent section divider, vertically centred ---- */
+.mv-lgroup{gap:2px}
+.mv-group{padding:6px 6px 4px 4px;gap:4px}
+.mv-lgroup>.mv-group{position:static;padding:7px 6px 5px 4px;margin-top:8px;border-top:.5px solid color-mix(in srgb,var(--mv-line) 75%,transparent);background:transparent;border-radius:0}
+.mv-lgroup:first-child>.mv-group{border-top:0;margin-top:0;padding-top:4px;border-radius:0}
+.mv-group-toggle{flex:1 1 auto;align-self:stretch;min-width:0;min-height:24px;justify-content:flex-start;padding:2px 6px 2px 4px;margin-left:-4px;gap:6px;border-radius:6px}
+.mv-group-chevron{width:12px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:var(--mv-dim)}
+.mv-group-toggle:hover .mv-group-chevron{color:var(--mv-text)}
+.mv-group-title{font-size:11.5px;font-weight:600;letter-spacing:.01em;color:color-mix(in srgb,var(--mv-text) 82%,var(--mv-dim));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-group-count{font-size:11px;font-weight:500;color:color-mix(in srgb,var(--mv-dim) 82%,transparent)}
+.mv-group-actions{gap:2px}
+.mv-layers .mv-group-actions .mv-cta{min-height:22px;padding:2px 8px;font-size:11px}
+.mv-layers .mv-group-actions .mv-cta:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-layers .mv-group-actions .mv-icon-btn{width:24px;height:24px;border-radius:6px;color:var(--mv-dim)}
+.mv-layers .mv-group-actions .mv-icon-btn:hover{color:var(--mv-text);background:color-mix(in srgb,var(--mv-lift) 82%,transparent)}
+.mv-layers .mv-group-actions .mv-icon-btn:disabled{opacity:.32;cursor:default}
+/* ---- rows: optically balanced height, actions flush with group header right edge ---- */
+.mv-layers .mv-layer{min-height:32px;padding:5px 6px;gap:4px;border-radius:8px;align-items:center;transition:background-color .12s ease}
+.mv-layer .mv-row-name{font-size:12px;font-weight:500;line-height:1.4}
+.mv-layer .mv-row-meta{font-size:10.5px;line-height:1.35}
+.mv-layer .mv-icon-btn{width:24px;height:24px;border-radius:6px;font-size:12px;color:var(--mv-dim)}
+.mv-layer .mv-icon-btn:hover{color:var(--mv-text);background:color-mix(in srgb,var(--mv-lift) 85%,transparent)}
+.mv-layer .mv-icon-btn:disabled{color:var(--mv-dim);opacity:.32}
+.mv-layer .mv-row-more{color:var(--mv-dim)}
+.mv-layer .mv-row-more:hover{color:var(--mv-text)}
+.mv-icon-btn.is-off{color:var(--mv-dim);background:transparent;opacity:.65}
+/* Hidden rows stay legible: dimmed name, no strike-through (that reads as deleted). */
+.mv-layer.off .name{color:var(--mv-dim)}
+.mv-layer.off .mv-row-name{text-decoration:none;color:color-mix(in srgb,var(--mv-text) 62%,transparent)}
+.mv-layer.off .mv-row-dot{opacity:.45}
+/* ---- overflow menu: bounded by the dock, long labels take a hint slot ---- */
+.mv-row-menu{min-width:160px;width:max-content;max-width:min(244px,calc(100% - 6px))}
+.mv-row-menu .mv-menu-item{padding:7px 9px}
+.mv-row-menu .mv-menu-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-row-menu .mv-menu-hint{flex:none;margin-left:auto;padding-left:10px;font-size:10.5px;color:var(--mv-dim);white-space:nowrap}
+.mv-row-menu .mv-menu-item.is-disabled{opacity:.55}
+.mv-row-menu .mv-menu-item.is-disabled .mv-menu-hint{opacity:.9}
+/* ---- feature sub-rows hang from the parent dot, not from the eye ---- */
+.mv-overlay-features{margin-left:40px;padding-left:8px;border-left:1px solid color-mix(in srgb,var(--mv-line) 90%,transparent)}
+.mv-overlay-feature-name{font-size:12px}
+/* ---- empty state: full-width quiet inset note, aligned flush with rows ---- */
+.mv-layers .mv-none{margin:2px 0 4px;padding:7px 10px;border-radius:7px;background:color-mix(in srgb,var(--mv-lift) 52%,transparent);font-size:11px;line-height:1.5;color:var(--mv-dim)}
+.mv-layers .mv-none.mv-imagery-hint{background:transparent;padding:2px 8px 4px 18px}
+.mv-lgroup-hint{margin:0 0 4px 18px;font-size:11px}
+/* ---- list padding: crisp left/right symmetry without dead scrollbar gutter ---- */
+.mv-layer-list{padding:2px 10px 12px;scrollbar-gutter:auto}
+/* ---- active shader: a dot in the meta line, so colour is not the only cue ---- */
+.mv-layer.has-shader .mv-row-meta::before{content:'';display:inline-block;width:5px;height:5px;margin-right:4px;border-radius:50%;background:#3ddc97;vertical-align:1px}
+/* ---- row menus read as actions, not as secondary notes ---- */
+.mv-row-menu .mv-menu-item{color:var(--mv-text)}
+.mv-row-menu .mv-menu-item .mv-menu-label{font-weight:500}
+/* ---- touch: the group toggle and row actions get real hit areas ---- */
+@media(pointer:coarse){
+  .mv-layer{flex-wrap:nowrap}
+  .mv-group-toggle{min-height:40px}
+  .mv-layers .mv-group-actions .mv-icon-btn{width:36px;height:36px}
+  .mv-layer .mv-icon-btn{width:36px;height:36px}
+  .mv-overlay-feature-act{width:32px;height:32px}
+  .mv-row-menu .mv-menu-item{min-height:44px}
+}
+`;
+
+// src/client/ui/css.js
+var CSS = `
+.mv-root{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--mv-bg);color:var(--mv-text);font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mv-z-rail:9;--mv-z-popover:40;--mv-z-toast:60;--mv-z-modal:100;--mv-console-top:10px;--mv-console-right:10px;--mv-console-gap:4px;--mv-console-width:max-content;--mv-bg:var(--dsw-alias-bg-base,#fff);--mv-text:var(--dsw-alias-label-primary,#0f1115);--mv-dim:var(--dsw-alias-label-secondary,#5b6068);--mv-line:var(--dsw-alias-border-l2,#0000001a);--mv-accent:var(--dsw-alias-state-business-primary,#4176e6);--mv-profile-line:#1d4ed8;--mv-profile-design:#c2610a;--mv-lift:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#fff);--mv-input:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-danger:var(--dsw-alias-state-error-primary,#d33b3b);--mv-fg:var(--mv-text);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#0f172a);--mv-line-strong:var(--dsw-alias-border-l1,#7dd3fc);--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(24,34,50,.28)}
+.mv-root[data-mv-scheme="dark"]{--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(3,7,13,.62);color-scheme:dark}
+.mv-root[data-mv-scheme="light"]{color-scheme:light;--mv-scrim:rgba(24,34,50,.28)}
+/* Confirmation dialog: narrow, explains the scope, safe default focused. */
+.mv-dialog.mv-confirm{width:min(430px,94%)}
+.mv-confirm .body{padding:14px}
+.mv-confirm .mv-confirm-message{margin:0;font-size:12.5px;line-height:1.6}
+.mv-confirm .mv-note{margin:0;font-size:11.5px;line-height:1.55}
+.mv-confirm .footer .right{flex-wrap:wrap;justify-content:flex-end}
+.mv-cta.danger{background:color-mix(in srgb,var(--mv-danger) 16%,transparent);border-color:color-mix(in srgb,var(--mv-danger) 46%,transparent)}
+.mv-cta.danger:hover{border-color:var(--mv-danger);background:color-mix(in srgb,var(--mv-danger) 26%,transparent)}
+/* DOM fullscreen: the panel root owns the whole screen, so the flex sizing of
+   the slot no longer applies and the floating chrome uses the viewport. */
+.mv-root:fullscreen{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0}
+.mv-globe{position:absolute;inset:0;background:#05080f}
+.mv-globe .cesium-viewer,.mv-globe .cesium-widget,.mv-globe .cesium-widget canvas{width:100%;height:100%}
+.mv-attr{position:absolute;right:10px;bottom:18px;z-index:6;font-size:10px;line-height:1.4;color:var(--mv-attrib);pointer-events:none;text-shadow:var(--mv-attrib-shadow)}
+.mv-credits{position:absolute;right:10px;bottom:2px;max-width:46%;z-index:6;font-size:10px;color:var(--mv-attrib);text-align:right;line-height:1.4;text-shadow:var(--mv-attrib-shadow)}
+.mv-compass{position:absolute;right:12px;bottom:42px;z-index:12;appearance:none;display:flex;align-items:center;justify-content:center;width:58px;height:58px;padding:0;border-radius:50%;border:1px solid var(--mv-line);background:color-mix(in srgb,var(--mv-bg) 72%,transparent);color:var(--mv-text);cursor:pointer;pointer-events:auto;box-shadow:0 4px 16px rgba(15,23,42,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.mv-compass svg{display:block;width:100%;height:100%}
+.mv-compass-rose{transform-origin:28px 28px;transition:transform .08s linear}
+.mv-compass:hover{border-color:var(--mv-accent)}
+.mv-compass:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
+@media (max-width:420px){.mv-compass{width:50px;height:50px;right:8px;bottom:36px}}
+.mv-glass{background:var(--mv-glass);border:.5px solid var(--mv-line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--mv-shadow)}
+.mv-chrome{box-sizing:border-box;position:absolute;top:var(--mv-console-top,10px);right:var(--mv-console-right,10px);display:flex;flex-direction:column;align-items:stretch;width:var(--mv-console-width,max-content);max-width:calc(100% - 20px);max-height:calc(100% - 20px);z-index:12;pointer-events:none;background:var(--mv-glass);border:.5px solid var(--mv-line);border-radius:14px;box-shadow:var(--mv-shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:opacity .18s ease,transform .18s ease}
+.mv-chrome.is-hidden{opacity:0;transform:translateY(-8px);pointer-events:none}
+/* The restore handle sits exactly where the hide button was: same offsets, same
+   26px hit area as .mv-top .mv-btn.icon, so hiding the console does not move the
+   control the user is about to click again. */
+.mv-chrome-reveal{position:absolute;top:calc(var(--mv-console-top,10px) + var(--mv-console-gap,4px));right:calc(var(--mv-console-right,10px) + var(--mv-console-gap,4px));z-index:13;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border-radius:7px;background:var(--mv-glass);color:var(--mv-text);border:.5px solid var(--mv-line);font:inherit;font-size:11.5px;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--mv-shadow)}
+.mv-chrome-reveal svg{color:var(--mv-accent)}
+.mv-top{box-sizing:border-box;position:relative;display:flex;justify-content:flex-end;align-items:center;flex:none;width:100%;min-width:0;min-height:42px;z-index:10;pointer-events:auto;border-bottom:.5px solid var(--mv-line)}
+/* 地名检索 panel body: a rail panel, not a popover, so it keeps the same
+   padding rhythm and scrolling as the layers/tools panels. */
+.mv-places{display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;overflow:auto;overscroll-behavior:contain;min-height:0;flex:1 1 auto}
+.mv-places form,.mv-places-row{display:grid;gap:8px}
+.mv-places-query{display:flex;align-items:center;gap:6px}
+.mv-places input[type=text],.mv-places input[type=search],.mv-places input[type=password],.mv-places select{box-sizing:border-box;min-width:0;border:.5px solid var(--mv-line);border-radius:8px;padding:0 9px;height:32px;background:var(--mv-input);color:var(--mv-text);font:inherit;font-size:12px;transition:border-color .14s ease,background-color .14s ease,box-shadow .14s ease}
+.mv-places input[type=text],.mv-places input[type=search],.mv-places input[type=password]{width:100%}
+.mv-places input[type=text]:focus,.mv-places input[type=search]:focus,.mv-places input[type=password]:focus,.mv-places select:focus{outline:none;border-color:var(--mv-accent);background:var(--mv-glass-strong);box-shadow:0 0 0 2px color-mix(in srgb,var(--mv-accent) 16%,transparent)}
+.mv-places-submit{flex:none;height:32px;border:0;border-radius:8px;padding:0 12px;background:var(--mv-accent);color:#fff;cursor:pointer;font:inherit;font-size:12px;font-weight:500;white-space:nowrap;transition:opacity .14s ease,filter .14s ease}
+.mv-places-submit:hover:not(:disabled){filter:brightness(1.06)}
+.mv-places-submit:disabled{opacity:.42;cursor:default}
+.mv-places-source{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--mv-dim)}
+.mv-places-source label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;white-space:nowrap}
+.mv-places-source select{flex:1;height:28px;border-radius:7px;padding:0 8px;font-size:11.5px}
+.mv-places-status,.mv-places footer{font-size:11px;color:var(--mv-dim)}
+.mv-places select option{color:var(--mv-text);background:var(--mv-glass-strong)}
+.mv-places-key{display:flex;flex-direction:column;gap:7px;padding:9px 10px;border-radius:9px;border:.5px solid color-mix(in srgb,var(--mv-line) 85%,transparent);background:color-mix(in srgb,var(--mv-lift) 48%,transparent)}
+.mv-places-key-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
+.mv-places-key-head strong{font-weight:600;color:var(--mv-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-places-key input[type=password]{height:30px;border-radius:7px;background:var(--mv-glass-strong)}
+.mv-place-link{cursor:pointer;background:none;border:0;font:inherit;font-size:11.5px;font-weight:500;padding:2px 4px;border-radius:5px;color:var(--mv-accent);white-space:nowrap}
+.mv-place-link:hover{background:color-mix(in srgb,var(--mv-accent) 10%,transparent)}
+.mv-places a{color:var(--mv-accent);text-decoration:none;font-size:11px;font-weight:500;white-space:nowrap}
+.mv-places a:hover{text-decoration:underline}
+.mv-places :focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-places-status:not(:empty){padding:7px 10px;border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 55%,transparent);line-height:1.5}
+.mv-places-status.is-error:not(:empty){border-left:2.5px solid var(--mv-danger);background:color-mix(in srgb,var(--mv-danger) 7%,transparent);color:color-mix(in srgb,var(--mv-danger) 72%,var(--mv-text))}
+.mv-places footer{display:flex;align-items:center;gap:10px;padding-top:6px;border-top:.5px solid var(--mv-line);font-size:10.5px}
+.mv-places ul{list-style:none;margin:0;padding:6px 0 0;border-top:.5px solid var(--mv-line);display:flex;flex-direction:column;gap:2px}
+.mv-places-row{gap:2px;width:100%;text-align:left;padding:7px 8px;color:inherit;background:none;border:0;border-radius:8px;font:inherit;cursor:pointer;overflow-wrap:anywhere;transition:background-color .12s ease}
+.mv-places-row strong{font-size:12px;font-weight:500;color:var(--mv-text)}
+.mv-places-row:hover,.mv-places-row:focus-visible{background:var(--mv-lift)}
+.mv-places-row span{font-size:11px;color:var(--mv-dim)}
+/* Settings → 地名检索: one card per provider, same rhythm as the source rows. */
+.mv-providers{display:grid;gap:9px}
+.mv-src.mv-provider.on{border-color:color-mix(in srgb,var(--mv-accent) 46%,var(--mv-line))}
+.mv-provider .meta span[title]{font-variant-numeric:tabular-nums}
+.mv-provider-form{display:grid;gap:9px;padding:10px;border:.5px solid var(--mv-line);border-radius:9px;background:color-mix(in srgb,var(--mv-bg) 55%,transparent)}
+.mv-provider-form .mv-field-hint{font-size:10.5px;line-height:1.45;color:var(--mv-dim);font-style:normal}
+.mv-provider-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.mv-provider-foot .mv-field-hint{flex:1 1 auto}
+.mv-provider-actions{display:flex;gap:8px;justify-content:flex-end}
+.mv-provider-state{font-size:11px;color:var(--mv-dim);margin:0}
+.mv-provider-state.danger{color:var(--mv-danger)}
+.mv-providers-add{justify-self:start}
+.mv-switch{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:32px;height:18px;margin:0;border:.5px solid var(--mv-line);border-radius:9px;background:color-mix(in srgb,var(--mv-dim) 26%,transparent);cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.mv-switch::after{content:"";position:absolute;top:1.5px;left:1.5px;width:13px;height:13px;border-radius:50%;background:var(--mv-text);transition:transform .15s ease}
+.mv-switch:checked{background:var(--mv-accent);border-color:var(--mv-accent)}
+.mv-switch:checked::after{transform:translateX(14px);background:#fff}
+.mv-switch:disabled{opacity:.45;cursor:default}
+.mv-switch:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
+.mv-disclaimer{opacity:.85}
+.mv-top.menu-open{z-index:26}
+.mv-top .mv-btn,.mv-top .mv-btn.icon{width:26px;height:26px;padding:0;justify-content:center;gap:0;flex:none}
+.mv-top .mv-btn-icon{margin:0}
+.mv-top .mv-btn-label{display:none}
+/* Destination name lives here now (it used to be a second row inside the dock),
+   so the console has one title and the panel body starts right under it. */
+.mv-top-head{display:flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;padding:0 6px 0 12px;overflow:hidden}
+.mv-top-title{font-size:12.5px;font-weight:600;letter-spacing:-.01em;line-height:1.2;color:var(--mv-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+.mv-top-detail{font-size:11.5px;line-height:1.2;color:var(--mv-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:128px}
+.mv-top-back,.mv-top-close{appearance:none;display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--mv-dim);font:inherit;font-size:15px;line-height:1;cursor:pointer}
+.mv-top-close{font-size:12px}
+.mv-top-back:hover,.mv-top-close:hover{background:var(--mv-lift);color:var(--mv-text)}
+.mv-top-close.danger:hover{background:color-mix(in srgb,var(--mv-danger) 14%,transparent);color:var(--mv-danger)}
+.mv-top .mv-sep{margin:0 2px}
+.mv-top .mv-icon-btn{width:26px;height:26px}
+.mv-chrome-hide{margin-left:1px}
+.mv-actions{position:relative;display:flex;align-items:center;gap:2px;padding:4px 4px 4px 6px;border-radius:0;pointer-events:auto;flex:1 1 auto;flex-wrap:nowrap;justify-content:flex-end;min-width:0;row-gap:2px}
+.mv-btn{appearance:none;border:0;background:transparent;color:var(--mv-dim);font:inherit;font-size:12px;line-height:1;padding:7px 9px;border-radius:7px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.mv-btn:hover{background:color-mix(in srgb,var(--mv-lift) 72%,transparent);color:var(--mv-text)}
+.mv-btn.on{background:color-mix(in srgb,var(--mv-accent) 26%,transparent);color:var(--mv-text)}
+.mv-btn.icon{padding:7px 8px;flex:none}
+.mv-btn-icon{display:inline-flex;align-items:center;justify-content:center;flex:none}
+.mv-btn-label{display:inline-block}
+.mv-btn:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-sep{width:1px;height:17px;background:var(--mv-line);margin:0 3px}
+.mv-btn-dot{width:5px;height:5px;border-radius:999px;background:var(--mv-accent);flex:none;margin-left:1px;box-shadow:0 0 0 2px color-mix(in srgb,var(--mv-accent) 22%,transparent)}
+.mv-menu{position:relative;display:inline-flex}
+.mv-menu.mv-data-menu{position:static}
+.mv-menu-panel{position:absolute;top:calc(100% + 6px);right:0;min-width:206px;padding:4px;border-radius:11px;z-index:26;display:flex;flex-direction:column;gap:1px;background:color-mix(in srgb,var(--mv-glass-strong) 96%,transparent)}
+.mv-data-menu .mv-menu-panel{left:auto;right:4px;box-sizing:border-box;width:min(260px,calc(100vw - 24px));min-width:0;max-height:min(360px,55vh);overflow:auto;overscroll-behavior:contain}
+.mv-data-menu .mv-menu-panel>*{flex-shrink:0}
+.mv-menu-item{appearance:none;border:0;background:transparent;color:var(--mv-text);font:inherit;font-size:12.5px;line-height:1.55;text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+.mv-menu-item:hover{background:color-mix(in srgb,var(--mv-lift) 80%,transparent)}
+.mv-menu-item:disabled{opacity:.42;cursor:default}
+.mv-menu-item:disabled:hover{background:transparent}
+.mv-menu-section{padding:4px 10px 2px;font-size:10.5px;line-height:1.4;letter-spacing:.04em;color:var(--mv-dim);white-space:nowrap}
+/* v1.8 menu rows: displaced check, leading icon, trailing hint, danger tone.
+   One slot order for every menu in the panel (数据 / 视图 / 输出 / row ⋯). */
+.mv-menu-item>.mv-menu-check{flex:none;width:11px;font-size:11px;line-height:1;color:var(--mv-accent);text-align:center}
+.mv-menu-item>.mv-menu-icon{flex:none;display:inline-flex;align-items:center;color:var(--mv-dim)}
+.mv-menu-item:hover>.mv-menu-icon{color:var(--mv-text)}
+.mv-menu-item>.mv-menu-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mv-text)}
+.mv-menu-item>.mv-menu-hint{margin-left:auto;font-size:11px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
+.mv-menu-item.is-danger{color:var(--mv-danger)}
+.mv-menu-item.is-danger>.mv-menu-label{color:var(--mv-danger)}
+.mv-menu-item.is-danger>.mv-menu-icon{color:var(--mv-danger)}
+.mv-menu-item.is-danger:hover{background:color-mix(in srgb,var(--mv-danger) 12%,transparent)}
+.mv-actions .mv-btn-icon{display:inline-flex;align-items:center;color:var(--mv-dim);margin-right:2px}
+.mv-actions .mv-btn.on .mv-btn-icon{color:var(--mv-text)}
+.mv-quick{display:inline-flex;align-items:center;gap:1px;padding:2px;border-radius:8px;border:.5px solid color-mix(in srgb,var(--mv-line) 70%,transparent);background:color-mix(in srgb,var(--mv-lift) 75%,transparent)}
+.mv-quick .mv-btn{border-radius:6px;transition:background-color .14s ease,color .14s ease,box-shadow .14s ease}
+.mv-quick .mv-btn.on{background:var(--mv-glass-strong);color:var(--mv-accent);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.mv-quick .mv-btn.on .mv-btn-icon{color:var(--mv-accent)}
+
+.mv-menu-item .ellipsis{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-urlbar{position:absolute;top:58px;left:0;right:0;margin:0 auto;display:flex;align-items:center;gap:6px;padding:6px;border-radius:11px;z-index:12;width:min(640px,82%)}
+.mv-urlbar input{flex:1;min-width:0;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:7px;padding:7px 9px;font:inherit;font-size:12px;outline:none}
+.mv-urlbar input:focus{border-color:var(--mv-accent)}
+.mv-urlbar button{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:12px;padding:7px 13px;border-radius:7px;cursor:pointer;flex:none}
+.mv-urlbar button:hover{border-color:var(--mv-accent)}
+.mv-urlbar .mv-urlbar-close{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:none;border-radius:7px;background:transparent;color:var(--mv-dim);font-size:13px;line-height:1}
+.mv-urlbar .mv-urlbar-close:hover{background:color-mix(in srgb,var(--mv-lift) 80%,transparent);color:var(--mv-text)}
+/* Right-hand floating column: the analysis card (Agent result) and the layer
+   card share one stack so a new analysis never overlaps the layers list. */
+.mv-right{box-sizing:border-box;position:relative;display:flex;flex-direction:column;gap:0;min-height:0;max-height:none;flex:1 1 auto;align-self:stretch;width:min(300px,calc(100% - 20px));z-index:auto;pointer-events:auto;overflow:visible;background:transparent;border:0;border-radius:0}
+.mv-chrome .mv-right{max-width:100%}
+.mv-right>*{pointer-events:auto;box-sizing:border-box;max-width:100%;z-index:var(--mv-z-rail);min-height:0;flex:0 1 auto}
+/* v1.6.2 Batch D: single-active right dock.  One tab strip, one visible panel;
+   every other panel stays mounted but hidden so drafts/scroll survive a switch. */
+.mv-dock{padding:0;gap:0;overflow:visible}
+/* A collapsed dock has no visible tray: the console header is the only thing
+   left, and clicking a destination reopens the panel. Panels stay mounted. */
+.mv-dock.is-collapsed{display:none}
+.mv-dock-actions{display:inline-flex;align-items:center;gap:2px;flex:none;margin-left:2px}
+.mv-dock-actions .mv-icon-btn{width:24px;height:24px;font-size:12px}
+.mv-dock-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;padding:0}
+.mv-dock-panel{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden}
+.mv-dock-panel[hidden]{display:none}
+.mv-report-preview{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;background:var(--mv-glass)}
+.mv-report-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:.5px solid var(--mv-line);flex:none}
+.mv-report-preview-title{font-size:12px;font-weight:600;color:var(--mv-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-report-preview-frame{flex:1 1 auto;min-height:0;width:100%;border:0;background:#fff}
+.mv-dock-panel .in-dock{height:100%;max-height:none!important;width:100%;flex:1 1 auto;min-height:0;border-radius:0;border:0;box-shadow:none;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;position:relative;inset:auto;top:auto;right:auto;bottom:auto;left:auto;z-index:auto}
+.mv-dock-panel .in-dock>header{display:none!important}
+.mv-dock-panel .in-dock>.mv-resize-handle{display:none!important}
+.mv-dock-panel .in-dock.mv-analysis>.body{flex:1 1 auto;min-height:0}
+.mv-dock-panel .in-dock.mv-layers .mv-data-panel{flex:1 1 auto;min-height:0}
+.mv-dock-panel .in-dock.mv-tools .mv-tool-index-wrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.mv-dock-panel .in-dock.mv-tools .mv-tool-index{flex:none;overflow:visible}
+.mv-dock-panel .in-dock.mv-toolwin>.mv-toolwin-body{flex:1 1 auto;min-height:0;overflow:auto;padding-bottom:12px}
+.mv-panel-detail{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0}
+.mv-panel-empty{display:flex;flex-direction:column;gap:6px;padding:18px 16px;color:var(--mv-dim)}
+.mv-panel-empty h3{margin:0;font-size:13px;color:var(--mv-text)}
+.mv-panel-empty p{margin:0;font-size:12px;line-height:1.55}
+.mv-panel-object{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;overflow:auto}
+.mv-dock-card-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:.5px solid var(--mv-line);flex:none}
+.mv-dock-card-head>div{flex:1;min-width:0}
+.mv-dock-card-head h3{margin:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-dock-card-head .eyebrow{font-size:10px;color:var(--mv-dim);letter-spacing:.04em;text-transform:uppercase}
+.mv-card{background:var(--mv-glass);border:.5px solid var(--mv-line);box-shadow:var(--mv-shadow);border-radius:13px}
+/* Workbench resize grips: thin transparent edges, visible only on hover/focus. */
+.mv-resize-handle{position:absolute;z-index:40;touch-action:none;background:transparent;pointer-events:auto}
+.mv-resize-width{top:0;bottom:0;width:8px;cursor:ew-resize}
+.mv-resize-left{left:0}
+.mv-resize-right{right:0}
+.mv-resize-height{left:0;right:0;height:8px;cursor:ns-resize}
+.mv-resize-bottom{bottom:0}
+.mv-resize-corner{right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize}
+.mv-resize-handle:hover,.mv-resize-handle:focus-visible{background:color-mix(in srgb,var(--mv-accent) 28%,transparent);outline:none}
+.mv-resize-handle:focus-visible{box-shadow:inset 0 0 0 1px var(--mv-accent)}
+.mv-tools,.mv-layers,.mv-analysis{position:relative}
+.mv-layers{width:100%;min-height:0;flex:1 1 auto;display:flex;flex-direction:column;border-radius:13px;overflow:hidden}
+.mv-head-actions{display:inline-flex;align-items:center;gap:2px;flex:none}
+/* Tools card: functions (measure / analysis / sun / effects / views) live here,
+   never in the layer card. It caps its height so the layer list keeps room. */
+.mv-tools{width:100%;flex:0 1 auto;min-height:0;max-height:min(52%,400px);display:flex;flex-direction:column;border-radius:13px;overflow:hidden;container-type:inline-size}
+.mv-tools>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px 9px 14px;font-size:13px;font-weight:600;color:var(--mv-text);border-bottom:.5px solid var(--mv-line);flex-shrink:0}
+.mv-tools.minimized>header{border-bottom:0}
+.mv-tools-title{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.mv-tools-active-pill{min-width:0;max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:500;color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 12%,transparent);border:.5px solid color-mix(in srgb,var(--mv-accent) 26%,transparent)}
+.mv-tools .mv-tool-list{overflow:auto;padding:4px 10px 10px;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable}
+.mv-tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:3px 0 6px}
+.mv-tool-grid .mv-cta{padding:6px 8px;font-size:11px}
+/* Box-selection readout inside the Tools card (canvas gesture → area/GeoJSON). */
+.mv-selection{display:flex;flex-direction:column;gap:5px;margin-top:5px}
+.mv-selection .stat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11px;color:var(--mv-dim)}
+.mv-selection .stat b{color:var(--mv-text);font-weight:600;font-variant-numeric:tabular-nums}
+.mv-selection-actions{display:flex;gap:5px;flex-wrap:wrap}
+.mv-selection-actions .mv-cta{flex:1;min-width:0;padding:6px 8px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-analysis{flex:0 1 auto;min-height:0;max-height:min(72%,460px);width:100%;max-width:100%;display:flex;flex-direction:column;overflow:hidden}
+/* The chart is the first body child now; a docked (narrow) panel still gets the
+   taller cap so the profile thumbnail is never squeezed to zero. */
+.mv-root.mv-docked .mv-analysis{max-height:min(72%,460px)}
+.mv-analysis>header{display:flex;align-items:center;gap:2px;padding:7px 7px 7px 11px;border-bottom:.5px solid var(--mv-line)}
+.mv-analysis>header .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}
+.mv-analysis .body{flex:1 1 auto;padding:8px 11px 10px;overflow:auto;display:flex;flex-direction:column;gap:5px;min-height:0}
+.mv-analysis .layer{color:var(--mv-dim);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-analysis .stat{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:11.5px;line-height:1.5}
+.mv-analysis .stat span{flex:none;color:var(--mv-dim)}
+.mv-analysis .stat b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;word-break:break-word}
+.mv-analysis .chart{width:100%;height:auto;display:block;margin-top:0;border:.5px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-bg) 45%,transparent)}
+.mv-analysis .chart text{fill:var(--mv-dim);font-size:8px}
+.mv-analysis .hint{margin:2px 0 0;color:var(--mv-dim);font-size:10px;line-height:1.5}
+.mv-analysis .body>.hint:last-child{margin-top:auto;padding-top:6px}
+.mv-analysis .warnings{margin:0;color:var(--mv-dim);font-size:10px;line-height:1.45;word-break:break-word}
+.mv-analysis .profile-tools{display:flex;flex-direction:column;gap:6px;border-top:.5px solid var(--mv-line);padding-top:7px;margin-top:3px}
+.mv-analysis .profile-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mv-analysis .profile-row select,.mv-analysis .profile-row input{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:4px 6px;font:inherit;font-size:11px;min-width:0}
+.mv-analysis .profile-width{display:inline-flex;align-items:center;gap:4px;color:var(--mv-dim);font-size:10.5px}
+.mv-analysis .profile-width input{width:52px}
+.mv-analysis .profile-row .mv-cta{flex:1;padding:5px 6px;font-size:10.5px;white-space:nowrap}
+.mv-analysis .profile-note{margin:0;color:var(--mv-dim);font-size:9.5px;line-height:1.45}
+.mv-analysis .profile-chart-thumb{appearance:none;display:flex;flex-direction:column;gap:2px;width:100%;padding:0;border:0;background:transparent;text-align:right;cursor:zoom-in;flex:none}
+.mv-analysis .profile-chart-hint{font-size:9.5px;color:var(--mv-dim)}
+.mv-chart-modal{position:absolute;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,18,30,.55)}
+.mv-chart-dialog{width:min(980px,94vw);max-height:90vh;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--mv-glass-strong);border:.5px solid var(--mv-line);box-shadow:var(--mv-shadow)}
+.mv-chart-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:.5px solid var(--mv-line);font-size:13px;font-weight:600}
+.mv-chart-body{padding:12px;overflow:auto;background:#fff}
+.mv-chart-body img{display:block;width:100%;height:auto}
+.mv-chart-actions{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:.5px solid var(--mv-line);flex-wrap:wrap}
+.mv-chart-note{margin-left:auto;font-size:9.5px;color:var(--mv-dim)}
+.mv-layer-tabs{display:flex;gap:2px;padding:6px 8px 4px;border-bottom:.5px solid var(--mv-line)}
+.mv-layer-tab{appearance:none;border:0;background:transparent;color:var(--mv-dim);font:inherit;font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:7px;cursor:pointer;flex:1;white-space:nowrap}
+.mv-layer-tab.on{background:color-mix(in srgb,var(--mv-accent) 16%,transparent);color:var(--mv-text)}
+.mv-layer-tab:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-layer-list[hidden]{display:none}
+.mv-sun{margin:8px 4px 4px;padding:8px;border:.5px solid var(--mv-line);border-radius:9px;background:color-mix(in srgb,var(--mv-bg) 40%,transparent);display:flex;flex-direction:column;gap:6px}
+.mv-sun-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.mv-sun-toggle{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--mv-dim);cursor:pointer}
+.mv-sun-row{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--mv-dim)}
+.mv-sun-row input[type=date]{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:3px 5px;font:inherit;font-size:10.5px;min-width:0}
+.mv-sun-row select{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:3px 5px;font:inherit;font-size:10.5px;min-width:0;flex:1}
+.mv-sun-clock{margin-left:auto;font-variant-numeric:tabular-nums}
+.mv-sun-range{width:100%}
+.mv-sun-readout{display:flex;gap:10px;font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
+.mv-sun-playback{display:flex;align-items:center;gap:6px}
+.mv-sun-play{padding:3px 9px;font-size:10.5px;line-height:1.4;border-radius:6px;border:.5px solid var(--mv-line);background:var(--mv-input);color:var(--mv-text);cursor:pointer;white-space:nowrap}
+.mv-sun-play.on{background:color-mix(in srgb,var(--mv-accent) 22%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 55%,transparent)}
+.mv-sun-speeds{display:flex;align-items:center;gap:3px;margin-left:auto}
+.mv-sun-speed{padding:2px 6px;font-size:10px;line-height:1.35;border-radius:5px;border:.5px solid var(--mv-line);background:transparent;color:var(--mv-dim);cursor:pointer}
+.mv-sun-speed.on{background:color-mix(in srgb,var(--mv-accent) 18%,transparent);color:var(--mv-text);border-color:color-mix(in srgb,var(--mv-accent) 50%,transparent)}
+.mv-sun-checks{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.mv-sun-check{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--mv-dim);cursor:pointer}
+.mv-sun-note{margin:0;font-size:9.5px;line-height:1.45;color:var(--mv-dim)}
+.mv-sun-zone{font-size:10px;color:var(--mv-dim);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-sun-note.mv-sun-night{color:color-mix(in srgb,var(--mv-dim) 70%,var(--mv-accent) 30%)}
+.mv-sun-note.mv-sun-alert{color:var(--mv-accent)}
+/* Shader workbench (B3): one compact card on the left, never wider than 320px. */
+.mv-shader{position:absolute;top:60px;left:10px;width:min(340px,calc(100% - 20px));max-height:calc(100% - 150px);z-index:14;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;--shader-mint:#3ddc97;background:color-mix(in srgb,var(--mv-glass-strong) 94%,#0a0f15 6%);backdrop-filter:blur(14px) saturate(1.08);-webkit-backdrop-filter:blur(14px) saturate(1.08);border:.5px solid color-mix(in srgb,var(--mv-line) 65%,transparent);box-shadow:0 24px 64px rgba(2,8,20,.35)}.mv-shader>header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:.5px solid var(--mv-line);background:linear-gradient(180deg,color-mix(in srgb,var(--shader-mint) 7%,transparent),transparent)}
+.mv-shader>header .title{flex:none;font-size:13px;font-weight:650;letter-spacing:.01em}
+.mv-shader>header .subtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--mv-dim)}
+.mv-shader .body{flex:1 1 auto;padding:12px 13px 14px;overflow:auto;display:flex;flex-direction:column;gap:11px;min-height:0}
+.mv-shader .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.mv-shader .field label{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:color-mix(in srgb,var(--mv-dim) 88%,var(--mv-text))}
+.mv-shader .field select,.mv-shader .field input{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:8px;padding:7px 9px;font:inherit;font-size:12.5px;outline:none;min-width:0}
+.mv-shader .field select:focus,.mv-shader .field input:focus{border-color:var(--shader-mint);box-shadow:0 0 0 2px color-mix(in srgb,var(--shader-mint) 18%,transparent)}
+.mv-shader .target-line{margin:0;font-size:11px;line-height:1.45;color:var(--mv-dim)}
+.mv-shader .params{display:grid;grid-template-columns:1fr;gap:9px}
+.mv-shader .param{display:flex;flex-direction:column;gap:4px}
+.mv-shader .param-head label{font-size:11px;color:var(--mv-dim)}
+.mv-shader .param-controls{display:grid;grid-template-columns:1fr 62px;gap:7px;align-items:center}
+.mv-shader .param .slider{appearance:none;-webkit-appearance:none;width:100%;height:4px;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--shader-mint) 55%,transparent),color-mix(in srgb,var(--shader-mint) 18%,transparent));outline:none;margin:0}
+.mv-shader .param .slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--shader-mint);border:2px solid #0b1512;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
+.mv-shader .param .slider::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--shader-mint);border:2px solid #0b1512;cursor:pointer}
+.mv-shader .param .number{padding:5px 6px;text-align:right;font-size:11.5px}
+.mv-shader .presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+.mv-shader .preset{position:relative;display:flex;flex-direction:column;gap:5px;appearance:none;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-input) 82%,transparent);color:var(--mv-dim);font:inherit;font-size:11px;padding:5px;border-radius:9px;cursor:pointer;text-align:left;min-width:0}
+.mv-shader .preset .thumb{display:block;height:48px;flex-shrink:0;border-radius:6px;overflow:hidden;background:#0a1018;border:.5px solid color-mix(in srgb,var(--mv-line) 60%,transparent)}
+.mv-shader .preset .thumb-svg{display:block;width:100%;height:100%}
+.mv-shader .preset .preset-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.5;color:var(--mv-dim)}
+.mv-shader .preset:hover{border-color:color-mix(in srgb,var(--shader-mint) 40%,var(--mv-line));color:var(--mv-text)}
+.mv-shader .preset.on{border-color:var(--shader-mint);background:color-mix(in srgb,var(--shader-mint) 12%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--shader-mint) 55%,transparent),0 6px 18px rgba(0,0,0,.25);color:var(--mv-text)}
+.mv-shader .preset.on .preset-name{color:var(--mv-text);font-weight:600}
+.mv-shader .order-badge{position:absolute;top:6px;right:6px;min-width:16px;height:16px;padding:0 3px;border-radius:5px;background:var(--shader-mint);color:#04241a;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.mv-shader .order{display:flex;flex-direction:column;gap:3px;border:.5px dashed color-mix(in srgb,var(--mv-line) 70%,transparent);border-radius:9px;padding:6px 7px}
+.mv-shader .order-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mv-text)}
+.mv-shader .order-item .index{width:15px;height:15px;border-radius:4px;background:color-mix(in srgb,var(--shader-mint) 22%,transparent);color:var(--shader-mint);font-size:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.mv-shader .order-item .order-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-shader .order-item .mv-icon-btn{width:22px;height:22px;font-size:12px}
+.mv-shader .order-item .mv-icon-btn:disabled{opacity:.3;cursor:default}
+.mv-shader .live-row{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--mv-dim);cursor:pointer;user-select:none}
+.mv-shader .live-row input{accent-color:var(--shader-mint);width:14px;height:14px;margin:0}
+.mv-shader .row{display:flex;gap:7px}
+.mv-shader .row .mv-cta{flex:1;min-width:0;padding:7px 8px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-shader .row .mv-cta.on{border-color:var(--shader-mint);color:var(--shader-mint);background:color-mix(in srgb,var(--shader-mint) 12%,transparent)}
+.mv-shader .row .mv-cta:disabled{opacity:.45;cursor:not-allowed}
+.mv-shader .active{display:flex;flex-direction:column;gap:5px;border-top:.5px solid var(--mv-line);padding-top:9px}
+.mv-shader .active b{font-size:10px;letter-spacing:.06em;color:var(--mv-dim);font-weight:600;text-transform:uppercase}
+.mv-shader .active .item{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.4;min-width:0}
+.mv-shader .active .item>span:first-child{min-width:0;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mv-text)}
+.mv-shader .active .item .mv-shader-load{appearance:none;border:0;background:transparent;padding:0;margin:0;font:inherit;color:var(--mv-text);cursor:pointer;text-align:left;min-width:0;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+.mv-shader .active .item .mv-shader-load span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-shader .active .item .mv-shader-load:hover{color:var(--shader-mint)}
+.mv-shader .active .item .mv-icon-btn{width:20px;height:20px;font-size:11px}
+.mv-shader .applied-tag{flex:none;font-size:9px;letter-spacing:.04em;color:#04241a;background:color-mix(in srgb,var(--shader-mint) 80%,transparent);border-radius:4px;padding:1px 4px}
+.mv-shader .active .item em{flex:1;min-width:0;font-style:normal;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.mv-shader .empty{color:var(--mv-dim);font-size:11px}
+.mv-shader .hint{margin:0;color:var(--mv-dim);font-size:10.5px;line-height:1.5}
+.mv-layers>header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:13px;font-weight:600;letter-spacing:0;color:var(--mv-text);border-bottom:.5px solid var(--mv-line)}
+.mv-layers>header .mv-icon-btn{width:26px;height:26px;font-size:13px}
+.mv-layer-list{flex:1 1 auto;min-height:0;overflow:auto;padding:4px 10px 12px;overscroll-behavior:contain;scrollbar-width:thin}
+.mv-layer{display:flex;align-items:center;gap:2px;padding:5px 6px;border-radius:8px}
+.mv-layer:hover{background:color-mix(in srgb,var(--mv-lift) 64%,transparent)}
+.mv-layer .mv-warn{flex:none;color:#f0b84b;font-size:12px;line-height:1;cursor:help;padding:0 2px}
+.mv-layer .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;cursor:pointer}
+.mv-layer.off .name{color:var(--mv-dim);text-decoration:none}
+.mv-layer.has-shader{border-left:2px solid color-mix(in srgb,#3ddc97 70%,transparent);box-sizing:border-box}
+.mv-layer.has-shader:hover{background:color-mix(in srgb,#3ddc97 8%,transparent)}
+.mv-layer{position:relative}
+.mv-layer .mv-shader-edit{color:#3ddc97}
+.mv-layer .mv-shader-edit.on{color:#3ddc97}
+.mv-layer .mv-shader-edit:disabled{opacity:.34;cursor:default;color:var(--mv-dim)}
+.mv-layer .mv-shader-edit:disabled:hover{background:transparent;color:var(--mv-dim)}
+.mv-row-more.on{background:color-mix(in srgb,var(--mv-accent) 26%,transparent);color:var(--mv-text)}
+.mv-row-menu{position:absolute;top:calc(100% + 4px);right:4px;z-index:31;min-width:192px;padding:5px;border-radius:10px;display:flex;flex-direction:column;gap:1px;box-shadow:var(--mv-shadow);max-height:min(420px,60vh);overflow:auto;overscroll-behavior:contain}
+.mv-row-menu{background:var(--mv-glass-strong)}
+.mv-row-menu.up{top:auto;bottom:calc(100% + 4px)}
+.mv-row-menu .mv-sep{width:auto;height:.5px;margin:4px 6px;background:var(--mv-line)}
+.mv-layer .mv-shader-edit:hover{background:color-mix(in srgb,#3ddc97 18%,transparent);color:#7ff0c4}
+.mv-icon-btn{appearance:none;border:0;background:transparent;color:var(--mv-dim);width:26px;height:26px;border-radius:7px;cursor:pointer;font:inherit;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.mv-layer{gap:3px;padding:5px 7px;align-items:center}
+.mv-layer .mv-icon-btn{font-size:14px;color:color-mix(in srgb,var(--mv-text) 66%,transparent)}
+.mv-layer .mv-icon-btn:hover{color:var(--mv-text)}
+/* Layer panel v1.6: four groups (L1 terrain / L2 vector / L3 raster / L4 imagery)
+   plus the 3D Tiles list. The imagery group folds because one source is normally in use. */
+.mv-group{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 4px 5px;margin-top:3px;border-top:.5px solid var(--mv-line)}
+.mv-group-actions{display:inline-flex;align-items:center;gap:4px;flex:none}
+.mv-add3d-menu .mv-cta{text-align:left;width:100%}
+.mv-group:first-child{border-top:0;margin-top:0;padding-top:9px}
+.mv-group-title{min-width:0;font-size:11.5px;line-height:1.4;font-weight:600;letter-spacing:0;color:var(--mv-text)}
+.mv-layers .mv-layer{min-height:30px;box-sizing:border-box;padding:5px 8px}
+/* v1.8 scene card: LayerGroup header + generic LayerRow shell.
+   Every group uses the same chevron/title/count/actions rhythm so the eye scans
+   one column of headers instead of six bespoke blocks. */
+.mv-lgroup{display:flex;flex-direction:column;gap:1px}
+.mv-lgroup>.mv-group{padding:11px 4px 5px;border-top:.5px solid color-mix(in srgb,var(--mv-line) 85%,transparent);margin-top:5px}
+.mv-lgroup:first-child>.mv-group{border-top:0;margin-top:0;padding-top:4px}
+.mv-lgroup-items,.mv-lgroup-body{display:flex;flex-direction:column;gap:1px}
+/* One list row can own a nested feature list (imported layer, annotation); the
+   wrapper keeps the row and its children in one column so the row's own flex
+   line never swallows the features. */
+.mv-lgroup-item{display:flex;flex-direction:column;gap:1px;min-width:0}
+.mv-lgroup-item>.mv-layer{width:100%;box-sizing:border-box}
+.mv-overlay-feature-act{width:22px;height:22px;font-size:12px;opacity:0}
+.mv-overlay-feature:hover .mv-overlay-feature-act,.mv-overlay-feature-act:focus-visible{opacity:1}
+@media(pointer:coarse){.mv-overlay-feature-act{opacity:1}}
+.mv-icon-btn:disabled{opacity:.4;cursor:default}
+.mv-btn:disabled{opacity:.45;cursor:default}
+.mv-group-toggle{appearance:none;border:0;background:transparent;color:inherit;font:inherit;display:inline-flex;align-items:center;gap:5px;min-width:0;padding:2px 5px 2px 3px;border-radius:6px;cursor:pointer}
+.mv-group-toggle:hover{background:color-mix(in srgb,var(--mv-lift) 70%,transparent)}
+.mv-group-toggle:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-group-chevron{flex:none;display:inline-block;font-size:10px;line-height:1;color:var(--mv-dim);transition:transform .12s ease;transform:rotate(0)}
+.mv-group-chevron.open{transform:rotate(90deg)}
+.mv-group-count{flex:none;font-size:11px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
+.mv-lgroup-hint{margin:0 0 3px 14px}
+.mv-layers .mv-group-actions .mv-cta{padding:2px 8px;font-size:10.5px;line-height:1.6}
+.mv-layers .mv-group-actions .mv-icon-btn{width:22px;height:22px;font-size:12px}
+.mv-layer .name{display:flex;flex-direction:column;align-items:flex-start;gap:1px;cursor:pointer}
+.mv-layer .mv-row-name{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+.mv-layer .mv-row-meta{display:block;font-size:10px;line-height:1.35;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mv-layer.off .mv-row-name{text-decoration:line-through}
+.mv-layer.off .name{text-decoration:none}
+.mv-layer.selected{background:color-mix(in srgb,var(--mv-accent) 14%,transparent)}
+.mv-layer.menu-open{background:color-mix(in srgb,var(--mv-lift) 70%,transparent)}
+.mv-row-dot{flex:none;width:8px;height:8px;border-radius:50%;margin:0 3px 0 1px;box-shadow:0 0 0 1.5px color-mix(in srgb,#fff 70%,transparent)}
+.mv-overlay-toggle{width:20px;height:20px;font-size:11px;color:var(--mv-dim)}
+.mv-layer-dim-btn{width:24px;font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--mv-dim)}
+.mv-layer-dim-btn.on{color:var(--mv-text);background:color-mix(in srgb,var(--mv-accent) 18%,transparent)}
+.mv-none.mv-imagery-hint{font-size:10.5px;line-height:1.5;padding-top:2px}
+.mv-terrain-error{display:flex;align-items:center;gap:6px;color:var(--mv-danger)}
+/* AddLayerDialog: "what kind of data is this?" first, then one form. */
+.mv-add-layer{width:min(520px,calc(100vw - 32px));max-height:min(78vh,720px);display:flex;flex-direction:column}
+.mv-add-layer>header{display:flex;align-items:center;gap:8px}
+.mv-add-layer>header>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-add-layer>.body{overflow:auto;display:flex;flex-direction:column;gap:9px;padding-top:2px}
+.mv-add-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mv-add-kind{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 11px;border-radius:11px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 40%,transparent);color:var(--mv-text);font:inherit;cursor:pointer;text-align:left}
+.mv-add-kind:hover{border-color:color-mix(in srgb,var(--mv-accent) 42%,var(--mv-line));background:color-mix(in srgb,var(--mv-lift) 78%,transparent)}
+.mv-add-kind:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-add-kind-icon{color:var(--mv-accent)}
+.mv-add-kind b{font-size:12.5px;font-weight:600}
+.mv-add-kind-hint{font-size:10.5px;line-height:1.45;color:var(--mv-dim)}
+.mv-add-routes{display:flex;flex-direction:column;gap:6px}
+.mv-add-route{appearance:none;display:flex;align-items:center;gap:9px;padding:10px 11px;border-radius:10px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 40%,transparent);color:var(--mv-text);font:inherit;cursor:pointer;text-align:left}
+.mv-add-route:hover{border-color:color-mix(in srgb,var(--mv-accent) 42%,var(--mv-line))}
+.mv-add-route:disabled{opacity:.5;cursor:default}
+.mv-add-route>span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.mv-add-route b{font-size:12px;font-weight:600}
+.mv-add-route em{font-style:normal;font-size:10.5px;color:var(--mv-dim)}
+.mv-add-recents{display:flex;flex-direction:column;gap:1px}
+.mv-add-recents .mv-menu-section{padding-left:2px}
+.mv-add-recent{appearance:none;display:flex;align-items:center;gap:7px;padding:6px 8px;border:0;border-radius:7px;background:transparent;color:var(--mv-text);font:inherit;font-size:11.5px;cursor:pointer;text-align:left;min-width:0}
+.mv-add-recent:hover{background:color-mix(in srgb,var(--mv-lift) 75%,transparent)}
+.mv-add-recent .ellipsis{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-dialog-back{font-size:16px}
+/* LayerProperties: identical 信息 / 外观 / 数据 tabs for every layer kind. */
+.mv-props{width:min(460px,calc(100vw - 32px));max-height:min(70vh,620px);display:flex;flex-direction:column}
+.mv-props>header{display:flex;align-items:center;gap:8px}
+.mv-props>header>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-prop-body{display:flex;flex-direction:column;gap:7px;padding:12px 14px;overflow:auto;min-height:0}
+.mv-prop-row{display:flex;align-items:flex-start;gap:10px;font-size:11.5px;line-height:1.5}
+.mv-prop-label{flex:none;width:64px;color:var(--mv-dim)}
+.mv-prop-value{flex:1;min-width:0;overflow-wrap:anywhere}
+.mv-field-hint{display:block;font-style:normal;font-size:10.5px;line-height:1.45;color:var(--mv-dim)}
+.mv-note.mv-danger{color:var(--mv-danger)}
+
+.mv-layers .mv-layer .name{font-size:12px;line-height:1.45;font-weight:400}
+.mv-choice{appearance:none;width:100%;text-align:left;border:1px solid transparent;background:transparent;color:var(--mv-text);font:inherit;cursor:pointer}
+.mv-choice .tick{color:var(--mv-accent);font-size:12px;font-weight:600;flex:none}
+.mv-choice.on{background:color-mix(in srgb,var(--mv-accent) 10%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 18%,transparent)}
+.mv-choice.on .name{font-weight:600}
+.mv-choice:focus-visible,.mv-layers .mv-cta:focus-visible,.mv-layers .mv-icon-btn:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-group .mv-cta{flex:none;font-size:11px;padding:5px 8px}
+/* Collapsible card-within-card box for the long imagery basemap selector. */
+.mv-imagery-hint{margin:2px 2px 0;padding:4px 6px 2px;font-size:10.5px;line-height:1.45;opacity:.88}
+/* Foldable group header (unmistakable disclosure chevron + active basemap chip). */
+.mv-group-chevron{flex:none;color:var(--mv-accent);font-size:12px;line-height:1;transform:rotate(0deg);transition:transform 160ms cubic-bezier(0.16,1,0.3,1)}
+.mv-group-chevron.open{transform:rotate(90deg)}
+.mv-group-toggle:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px;border-radius:6px}
+.mv-opacity{width:64px;flex:none;accent-color:var(--mv-accent)}
+.mv-overlay-row{gap:2px}
+.mv-none{padding:6px 8px 8px;font-size:11px;line-height:1.5;color:var(--mv-dim)}
+.mv-terrain-error{display:flex;align-items:flex-start;gap:6px;margin:2px 6px 6px;padding:7px 9px;border-radius:8px;background:color-mix(in srgb,#f0b84b 14%,transparent);border:.5px solid color-mix(in srgb,#f0b84b 38%,transparent);color:color-mix(in srgb,#f0b84b 65%,var(--mv-text))}
+.mv-terrain-error span{flex:1;min-width:0}
+.mv-terrain-error .mv-icon-btn{width:22px;height:22px;font-size:13px;flex:none}
+.mv-overlay-form{border:.5px solid var(--mv-line);border-radius:8px;padding:8px;margin:2px 4px 6px;display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb,var(--mv-lift) 40%,transparent)}
+.mv-overlay-form .mv-field{display:flex;flex-direction:column;gap:3px}
+.mv-overlay-form .mv-field label{font-size:10px;color:var(--mv-dim)}
+.mv-overlay-form input,.mv-overlay-form select{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:5px 7px;font:inherit;font-size:11px;min-width:0}
+.mv-icon-btn:hover{background:color-mix(in srgb,var(--mv-lift) 82%,transparent);color:var(--mv-text)}
+.mv-icon-btn.on{color:var(--mv-accent)}
+.mv-hud{position:absolute;left:10px;bottom:10px;z-index:9;padding:8px 11px;border-radius:11px;display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mv-dim);max-width:min(640px,calc(100% - 20px));white-space:nowrap;pointer-events:none}
+.mv-hud .row{display:flex;gap:10px;flex-wrap:nowrap;align-items:baseline;min-width:0;overflow:hidden}
+.mv-hud .row>span{flex:none;white-space:nowrap}
+.mv-hud b{color:var(--mv-text);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mv-pick{position:absolute;right:10px;bottom:10px;width:322px;max-height:44%;display:flex;flex-direction:column;z-index:13;border-radius:12px;overflow:hidden}
+.mv-pick>header{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:11px;color:var(--mv-dim);border-bottom:.5px solid var(--mv-line)}
+.mv-pick table{width:100%;border-collapse:collapse;font-size:11px;overflow:auto;display:block}
+.mv-pick td{padding:3px 9px;vertical-align:top;border-top:.5px solid var(--mv-line);word-break:break-all}
+.mv-pick td:first-child{color:var(--mv-dim);width:38%}
+.mv-measure{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:16px;z-index:11;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.35;color:var(--mv-text);white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--mv-glass-strong) 94%,transparent);border:.5px solid color-mix(in srgb,var(--mv-line) 80%,transparent);box-shadow:0 6px 18px rgba(0,0,0,.22);backdrop-filter:none;-webkit-backdrop-filter:none}
+.mv-measure-end{pointer-events:auto;appearance:none;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:11px;padding:3px 10px;border-radius:999px;cursor:pointer}
+.mv-measure-end:hover{border-color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 20%,transparent)}
+.mv-measure-end.danger{border-color:color-mix(in srgb,var(--mv-danger) 42%,var(--mv-line));color:var(--mv-danger)}
+.mv-measure-end.danger:hover{border-color:var(--mv-danger);background:color-mix(in srgb,var(--mv-danger) 18%,transparent)}
+.mv-measure-actions{display:inline-flex;align-items:center;gap:5px;pointer-events:auto}
+.mv-analysis-actions{display:flex;gap:6px;border-top:.5px solid var(--mv-line);padding-top:7px;margin-top:3px}
+.mv-analysis-actions .mv-cta{flex:1;padding:6px 8px;font-size:11px}
+.mv-toast{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:64px;z-index:var(--mv-z-toast);background:var(--mv-glass-strong);border:.5px solid var(--mv-line);color:var(--mv-text);padding:8px 14px;border-radius:9px;font-size:12px;max-width:72%;word-break:break-all;box-shadow:var(--mv-shadow)}
+.mv-overlay{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--mv-overlay);pointer-events:none}
+.mv-overlay.dim{background:var(--mv-scrim)}
+.mv-empty{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:470px;pointer-events:auto;padding:24px 28px;border-radius:16px;background:var(--mv-glass-strong);border:.5px solid var(--mv-line);box-shadow:0 24px 64px var(--mv-shadow)}
+.mv-empty .mv-empty-close{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:none;border-radius:7px;background:transparent;color:var(--mv-dim);font-size:14px;line-height:1;cursor:pointer;transition:background .12s,color .12s}
+.mv-empty .mv-empty-close:hover{background:color-mix(in srgb,var(--mv-lift) 80%,transparent);color:var(--mv-text)}
+.mv-empty .mv-empty-close:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-empty h2{margin:0;font-size:17px;font-weight:600;letter-spacing:.01em;color:var(--mv-text)}
+.mv-empty p{margin:0;color:var(--mv-dim);font-size:12px;line-height:1.75}
+.mv-empty .buttons{display:flex;gap:8px;margin-top:2px}
+.mv-cta{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:12px;padding:8px 16px;border-radius:9px;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.mv-cta.primary{background:color-mix(in srgb,var(--mv-accent) 20%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 45%,transparent)}
+.mv-cta:hover{border-color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 26%,transparent)}
+.mv-cta:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-cta:disabled{opacity:.45;cursor:not-allowed}
+.mv-spinner{width:24px;height:24px;border-radius:50%;border:2px solid rgba(120,160,255,.22);border-top-color:var(--mv-accent);animation:mv-spin .9s linear infinite}
+@keyframes mv-spin{to{transform:rotate(360deg)}}
+.mv-overlay.dim:has(>.mv-empty>.mv-spinner){background:color-mix(in srgb,var(--mv-scrim) 42%,transparent)}
+.mv-overlay.dim>.mv-empty:has(>.mv-spinner){box-sizing:border-box;width:min(290px,100%);padding:30px 24px 26px;gap:22px;border-radius:22px;background:color-mix(in srgb,var(--mv-glass-strong) 94%,transparent);border-color:color-mix(in srgb,#8bb6dc 20%,transparent);box-shadow:0 12px 40px rgba(62,103,143,.1);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.mv-overlay.dim>.mv-empty:has(>.mv-spinner) p{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:12px;font-weight:500;line-height:1.6;letter-spacing:.02em;color:var(--mv-dim)}
+.mv-overlay.dim>.mv-empty>.mv-spinner{position:relative;box-sizing:border-box;flex:0 0 80px;width:80px!important;height:80px!important;min-width:80px;min-height:80px;max-width:80px;max-height:80px;aspect-ratio:1;overflow:hidden;isolation:isolate;border:0;border-radius:50%!important;corner-shape:round!important;clip-path:circle(50%);background:#e2f2fd;box-shadow:none;animation:none}
+.mv-overlay.dim>.mv-empty>.mv-spinner::before,.mv-overlay.dim>.mv-empty>.mv-spinner::after{content:none}
+.mv-loading-globe{display:block;width:80px!important;height:80px!important;border:0;border-radius:50%!important;corner-shape:round!important;clip-path:circle(50%)}
+.mv-modal{position:absolute;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:var(--mv-scrim);padding:20px}
+.mv-dialog{width:min(740px,94%);max-height:86%;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--mv-glass-strong);border:.5px solid var(--mv-line);box-shadow:0 24px 64px var(--mv-shadow)}
+.mv-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:.5px solid var(--mv-line);font-size:13px;font-weight:600}
+.mv-tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:.5px solid var(--mv-line)}
+.mv-tab{appearance:none;border:0;background:transparent;color:var(--mv-dim);font:inherit;font-size:12px;padding:8px 12px;border-radius:8px 8px 0 0;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.mv-tab:hover{color:var(--mv-text)}
+.mv-tab.on{color:var(--mv-text);border-bottom-color:var(--mv-accent)}
+.mv-tab:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-dialog .body{padding:12px 14px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.mv-note{margin:0 0 2px;color:var(--mv-dim);font-size:11px;line-height:1.65}
+.mv-src{display:flex;align-items:center;gap:8px;padding:8px 10px;border:.5px solid var(--mv-line);border-radius:9px;background:color-mix(in srgb,var(--mv-bg) 55%,transparent)}
+.mv-src .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.mv-src .meta b{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-src .meta span{font-size:10.5px;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-src .badge{font-size:10px;padding:1px 6px;border-radius:999px;border:.5px solid var(--mv-line);color:var(--mv-dim);flex:none}
+.mv-form{border:.5px solid var(--mv-line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:color-mix(in srgb,var(--mv-bg) 42%,transparent)}
+.mv-form .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mv-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mv-field label{font-size:10.5px;color:var(--mv-dim)}
+.mv-field input,.mv-field select{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:6px 8px;font:inherit;font-size:12px;outline:none;min-width:0}
+.mv-field input:focus,.mv-field select:focus{border-color:var(--mv-accent)}
+.mv-field.check{flex-direction:row;align-items:center;gap:7px}
+.mv-field.check label{font-size:12px;color:var(--mv-text);cursor:pointer}
+.mv-field.check input{appearance:auto;width:13px;height:13px;padding:0;margin:0}
+.mv-dialog .footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-top:.5px solid var(--mv-line)}
+.mv-dialog .footer .right{display:flex;gap:8px}
+
+.mv-seg{display:flex;gap:2px;padding:3px;border:.5px solid var(--mv-line);border-radius:9px;background:var(--mv-input)}
+.mv-seg button{appearance:none;border:0;background:transparent;color:var(--mv-dim);font:inherit;font-size:11.5px;padding:6px 12px;border-radius:6px;cursor:pointer;flex:1}
+.mv-seg button.on{background:color-mix(in srgb,var(--mv-accent) 22%,transparent);color:var(--mv-text)}
+.mv-seg button:focus-visible,.mv-icon-btn:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+/* Docked inside the session right sidebar: fill the tab body, tighten chrome. */
+/* The host already draws the tab strip right above this body, so the floating
+   toolbar keeps a visible gap instead of hugging it; the layer card follows the
+   same offset so the two never collide when the action row wraps. */
+.mv-root.mv-docked{container-type:inline-size;margin-top:9px;--mv-console-top:16px;--mv-console-right:16px;--mv-console-gap:3px}
+.mv-root.mv-docked .mv-chrome{max-height:calc(100% - 32px)}
+.mv-root.mv-docked .mv-actions{gap:0;padding:3px 3px 3px 5px;max-width:100%;min-width:0;row-gap:2px}
+.mv-root.mv-docked .mv-shader{top:96px;left:20px;width:min(320px,calc(100% - 40px));max-height:calc(100% - 250px)}
+.mv-root.mv-docked .mv-dialog{width:min(680px,96%)}
+/* Narrow docked panes: shrink labels, then separators, before the action row
+   is allowed to wrap; the dock follows the wrapped height through flex flow. */
+@container (max-width: 760px){
+  .mv-root.mv-docked .mv-actions .mv-btn{padding:6px 8px}
+  .mv-root.mv-docked .mv-actions .mv-sep{margin:0 1px}
+  .mv-root.mv-docked .mv-actions .mv-btn.icon{padding:7px 6px}
+}
+@container (max-width: 620px){
+  .mv-root.mv-docked .mv-actions .mv-btn-label{display:none}
+  .mv-root.mv-docked .mv-actions .mv-btn{padding:7px 8px}
+}
+@container (max-width: 540px){
+  .mv-root.mv-docked .mv-actions{justify-content:flex-end}
+}
+/* 320px-wide docks: drop the separators and extra padding so the action row
+   wraps cleanly instead of overflowing the pane. */
+@container (max-width: 420px){
+  .mv-root.mv-docked{--mv-console-top:12px;--mv-console-right:12px;--mv-console-gap:2px}
+  .mv-root.mv-docked .mv-chrome{max-height:calc(100% - 24px)}
+  .mv-root.mv-docked .mv-actions .mv-btn{padding:6px 7px}
+  .mv-root.mv-docked .mv-actions .mv-sep{display:none}
+  .mv-root.mv-docked .mv-actions .mv-btn.icon{padding:7px 6px}
+  .mv-root.mv-docked .mv-layers{top:92px;right:12px;width:min(284px,calc(100% - 24px))}
+  .mv-root.mv-docked .mv-right{width:min(300px,calc(100% - 24px))}
+  .mv-root.mv-docked .mv-right .mv-layers{position:static;top:auto;right:auto;width:100%;max-height:none}
+  .mv-root.mv-docked .mv-right .mv-analysis{max-width:100%}
+  .mv-root.mv-docked .mv-tools{max-height:min(48%,360px)}
+  .mv-root.mv-docked .mv-shader{top:92px;left:12px;width:min(320px,calc(100% - 24px));max-height:calc(100% - 236px)}
+}
+/* Snapshot mode: the picture is meant to be clean, so every overlay is hidden. */
+.mv-about{display:flex;flex-direction:column;gap:12px;padding:2px 0;font-size:12px}
+.mv-about .intro{margin:0;color:var(--mv-dim);line-height:1.75}
+.mv-about .row{display:flex;gap:12px;align-items:baseline}
+.mv-about .row .key{width:76px;flex:none;color:var(--mv-dim);font-size:11px}
+.mv-about a{color:var(--mv-accent);text-decoration:none;word-break:break-all}
+.mv-about a:hover{text-decoration:underline}
+.mv-about .team{display:flex;flex-direction:column;gap:1px}
+.mv-about .team small{color:var(--mv-dim);font-size:10.5px}
+.mv-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:.5px solid var(--mv-line);border-radius:9px;background:color-mix(in srgb,var(--mv-bg) 55%,transparent)}
+.mv-toggle .text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mv-toggle .text b{font-size:12px;font-weight:600}
+.mv-toggle .text span{color:var(--mv-dim);font-size:10.5px;line-height:1.5}
+.mv-toggle input{appearance:auto;width:15px;height:15px;flex:none;margin:0;cursor:pointer}
+/* Local path authorisation dialog: narrower than the settings dialog, with
+   labelled path rows so the user sees exactly which folder is granted. */
+.mv-access{width:min(560px,94%)}
+.mv-access-path{display:flex;flex-direction:column;gap:6px;border:.5px solid var(--mv-line);border-radius:9px;padding:9px 11px;background:color-mix(in srgb,var(--mv-bg) 42%,transparent)}
+.mv-access-path .row{display:flex;gap:10px;align-items:baseline;min-width:0}
+.mv-access-path .key{flex:none;width:54px;font-size:10.5px;color:var(--mv-dim)}
+.mv-access-path code{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;line-height:1.55;color:var(--mv-text);word-break:break-all;user-select:text}
+.mv-access .mv-note b{color:var(--mv-text);font-weight:600}
+.mv-access .footer .right{margin-left:auto}
+.mv-health{width:min(680px,94%)}
+.mv-health-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0}
+.mv-health-rows{display:flex;flex-direction:column;gap:5px}
+.mv-health-rows .row{display:flex;gap:10px;font-size:12px;line-height:1.5}
+.mv-health-rows .key{width:112px;flex:none;color:var(--mv-dim);font-size:11px}
+.mv-health-rows .value{min-width:0;word-break:break-all}
+.mv-health-section{display:flex;flex-direction:column;gap:6px;border-top:.5px solid var(--mv-line);padding-top:8px}
+.mv-health-section>b{font-size:12px}
+.mv-health-runtime{font-size:11.5px;color:var(--mv-dim);line-height:1.6}
+.mv-health .issues{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;max-height:220px;overflow:auto}
+.mv-health .issues li{display:flex;gap:8px;align-items:baseline;font-size:11.5px;line-height:1.55}
+.mv-health .issues .badge{flex:none;font-size:10px;padding:1px 6px;border-radius:999px;border:.5px solid var(--mv-line);color:var(--mv-dim)}
+.mv-health .issues .lvl-error .badge{color:#ff8b8b;border-color:rgba(255,139,139,.45)}
+.mv-health .issues .lvl-warn .badge{color:#ffc46b;border-color:rgba(255,196,107,.45)}
+.mv-health .issues code{flex:none;color:var(--mv-accent);font-size:10.5px}
+.mv-health .issues .msg{color:var(--mv-dim);word-break:break-word}
+.mv-health-path{display:flex;align-items:center;gap:8px;border-top:.5px solid var(--mv-line);padding-top:8px;font-size:11px}
+.mv-health-path .key{flex:none;color:var(--mv-dim)}
+.mv-health-path code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mv-text);direction:rtl;text-align:left}
+/* Narrow panes: keep the primary cursor/elevation readout on one line and drop
+   secondary telemetry instead of letting every glyph wrap into a vertical column. */
+@container (max-width: 560px){
+  .mv-root.mv-docked .mv-hud .mv-hud-camera,.mv-root.mv-docked .mv-hud .mv-hud-heading{display:none}
+  .mv-root.mv-docked .mv-hud .mv-hud-layer{display:none}
+}
+@container (max-width: 420px){
+  .mv-root.mv-docked .mv-hud{padding:6px 9px;font-size:10.5px;gap:2px}
+  .mv-root.mv-docked .mv-hud .mv-hud-fps{display:none}
+}
+@media (max-width: 760px){
+  .mv-hud .mv-hud-camera,.mv-hud .mv-hud-heading,.mv-hud .mv-hud-layer{display:none}
+}
+@media (max-width: 480px){
+  .mv-hud{padding:6px 9px;font-size:10.5px;gap:2px}
+  .mv-hud .mv-hud-fps{display:none}
+}
+/* v1.7 P0 — the scene as an instrument: a restrained vignette instead of more
+   chrome, a selection card with corner brackets, and the tour story bar. */
+.mv-root::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(115% 115% at 50% 46%,rgba(3,7,13,0) 56%,rgba(3,7,13,.26) 100%)}
+.mv-root[data-mv-scheme="light"]::after{background:radial-gradient(115% 115% at 50% 46%,rgba(24,34,50,0) 58%,rgba(24,34,50,.10) 100%)}
+.mv-sel-anchor{position:absolute;left:0;top:0;width:0;height:0;z-index:8;pointer-events:none}
+.mv-sel-anchor .c{position:absolute;width:11px;height:11px;border:1.5px solid #7dd3fc;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+.mv-sel-anchor .c.tl{left:-26px;top:-26px;border-right:0;border-bottom:0}
+.mv-sel-anchor .c.tr{left:15px;top:-26px;border-left:0;border-bottom:0}
+.mv-sel-anchor .c.bl{left:-26px;top:15px;border-right:0;border-top:0}
+.mv-sel-anchor .c.br{left:15px;top:15px;border-left:0;border-top:0}
+.mv-sel-anchor .leader{position:absolute;left:0;top:14px;width:1px;height:52px;background:linear-gradient(180deg,rgba(125,211,252,.9),rgba(125,211,252,.02))}
+.mv-sel-anchor .chip{position:absolute;left:8px;top:38px;padding:2px 6px;border-radius:5px;background:rgba(6,12,20,.78);color:#d8ecff;font:inherit;font-size:10.5px;font-variant-numeric:tabular-nums;white-space:nowrap;border:.5px solid rgba(125,211,252,.35)}
+.mv-select{position:absolute;box-sizing:border-box;left:0;right:0;margin:0 auto;bottom:18px;z-index:12;width:min(360px,calc(100% - 24px));max-height:calc(100% - 132px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:9px;animation:mv-fade .16s cubic-bezier(.16,1,.3,1)}
+.mv-scene-details{position:absolute;top:64px;right:12px;z-index:30;width:min(360px,calc(100% - 24px));max-height:calc(100% - 130px);overflow:auto;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;animation:mv-fade .16s ease-out}
+.mv-scene-details>header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:var(--mv-text)}
+.mv-sd-section{display:flex;flex-direction:column;gap:4px;border-top:.5px solid var(--mv-line);padding-top:7px}
+.mv-sd-section:first-of-type{border-top:0;padding-top:0}
+.mv-sd-title{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mv-dim)}
+.mv-sd-row{display:flex;align-items:baseline;gap:8px;font-size:11.5px}
+.mv-sd-row span{color:var(--mv-dim);flex:none}
+.mv-sd-row b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-sd-layer{display:flex;flex-direction:column;gap:2px;font-size:11.5px;padding:4px 0}
+.mv-sd-layer b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-sd-layer span{color:var(--mv-dim);font-size:10.5px;font-variant-numeric:tabular-nums}
+.mv-sd-empty{font-size:11px;color:var(--mv-dim)}
+.mv-sd-warn{font-size:10.5px;line-height:1.45;color:#f0b84b;margin:0}
+.mv-select header{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mv-dim);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase}
+.mv-select h3{margin:0;font-size:15px;font-weight:600;line-height:1.4;color:var(--mv-text);overflow-wrap:anywhere}
+.mv-select p{margin:0}
+.mv-select .layer{font-size:11px;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-select .facts{display:flex;flex-direction:column;gap:4px;border-top:.5px solid var(--mv-line);border-bottom:.5px solid var(--mv-line);padding:7px 0}
+.mv-select .fact{display:flex;align-items:baseline;gap:6px;font-size:11.5px}
+.mv-select .fact .key{color:var(--mv-dim);flex:none}
+.mv-select .fact b{font-weight:600;font-variant-numeric:tabular-nums}
+.mv-select .fact em{flex:1;min-width:0;text-align:right;font-style:normal;font-size:10.5px;color:var(--mv-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-select .fact .mv-sel-conf{margin-left:auto;flex:none;font-size:9.5px;line-height:1;padding:2px 5px;border-radius:5px;border:1px solid color-mix(in srgb,currentColor 45%,transparent);background:color-mix(in srgb,currentColor 12%,transparent);white-space:nowrap}
+.mv-select .props{display:flex;flex-direction:column;gap:3px;border-bottom:.5px solid var(--mv-line);padding:6px 0;min-height:0;max-height:220px;overflow:auto;scrollbar-width:thin}
+.mv-select .props-title{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--mv-dim)}
+.mv-select .coords{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:11px;color:var(--mv-dim)}
+.mv-select .coords code{flex:1;font-size:11px;font-variant-numeric:tabular-nums;color:var(--mv-text)}
+.mv-select .props-more{margin:4px 0 0;font-size:10px;color:var(--mv-dim)}
+.mv-sel-meta{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 7px}
+.mv-sel-meta-chip{padding:2px 6px;border-radius:6px;font-size:10.5px;line-height:1.3;color:var(--mv-dim);background:color-mix(in srgb,var(--mv-lift) 72%,transparent);border:.5px solid var(--mv-line);white-space:nowrap}
+.mv-sel-props-toggle{appearance:none;margin-top:4px;padding:3px 6px;border-radius:6px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 55%,transparent);color:var(--mv-accent);font:inherit;font-size:10.5px;font-weight:500;cursor:pointer;align-self:flex-start}
+.mv-sel-props-toggle:hover{background:color-mix(in srgb,var(--mv-accent) 12%,transparent)}
+.mv-sel-props-toggle:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-select .prop{display:flex;align-items:baseline;gap:8px;font-size:11px;min-width:0}
+.mv-select .prop span{flex:none;max-width:42%;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-select .prop b{flex:1;min-width:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-sel-conf.high{color:#4ade80}
+.mv-sel-conf.medium{color:#f0b84b}
+.mv-sel-conf.low{color:#ff8b8b}
+.mv-select .sampling{font-size:10px;color:var(--mv-dim);line-height:1.45}
+.mv-select .footnote{margin:0;font-size:9.5px;line-height:1.45;color:color-mix(in srgb,var(--mv-dim) 78%,transparent)}
+.mv-select .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.mv-select .actions .mv-cta{flex:1;padding:6px 8px;font-size:11.5px;white-space:nowrap}
+.mv-select .actions .mv-cta:disabled{opacity:.5;cursor:default}
+.mv-select-loading{flex-direction:row;align-items:center;gap:9px;font-size:11.5px;color:var(--mv-dim)}
+.mv-select-loading .mv-spinner{width:14px;height:14px;border-width:2px}
+.mv-select-error{font-size:11.5px;line-height:1.5;color:color-mix(in srgb,#ff8b8b 78%,var(--mv-text));border-left:2px solid #ff8b8b;padding-left:8px}
+.mv-sel-hint{position:absolute;left:0;right:0;margin:0 auto;width:max-content;top:62px;z-index:11;padding:6px 12px;border-radius:999px;font-size:11px;color:var(--mv-dim);pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+.mv-tour{position:absolute;left:0;right:0;margin:0 auto;bottom:18px;z-index:12;width:min(560px,calc(100% - 20px));border-radius:12px;padding:9px 12px 10px;display:flex;flex-direction:column;gap:6px;animation:mv-fade .2s cubic-bezier(.16,1,.3,1)}
+.mv-tour-head{display:flex;align-items:center;gap:8px}
+.mv-tour-head b{font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--mv-dim);text-transform:uppercase}
+.mv-tour-stop-name{font-size:11.5px;font-weight:600;color:var(--mv-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mv-tour-progress{margin-left:auto;font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
+.mv-tour-body{display:flex;align-items:center;gap:10px;min-width:0}
+.mv-tour-thumb{width:64px;height:40px;border-radius:7px;object-fit:cover;flex:none;border:.5px solid var(--mv-line)}
+.mv-tour-caption{margin:0;font-size:13px;line-height:1.5;color:var(--mv-text);flex:1;min-width:0}
+.mv-tour-actions{display:flex;align-items:center;gap:6px}
+.mv-tour-actions .mv-cta{flex:1;padding:6px 10px;font-size:11.5px}
+.mv-tour-hint{margin:0;font-size:10px;color:var(--mv-dim)}
+@keyframes mv-fade{from{opacity:0}to{opacity:1}}
+.mv-group-actions{display:flex;gap:6px;flex:none}
+.mv-bm-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 48%,transparent);border:.5px solid var(--mv-line);font-size:10.5px;color:var(--mv-dim)}
+.mv-bm-bar-text{font-variant-numeric:tabular-nums}
+.mv-bm-bar-btn{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-input);color:var(--mv-text);border-radius:6px;padding:2px 7px;font:inherit;font-size:10px;cursor:pointer}
+.mv-bm-bar-btn:hover{border-color:var(--mv-accent);color:var(--mv-accent)}
+.mv-bm-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mv-bookmark{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:10px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 38%,transparent);transition:border-color 140ms ease,background-color 140ms ease}
+.mv-bookmark:hover{border-color:color-mix(in srgb,var(--mv-accent) 32%,var(--mv-line))}
+.mv-bookmark.active{border-color:color-mix(in srgb,var(--mv-accent) 55%,var(--mv-line));background:color-mix(in srgb,var(--mv-accent) 9%,transparent)}
+.mv-bm-main{display:flex;align-items:stretch;gap:8px;min-width:0}
+.mv-bm-thumb{position:relative;appearance:none;padding:0;width:82px;height:54px;border-radius:7px;overflow:hidden;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-bg) 75%,var(--mv-accent) 10%);cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
+.mv-bm-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.mv-bm-thumb:hover{border-color:var(--mv-accent)}
+.mv-bm-thumb-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--mv-dim);font-variant-numeric:tabular-nums;line-height:1.2}
+.mv-bm-thumb-ph strong{font-size:11px;font-weight:600;color:var(--mv-text)}
+.mv-bm-thumb-ph small{font-size:9.5px;opacity:.8}
+.mv-bm-index{position:absolute;top:3px;left:3px;min-width:17px;height:17px;padding:0 4px;border-radius:5px;background:rgba(15,23,42,.78);color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.mv-bm-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:2px}
+.mv-bm-title-row{display:flex;align-items:center;gap:4px;min-width:0}
+.mv-bm-title-row .mv-bookmark-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;padding:1px 0}
+.mv-bm-title-row .mv-bookmark-name:hover{color:var(--mv-accent)}
+.mv-bm-rename{flex:1;min-width:0;background:var(--mv-input);border:.5px solid var(--mv-accent);color:var(--mv-text);border-radius:5px;padding:1px 6px;font:inherit;font-size:12px;font-weight:600;outline:none}
+.mv-bm-ops{display:flex;align-items:center;gap:2px;flex:none}
+.mv-bm-op{appearance:none;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--mv-dim);font-size:11px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.mv-bm-op:hover:not(:disabled){background:color-mix(in srgb,var(--mv-accent) 14%,transparent);color:var(--mv-text)}
+.mv-bm-op.danger:hover:not(:disabled){background:color-mix(in srgb,var(--mv-danger) 16%,transparent);color:var(--mv-danger)}
+.mv-bm-op:disabled{opacity:.28;cursor:default}
+.mv-bm-meta{font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-bm-coords{font-size:10px;color:color-mix(in srgb,var(--mv-dim) 78%,transparent);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-caption{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:4px 7px;font:inherit;font-size:11px;margin:0;outline:none;min-width:0;width:100%;box-sizing:border-box}
+.mv-caption:focus{border-color:var(--mv-accent)}
+.mv-caption::placeholder{color:color-mix(in srgb,var(--mv-dim) 70%,transparent)}
+.mv-tool-group{display:block;padding:8px 0 4px;border-top:.5px solid var(--mv-line);min-width:0}
+.mv-tool-group:first-child{border-top:0;padding-top:4px}
+.mv-tool-group>.mv-group-title{display:block;margin:0 0 5px;font-size:11px;line-height:1.4;color:var(--mv-dim);font-weight:600}
+.mv-tool-group-body{display:flex;flex-direction:column;gap:5px;min-width:0}
+.mv-tool-group-body>.mv-none,.mv-tool-group-body .mv-selection>.mv-none{margin:0;padding:1px 0 1px 8px;border-left:2px solid color-mix(in srgb,var(--mv-accent) 28%,var(--mv-line));font-size:11px;line-height:1.5;overflow-wrap:break-word}
+.mv-tool-group-body>.mv-tool-grid{margin:3px 0 6px}
+.mv-tool-group-body .mv-cta,.mv-selection-actions .mv-cta{box-sizing:border-box;min-height:0;font-size:11px;line-height:1.4}
+.mv-tools .mv-cta{border:.5px solid var(--mv-line);border-radius:8px;box-shadow:none;word-break:normal}
+.mv-tools .mv-cta[aria-pressed="true"]{border-color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 13%,var(--mv-glass));color:var(--mv-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mv-accent) 22%,transparent)}
+.mv-tool-group-body>.mv-cta{width:100%;white-space:normal;text-wrap:pretty;padding:5px 8px}
+.mv-tool-group-body .mv-selection{margin:0;gap:5px;min-width:0}
+.mv-selection-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.mv-selection-modes .mv-cta{width:100%;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-tools .mv-group-actions{display:flex;gap:6px}
+.mv-tools .mv-sun{margin:0}
+/* Toolbox v1.6: 2-column bento tile index; clicking a tile opens a pop-out ToolWindow. */
+.mv-tool-index-wrap{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.mv-tool-index{flex:none;align-content:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:8px 10px 10px}
+.mv-tool-group-title{grid-column:1/-1;padding:6px 2px 1px;color:var(--mv-dim);font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-top:.5px solid var(--mv-line);margin-top:2px}
+.mv-tool-group-title:first-child{border-top:0;margin-top:0;padding-top:0}
+@container (max-width: 240px){.mv-tool-index{grid-template-columns:minmax(0,1fr)}}
+.mv-tool-entry{position:relative;appearance:none;display:flex;align-items:center;gap:7px;width:100%;min-width:0;border:.5px solid var(--mv-line);border-radius:10px;background:color-mix(in srgb,var(--mv-lift) 46%,transparent);color:var(--mv-text);font:inherit;font-size:11.5px;font-weight:500;padding:7px 8px;cursor:pointer;text-align:left;transition:background-color 140ms ease,border-color 140ms ease}
+.mv-tool-entry:hover{background:color-mix(in srgb,var(--mv-lift) 85%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 28%,var(--mv-line))}
+.mv-tool-entry.on{background:color-mix(in srgb,var(--mv-accent) 13%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 36%,transparent)}
+.mv-tool-entry:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-tool-entry-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:color-mix(in srgb,var(--mv-dim) 12%,transparent);color:var(--mv-dim);flex:none}
+.mv-tool-entry.on .mv-tool-entry-icon{background:color-mix(in srgb,var(--mv-accent) 18%,transparent);color:var(--mv-accent)}
+.mv-tool-entry-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-tool-entry-dot{width:6px;height:6px;border-radius:999px;background:var(--mv-accent);flex:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--mv-accent) 22%,transparent)}
+.mv-toolwin{position:relative;width:100%;flex:0 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:13px;overflow:hidden;border-top:2px solid color-mix(in srgb,var(--mv-accent) 55%,transparent)}
+.mv-toolwin>header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px 8px 12px;border-bottom:.5px solid var(--mv-line);flex-shrink:0;font-size:12px;font-weight:600;color:var(--mv-text)}
+.mv-toolwin.minimized>header{border-bottom:0}
+.mv-toolwin-title{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.mv-toolwin-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--mv-accent) 14%,transparent);color:var(--mv-accent);flex:none}
+.mv-toolwin-title>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-toolwin-body{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;padding:8px 12px 10px;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
+.mv-toolwin-body>p.mv-none:last-child{margin-top:auto;padding-top:8px}
+.mv-toolwin-body>.mv-tool-grid{margin:0}
+.mv-toolwin-body .mv-cta{border:.5px solid var(--mv-line);border-radius:8px;font-size:11px;line-height:1.4}
+.mv-toolwin-body .mv-cta[aria-pressed="true"]{border-color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 13%,var(--mv-glass))}
+.mv-toolwin-body .mv-group-title{margin-top:4px}
+.mv-floating.moved{position:absolute;right:auto;bottom:auto;margin:0;box-shadow:0 18px 48px rgba(2,8,20,.32),0 2px 10px rgba(2,8,20,.14)}
+.mv-floating.dragging{opacity:.96;box-shadow:0 24px 60px rgba(2,8,20,.42);transition:none!important;user-select:none;-webkit-user-select:none}
+.mv-floating.dragging *{user-select:none!important;-webkit-user-select:none!important}
+.mv-window-header{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.mv-floating.dragging .mv-window-header,.mv-floating.dragging .mv-drag-handle{cursor:grabbing}
+.mv-window-header :is(.title,.mv-toolwin-title,.mv-tools-title,.mv-tabs){flex:1;min-width:0}
+.mv-drag-handle{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:24px;padding:0;margin:0 2px 0 -4px;border:0;border-radius:6px;background:transparent;color:var(--mv-dim);font-size:12px;letter-spacing:-1px;line-height:1;cursor:grab;touch-action:none;flex:none;user-select:none;-webkit-user-select:none}
+.mv-drag-handle:hover,.mv-drag-handle:focus-visible{color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 12%,transparent);outline:none}
+.mv-drag-handle:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
+.mv-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.mv-tools-hint{flex:none;font-size:10.5px;line-height:1.5;color:var(--mv-dim);margin:auto 0 0;padding:7px 12px 10px;border-top:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-bg) 35%,transparent);text-wrap:pretty}
+.mv-tools-count{flex:none;font-size:10px;font-weight:500;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--mv-accent) 14%,transparent);color:var(--mv-accent)}
+.mv-profile-opts{display:flex;flex-direction:column;gap:4px;padding:6px 8px;border:.5px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-bg) 35%,transparent)}
+.mv-profile-opt{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--mv-dim)}
+.mv-profile-opt span{flex:none}
+.mv-profile-opt select{flex:1;min-width:0;max-width:170px;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:3px 6px;font:inherit;font-size:10.5px}
+.mv-tool-effects-list{display:flex;flex-direction:column;gap:3px;padding:2px 0}
+.mv-tool-effects-list .mv-layer{min-height:26px;padding:4px 6px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.mv-root.mv-docked .mv-toolwin{max-height:none}
+.mv-bookmark-name{appearance:none;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:4px 0}
+.mv-root :is(button,input,select,textarea):focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
+.mv-data-panel{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain}
+.mv-select>*{flex-shrink:0}
+.mv-select .layer,.mv-select .prop,.mv-select .fact{font-size:12px}
+.mv-select .sampling,.mv-select .footnote,.mv-select .props-title,.mv-select .fact em{font-size:11px;line-height:1.5;color:var(--mv-dim)}
+.mv-select .fact .mv-sel-conf{font-size:11px;line-height:1.2}
+.mv-root .mv-sel-conf.high{color:light-dark(#167344,#76e0a4)}
+.mv-root .mv-sel-conf.medium{color:light-dark(#8a5208,#f0be65)}
+.mv-root .mv-sel-conf.low{color:light-dark(#b52b35,#ffadb4)}
+.mv-swipe{position:absolute;inset:0;pointer-events:none;z-index:18;overflow:hidden}
+.mv-swipe-line{position:absolute;background:var(--mv-accent,#38bdf8);box-shadow:0 0 8px rgba(0,0,0,.45)}
+.mv-swipe.vert .mv-swipe-line{top:0;bottom:0;width:2px;transform:translateX(-1px)}
+.mv-swipe.horiz .mv-swipe-line{left:0;right:0;height:2px;transform:translateY(-1px)}
+.mv-swipe-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:999px;background:var(--mv-surface-hi,rgba(15,23,42,.92));border:1.5px solid var(--mv-accent,#38bdf8);color:var(--mv-fg,#f8fafc);display:flex;align-items:center;justify-content:center;font-size:13px;cursor:ew-resize;pointer-events:auto;user-select:none;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.mv-swipe.horiz .mv-swipe-handle{cursor:ns-resize}
+.mv-swipe-badge{position:absolute;padding:3px 8px;border-radius:999px;background:rgba(15,23,42,.82);color:#f8fafc;font-size:11px;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;border:.5px solid rgba(255,255,255,.18)}
+.mv-swipe.vert .mv-swipe-badge.with{top:56px;right:10px}
+.mv-swipe.vert .mv-swipe-badge.without{top:56px;left:10px}
+.mv-swipe.horiz .mv-swipe-badge.with{left:16px;bottom:10px}
+.mv-swipe.horiz .mv-swipe-badge.without{left:16px;top:10px}
+.mv-swipe-bar{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;pointer-events:auto;font-size:12px}
+.mv-swipe-title{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+${VECTOR_CSS}
+${VISION_CSS}
+${SELECTION_QUESTION_CSS}
+${PARSE_CSS}
+${RASTER_TIMELINE_CSS}
+${COMPARE_CSS}
+${LAYERS_CSS}
+@container (max-width:480px){
+  .mv-root.mv-docked{--mv-console-top:12px;--mv-console-right:12px;--mv-console-gap:2px}
+  .mv-root.mv-docked .mv-chrome{left:12px;right:12px;width:auto;max-width:none;max-height:calc(100% - 24px)}
+  .mv-root.mv-docked .mv-right{width:100%!important;max-width:none;max-height:calc(100% - 132px)}
+  .mv-root.mv-docked .mv-shader{box-sizing:border-box;left:12px;right:12px;width:auto;max-height:calc(100% - 132px)}
+  .mv-root.mv-docked .mv-tools{max-height:none}
+  .mv-root .mv-select{left:12px;right:12px;width:auto;margin:0;bottom:16px;max-height:calc(100% - 132px)}
+  .mv-root:has(.mv-shader) .mv-right,.mv-root:has(.mv-select) .mv-right,.mv-root:has(.mv-select) .mv-shader{visibility:hidden;pointer-events:none}
+  .mv-root .mv-select .actions .mv-cta{flex:1 1 100px;min-height:36px}
+}
+@media(pointer:coarse){
+  .mv-root .mv-icon-btn{width:44px;height:44px}
+  .mv-root .mv-layer{flex-wrap:wrap}
+  .mv-root .mv-cta,.mv-root .mv-layer-tab{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.mv-root *,.mv-root *::before,.mv-root *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.mv-ext-overlay{position:absolute;inset:0;z-index:8;pointer-events:none}
+.mv-ext-overlay>*{pointer-events:auto}
+.mv-ext-tool-group{flex:none;padding:10px 10px 10px;border-top:.5px solid var(--mv-line);margin:0}
+.mv-ext-tool-group>.mv-group-title{margin:0 0 7px;padding:0 2px;color:var(--mv-dim);font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+`;
+var TOOL_CSS = `
+.mv-toolrow{display:flex;align-items:center;min-width:0;height:calc(24px + var(--dsh-content-font-delta,0px));color:var(--dsw-alias-label-tertiary,#8a8f98);font-size:var(--dsh-content-font-size-secondary,13px);line-height:calc(24px + var(--dsh-content-font-delta,0px))}
+.mv-toolrow .glyph{display:inline-flex;flex:none;align-items:center;justify-content:center;width:calc(16px + var(--dsh-content-font-delta,0px));height:calc(16px + var(--dsh-content-font-delta,0px));margin-right:6px;color:inherit}
+.mv-toolrow .glyph svg{width:calc(14px + var(--dsh-content-font-delta,0px));height:calc(14px + var(--dsh-content-font-delta,0px))}
+.mv-toolrow .title{flex:none;color:inherit}
+.mv-toolrow .sep{flex:none;width:2px;height:2px;margin:0 8px;border-radius:1px;background:var(--dsw-alias-label-caption,#a8adb5)}
+.mv-toolrow .summary{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-toolrow[data-state="error"] .summary{color:var(--dsw-alias-state-error-primary,#e5484d)}
+.mv-toolrow .open{appearance:none;flex:none;margin-left:8px;border:.5px solid var(--dsw-alias-border-l1,#d0d4da);border-radius:999px;background:var(--dsw-alias-bg-base,transparent);color:var(--dsw-alias-label-secondary,#5b6068);font:inherit;font-size:11px;line-height:16px;padding:2px 9px;cursor:pointer;opacity:.72;transition:opacity .1s,background .1s}
+.mv-toolrow .open:hover,.mv-toolrow .open:focus-visible{opacity:1;background:var(--dsw-alias-interactive-bg-hover-solid,rgba(127,127,127,.16));color:var(--dsw-alias-label-primary,#0f1115)}
+.mv-toolrow .open:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#4176e6);outline-offset:1px}
+.mv-toolrow .thumb{flex:none;display:inline-flex;margin-left:8px;width:40px;height:24px;overflow:hidden;border-radius:4px;border:.5px solid var(--dsw-alias-border-l1,#d0d4da);background:var(--dsw-alias-bg-base,transparent)}
+.mv-toolrow .thumb img{display:block;width:100%;height:100%;object-fit:cover}
+`;
+
 // src/client/ui/icons.js
-var import_react = __toESM(require("react"), 1);
-var h = import_react.default.createElement;
+var import_react3 = __toESM(require("react"), 1);
+var h = import_react3.default.createElement;
 function ViewerIcon({ size = 18 }) {
   return h(
     "svg",
@@ -3503,11 +5149,679 @@ function GlyphIcon({ name, size = 16 }) {
   );
 }
 
+// src/client/ui/tool-row.js
+var h2 = import_react4.default.createElement;
+function HeaderButton(props) {
+  const fallbackT = useTranslation();
+  const t2 = typeof props.t === "function" ? props.t : fallbackT;
+  const [hover, setHover] = import_react4.default.useState(false);
+  return h2(
+    "button",
+    {
+      type: "button",
+      title: t2("header.open"),
+      "aria-label": t2("header.open"),
+      style: {
+        appearance: "none",
+        border: 0,
+        padding: 0,
+        margin: 0,
+        flex: "none",
+        width: 26,
+        height: 26,
+        borderRadius: 7,
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+        color: "inherit",
+        background: hover ? "rgba(127,127,127,.16)" : "transparent",
+        opacity: hover ? 1 : 0.82
+      },
+      onClick: () => props.onOpen?.(props.sessionId),
+      onMouseEnter: () => setHover(true),
+      onMouseLeave: () => setHover(false)
+    },
+    h2(ViewerIcon, { size: 16 })
+  );
+}
+var ensureToolCss = () => {
+  if (typeof document === "undefined") return;
+  const id = "@cveo/dsh-digital-earth/tool-row.css";
+  if (document.querySelector(`style[data-plugin-css="${id}"]`)) return;
+  const tag = document.createElement("style");
+  tag.dataset.plugin = "@cveo/dsh-digital-earth";
+  tag.dataset.pluginCss = id;
+  tag.textContent = TOOL_CSS;
+  document.head.appendChild(tag);
+};
+var focusEarthPanelTab = (normalized = null) => {
+  try {
+    const rightbar = service("sidebarRight");
+    if (rightbar && typeof rightbar.openTab === "function") {
+      rightbar.openTab("digital-earth");
+      return true;
+    }
+  } catch {
+  }
+  try {
+    const better = service("betterSidebar");
+    if (better && typeof better.openTab === "function") {
+      const openArgs = normalized?.active ? {
+        params: {
+          initialScene: {
+            ...normalized.view ? { view: normalized.view } : {},
+            ...normalized.layers ? { layers: normalized.layers } : {},
+            replaceScene: normalized.replaceScene
+          }
+        }
+      } : void 0;
+      better.openTab("dsh-digital-earth", openArgs);
+      return true;
+    }
+  } catch {
+  }
+  const layout = service("layout");
+  if (layout && typeof layout.selectPanel === "function") {
+    layout.selectPanel("digital-earth");
+    return true;
+  }
+  return false;
+};
+var openEarthPanelWithScene = (options = {}) => initialSceneCoordinator.dispatch(options, focusEarthPanelTab);
+var openEarthPanel = (options) => {
+  if (isSceneOpenOptions(options)) {
+    return openEarthPanelWithScene(options);
+  }
+  initialSceneCoordinator.clearPending(typeof options === "string" && options !== "" ? options : null);
+  focusEarthPanelTab(null);
+  return void 0;
+};
+var resultFirstLine = (block) => {
+  const content = Array.isArray(block?.content) ? block.content : [];
+  for (const part2 of content) {
+    if (part2?.type !== "text" || typeof part2.text !== "string") continue;
+    const line = part2.text.split("\n").find((item) => item.trim() !== "");
+    if (line !== void 0) return line.trim();
+  }
+  return "";
+};
+var SCENE_ACTION_KEYS = {
+  status: "tool.action.status",
+  list: "tool.action.list",
+  load: "tool.action.load",
+  remove: "tool.action.remove",
+  visible: "tool.action.visible",
+  basemap: "tool.action.basemap",
+  terrain: "tool.action.terrain",
+  fly: "tool.action.fly",
+  reset: "tool.action.reset",
+  pick: "tool.action.pick",
+  inspect: "tool.action.inspect",
+  report: "tool.action.report",
+  frame: "tool.action.frame"
+};
+var TOOL_SUMMARY_KEYS = {
+  earth_capture: "tool.action.capture",
+  earth_draw: "tool.action.draw",
+  earth_measure: "tool.action.measure",
+  earth_analyze: "tool.action.analyze",
+  earth_shader: "tool.action.shader",
+  earth_extract: "tool.action.extract"
+};
+var AUTO_OPENED_CALLS = /* @__PURE__ */ new Set();
+function EarthToolRow({ toolName, phase, block, callId }) {
+  const t2 = useTranslation();
+  const openedRef = import_react4.default.useRef(false);
+  import_react4.default.useEffect(() => {
+    if (phase === "result" || openedRef.current) return;
+    if (typeof callId === "string" && AUTO_OPENED_CALLS.has(callId)) return;
+    if (!readAutoOpen()) return;
+    const rightbar = service("sidebarRight");
+    if (!rightbar || typeof rightbar.openTab !== "function") return;
+    openedRef.current = true;
+    try {
+      const alreadyOpen = rightbar.isExpanded?.() === true && rightbar.active?.()?.kind === "digital-earth";
+      if (!alreadyOpen) rightbar.openTab("digital-earth");
+      if (typeof callId === "string") AUTO_OPENED_CALLS.add(callId);
+    } catch {
+    }
+  }, [phase, callId]);
+  const [thumbUrl, setThumbUrl] = import_react4.default.useState("");
+  import_react4.default.useEffect(() => {
+    if (toolName !== "earth_capture" || phase !== "result" || block?.isError === true) return void 0;
+    const content = Array.isArray(block?.content) ? block.content : [];
+    const text = content.filter((part2) => part2?.type === "text" && typeof part2.text === "string").map((part2) => part2.text).join("\n");
+    const match = /Captured image:\s*(.+)/.exec(text);
+    const file = match === null ? "" : String(match[1]).trim().split(/[\\/]/).pop();
+    if (file === "") return void 0;
+    let cancelled = false;
+    loadMeta().then((meta) => {
+      if (cancelled) return;
+      if (typeof meta?.filesUrl !== "string" || meta.filesUrl === "") return;
+      setThumbUrl(`${meta.filesUrl}${encodeURIComponent(file)}`);
+    }).catch(() => {
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [toolName, phase, block]);
+  const action = toolName === "earth_scene" ? toolArg(block, "action") : "";
+  const state = phase === "result" ? block?.isError === true ? "error" : "ok" : "live";
+  const failure = state === "error" ? resultFirstLine(block) : "";
+  const summaryKey = toolName === "earth_scene" ? SCENE_ACTION_KEYS[action] ?? "tool.action.generic" : TOOL_SUMMARY_KEYS[toolName] ?? "tool.action.generic";
+  const summary = failure !== "" ? failure : t2(summaryKey);
+  return h2(
+    "div",
+    { className: "mv-toolrow", "data-state": state, "data-tool": toolName },
+    h2("span", { className: "glyph", "aria-hidden": true }, h2(ViewerIcon, { size: 14 })),
+    h2("span", { className: "title" }, t2("panel.title")),
+    h2("span", { className: "sep", "aria-hidden": true }),
+    h2("span", { className: "summary", title: failure !== "" ? failure : void 0 }, summary),
+    thumbUrl === "" ? null : h2(
+      "a",
+      {
+        className: "thumb",
+        href: thumbUrl,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        title: t2("tool.thumbOpen")
+      },
+      h2("img", { src: thumbUrl, alt: "", loading: "lazy" })
+    ),
+    h2(
+      "button",
+      { type: "button", className: "open", title: t2("tool.openTip"), onClick: openEarthPanel },
+      t2("tool.open")
+    )
+  );
+}
+
+// src/client/scene/extension-bridge.js
+var noop = () => {
+};
+var defaultRaf = (callback) => typeof requestAnimationFrame === "function" ? requestAnimationFrame(callback) : setTimeout(callback, 16);
+var defaultCaf = (handle) => typeof cancelAnimationFrame === "function" ? cancelAnimationFrame(handle) : clearTimeout(handle);
+var part = (value) => value === null || value === void 0 ? "null" : String(value);
+var selectionKey = (selection) => selection === null || selection === void 0 ? "null" : [part(selection.kind), part(selection.created_at), part(selection.ring?.length), part(selection.ring?.[0]?.[0]), part(selection.ring?.[0]?.[1])].join("|");
+var layersKey = (layers2) => (Array.isArray(layers2) ? layers2 : []).map((layer) => `${part(layer?.id)}:${part(layer?.visible)}`).join("|");
+var layerViews = (layers2) => (Array.isArray(layers2) ? layers2 : []).map((layer) => ({ id: layer?.id, name: layer?.name, visible: layer?.visible }));
+var makePollState = () => ({ listeners: /* @__PURE__ */ new Set(), timer: null, lastKey: void 0 });
+var POLL_KINDS = Object.freeze(["selection", "layers"]);
+var makePollBucket = () => ({ selection: /* @__PURE__ */ new Set(), layers: /* @__PURE__ */ new Set() });
+var ECHO_MAX_DROPS = 2;
+var ECHO_TTL_MS = 1500;
+var ECHO_TOLERANCE = Object.freeze({
+  headingDeg: 1e-3,
+  pitchDeg: 1e-3,
+  rangeRelative: 1e-6,
+  rangeMinM: 1e-3,
+  offsetM: 1e-3
+});
+var isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(value);
+var isTriple = (value) => value !== null && value !== void 0 && value.length === 3 && isFiniteNumber(value[0]) && isFiniteNumber(value[1]) && isFiniteNumber(value[2]);
+var headingDeltaDeg = (a, b) => {
+  const delta = Math.abs(a - b) % 360;
+  return Math.min(delta, 360 - delta);
+};
+var posesEqual = (current2, applied) => {
+  if (current2 === null || current2 === void 0 || applied === null || applied === void 0) return false;
+  if (!isFiniteNumber(current2.headingDeg) || !isFiniteNumber(applied.headingDeg)) return false;
+  if (headingDeltaDeg(current2.headingDeg, applied.headingDeg) > ECHO_TOLERANCE.headingDeg) return false;
+  if (!isFiniteNumber(current2.pitchDeg) || !isFiniteNumber(applied.pitchDeg)) return false;
+  if (Math.abs(current2.pitchDeg - applied.pitchDeg) > ECHO_TOLERANCE.pitchDeg) return false;
+  if (!isFiniteNumber(current2.rangeM) || !isFiniteNumber(applied.rangeM)) return false;
+  const rangeTolerance = Math.max(ECHO_TOLERANCE.rangeMinM, Math.abs(applied.rangeM) * ECHO_TOLERANCE.rangeRelative);
+  if (Math.abs(current2.rangeM - applied.rangeM) > rangeTolerance) return false;
+  const currentOffset = current2.targetOffsetEnu;
+  const appliedOffset = applied.targetOffsetEnu;
+  if (isTriple(currentOffset) && isTriple(appliedOffset)) {
+    for (let i = 0; i < 3; i += 1) {
+      if (Math.abs(currentOffset[i] - appliedOffset[i]) > ECHO_TOLERANCE.offsetM) return false;
+    }
+  }
+  return true;
+};
+function createExtensionBridge(options = {}) {
+  const registry2 = options.registry ?? defaultExtensionRegistry;
+  const raf = options.raf ?? defaultRaf;
+  const caf = options.caf ?? defaultCaf;
+  const setIntervalFn = options.setIntervalFn ?? ((callback, ms) => setInterval(callback, ms));
+  const clearIntervalFn = options.clearIntervalFn ?? ((handle) => clearInterval(handle));
+  const pollMs = Number.isFinite(options.pollMs) ? options.pollMs : 500;
+  const now = options.now ?? (() => Date.now());
+  const surfaces = /* @__PURE__ */ new Map();
+  const pendingCameraSubs = /* @__PURE__ */ new Map();
+  const pendingPollSubs = /* @__PURE__ */ new Map();
+  const pendingOccluded = /* @__PURE__ */ new Map();
+  let seq = 0;
+  const resolveSurface = (token) => {
+    if (typeof token !== "string" || token === "") return null;
+    const exact = surfaces.get(token);
+    if (exact !== void 0) return exact;
+    let latest = null;
+    for (const record of surfaces.values()) {
+      if (record.sessionId === token && (latest === null || record.seq > latest.seq)) latest = record;
+    }
+    return latest;
+  };
+  const callSurface = (token, method, args) => {
+    const record = resolveSurface(token);
+    if (record === null) return Promise.resolve(null);
+    try {
+      return Promise.resolve(record[method](...args));
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  };
+  const flushCameraFrame = (record) => {
+    record.frameScheduled = false;
+    record.frameHandle = null;
+    if (record.disposed) return;
+    for (const { anchorWgs84, listener, cancelled } of [...record.cameraSubs]) {
+      if (cancelled) continue;
+      let pose = null;
+      try {
+        pose = record.readPose(anchorWgs84);
+      } catch {
+      }
+      try {
+        listener(pose);
+      } catch {
+      }
+    }
+  };
+  const clearEcho = (record) => {
+    record.lastAppliedPose = null;
+    record.lastAppliedAnchor = null;
+    record.echoDrops = 0;
+    record.echoAppliedAt = 0;
+  };
+  const markAppliedPose = (record, anchorWgs84, appliedPose) => {
+    const usable = appliedPose !== null && typeof appliedPose === "object";
+    record.lastAppliedPose = usable ? appliedPose : null;
+    record.lastAppliedAnchor = usable ? anchorWgs84 : null;
+    record.echoDrops = 0;
+    record.echoAppliedAt = usable ? now() : 0;
+  };
+  const consumeEcho = (record) => {
+    const applied = record.lastAppliedPose;
+    if (applied === null) return false;
+    if (record.echoDrops >= ECHO_MAX_DROPS || now() - record.echoAppliedAt > ECHO_TTL_MS) {
+      clearEcho(record);
+      return false;
+    }
+    let current2 = null;
+    try {
+      current2 = record.readPose(record.lastAppliedAnchor);
+    } catch {
+    }
+    if (!posesEqual(current2, applied)) {
+      clearEcho(record);
+      return false;
+    }
+    record.echoDrops += 1;
+    return true;
+  };
+  const handleCameraMove = (record) => {
+    if (record.disposed) return;
+    if (consumeEcho(record)) return;
+    if (record.frameScheduled) return;
+    record.frameScheduled = true;
+    record.frameHandle = raf(() => flushCameraFrame(record));
+  };
+  const releaseCamera = (record) => {
+    record.unsubscribeCamera?.();
+    record.unsubscribeCamera = null;
+    record.cameraSubs.clear();
+    if (record.frameScheduled) caf(record.frameHandle);
+    record.frameScheduled = false;
+    record.frameHandle = null;
+  };
+  const parkCameraSubs = (record) => {
+    const tokens = [];
+    for (const subscription of [...record.cameraSubs]) {
+      if (subscription.cancelled) continue;
+      subscription.record = null;
+      const bucket = pendingCameraSubs.get(subscription.token) ?? /* @__PURE__ */ new Set();
+      pendingCameraSubs.set(subscription.token, bucket);
+      bucket.add(subscription);
+      tokens.push(subscription.token);
+    }
+    releaseCamera(record);
+    return tokens;
+  };
+  const syncCamera = (record) => {
+    if (record.disposed || record.unsubscribeCamera !== null || record.cameraSubs.size === 0) return;
+    record.unsubscribeCamera = record.onCameraMove(() => handleCameraMove(record)) ?? null;
+  };
+  const adoptPendingCamera = (record) => {
+    for (const [token, bucket] of [...pendingCameraSubs]) {
+      if (resolveSurface(token) !== record) continue;
+      pendingCameraSubs.delete(token);
+      for (const subscription of bucket) {
+        if (subscription.cancelled) continue;
+        subscription.record = record;
+        record.cameraSubs.add(subscription);
+      }
+    }
+    syncCamera(record);
+  };
+  const dropPendingCamera = (record) => {
+    for (const [token, bucket] of [...pendingCameraSubs]) {
+      if (resolveSurface(token) !== record) continue;
+      for (const subscription of bucket) subscription.cancelled = true;
+      pendingCameraSubs.delete(token);
+    }
+  };
+  const onCameraChange = (token, anchorWgs84, listener) => {
+    if (typeof token !== "string" || token === "" || typeof listener !== "function") return noop;
+    const record = resolveSurface(token);
+    const subscription = { token, anchorWgs84, listener, record, cancelled: false };
+    if (record !== null) {
+      record.cameraSubs.add(subscription);
+      syncCamera(record);
+    } else {
+      const bucket = pendingCameraSubs.get(token) ?? /* @__PURE__ */ new Set();
+      pendingCameraSubs.set(token, bucket);
+      bucket.add(subscription);
+    }
+    return () => {
+      if (subscription.cancelled) return;
+      subscription.cancelled = true;
+      const owner = subscription.record;
+      if (owner !== null) {
+        if (owner.cameraSubs.delete(subscription) && owner.cameraSubs.size === 0) releaseCamera(owner);
+        return;
+      }
+      const bucket = pendingCameraSubs.get(token);
+      if (bucket === void 0) return;
+      bucket.delete(subscription);
+      if (bucket.size === 0) pendingCameraSubs.delete(token);
+    };
+  };
+  const getCameraPose = (token, anchorWgs84) => {
+    const record = resolveSurface(token);
+    if (record === null) return null;
+    try {
+      return record.readPose(anchorWgs84);
+    } catch {
+      return null;
+    }
+  };
+  const setCameraPose = (token, anchorWgs84, pose) => {
+    const record = resolveSurface(token);
+    if (record === null) return null;
+    if (record.occluded) {
+      record.pendingPose = { anchorWgs84, pose };
+      return record.lastPose ?? null;
+    }
+    record.lastPose = record.applyPose(anchorWgs84, pose);
+    markAppliedPose(record, anchorWgs84, record.lastPose);
+    return record.lastPose;
+  };
+  const setOverlayOccluded = (token, occluded) => {
+    const record = resolveSurface(token);
+    if (record === null) {
+      if (typeof token === "string" && token !== "") pendingOccluded.set(token, Boolean(occluded));
+      return false;
+    }
+    record.occluded = Boolean(occluded);
+    if (record.occluded || record.pendingPose === null) return true;
+    const { anchorWgs84, pose } = record.pendingPose;
+    record.pendingPose = null;
+    try {
+      record.lastPose = record.applyPose(anchorWgs84, pose);
+      markAppliedPose(record, anchorWgs84, record.lastPose);
+    } catch {
+    }
+    return true;
+  };
+  const runPoll = (record, kind) => {
+    const state = record.polls[kind];
+    if (state.listeners.size === 0) return;
+    let value = null;
+    try {
+      value = kind === "selection" ? record.getSelection() : record.getLayers();
+    } catch {
+      return;
+    }
+    const key = kind === "selection" ? selectionKey(value) : layersKey(value);
+    if (key === state.lastKey) return;
+    state.lastKey = key;
+    const payload = kind === "selection" ? value ?? null : layerViews(value);
+    for (const subscription of [...state.listeners]) {
+      if (subscription.cancelled) continue;
+      try {
+        subscription.listener(payload);
+      } catch {
+      }
+    }
+  };
+  const stopPoll = (record, kind) => {
+    const state = record.polls[kind];
+    if (state.timer === null) return;
+    clearIntervalFn(state.timer);
+    state.timer = null;
+    state.lastKey = void 0;
+  };
+  const startPoll = (record, kind) => {
+    const state = record.polls[kind];
+    if (state.timer !== null) return;
+    state.lastKey = void 0;
+    state.timer = setIntervalFn(() => runPoll(record, kind), pollMs);
+  };
+  const parkPoll = (token, kind, subscription) => {
+    const bucket = pendingPollSubs.get(token) ?? makePollBucket();
+    pendingPollSubs.set(token, bucket);
+    bucket[kind].add(subscription);
+  };
+  const unparkPoll = (subscription) => {
+    const bucket = pendingPollSubs.get(subscription.token);
+    if (bucket === void 0) return;
+    bucket[subscription.kind].delete(subscription);
+    if (bucket.selection.size === 0 && bucket.layers.size === 0) pendingPollSubs.delete(subscription.token);
+  };
+  const adoptPendingPolls = (record) => {
+    for (const [token, bucket] of [...pendingPollSubs]) {
+      if (resolveSurface(token) !== record) continue;
+      pendingPollSubs.delete(token);
+      for (const kind of POLL_KINDS) {
+        if (bucket[kind].size === 0) continue;
+        const state = record.polls[kind];
+        for (const subscription of bucket[kind]) {
+          if (subscription.cancelled) continue;
+          subscription.record = record;
+          state.listeners.add(subscription);
+        }
+        if (state.listeners.size === 0) continue;
+        startPoll(record, kind);
+        runPoll(record, kind);
+      }
+    }
+  };
+  const parkPollSubs = (record) => {
+    const tokens = [];
+    for (const kind of POLL_KINDS) {
+      const state = record.polls[kind];
+      for (const subscription of [...state.listeners]) {
+        if (subscription.cancelled) continue;
+        subscription.record = null;
+        parkPoll(subscription.token, kind, subscription);
+        tokens.push(subscription.token);
+      }
+      stopPoll(record, kind);
+      state.listeners.clear();
+    }
+    return tokens;
+  };
+  const rehomeParked = (tokens) => {
+    for (const token of new Set(tokens)) {
+      const target = resolveSurface(token);
+      if (target === null) continue;
+      adoptPendingCamera(target);
+      adoptPendingPolls(target);
+    }
+  };
+  const dropPendingPolls = (record) => {
+    for (const [token, bucket] of [...pendingPollSubs]) {
+      if (resolveSurface(token) !== record) continue;
+      for (const kind of POLL_KINDS) {
+        for (const subscription of bucket[kind]) subscription.cancelled = true;
+      }
+      pendingPollSubs.delete(token);
+    }
+  };
+  const adoptPendingOccluded = (record) => {
+    for (const [token, occluded] of [...pendingOccluded]) {
+      if (resolveSurface(token) !== record) continue;
+      pendingOccluded.delete(token);
+      record.occluded = occluded;
+    }
+  };
+  const dropPendingOccluded = (record) => {
+    for (const token of [...pendingOccluded.keys()]) {
+      if (resolveSurface(token) === record) pendingOccluded.delete(token);
+    }
+  };
+  const subscribePoll = (token, kind, listener) => {
+    if (typeof token !== "string" || token === "" || typeof listener !== "function") return noop;
+    const record = resolveSurface(token);
+    const subscription = { token, kind, listener, record, cancelled: false };
+    if (record !== null) {
+      record.polls[kind].listeners.add(subscription);
+      startPoll(record, kind);
+    } else {
+      parkPoll(token, kind, subscription);
+    }
+    return () => {
+      if (subscription.cancelled) return;
+      subscription.cancelled = true;
+      const owner = subscription.record;
+      if (owner !== null) {
+        const state = owner.polls[kind];
+        if (state.listeners.delete(subscription) && state.listeners.size === 0) stopPoll(owner, kind);
+        return;
+      }
+      unparkPoll(subscription);
+    };
+  };
+  const registerSurface = (input = {}) => {
+    const record = input ?? {};
+    const surfaceId = record.surfaceId;
+    if (typeof surfaceId !== "string" || surfaceId === "") {
+      throw new Error("[invalid_surface] surfaceId must be a non-empty string");
+    }
+    if (surfaces.has(surfaceId)) throw new Error(`[duplicate_surface] ${surfaceId}`);
+    Object.assign(record, {
+      seq: ++seq,
+      sessionId: typeof record.sessionId === "string" ? record.sessionId : null,
+      docked: record.docked === true,
+      cameraSubs: /* @__PURE__ */ new Set(),
+      unsubscribeCamera: null,
+      pendingPose: null,
+      lastPose: null,
+      occluded: false,
+      lastAppliedPose: null,
+      lastAppliedAnchor: null,
+      echoDrops: 0,
+      echoAppliedAt: 0,
+      frameScheduled: false,
+      frameHandle: null,
+      disposed: false,
+      polls: { selection: makePollState(), layers: makePollState() }
+    });
+    surfaces.set(surfaceId, record);
+    adoptPendingCamera(record);
+    adoptPendingPolls(record);
+    adoptPendingOccluded(record);
+    let disposed = false;
+    return () => {
+      if (disposed) return;
+      disposed = true;
+      record.disposed = true;
+      if (surfaces.get(surfaceId) === record) surfaces.delete(surfaceId);
+      const cameraTokens = parkCameraSubs(record);
+      const pollTokens = parkPollSubs(record);
+      dropPendingCamera(record);
+      dropPendingPolls(record);
+      dropPendingOccluded(record);
+      record.pendingPose = null;
+      clearEcho(record);
+      rehomeParked([...cameraTokens, ...pollTokens]);
+    };
+  };
+  const openPanel = () => {
+    try {
+      openEarthPanel();
+    } catch {
+    }
+  };
+  return {
+    version: "1.0",
+    registerOverlay: (entry2) => registry2.registerOverlay(entry2),
+    registerToolsSection: (entry2) => registry2.registerToolsSection(entry2),
+    registerSurface,
+    resolveSurface,
+    getCameraPose,
+    setCameraPose,
+    onCameraChange,
+    onSelectionChange: (token, listener) => subscribePoll(token, "selection", listener),
+    onLayersChange: (token, listener) => subscribePoll(token, "layers", listener),
+    flyTo: (token, args) => callSurface(token, "flyTo", [args]),
+    setLayerVisible: (token, layer, visible) => callSurface(token, "setLayerVisible", [layer, visible]),
+    loadLayer: (token, args) => callSurface(token, "loadLayer", [args]),
+    openPanel,
+    setOverlayOccluded
+  };
+}
+var defaultExtensionBridge = createExtensionBridge();
+var digitalEarthClientApi = Object.freeze({
+  version: "1.0",
+  registerOverlay: defaultExtensionBridge.registerOverlay,
+  registerToolsSection: defaultExtensionBridge.registerToolsSection,
+  getCameraPose: defaultExtensionBridge.getCameraPose,
+  setCameraPose: defaultExtensionBridge.setCameraPose,
+  onCameraChange: defaultExtensionBridge.onCameraChange,
+  onSelectionChange: defaultExtensionBridge.onSelectionChange,
+  onLayersChange: defaultExtensionBridge.onLayersChange,
+  flyTo: defaultExtensionBridge.flyTo,
+  setLayerVisible: defaultExtensionBridge.setLayerVisible,
+  loadLayer: defaultExtensionBridge.loadLayer,
+  openPanel: defaultExtensionBridge.openPanel,
+  setOverlayOccluded: defaultExtensionBridge.setOverlayOccluded
+});
+var surfaceCounter = 0;
+function useSurfaceExtensionBinding(deps = {}) {
+  const surfaceIdRef = import_react5.default.useRef(null);
+  if (surfaceIdRef.current === null) surfaceIdRef.current = `mv-surface-${++surfaceCounter}`;
+  const depsRef = import_react5.default.useRef(deps);
+  depsRef.current = deps;
+  const sessionId = typeof deps.sessionId === "string" ? deps.sessionId : null;
+  import_react5.default.useEffect(() => {
+    const current2 = () => depsRef.current ?? {};
+    return defaultExtensionBridge.registerSurface({
+      surfaceId: surfaceIdRef.current,
+      sessionId,
+      docked: current2().docked === true,
+      readPose: (anchorWgs84) => current2().readPose?.(anchorWgs84) ?? null,
+      applyPose: (anchorWgs84, pose) => current2().applyPose?.(anchorWgs84, pose),
+      getSelection: () => current2().getSelection?.() ?? null,
+      getLayers: () => current2().getLayers?.() ?? [],
+      flyTo: (args) => current2().flyTo?.(args) ?? null,
+      setLayerVisible: (layer, visible) => current2().setLayerVisible?.(layer, visible),
+      loadLayer: (args) => current2().loadLayer?.(args),
+      onCameraMove: (callback) => current2().onCameraMove?.(callback) ?? noop
+    });
+  }, [deps.sessionId]);
+  return surfaceIdRef.current;
+}
+
 // src/client/ui/layout.js
-var import_react57 = __toESM(require("react"), 1);
+var import_react62 = __toESM(require("react"), 1);
 
 // src/client/viewer/ViewerSurface.js
-var import_react56 = __toESM(require("react"), 1);
+var import_react61 = __toESM(require("react"), 1);
 
 // src/client/analysis/height-service.js
 var CACHE_DEGREES = 1e-7;
@@ -4176,107 +6490,6 @@ var analysisLocalizeClipPlane = (Cesium, plane, tileset, center) => {
   plane.distance = rawDist / len;
   return plane;
 };
-
-// src/client/i18n.js
-var import_react2 = __toESM(require("react"), 1);
-var localeId = () => {
-  const active = service("locale")?.getSnapshot?.()?.active;
-  if (typeof active === "string" && active !== "") return active;
-  return typeof navigator !== "undefined" && navigator.language ? navigator.language : "en";
-};
-var isChinese = () => localeId().toLowerCase().startsWith("zh");
-var t = (key, params) => {
-  const table = isChinese() ? MESSAGES.zh : MESSAGES.en;
-  let text = table[key] ?? MESSAGES.en[key] ?? key;
-  if (params !== void 0) {
-    for (const [name, value] of Object.entries(params)) text = text.replaceAll(`{${name}}`, String(value));
-  }
-  return text;
-};
-function useTranslation() {
-  import_react2.default.useSyncExternalStore(
-    import_react2.default.useCallback((callback) => service("locale")?.subscribe?.(callback) ?? (() => {
-    }), []),
-    localeId
-  );
-  return t;
-}
-
-// src/client/format.js
-var message = (error) => error instanceof Error ? error.message : String(error);
-var redactUrl = (value) => typeof value === "string" ? value.replace(/\/api\/3dviewer\/(tiles|files)\/[^/]+\//g, "/api/3dviewer/$1/<token>/") : value;
-var b64url = (value) => {
-  const bytes = new TextEncoder().encode(value);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-};
-var formatValue = (value) => {
-  const text = typeof value === "string" ? value : JSON.stringify(value) ?? String(value);
-  return text.length > 200 ? `${text.slice(0, 200)}…` : text;
-};
-var formatBytes = (value) => {
-  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return "–";
-  if (value >= 1 << 30) return `${(value / (1 << 30)).toFixed(2)} GB`;
-  if (value >= 1 << 20) return `${(value / (1 << 20)).toFixed(1)} MB`;
-  if (value >= 1 << 10) return `${(value / 1024).toFixed(0)} KB`;
-  return `${value} B`;
-};
-var formatCount = (value) => {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "–";
-  if (value >= 1e6) return `${(value / 1e6).toFixed(2)}M`;
-  if (value >= 1e3) return `${(value / 1e3).toFixed(1)}k`;
-  return String(value);
-};
-var formatDistance = (meters) => meters >= 1e3 ? `${(meters / 1e3).toFixed(3)} km` : `${meters.toFixed(2)} m`;
-var formatArea = (squareMeters) => squareMeters >= 1e6 ? `${(squareMeters / 1e6).toFixed(3)} km²` : squareMeters >= 1e4 ? `${(squareMeters / 1e4).toFixed(2)} ${t("unit.hectare")}` : `${squareMeters.toFixed(1)} m²`;
-var formatHeight = (meters) => Math.abs(meters) >= 1e3 ? `${(meters / 1e3).toFixed(2)} km` : `${meters.toFixed(1)} m`;
-var escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => {
-  switch (character) {
-    case "&":
-      return "&amp;";
-    case "<":
-      return "&lt;";
-    case ">":
-      return "&gt;";
-    case '"':
-      return "&quot;";
-    default:
-      return "&#39;";
-  }
-});
-var arrayBufferToBase64 = (buffer) => {
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  const chunk = 32768;
-  for (let index = 0; index < bytes.length; index += chunk) {
-    binary += String.fromCharCode.apply(null, bytes.subarray(index, index + chunk));
-  }
-  return btoa(binary);
-};
-function geodesicLength(Cesium, points) {
-  let total = 0;
-  for (let index = 1; index < points.length; index += 1) {
-    const left = Cesium.Cartographic.fromCartesian(points[index - 1]);
-    const right = Cesium.Cartographic.fromCartesian(points[index]);
-    total += new Cesium.EllipsoidGeodesic(left, right).surfaceDistance;
-  }
-  return total;
-}
-function planarArea(Cesium, points) {
-  if (points.length < 3) return 0;
-  const enu = Cesium.Transforms.eastNorthUpToFixedFrame(points[0]);
-  const inverse = Cesium.Matrix4.inverseTransformation(enu, new Cesium.Matrix4());
-  const local = points.map((point) => Cesium.Matrix4.multiplyByPoint(inverse, point, new Cesium.Cartesian3()));
-  let sum = 0;
-  for (let index = 0; index < local.length; index += 1) {
-    const current2 = local[index];
-    const next = local[(index + 1) % local.length];
-    sum += current2.x * next.y - next.x * current2.y;
-  }
-  return Math.abs(sum) / 2;
-}
-var clone = (value) => JSON.parse(JSON.stringify(value));
 
 // src/client/scene/vector-style.js
 var VECTOR_COLORS = Object.freeze({
@@ -5365,7 +7578,7 @@ function roundAnnotationGeometry(geometry, digits = ANNOTATION_COORDINATE_DECIMA
   const walk = (value) => {
     if (!Array.isArray(value)) return value;
     if (typeof value[0] === "number") {
-      return value.map((part, index) => index < 2 ? round3(part) : part);
+      return value.map((part2, index) => index < 2 ? round3(part2) : part2);
     }
     return value.map(walk);
   };
@@ -5910,159 +8123,6 @@ function createOverlayActions({ t: t2, confirm, showToast, getState, clear, remo
   };
 }
 
-// src/client/api.js
-var metaPromise = null;
-var cesiumPromise = null;
-var cesiumStylePromise = null;
-var saveChain = Promise.resolve();
-var loadMeta = (force = false) => {
-  if (force) metaPromise = null;
-  metaPromise ??= fetch("/api/3dviewer/meta", { credentials: "same-origin" }).then((response) => {
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return response.json();
-  }).catch((error) => {
-    metaPromise = null;
-    throw error;
-  });
-  return metaPromise;
-};
-var loadCesium = () => {
-  cesiumPromise ??= (async () => {
-    const meta = await loadMeta();
-    window.CESIUM_BASE_URL = meta.cesiumBase;
-    return import(meta.cesiumBase + "index.js");
-  })();
-  return cesiumPromise;
-};
-var loadCesiumStyle = () => {
-  cesiumStylePromise ??= (async () => {
-    if (document.getElementById("mv-cesium-style")) return;
-    const meta = await loadMeta();
-    await new Promise((resolve) => {
-      const link = document.createElement("link");
-      link.id = "mv-cesium-style";
-      link.rel = "stylesheet";
-      link.href = meta.cesiumBase + "Widgets/widgets.css";
-      link.onload = resolve;
-      link.onerror = resolve;
-      document.head.appendChild(link);
-    });
-  })();
-  return cesiumStylePromise;
-};
-var loadSources = async (meta) => {
-  try {
-    const response = await fetch(meta.sourcesUrl, { credentials: "same-origin" });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await response.json();
-  } catch {
-    const config = {
-      imagery: [
-        {
-          id: "esri-world-imagery",
-          name: "Esri World Imagery",
-          type: "xyz",
-          url: "https://wi.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-          tilingScheme: "geographic",
-          maximumLevel: 19,
-          credit: "Esri, Maxar, Earthstar Geographics, and the GIS User Community"
-        }
-      ],
-      terrain: [
-        {
-          id: "arcgis-world-elevation",
-          name: "ArcGIS WorldElevation3D",
-          type: "arcgis",
-          url: "https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer",
-          credit: "Esri, CGIAR, USGS"
-        }
-      ],
-      settings: { theme: "auto", imagery: "esri-world-imagery", terrain: null }
-    };
-    return { config, defaults: clone(config) };
-  }
-};
-var persistSources = (meta, config) => {
-  const run = saveChain.then(async () => {
-    const response = await fetch(meta.sourcesUrl, {
-      method: "PUT",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(config)
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return (await response.json()).config;
-  });
-  saveChain = run.catch(() => {
-  });
-  return run;
-};
-var scanLocalDirectory = async (meta, directory) => {
-  const response = await fetch(
-    `${meta.scanUrl}?token=${encodeURIComponent(meta.token)}&dir=${encodeURIComponent(directory)}`,
-    { credentials: "same-origin", headers: { "x-dsh-panel": "1" } }
-  );
-  if (!response.ok) {
-    const detail = (await response.text().catch(() => "")).trim();
-    const error = new Error(detail ? `HTTP ${response.status}: ${detail}` : `HTTP ${response.status}`);
-    error.status = response.status;
-    error.detail = detail;
-    throw error;
-  }
-  return response.json().catch(() => ({}));
-};
-var ACCESS_TIMEOUT_MS = 28e3;
-async function imageryProvider(Cesium, source) {
-  const options = {};
-  if (source.credit) options.credit = source.credit;
-  if (source.type === "arcgis") return Cesium.ArcGisMapServerImageryProvider.fromUrl(source.url, options);
-  if (source.type === "wms") {
-    const parameters = { service: "WMS", version: "1.1.1", transparent: true, format: "image/png" };
-    if (typeof source.wmsTime === "string" && source.wmsTime !== "") parameters.TIME = source.wmsTime;
-    return new Cesium.WebMapServiceImageryProvider({
-      url: source.url,
-      layers: source.layers ?? "",
-      parameters,
-      ...options
-    });
-  }
-  if (source.maximumLevel !== void 0) options.maximumLevel = source.maximumLevel;
-  if (source.subdomains) options.subdomains = source.subdomains;
-  if (source.tilingScheme === "geographic") options.tilingScheme = new Cesium.GeographicTilingScheme();
-  if (source.tilingScheme === "web-mercator") options.tilingScheme = new Cesium.WebMercatorTilingScheme();
-  const template = source.reverseY ? source.url.replace(/\{y\}/g, "{reverseY}") : source.url;
-  return new Cesium.UrlTemplateImageryProvider({ url: template, ...options });
-}
-var prefetchedTerrain = /* @__PURE__ */ new Map();
-var terrainPrefetchKey = (source) => source ? `${source.type ?? ""}|${source.url ?? ""}|${source.requestVertexNormals ? 1 : 0}|${source.requestWaterMask ? 1 : 0}` : "";
-function createTerrainProviderPromise(Cesium, source) {
-  const options = {};
-  if (source.credit) options.credit = source.credit;
-  if (source.requestVertexNormals) options.requestVertexNormals = true;
-  if (source.requestWaterMask) options.requestWaterMask = true;
-  if (source.type === "cesium") return Cesium.CesiumTerrainProvider.fromUrl(source.url, options);
-  return Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(source.url, options);
-}
-function prefetchTerrainProvider(Cesium, source) {
-  if (!Cesium || !source) return;
-  const key = terrainPrefetchKey(source);
-  if (!key || prefetchedTerrain.has(key)) return;
-  const promise = Promise.resolve().then(() => createTerrainProviderPromise(Cesium, source));
-  promise.catch(() => {
-    if (prefetchedTerrain.get(key) === promise) prefetchedTerrain.delete(key);
-  });
-  prefetchedTerrain.set(key, promise);
-}
-async function terrainProvider(Cesium, source) {
-  const key = terrainPrefetchKey(source);
-  if (key && prefetchedTerrain.has(key)) {
-    const pending = prefetchedTerrain.get(key);
-    prefetchedTerrain.delete(key);
-    return pending;
-  }
-  return createTerrainProviderPromise(Cesium, source);
-}
-
 // src/client/cursor.js
 var PICK_POSITION_MAX_CAMERA_HEIGHT = 1e5;
 var HUD_SAMPLE_INTERVAL_MS = 180;
@@ -6110,46 +8170,6 @@ var formatCursor = (Cesium, carto) => {
   const height = Math.abs(carto.height) < 0.05 ? 0 : carto.height;
   return `${lon}, ${lat} · ${t("hud.elevation", { value: formatHeight(height) })}`;
 };
-
-// src/client/preferences.js
-var AUTO_OPEN_KEY = "dsh.digital-earth.autoOpenPanel";
-var readAutoOpen = () => {
-  try {
-    const stored = window.localStorage.getItem(AUTO_OPEN_KEY);
-    return stored === null ? true : stored === "1";
-  } catch {
-    return true;
-  }
-};
-var writeAutoOpen = (value) => {
-  try {
-    window.localStorage.setItem(AUTO_OPEN_KEY, value ? "1" : "0");
-  } catch {
-  }
-};
-var toolArg = (block, key) => {
-  const call = block?.call;
-  if (typeof call?.argsRaw === "string") {
-    try {
-      const parsed = JSON.parse(call.argsRaw);
-      if (parsed && typeof parsed === "object" && typeof parsed[key] === "string") return parsed[key];
-    } catch {
-    }
-  }
-  const view = block?.args;
-  if (view && typeof view === "object") {
-    try {
-      if (typeof view.text === "function") {
-        const text = view.text(key);
-        if (typeof text === "string" && text !== "") return text;
-      }
-      if (typeof view[key] === "string") return view[key];
-    } catch {
-    }
-  }
-  return void 0;
-};
-var folderName = (dir) => String(dir).replace(/[\\/]+$/, "").split(/[\\/]/).pop() || String(dir);
 
 // src/client/scene-store.js
 var SCENE_STORE_PREFIX = "dsh.digital-earth.scene.";
@@ -6642,7 +8662,7 @@ function parseTemporalDraft({ mode = "none", type = "wms", url = "", timesText =
     if (lines.length > MAX_RASTER_FRAMES) return { ok: false, code: "too_many_frames" };
     const frames = [];
     for (const line of lines) {
-      const parts = line.split("|").map((part) => part.trim());
+      const parts = line.split("|").map((part2) => part2.trim());
       if (parts.length < 2 || parts.length > 3) return { ok: false, code: "invalid_frame_line", value: line };
       const label = parts[0].slice(0, MAX_FRAME_LABEL_LENGTH);
       const frameUrl = cleanRasterUrl(parts[1]);
@@ -7365,6 +9385,26 @@ function combinedBoundingSphere(Cesium, layers2) {
   }
   return new Cesium.BoundingSphere(center, radius);
 }
+function releaseCameraTransform(camera, Cesium) {
+  if (Cesium?.Matrix4?.IDENTITY && typeof camera?.lookAtTransform === "function") {
+    camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+  }
+}
+function frameLoadedTileset(viewer, Cesium, tileset) {
+  const sphere = tileset?.boundingSphere;
+  const camera = viewer?.camera;
+  if (!camera || !sphere?.center || !Number.isFinite(sphere.radius) || sphere.radius < 0) return false;
+  try {
+    camera.cancelFlight();
+    const target = new Cesium.BoundingSphere(sphere.center, Math.max(1, sphere.radius) * 1.15);
+    camera.viewBoundingSphere(target, new Cesium.HeadingPitchRange(0, -Math.PI / 2, 0));
+    releaseCameraTransform(camera, Cesium);
+    viewer.scene.requestRender();
+    return true;
+  } catch {
+    return false;
+  }
+}
 function frameAllLayers(viewer, Cesium, layers2, duration) {
   if (!viewer || !Cesium) return false;
   const sphere = combinedBoundingSphere(Cesium, layers2);
@@ -7398,7 +9438,7 @@ function parseLonLat(value) {
   if (typeof value !== "string") return null;
   const parts = value.trim().split(/[\s,，]+/).filter(Boolean);
   if (parts.length < 2 || parts.length > 3) return null;
-  const numbers = parts.map((part) => Number(part));
+  const numbers = parts.map((part2) => Number(part2));
   if (!numbers.every((number) => Number.isFinite(number))) return null;
   const [lon, lat, height] = numbers;
   if (lon < -180 || lon > 180) return null;
@@ -10837,9 +12877,9 @@ function traceWindows(boxes, window2, width, height, classes) {
     const x = rect.left + rect.width * (b[0] + b[2]) / 2e3;
     const y = rect.top + rect.height * (b[1] + b[3]) / 2e3;
     const w = rect.width * (b[2] - b[0]) / 1e3;
-    const h52 = rect.height * (b[3] - b[1]) / 1e3;
-    if (w < 2 || h52 < 2 || x < core.left || x >= core.left + core.width || y < core.top || y >= core.top + core.height) continue;
-    const dx = Math.min(511, Math.max(5, w * 0.78)), dy = Math.min(511, Math.max(5, h52 * 0.78));
+    const h54 = rect.height * (b[3] - b[1]) / 1e3;
+    if (w < 2 || h54 < 2 || x < core.left || x >= core.left + core.width || y < core.top || y >= core.top + core.height) continue;
+    const dx = Math.min(511, Math.max(5, w * 0.78)), dy = Math.min(511, Math.max(5, h54 * 0.78));
     const left = Math.max(0, Math.floor(x - dx)), top = Math.max(0, Math.floor(y - dy));
     const right = Math.min(width, Math.ceil(x + dx)), bottom = Math.min(height, Math.ceil(y + dy));
     const targetRect = { left, top, width: right - left, height: bottom - top };
@@ -10850,7 +12890,7 @@ function traceWindows(boxes, window2, width, height, classes) {
       core,
       mode: "trace",
       classId: item.classId,
-      proposal: { left: x - w / 2, top: y - h52 / 2, width: w, height: h52 }
+      proposal: { left: x - w / 2, top: y - h54 / 2, width: w, height: h54 }
     });
   }
   const byClass = /* @__PURE__ */ new Map();
@@ -12144,6 +14184,7 @@ function createCommandBridge(deps) {
   const drawAgentOverlay = deps.drawAgentOverlay;
   const measureAgentOverlay = deps.measureAgentOverlay;
   const buildSceneReport = deps.buildSceneReport;
+  const getSelection = deps.getSelection;
   const setRasterFrame = deps.setRasterFrame;
   async function runCommand(action, args = {}, session = null) {
     const Cesium = cesiumRef.current;
@@ -12251,11 +14292,13 @@ function createCommandBridge(deps) {
       const localTilesBase = typeof metaRef.current?.tilesBase === "string" ? metaRef.current.tilesBase : "";
       const isHostTilesUrl = localTilesBase !== "" && url.startsWith(localTilesBase);
       if (!/^https?:\/\//i.test(url) && !isHostTilesUrl) throw new Error(t2("agent.missingUrl"));
-      const label = rawPath ? rawPath.replace(/\\/g, "/").split("/").filter(Boolean).slice(-2).join("/") : void 0;
+      const requestedName = typeof args.name === "string" ? args.name.trim() : "";
+      const label = requestedName !== "" ? requestedName : rawPath ? rawPath.replace(/\\/g, "/").split("/").filter(Boolean).slice(-2).join("/") : void 0;
       const source = rawPath && !/^https?:\/\//i.test(rawPath) ? { kind: "local", path: rawPath } : { kind: "remote", url: rawPath || url };
       const layer = await loadTileset(url, label, source);
       return {
         loaded: true,
+        ...layer.framing ? { framing: layer.framing } : {},
         layer: { id: layer.id, name: layer.name, url: redactUrl2(layer.url) },
         view: (await collectSceneStatus()).view,
         layers_count: layersRef.current.length
@@ -12420,9 +14463,473 @@ function createCommandBridge(deps) {
         ...args.preview === true && report.format === "html" ? { html: report.content } : {}
       };
     }
+    if (action === "get_selection") {
+      const sel = typeof getSelection === "function" ? getSelection() : null;
+      return normalizeSelection(sel);
+    }
     throw new Error(t2("agent.badAction", { action: String(action) }));
   }
   return { runCommand };
+}
+var NO_GEOMETRY_SELECTION_KINDS = /* @__PURE__ */ new Set(["screen", "objects"]);
+var POLYGON_SELECTION_KINDS = /* @__PURE__ */ new Set(["rectangle", "box", "lasso", "vision", "area"]);
+function noSelectionResult(reason) {
+  return { ok: true, selection: null, reason };
+}
+function selectionCapturedAt(value) {
+  if (Number.isFinite(value)) return Math.round(value);
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return Date.now();
+}
+function copySelectionRing(source) {
+  if (!Array.isArray(source)) return null;
+  const ring = [];
+  for (const point of source) {
+    if (!Array.isArray(point)) return null;
+    ring.push([point[0], point[1]]);
+  }
+  return ring;
+}
+function closeSelectionRing(ring) {
+  const first = ring[0];
+  const last = ring[ring.length - 1];
+  if (first && last && (first[0] !== last[0] || first[1] !== last[1])) ring.push([first[0], first[1]]);
+  return ring;
+}
+function isUsableSelectionRing(ring) {
+  return ring.length >= 4 && ring.every(([lon, lat]) => Number.isFinite(lon) && Number.isFinite(lat));
+}
+function normalizePointSelection(sel, capturedAt) {
+  const lon = Number.isFinite(sel.lon) ? sel.lon : sel.point?.[0];
+  const lat = Number.isFinite(sel.lat) ? sel.lat : sel.point?.[1];
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return noSelectionResult("invalid_selection");
+  const fallbackHeight = sel.point?.[2];
+  const height = Number.isFinite(sel.height) ? sel.height : Number.isFinite(fallbackHeight) ? fallbackHeight : null;
+  return {
+    ok: true,
+    selection: { mode: "point", polygon_wgs84: null, pick_lonlat: [lon, lat, height], capturedAt }
+  };
+}
+function normalizePolygonSelection(sel, capturedAt) {
+  const source = Array.isArray(sel.ring) ? sel.ring : sel.polygon?.coordinates?.[0];
+  const copied = copySelectionRing(source);
+  const ring = copied ? closeSelectionRing(copied) : null;
+  if (!ring || !isUsableSelectionRing(ring)) return noSelectionResult("invalid_selection");
+  const mode = sel.kind === "rectangle" || sel.kind === "box" ? "box" : sel.kind;
+  return {
+    ok: true,
+    selection: {
+      mode,
+      polygon_wgs84: { type: "Polygon", coordinates: [ring] },
+      pick_lonlat: null,
+      capturedAt
+    }
+  };
+}
+function normalizeSelection(sel) {
+  if (sel === null || typeof sel !== "object" || Array.isArray(sel)) return noSelectionResult("no_ground_geometry");
+  if (NO_GEOMETRY_SELECTION_KINDS.has(sel.kind)) return noSelectionResult("no_ground_geometry");
+  const capturedAt = selectionCapturedAt(sel.created_at);
+  if (sel.kind === "point") return normalizePointSelection(sel, capturedAt);
+  if (POLYGON_SELECTION_KINDS.has(sel.kind)) return normalizePolygonSelection(sel, capturedAt);
+  return noSelectionResult("invalid_selection");
+}
+
+// src/client/scene/camera-pose.js
+var MIN_PITCH_DEG = -89;
+var MAX_PITCH_DEG = -1;
+var DEFAULT_FOV_DEG = 60;
+var RAD_TO_DEG2 = 180 / Math.PI;
+var DEG_TO_RAD = Math.PI / 180;
+var DEFAULT_CAMERA_POSE = Object.freeze({
+  headingDeg: 0,
+  pitchDeg: -45,
+  rangeM: 1e3,
+  fovDeg: 60,
+  fovVerticalDeg: 60,
+  targetOffsetEnu: Object.freeze([0, 0, 0])
+});
+var isFiniteNumber2 = (value) => typeof value === "number" && Number.isFinite(value);
+function isTriple2(value) {
+  if (value === null || value === void 0 || value.length !== 3) return false;
+  for (let i = 0; i < 3; i += 1) if (!isFiniteNumber2(value[i])) return false;
+  return true;
+}
+var clamp3 = (value, min, max) => Math.min(max, Math.max(min, value));
+var toDegrees2 = (radians) => radians * RAD_TO_DEG2;
+var toRadians = (degrees2) => degrees2 * DEG_TO_RAD;
+var normalizeHeading2 = (degrees2) => (degrees2 % 360 + 360) % 360;
+function verticalFovRadians(fov, aspectRatio) {
+  if (!isFiniteNumber2(aspectRatio) || aspectRatio <= 0 || aspectRatio <= 1) return fov;
+  return 2 * Math.atan(Math.tan(fov / 2) / aspectRatio);
+}
+function buildEnuFrame(Cesium, anchorWgs84) {
+  if (!Cesium || !Cesium.Cartesian3 || !Cesium.Transforms || !Cesium.Matrix4) return null;
+  if (!isTriple2(anchorWgs84)) return null;
+  const originEcef = Cesium.Cartesian3.fromDegrees(anchorWgs84[0], anchorWgs84[1], anchorWgs84[2]);
+  if (!originEcef) return null;
+  const enuToEcef = Cesium.Transforms.eastNorthUpToFixedFrame(originEcef);
+  if (!enuToEcef) return null;
+  const ecefToEnu = Cesium.Matrix4.inverse(enuToEcef, new Cesium.Matrix4());
+  if (!ecefToEnu) return null;
+  return { originEcef, enuToEcef, ecefToEnu };
+}
+function readCameraPose(Cesium, viewer, anchorWgs84) {
+  const camera = viewer?.camera;
+  if (!Cesium || !camera || !camera.positionWC || !camera.directionWC) return null;
+  const frame = buildEnuFrame(Cesium, anchorWgs84);
+  if (!frame) return null;
+  const camEnu = Cesium.Matrix4.multiplyByPoint(frame.ecefToEnu, camera.positionWC, new Cesium.Cartesian3());
+  const dirEnu = Cesium.Matrix4.multiplyByPointAsVector(frame.ecefToEnu, camera.directionWC, new Cesium.Cartesian3());
+  if (!camEnu || !dirEnu) return null;
+  const t2 = -camEnu.z / dirEnu.z;
+  let target;
+  let range;
+  if (Number.isFinite(t2) && t2 > 0) {
+    target = new Cesium.Cartesian3(camEnu.x + t2 * dirEnu.x, camEnu.y + t2 * dirEnu.y, camEnu.z + t2 * dirEnu.z);
+    range = t2;
+  } else {
+    const distance = Cesium.Cartesian3.magnitude(camEnu);
+    if (!Number.isFinite(distance) || distance === 0) return null;
+    const direction = Cesium.Cartesian3.normalize(dirEnu, new Cesium.Cartesian3());
+    target = new Cesium.Cartesian3(camEnu.x + direction.x * distance, camEnu.y + direction.y * distance, camEnu.z + direction.z * distance);
+    range = distance;
+  }
+  const targetWorld = Cesium.Matrix4.multiplyByPoint(frame.enuToEcef, target, new Cesium.Cartesian3());
+  const targetFrame = Cesium.Transforms.eastNorthUpToFixedFrame(targetWorld);
+  if (!targetFrame) return null;
+  const targetEcefToEnu = Cesium.Matrix4.inverse(targetFrame, new Cesium.Matrix4());
+  if (!targetEcefToEnu) return null;
+  const dirTargetEnu = Cesium.Matrix4.multiplyByPointAsVector(targetEcefToEnu, camera.directionWC, new Cesium.Cartesian3());
+  const dirLength = Cesium.Cartesian3.magnitude(dirTargetEnu);
+  if (!Number.isFinite(dirLength) || dirLength === 0) return null;
+  const east = dirTargetEnu.x / dirLength;
+  const north = dirTargetEnu.y / dirLength;
+  const up = dirTargetEnu.z / dirLength;
+  const headingDeg = normalizeHeading2(toDegrees2(Math.atan2(east, north)));
+  const pitchDeg = clamp3(toDegrees2(Math.asin(clamp3(up, -1, 1))), MIN_PITCH_DEG, MAX_PITCH_DEG);
+  const fov = camera.frustum?.fov;
+  const hasFov = isFiniteNumber2(fov) && fov > 0;
+  const fovDeg = hasFov ? toDegrees2(fov) : DEFAULT_FOV_DEG;
+  const fovVerticalDeg = hasFov ? toDegrees2(verticalFovRadians(fov, camera.frustum?.aspectRatio)) : DEFAULT_FOV_DEG;
+  return Object.freeze({
+    headingDeg,
+    pitchDeg,
+    rangeM: Math.max(1, range),
+    targetOffsetEnu: Object.freeze([target.x, target.y, target.z]),
+    fovDeg,
+    fovVerticalDeg
+  });
+}
+function applyCameraPose(Cesium, viewer, anchorWgs84, targetPose) {
+  const camera = viewer?.camera;
+  if (!Cesium || !camera || typeof camera.lookAtTransform !== "function") return null;
+  if (typeof Cesium.HeadingPitchRange !== "function" || !targetPose || typeof targetPose !== "object") return null;
+  const { headingDeg, pitchDeg, rangeM } = targetPose;
+  if (!isFiniteNumber2(headingDeg) || !isFiniteNumber2(pitchDeg) || !isFiniteNumber2(rangeM)) return null;
+  if (!isTriple2(targetPose.targetOffsetEnu)) return null;
+  const frame = buildEnuFrame(Cesium, anchorWgs84);
+  if (!frame) return null;
+  const [east, north, up] = targetPose.targetOffsetEnu;
+  const targetWorld = Cesium.Matrix4.multiplyByPoint(frame.enuToEcef, new Cesium.Cartesian3(east, north, up), new Cesium.Cartesian3());
+  const targetFrame = Cesium.Transforms.eastNorthUpToFixedFrame(targetWorld);
+  if (!targetFrame) return null;
+  const hpr = new Cesium.HeadingPitchRange(
+    toRadians(normalizeHeading2(headingDeg)),
+    toRadians(clamp3(pitchDeg, MIN_PITCH_DEG, MAX_PITCH_DEG)),
+    Math.max(1, rangeM)
+  );
+  camera.lookAtTransform(targetFrame, hpr);
+  camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+  return readCameraPose(Cesium, viewer, anchorWgs84);
+}
+var MIN_HEIGHT_M = -1e3;
+var MAX_HEIGHT_M = 4e7;
+var MIN_FOV_DEG = 5;
+var MAX_FOV_DEG = 175;
+var cleanZero = (value) => Object.is(value, -0) || Math.abs(value) < 1e-12 ? 0 : value;
+var roundTo = (value, decimals) => {
+  const factor = 10 ** decimals;
+  return cleanZero(Math.round(value * factor) / factor);
+};
+function normalizePoseHeading(deg) {
+  const wrapped = (deg % 360 + 360) % 360;
+  return roundTo(wrapped === 360 ? 0 : wrapped, 4);
+}
+function normalizeRoll(deg) {
+  let wrapped = ((deg + 180) % 360 + 360) % 360 - 180;
+  if (wrapped <= -180) wrapped += 360;
+  return roundTo(wrapped, 4);
+}
+function cesiumToDegrees(Cesium, radians) {
+  if (!isFiniteNumber2(radians)) return null;
+  if (typeof Cesium?.Math?.toDegrees === "function") return Cesium.Math.toDegrees(radians);
+  return radians * RAD_TO_DEG2;
+}
+function cesiumToRadians(Cesium, degrees2) {
+  if (typeof Cesium?.Math?.toRadians === "function") return Cesium.Math.toRadians(degrees2);
+  return degrees2 * DEG_TO_RAD;
+}
+function captureCameraPose(viewer, Cesium) {
+  const camera = viewer?.camera;
+  if (!camera) return null;
+  let carto = null;
+  try {
+    const pos = camera.positionWC ?? camera.position;
+    if (pos && typeof Cesium?.Cartographic?.fromCartesian === "function") {
+      carto = Cesium.Cartographic.fromCartesian(pos);
+    }
+    if (!carto && camera.positionCartographic) {
+      carto = camera.positionCartographic;
+    }
+  } catch {
+    return null;
+  }
+  const lonDeg = cesiumToDegrees(Cesium, carto?.longitude);
+  const latDeg = cesiumToDegrees(Cesium, carto?.latitude);
+  const height = isFiniteNumber2(carto?.height) ? carto.height : null;
+  if (lonDeg === null || latDeg === null || height === null) return null;
+  const headingDeg = cesiumToDegrees(Cesium, camera.heading ?? 0) ?? 0;
+  const pitchDeg = cesiumToDegrees(Cesium, camera.pitch ?? -Math.PI / 4) ?? -45;
+  const rollDeg = cesiumToDegrees(Cesium, camera.roll ?? 0) ?? 0;
+  const frustum = camera.frustum ?? {};
+  const orthoWidth = isFiniteNumber2(frustum.width) && frustum.width > 0 ? frustum.width : null;
+  const rawFovDeg = orthoWidth === null ? cesiumToDegrees(Cesium, frustum.fov) : null;
+  const fov = rawFovDeg !== null && rawFovDeg >= MIN_FOV_DEG && rawFovDeg <= MAX_FOV_DEG ? roundTo(rawFovDeg, 4) : null;
+  const pose = {
+    version: 1,
+    lon: roundTo(lonDeg, 7),
+    lat: roundTo(latDeg, 7),
+    height: roundTo(height, 3),
+    heading: normalizePoseHeading(headingDeg),
+    pitch: roundTo(Math.max(-90, Math.min(90, pitchDeg)), 4),
+    roll: normalizeRoll(rollDeg),
+    fov,
+    projection: orthoWidth !== null ? "orthographic" : "perspective"
+  };
+  if (orthoWidth !== null) pose.orthoWidth = roundTo(orthoWidth, 3);
+  return pose;
+}
+function normalizeCameraPose(raw) {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const src = raw.camera && typeof raw.camera === "object" && !Array.isArray(raw.camera) ? raw.camera : raw.view && typeof raw.view === "object" && !Array.isArray(raw.view) ? raw.view : raw;
+  const lon = Number(src.lon);
+  const lat = Number(src.lat);
+  const height = Number(src.height);
+  if (!isFiniteNumber2(lon) || !isFiniteNumber2(lat) || !isFiniteNumber2(height)) return null;
+  if (lon < -180 || lon > 180 || lat < -90 || lat > 90) return null;
+  if (height < MIN_HEIGHT_M || height > MAX_HEIGHT_M) return null;
+  const rawHeading = src.heading === void 0 || src.heading === null ? 0 : Number(src.heading);
+  const rawPitch = src.pitch === void 0 || src.pitch === null ? -45 : Number(src.pitch);
+  const rawRoll = src.roll === void 0 || src.roll === null ? 0 : Number(src.roll);
+  if (!isFiniteNumber2(rawHeading) || !isFiniteNumber2(rawPitch) || !isFiniteNumber2(rawRoll)) return null;
+  if (rawPitch < -90 || rawPitch > 90) return null;
+  let fov = null;
+  if (src.fov !== void 0 && src.fov !== null && src.fov !== "") {
+    const parsedFov = Number(src.fov);
+    if (!isFiniteNumber2(parsedFov) || parsedFov < MIN_FOV_DEG || parsedFov > MAX_FOV_DEG) return null;
+    fov = roundTo(parsedFov, 4);
+  }
+  const isOrtho = src.projection === "orthographic";
+  let orthoWidth = null;
+  if (isOrtho && src.orthoWidth !== void 0 && src.orthoWidth !== null) {
+    const parsedWidth = Number(src.orthoWidth);
+    if (!isFiniteNumber2(parsedWidth) || parsedWidth <= 0) return null;
+    orthoWidth = roundTo(parsedWidth, 3);
+  }
+  const pose = {
+    version: 1,
+    lon: roundTo(lon, 7),
+    lat: roundTo(lat, 7),
+    height: roundTo(height, 3),
+    heading: normalizePoseHeading(rawHeading),
+    pitch: roundTo(rawPitch, 4),
+    roll: normalizeRoll(rawRoll),
+    fov,
+    projection: isOrtho && orthoWidth !== null ? "orthographic" : "perspective"
+  };
+  if (orthoWidth !== null) pose.orthoWidth = orthoWidth;
+  return pose;
+}
+function parseCameraPoseJson(text) {
+  if (typeof text !== "string" || text.trim() === "") {
+    return { ok: false, reason: "empty", pose: null };
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(text.trim());
+  } catch {
+    return { ok: false, reason: "invalid_json", pose: null };
+  }
+  const pose = normalizeCameraPose(parsed);
+  if (!pose) return { ok: false, reason: "invalid_pose", pose: null };
+  return { ok: true, pose };
+}
+function serializeCameraPose(rawPose) {
+  const pose = normalizeCameraPose(rawPose);
+  if (!pose) return "";
+  return JSON.stringify(pose, null, 2);
+}
+function applyCameraPoseInstant(viewer, Cesium, rawPose) {
+  const pose = normalizeCameraPose(rawPose);
+  if (!pose) return { ok: false, reason: "invalid_pose", pose: null };
+  if (!viewer?.camera || typeof viewer.camera.setView !== "function" || typeof Cesium?.Cartesian3?.fromDegrees !== "function") {
+    return { ok: false, reason: "unavailable", pose: null };
+  }
+  try {
+    viewer.camera.cancelFlight?.();
+    const frustum = viewer.camera.frustum;
+    if (pose.projection === "perspective" && pose.fov !== null && frustum && "fov" in frustum) {
+      frustum.fov = cesiumToRadians(Cesium, pose.fov);
+    } else if (pose.projection === "orthographic" && isFiniteNumber2(pose.orthoWidth) && frustum && "width" in frustum) {
+      frustum.width = pose.orthoWidth;
+    }
+    viewer.camera.setView({
+      destination: Cesium.Cartesian3.fromDegrees(pose.lon, pose.lat, pose.height),
+      orientation: {
+        heading: cesiumToRadians(Cesium, pose.heading),
+        pitch: cesiumToRadians(Cesium, pose.pitch),
+        roll: cesiumToRadians(Cesium, pose.roll)
+      }
+    });
+    viewer.scene?.requestRender?.();
+    return { ok: true, pose };
+  } catch {
+    return { ok: false, reason: "unavailable", pose: null };
+  }
+}
+
+// src/client/scene/surface-extension.js
+var noop2 = () => {
+};
+var FLY_VIEW_DEFAULTS = Object.freeze({ height: 1500, heading: 0, pitch: -45 });
+var finiteOr = (value, fallback) => typeof value === "number" && Number.isFinite(value) ? value : fallback;
+function buildSurfaceDeps(handles = {}) {
+  const {
+    sessionId = null,
+    docked = false,
+    cesiumRef,
+    viewerRef,
+    layersRef,
+    getCesium = () => cesiumRef?.current,
+    getViewer = () => viewerRef?.current,
+    getLayers = () => layersRef?.current,
+    getSelection,
+    flyToLayer,
+    flyToView,
+    setLayerVisible,
+    loadTileset,
+    subscribeViewerReady
+  } = handles;
+  const layerRows = () => getLayers() ?? [];
+  const cameraListeners = /* @__PURE__ */ new Set();
+  let cameraEvent = null;
+  let releaseReady = null;
+  const dispatchCameraMove = () => {
+    for (const callback of [...cameraListeners]) {
+      try {
+        callback();
+      } catch {
+      }
+    }
+  };
+  const attachCamera = () => {
+    if (cameraEvent !== null || cameraListeners.size === 0) return;
+    const event = getViewer()?.camera?.moveEnd;
+    if (!event) return;
+    cameraEvent = event;
+    event.addEventListener(dispatchCameraMove);
+  };
+  const detachCamera = () => {
+    cameraEvent?.removeEventListener(dispatchCameraMove);
+    cameraEvent = null;
+    releaseReady?.();
+    releaseReady = null;
+  };
+  const waitForViewer = () => {
+    if (releaseReady !== null || cameraEvent !== null || typeof subscribeViewerReady !== "function") return;
+    let waiting = true;
+    const release = subscribeViewerReady(() => {
+      if (!waiting) return;
+      waiting = false;
+      releaseReady = null;
+      attachCamera();
+    });
+    if (waiting && typeof release === "function") releaseReady = release;
+  };
+  return {
+    sessionId,
+    docked,
+    readPose: (anchor) => readCameraPose(getCesium(), getViewer(), anchor),
+    applyPose: (anchor, pose) => applyCameraPose(getCesium(), getViewer(), anchor, pose),
+    getSelection: () => getSelection() ?? null,
+    getLayers: () => (getLayers() ?? []).map(({ id, name, visible }) => ({ id, name, visible })),
+    flyTo: (args) => {
+      if (args?.layerId) return flyToLayer(args.layerId) ?? null;
+      if (args?.view) return flyToView(args.view) ?? null;
+      if (Number.isFinite(args?.lon) && Number.isFinite(args?.lat)) {
+        const view = {
+          lon: args.lon,
+          lat: args.lat,
+          height: finiteOr(args.height, FLY_VIEW_DEFAULTS.height),
+          heading: finiteOr(args.heading, FLY_VIEW_DEFAULTS.heading),
+          pitch: finiteOr(args.pitch, FLY_VIEW_DEFAULTS.pitch)
+        };
+        return flyToView(view) ?? null;
+      }
+      return null;
+    },
+    setLayerVisible: (token, visible) => {
+      if (typeof token !== "string" || token === "") return null;
+      const rows = layerRows();
+      const row2 = rows.find((item) => item.id === token) ?? rows.find((item) => String(item.name).toLowerCase() === token.toLowerCase());
+      if (!row2) return null;
+      setLayerVisible(row2.id, Boolean(visible));
+      return { id: row2.id, visible: Boolean(visible) };
+    },
+    loadLayer: (args) => {
+      const url = args?.url;
+      if (typeof url !== "string" || url === "") return null;
+      return loadTileset(url, typeof args.name === "string" ? args.name : "", args.source ?? null, { fly: args.fly !== false });
+    },
+    onCameraMove: (callback) => {
+      if (typeof callback !== "function") return noop2;
+      cameraListeners.add(callback);
+      attachCamera();
+      if (cameraEvent === null) waitForViewer();
+      return () => {
+        if (!cameraListeners.delete(callback)) return;
+        if (cameraListeners.size === 0) detachCamera();
+      };
+    }
+  };
+}
+function useViewerSurfaceExtension(handles) {
+  return useSurfaceExtensionBinding(buildSurfaceDeps(handles));
+}
+function onViewerReady(viewerRef, callback) {
+  if (typeof callback !== "function") return noop2;
+  if (viewerRef.current !== null) {
+    callback(viewerRef.current);
+    return noop2;
+  }
+  const waiters = viewerRef.waiters ?? (viewerRef.waiters = /* @__PURE__ */ new Set());
+  waiters.add(callback);
+  return () => waiters.delete(callback);
+}
+function announceViewerReady(viewerRef, viewer) {
+  const waiters = viewerRef.waiters;
+  if (waiters === void 0) return;
+  for (const callback of [...waiters]) {
+    try {
+      callback(viewer);
+    } catch {
+    }
+  }
+  waiters.clear();
 }
 
 // src/client/scene/report.js
@@ -13894,7 +16401,7 @@ function createShaderEngine(deps) {
 }
 
 // src/client/theme.js
-var import_react3 = __toESM(require("react"), 1);
+var import_react6 = __toESM(require("react"), 1);
 var darkFromEnvironment = () => {
   const theme = service("theme");
   const snapshot = theme?.getTheme?.();
@@ -13910,7 +16417,7 @@ var darkFromEnvironment = () => {
   return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 };
 function useEnvironmentDark() {
-  const subscribe = import_react3.default.useCallback((callback) => {
+  const subscribe = import_react6.default.useCallback((callback) => {
     const theme = service("theme");
     const disposers = [];
     if (theme && typeof getAppCtx()?.on === "function") disposers.push(getAppCtx().on("theme/change", callback));
@@ -13923,11 +16430,11 @@ function useEnvironmentDark() {
       for (const dispose of disposers) dispose();
     };
   }, []);
-  return import_react3.default.useSyncExternalStore(subscribe, darkFromEnvironment);
+  return import_react6.default.useSyncExternalStore(subscribe, darkFromEnvironment);
 }
 
 // src/client/ui/cards.js
-var import_react8 = __toESM(require("react"), 1);
+var import_react11 = __toESM(require("react"), 1);
 
 // src/client/analysis/profile-metrics.js
 var DEFAULT_WIDTH_M = 7;
@@ -14770,16 +17277,16 @@ function createLocalDirectoryWiring({
 }
 
 // src/client/ui/shader-elevation.js
-var import_react4 = __toESM(require("react"), 1);
-var h2 = import_react4.default.createElement;
+var import_react7 = __toESM(require("react"), 1);
+var h3 = import_react7.default.createElement;
 function useShaderElevation(target, getScene) {
   const tileset = target?.layer?.tileset;
-  const sceneRef = import_react4.default.useRef(getScene);
+  const sceneRef = import_react7.default.useRef(getScene);
   sceneRef.current = getScene;
-  const abortRef = import_react4.default.useRef(null);
-  const [range, setRange] = import_react4.default.useState(null);
-  const [busy, setBusy] = import_react4.default.useState(false);
-  const refresh = import_react4.default.useCallback(async (force = false) => {
+  const abortRef = import_react7.default.useRef(null);
+  const [range, setRange] = import_react7.default.useState(null);
+  const [busy, setBusy] = import_react7.default.useState(false);
+  const refresh = import_react7.default.useCallback(async (force = false) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -14807,7 +17314,7 @@ function useShaderElevation(target, getScene) {
       if (!controller.signal.aborted) setBusy(false);
     }
   }, [tileset]);
-  import_react4.default.useEffect(() => {
+  import_react7.default.useEffect(() => {
     void refresh();
     return () => abortRef.current?.abort();
   }, [refresh]);
@@ -14823,19 +17330,19 @@ function elevationSliderBounds(range, form) {
 }
 function ElevationLegend({ range, minimum, maximum, t: t2, onFit, busy }) {
   const outside = range && (maximum < range.minimum || minimum > range.maximum);
-  return h2(
+  return h3(
     "div",
     { className: "mv-elevation-legend" },
-    h2("p", null, t2("shader.elevationPurpose")),
-    h2("div", { className: "ramp", role: "img", "aria-label": t2("shader.elevationScale", { min: minimum.toFixed(1), max: maximum.toFixed(1) }) }),
-    h2("div", { className: "ticks" }, h2("span", null, `${minimum.toFixed(1)} m`), h2("span", null, `${((minimum + maximum) / 2).toFixed(1)} m`), h2("span", null, `${maximum.toFixed(1)} m`)),
-    h2("p", { className: outside ? "warning" : "" }, outside ? t2("shader.rangeOutside") : t2(range?.source === "visible_surface" ? "shader.rangeSampled" : "shader.rangeBounds")),
-    h2("button", { type: "button", className: "mv-cta", disabled: busy, onClick: onFit }, t2(busy ? "shader.rangeReading" : "shader.fitRange"))
+    h3("p", null, t2("shader.elevationPurpose")),
+    h3("div", { className: "ramp", role: "img", "aria-label": t2("shader.elevationScale", { min: minimum.toFixed(1), max: maximum.toFixed(1) }) }),
+    h3("div", { className: "ticks" }, h3("span", null, `${minimum.toFixed(1)} m`), h3("span", null, `${((minimum + maximum) / 2).toFixed(1)} m`), h3("span", null, `${maximum.toFixed(1)} m`)),
+    h3("p", { className: outside ? "warning" : "" }, outside ? t2("shader.rangeOutside") : t2(range?.source === "visible_surface" ? "shader.rangeSampled" : "shader.rangeBounds")),
+    h3("button", { type: "button", className: "mv-cta", disabled: busy, onClick: onFit }, t2(busy ? "shader.rangeReading" : "shader.fitRange"))
   );
 }
 
 // src/client/ui/profile-chart.js
-var import_react5 = __toESM(require("react"), 1);
+var import_react8 = __toESM(require("react"), 1);
 
 // src/client/scene/download.js
 function downloadText(filename, text, mime) {
@@ -14854,7 +17361,7 @@ function downloadText(filename, text, mime) {
 }
 
 // src/client/ui/profile-chart.js
-var h3 = import_react5.default.createElement;
+var h4 = import_react8.default.createElement;
 var profileChartLabels = (t2) => ({
   title: t2("analysis.title.profile"),
   distance: t2("profile.axisDistance"),
@@ -14865,8 +17372,8 @@ var profileChartLabels = (t2) => ({
   note: t2("profile.note")
 });
 function ProfileChartDialog({ metrics, t: t2, onClose }) {
-  const dialogRef = import_react5.default.useRef(null);
-  import_react5.default.useEffect(() => {
+  const dialogRef = import_react8.default.useRef(null);
+  import_react8.default.useEffect(() => {
     const previous = document.activeElement;
     dialogRef.current?.focus();
     const onKey = (event) => {
@@ -14899,26 +17406,26 @@ function ProfileChartDialog({ metrics, t: t2, onClose }) {
   }, []);
   const svg = profileSvg(metrics, profileChartLabels(t2));
   const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  return h3(
+  return h4(
     "div",
     {
       className: "mv-modal mv-chart-modal",
       onPointerDown: (event) => event.target === event.currentTarget && onClose()
     },
-    h3(
+    h4(
       "div",
       { ref: dialogRef, tabIndex: -1, className: "mv-chart-dialog", role: "dialog", "aria-modal": true, "aria-labelledby": "mv-chart-title" },
-      h3(
+      h4(
         "header",
         null,
-        h3("b", { id: "mv-chart-title" }, t2("profile.chartTitle")),
-        h3("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
+        h4("b", { id: "mv-chart-title" }, t2("profile.chartTitle")),
+        h4("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
       ),
-      h3("div", { className: "mv-chart-body" }, h3("img", { src, alt: t2("profile.chartTitle") })),
-      h3(
+      h4("div", { className: "mv-chart-body" }, h4("img", { src, alt: t2("profile.chartTitle") })),
+      h4(
         "div",
         { className: "mv-chart-actions" },
-        h3(
+        h4(
           "button",
           {
             type: "button",
@@ -14927,7 +17434,7 @@ function ProfileChartDialog({ metrics, t: t2, onClose }) {
           },
           t2("profile.exportCsv")
         ),
-        h3(
+        h4(
           "button",
           {
             type: "button",
@@ -14936,7 +17443,7 @@ function ProfileChartDialog({ metrics, t: t2, onClose }) {
           },
           t2("profile.exportSvg")
         ),
-        h3("span", { className: "mv-chart-note" }, t2("profile.note"))
+        h4("span", { className: "mv-chart-note" }, t2("profile.note"))
       )
     )
   );
@@ -14997,7 +17504,7 @@ function AnalysisProfileChart({ points, t: t2, hoverIndex = null, onHover }) {
   const onPointerLeave = () => {
     if (typeof onHover === "function") onHover(null);
   };
-  return h3(
+  return h4(
     "svg",
     {
       className: "chart",
@@ -15007,10 +17514,10 @@ function AnalysisProfileChart({ points, t: t2, hoverIndex = null, onHover }) {
       onPointerMove,
       onPointerLeave
     },
-    h3("line", { x1: padX, y1: midY, x2: width - padX, y2: midY, stroke: "var(--mv-line)", strokeDasharray: "2 3" }),
-    h3("line", { x1: padX, y1: floorY, x2: width - padX, y2: floorY, stroke: "var(--mv-line)" }),
+    h4("line", { x1: padX, y1: midY, x2: width - padX, y2: midY, stroke: "var(--mv-line)", strokeDasharray: "2 3" }),
+    h4("line", { x1: padX, y1: floorY, x2: width - padX, y2: floorY, stroke: "var(--mv-line)" }),
     ...areas.map(
-      (pointsText, index) => h3("polygon", {
+      (pointsText, index) => h4("polygon", {
         key: `area-${index}`,
         points: pointsText,
         fill: "var(--mv-profile-line)",
@@ -15018,7 +17525,7 @@ function AnalysisProfileChart({ points, t: t2, hoverIndex = null, onHover }) {
       })
     ),
     ...segments.map(
-      (pointsText, index) => h3("polyline", {
+      (pointsText, index) => h4("polyline", {
         key: `segment-${index}`,
         points: pointsText,
         fill: "none",
@@ -15028,19 +17535,19 @@ function AnalysisProfileChart({ points, t: t2, hoverIndex = null, onHover }) {
         strokeLinecap: "round"
       })
     ),
-    h3("circle", {
+    h4("circle", {
       cx: x(Number(peak.distance_m) || 0),
       cy: y(peak.height_m),
       r: 2.5,
       fill: "var(--mv-profile-line)"
     }),
-    h3("text", { x: padX, y: padY - 4 }, formatHeight(maximum)),
-    h3("text", { x: padX, y: height - 2 }, formatHeight(minimum)),
-    h3("text", { x: width - padX, y: height - 2, textAnchor: "end" }, formatDistance(maxDistance)),
-    hoverValid ? h3(
+    h4("text", { x: padX, y: padY - 4 }, formatHeight(maximum)),
+    h4("text", { x: padX, y: height - 2 }, formatHeight(minimum)),
+    h4("text", { x: width - padX, y: height - 2, textAnchor: "end" }, formatDistance(maxDistance)),
+    hoverValid ? h4(
       "g",
       null,
-      h3("line", {
+      h4("line", {
         x1: x(hoverDistance),
         y1: padY,
         x2: x(hoverDistance),
@@ -15048,8 +17555,8 @@ function AnalysisProfileChart({ points, t: t2, hoverIndex = null, onHover }) {
         stroke: "var(--mv-line-strong, rgba(125,211,252,0.75))",
         strokeDasharray: "3 3"
       }),
-      h3("circle", { cx: x(hoverDistance), cy: y(hoverPoint.height_m), r: 3.2, fill: "var(--mv-profile-line)" }),
-      h3(
+      h4("circle", { cx: x(hoverDistance), cy: y(hoverPoint.height_m), r: 3.2, fill: "var(--mv-profile-line)" }),
+      h4(
         "text",
         { x: width - padX, y: padY - 4, textAnchor: "end" },
         `${formatDistance(hoverDistance)} · ${formatHeight(hoverPoint.height_m)}`
@@ -15059,8 +17566,8 @@ function AnalysisProfileChart({ points, t: t2, hoverIndex = null, onHover }) {
 }
 
 // src/client/ui/resizable.js
-var import_react6 = __toESM(require("react"), 1);
-var h4 = import_react6.default.createElement;
+var import_react9 = __toESM(require("react"), 1);
+var h5 = import_react9.default.createElement;
 var STORAGE_KEY = "mv.panel-sizes.v1";
 var STEP = 16;
 function clampSize(value, min, max) {
@@ -15116,17 +17623,17 @@ function usePanelResize({
   minHeight = 140,
   maxHeight = 720
 } = {}) {
-  const stored = import_react6.default.useMemo(() => readPanelSizes()[storageKey] ?? {}, [storageKey]);
-  const initial = import_react6.default.useMemo(() => {
+  const stored = import_react9.default.useMemo(() => readPanelSizes()[storageKey] ?? {}, [storageKey]);
+  const initial = import_react9.default.useMemo(() => {
     const bounds = viewportBounds(maxWidth, maxHeight);
     return {
       width: Number.isFinite(stored.width) ? clampSize(stored.width, minWidth, bounds.maxWidth) : initialWidth,
       height: Number.isFinite(stored.height) ? clampSize(stored.height, minHeight, bounds.maxHeight) : initialHeight
     };
   }, [initialHeight, initialWidth, maxHeight, maxWidth, minHeight, minWidth, stored]);
-  const [size, setSize] = import_react6.default.useState(initial);
-  const ref = import_react6.default.useRef(null);
-  import_react6.default.useEffect(() => {
+  const [size, setSize] = import_react9.default.useState(initial);
+  const ref = import_react9.default.useRef(null);
+  import_react9.default.useEffect(() => {
     const clampToContainer = () => {
       const bounds = containerBounds(ref.current, maxWidth, maxHeight);
       setSize((current2) => {
@@ -15146,13 +17653,13 @@ function usePanelResize({
     observer.observe(parent);
     return () => observer.disconnect();
   }, [maxHeight, maxWidth, minHeight, minWidth]);
-  const sizeRef = import_react6.default.useRef(size);
+  const sizeRef = import_react9.default.useRef(size);
   sizeRef.current = size;
-  const finish = import_react6.default.useCallback(() => {
+  const finish = import_react9.default.useCallback(() => {
     const current2 = sizeRef.current;
     if (Number.isFinite(current2.width) || Number.isFinite(current2.height)) savePanelSize(storageKey, current2);
   }, [storageKey]);
-  const start = import_react6.default.useCallback(
+  const start = import_react9.default.useCallback(
     (axis) => (event) => {
       if (event?.button !== 0 || !event?.clientX) return;
       event.preventDefault();
@@ -15197,7 +17704,7 @@ function usePanelResize({
     },
     [finish, initialHeight, initialWidth, maxHeight, maxWidth, minHeight, minWidth, widthDirection]
   );
-  const keyboard = import_react6.default.useCallback(
+  const keyboard = import_react9.default.useCallback(
     (axis) => (event) => {
       const delta = event.shiftKey ? STEP * 3 : STEP;
       const current2 = sizeRef.current;
@@ -15244,7 +17751,7 @@ function usePanelResize({
   };
 }
 function ResizeHandle({ axis = "width", edge = "left", label, value, min, max, onPointerDown, onKeyDown: onKeyDown2 }) {
-  return h4("div", {
+  return h5("div", {
     className: `mv-resize-handle mv-resize-${axis} mv-resize-${edge}`,
     role: "separator",
     tabIndex: 0,
@@ -15260,8 +17767,8 @@ function ResizeHandle({ axis = "width", edge = "left", label, value, min, max, o
 }
 
 // src/client/ui/floating.js
-var import_react7 = __toESM(require("react"), 1);
-var h5 = import_react7.default.createElement;
+var import_react10 = __toESM(require("react"), 1);
+var h6 = import_react10.default.createElement;
 var POSITION_STORAGE_KEY = "mv.panel.pos.v1";
 var BASE_Z_INDEX = 12;
 var DRAG_THRESHOLD_PX = 4;
@@ -15283,8 +17790,8 @@ function getFloatingZIndex(storageKey, fallback = BASE_Z_INDEX) {
   return idx >= 0 ? BASE_Z_INDEX + idx + 1 : fallback;
 }
 function useFloatingZIndex(storageKey) {
-  const [zIndex, setZIndex] = import_react7.default.useState(() => getFloatingZIndex(storageKey));
-  import_react7.default.useEffect(() => {
+  const [zIndex, setZIndex] = import_react10.default.useState(() => getFloatingZIndex(storageKey));
+  import_react10.default.useEffect(() => {
     const refresh = () => setZIndex(getFloatingZIndex(storageKey));
     focusListeners.add(refresh);
     refresh();
@@ -15389,7 +17896,7 @@ function measureDom(el) {
 }
 function DragHandle({ t: t2, onPointerDown, onKeyDown: onKeyDown2 }) {
   const label = typeof t2 === "function" ? t2("window.dragHint") : "Drag to move";
-  return h5(
+  return h6(
     "button",
     {
       type: "button",
@@ -15406,7 +17913,7 @@ function DragHandle({ t: t2, onPointerDown, onKeyDown: onKeyDown2 }) {
 function ResetDockButton({ t: t2, visible, onClick }) {
   if (!visible) return null;
   const label = typeof t2 === "function" ? t2("window.resetDock") : "Reset position";
-  return h5(
+  return h6(
     "button",
     {
       type: "button",
@@ -15429,21 +17936,21 @@ function useFloatingWindow({
   hasExplicitWidth = false,
   restoreSaved = true
 }) {
-  const panelRef = import_react7.default.useRef(null);
-  const dragCleanupRef = import_react7.default.useRef(null);
-  const autoTriedRef = import_react7.default.useRef(false);
-  const [savedPos, setSavedPos] = import_react7.default.useState(() => restoreSaved && storageKey ? readSavedPos(storageKey) : null);
-  const [autoPos, setAutoPos] = import_react7.default.useState(null);
-  const [dragPos, setDragPos] = import_react7.default.useState(null);
-  const [dragging, setDragging] = import_react7.default.useState(false);
-  const [announcement, setAnnouncement] = import_react7.default.useState("");
-  const [delta, setDelta] = import_react7.default.useState({ dx: 0, dy: 0, rootW: 0, rootH: 0 });
+  const panelRef = import_react10.default.useRef(null);
+  const dragCleanupRef = import_react10.default.useRef(null);
+  const autoTriedRef = import_react10.default.useRef(false);
+  const [savedPos, setSavedPos] = import_react10.default.useState(() => restoreSaved && storageKey ? readSavedPos(storageKey) : null);
+  const [autoPos, setAutoPos] = import_react10.default.useState(null);
+  const [dragPos, setDragPos] = import_react10.default.useState(null);
+  const [dragging, setDragging] = import_react10.default.useState(false);
+  const [announcement, setAnnouncement] = import_react10.default.useState("");
+  const [delta, setDelta] = import_react10.default.useState({ dx: 0, dy: 0, rootW: 0, rootH: 0 });
   const zIndex = useFloatingZIndex(storageKey);
-  import_react7.default.useEffect(() => () => dragCleanupRef.current?.(), []);
+  import_react10.default.useEffect(() => () => dragCleanupRef.current?.(), []);
   const activePos = dragPos ?? savedPos ?? autoPos;
   const moved = activePos !== null;
   const userMoved = savedPos !== null;
-  const syncLayout = import_react7.default.useCallback(() => {
+  const syncLayout = import_react10.default.useCallback(() => {
     const m = measureDom(panelRef.current);
     if (!m) return null;
     const dx = Math.round(m.opRect.left - m.rootRect.left);
@@ -15468,7 +17975,7 @@ function useFloatingWindow({
     }
     return { ...m, dx, dy, rootW, rootH };
   }, [savedPos, autoFloat, forceFloat, floatIndex, dockEmpty]);
-  import_react7.default.useEffect(() => {
+  import_react10.default.useEffect(() => {
     const info = syncLayout();
     if (!info) return void 0;
     const onResize = () => {
@@ -15503,14 +18010,14 @@ function useFloatingWindow({
       globalThis.removeEventListener?.("resize", onResize);
     };
   }, [syncLayout, savedPos, autoPos, storageKey]);
-  const announce = import_react7.default.useCallback(
+  const announce = import_react10.default.useCallback(
     (key, pos) => {
       if (typeof t2 !== "function") return;
       setAnnouncement(t2(key, { title, x: pos?.x ?? 0, y: pos?.y ?? 0 }));
     },
     [t2, title]
   );
-  const startDrag = import_react7.default.useCallback(
+  const startDrag = import_react10.default.useCallback(
     (event) => {
       if (event?.__mvDragHandled) return;
       if (event?.button !== void 0 && event.button !== 0) return;
@@ -15577,7 +18084,7 @@ function useFloatingWindow({
     },
     [dragPos, savedPos, autoPos, storageKey, announce]
   );
-  const onHeaderPointerDown = import_react7.default.useCallback(
+  const onHeaderPointerDown = import_react10.default.useCallback(
     (event) => {
       if (event?.__mvDragHandled) return;
       const target = event?.target;
@@ -15588,7 +18095,7 @@ function useFloatingWindow({
     },
     [startDrag]
   );
-  const onHandleKeyDown = import_react7.default.useCallback(
+  const onHandleKeyDown = import_react10.default.useCallback(
     (event) => {
       const m = measureDom(panelRef.current);
       const cur = activePos ?? (m ? { x: Math.round(m.elRect.left - m.rootRect.left), y: Math.round(m.elRect.top - m.rootRect.top), width: Math.round(m.elRect.width) } : { x: 24, y: 64 });
@@ -15604,7 +18111,7 @@ function useFloatingWindow({
     },
     [activePos, storageKey, announce]
   );
-  const resetDock = import_react7.default.useCallback(() => {
+  const resetDock = import_react10.default.useCallback(() => {
     setAutoPos(null);
     setSavedPos(null);
     setDragPos(null);
@@ -15636,18 +18143,18 @@ function useFloatingWindow({
       onFocusCapture: () => focusFloatingWindow(storageKey)
     },
     headerProps: { className: "mv-window-header", onPointerDown: onHeaderPointerDown },
-    dragHandle: h5(DragHandle, { t: t2, onPointerDown: startDrag, onKeyDown: onHandleKeyDown }),
-    resetButton: h5(ResetDockButton, { t: t2, visible: userMoved, onClick: resetDock }),
-    liveRegion: h5("span", { className: "mv-sr-only", "aria-live": "polite" }, announcement)
+    dragHandle: h6(DragHandle, { t: t2, onPointerDown: startDrag, onKeyDown: onHandleKeyDown }),
+    resetButton: h6(ResetDockButton, { t: t2, visible: userMoved, onClick: resetDock }),
+    liveRegion: h6("span", { className: "mv-sr-only", "aria-live": "polite" }, announcement)
   };
 }
 
 // src/client/ui/cards.js
-var h6 = import_react8.default.createElement;
+var h7 = import_react11.default.createElement;
 var analysisMetric = (value, digits = 1) => typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "—";
 function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onStartProfile, embedded = false, forceFloat = false, onFloatingChange }) {
-  const [open, setOpen] = import_react8.default.useState(true);
-  const [chartOpen, setChartOpen] = import_react8.default.useState(false);
+  const [open, setOpen] = import_react11.default.useState(true);
+  const [chartOpen, setChartOpen] = import_react11.default.useState(false);
   const resize = usePanelResize({
     storageKey: "analysis",
     widthDirection: "right",
@@ -15668,7 +18175,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
     restoreSaved: false,
     hasExplicitWidth: Boolean(resize.size.width)
   });
-  import_react8.default.useEffect(() => {
+  import_react11.default.useEffect(() => {
     onFloatingChange?.(floating.moved);
   }, [floating.moved, onFloatingChange]);
   if (!state || !state.result) return null;
@@ -15685,7 +18192,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
     sample_budget_truncated: "profile.warning.budgetTruncated"
   };
   const warningLabels = warningCodes.map((code) => warningKeyByCode[code] ? t2(warningKeyByCode[code]) : code);
-  const chartBlock = operation === "profile" ? showProfile ? h6(
+  const chartBlock = operation === "profile" ? showProfile ? h7(
     "button",
     {
       type: "button",
@@ -15694,11 +18201,11 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
       "aria-label": t2("profile.expandChart"),
       onClick: () => setChartOpen(true)
     },
-    h6(AnalysisProfileChart, { points: result.points, t: t2, hoverIndex, onHover }),
-    h6("span", { className: "profile-chart-hint" }, t2("profile.expandChart"))
-  ) : h6(AnalysisProfileChart, { points: result.points, t: t2, hoverIndex, onHover }) : null;
+    h7(AnalysisProfileChart, { points: result.points, t: t2, hoverIndex, onHover }),
+    h7("span", { className: "profile-chart-hint" }, t2("profile.expandChart"))
+  ) : h7(AnalysisProfileChart, { points: result.points, t: t2, hoverIndex, onHover }) : null;
   const rows = [];
-  const row2 = (key, label, value) => rows.push(h6("div", { key, className: "stat" }, h6("span", null, label), h6("b", null, value)));
+  const row2 = (key, label, value) => rows.push(h7("div", { key, className: "stat" }, h7("span", null, label), h7("b", null, value)));
   if (operation === "profile") {
     const stats = result.stats ?? {};
     row2("length", t2("analysis.length"), formatDistance(result.length_m ?? 0));
@@ -15782,7 +18289,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
     );
     row2("planes", t2("analysis.clipPlanes"), `${result.planes ?? 1}`);
   }
-  return h6(
+  return h7(
     "div",
     {
       className: `mv-card mv-analysis ${floating.className}${embedded ? " in-dock" : ""}`,
@@ -15792,13 +18299,13 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
       "aria-label": t2(`analysis.title.${operation}`),
       ...floating.panelProps
     },
-    h6(
+    h7(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h6("span", { className: "title" }, t2(`analysis.title.${operation}`)),
+      h7("span", { className: "title" }, t2(`analysis.title.${operation}`)),
       floating.resetButton,
-      h6(
+      h7(
         "button",
         {
           type: "button",
@@ -15810,37 +18317,37 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
         },
         open ? "▾" : "▸"
       ),
-      h6(
+      h7(
         "button",
         { type: "button", className: "mv-icon-btn", title: t2("analysis.close"), "aria-label": t2("analysis.close"), onClick: onClose },
         "✕"
       )
     ),
     floating.liveRegion,
-    open || embedded ? h6(
+    open || embedded ? h7(
       "div",
       { className: "body" },
       chartBlock,
-      heightSource ? h6(
+      heightSource ? h7(
         "div",
         { key: "source", className: "stat" },
-        h6("span", null, t2("analysis.source")),
-        h6("b", null, t2(`analysis.source.${heightSource}`))
+        h7("span", null, t2("analysis.source")),
+        h7("b", null, t2(`analysis.source.${heightSource}`))
       ) : null,
-      warningCodes.length > 0 ? h6(
+      warningCodes.length > 0 ? h7(
         "p",
         { key: "warnings", className: "warnings", title: warningCodes.join(" · ") },
         `${t2("analysis.warnings")}: ${warningLabels.join(" · ")}`
       ) : null,
-      state.layerName ? h6("div", { className: "layer", title: state.layerName }, `${t2("analysis.layer")}: ${state.layerName}`) : null,
+      state.layerName ? h7("div", { className: "layer", title: state.layerName }, `${t2("analysis.layer")}: ${state.layerName}`) : null,
       ...rows,
-      showProfile ? h6(
+      showProfile ? h7(
         "div",
         { key: "profile-tools", className: "profile-tools" },
-        h6(
+        h7(
           "div",
           { className: "profile-row" },
-          h6(
+          h7(
             "button",
             {
               type: "button",
@@ -15849,7 +18356,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
             },
             t2("profile.exportCsv")
           ),
-          h6(
+          h7(
             "button",
             {
               type: "button",
@@ -15862,7 +18369,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
             },
             t2("profile.exportSvg")
           ),
-          typeof onStartProfile === "function" ? h6(
+          typeof onStartProfile === "function" ? h7(
             "button",
             {
               type: "button",
@@ -15872,7 +18379,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
             },
             t2("analysis.redrawProfile")
           ) : null,
-          typeof onClose === "function" ? h6(
+          typeof onClose === "function" ? h7(
             "button",
             {
               type: "button",
@@ -15883,11 +18390,11 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
             t2("profile.clear")
           ) : null
         ),
-        h6("p", { className: "profile-note" }, t2("profile.hoverChartHint"))
-      ) : embedded && typeof onClose === "function" ? h6(
+        h7("p", { className: "profile-note" }, t2("profile.hoverChartHint"))
+      ) : embedded && typeof onClose === "function" ? h7(
         "div",
         { key: "analysis-actions", className: "mv-analysis-actions" },
-        h6(
+        h7(
           "button",
           {
             type: "button",
@@ -15898,10 +18405,10 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
           t2("layers.analysisClear")
         )
       ) : null,
-      h6("p", { className: "hint" }, t2("analysis.hint"))
+      h7("p", { className: "hint" }, t2("analysis.hint"))
     ) : null,
-    chartOpen && showProfile ? h6(ProfileChartDialog, { key: "chart-dialog", metrics: profile, t: t2, onClose: () => setChartOpen(false) }) : null,
-    h6(ResizeHandle, {
+    chartOpen && showProfile ? h7(ProfileChartDialog, { key: "chart-dialog", metrics: profile, t: t2, onClose: () => setChartOpen(false) }) : null,
+    h7(ResizeHandle, {
       axis: "height",
       edge: "bottom",
       label: t2("resize.height"),
@@ -15911,7 +18418,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
       min: resize.minHeight,
       max: resize.maxHeight
     }),
-    floating.moved ? h6(ResizeHandle, {
+    floating.moved ? h7(ResizeHandle, {
       axis: "corner",
       edge: "corner",
       label: t2("resize.size"),
@@ -15966,10 +18473,10 @@ function ShaderWorkbench({
   const eligibleCount = eligibleLayers.length;
   const selectedPresets = Array.isArray(form.preset) ? form.preset : [form.preset];
   const presetLabel = (value) => (Array.isArray(value) ? value : [value]).map((item) => t2(`shader.preset.${item}`)).join(" + ");
-  const [live, setLive] = import_react8.default.useState(false);
-  const [comparing, setComparing] = import_react8.default.useState(false);
-  const comparingRef = import_react8.default.useRef(false);
-  import_react8.default.useEffect(
+  const [live, setLive] = import_react11.default.useState(false);
+  const [comparing, setComparing] = import_react11.default.useState(false);
+  const comparingRef = import_react11.default.useRef(false);
+  import_react11.default.useEffect(
     () => () => {
       if (comparingRef.current) onCompare(false);
     },
@@ -15980,7 +18487,7 @@ function ShaderWorkbench({
   const sampledRange = elevation.range?.source === "visible_surface" ? elevation.range : null;
   const heightPreset = selectedPresets.includes("height-false-color");
   const sampledRangeKey = sampledRange ? `${sampledRange.minimum}|${sampledRange.maximum}` : "";
-  import_react8.default.useEffect(() => {
+  import_react11.default.useEffect(() => {
     if (!sampledRange || !heightPreset) return;
     if (form.minHeight !== "" || form.maxHeight !== "") return;
     onField("minHeight", String(sampledRange.minimum));
@@ -16036,14 +18543,14 @@ function ShaderWorkbench({
     stopCompare();
     onResetAll();
   };
-  const sliderField = (key, labelKey, min, max, step, fallback = "") => h6(
+  const sliderField = (key, labelKey, min, max, step, fallback = "") => h7(
     "div",
     { className: "param", key },
-    h6("div", { className: "param-head" }, h6("label", { htmlFor: `mv-shader-${key}` }, t2(labelKey))),
-    h6(
+    h7("div", { className: "param-head" }, h7("label", { htmlFor: `mv-shader-${key}` }, t2(labelKey))),
+    h7(
       "div",
       { className: "param-controls" },
-      h6("input", {
+      h7("input", {
         className: "slider",
         type: "range",
         min,
@@ -16053,7 +18560,7 @@ function ShaderWorkbench({
         "aria-label": t2(labelKey),
         onChange: (event) => changeField(key, event.target.value)
       }),
-      h6("input", {
+      h7("input", {
         className: "number",
         id: `mv-shader-${key}`,
         type: "number",
@@ -16082,38 +18589,38 @@ function ShaderWorkbench({
   if (selectedPresets.includes("water-depth")) {
     paramRows.push(sliderField("waterHeight", "shader.param.waterHeight", bounds.min, bounds.max, bounds.step, "0"), sliderField("depthMax", "shader.param.depthMax", 0.5, Math.max(50, Math.min(500, Number(form.depthMax) || 50, (elevation.range?.maximum ?? 50) - (elevation.range?.minimum ?? 0))), 0.5, "50"));
   }
-  const params = paramRows.length > 0 ? h6("div", { className: "params" }, ...paramRows) : null;
+  const params = paramRows.length > 0 ? h7("div", { className: "params" }, ...paramRows) : null;
   const thumb = (preset) => {
     const viewBox = "0 0 96 40";
     const common = { viewBox, preserveAspectRatio: "none", className: "thumb-svg", "aria-hidden": true };
     if (preset === "height-false-color") {
-      return h6(
+      return h7(
         "svg",
         common,
-        h6(
+        h7(
           "defs",
           null,
-          h6(
+          h7(
             "linearGradient",
             { id: "mv-thumb-ramp", x1: "0", y1: "0", x2: "1", y2: "0" },
-            h6("stop", { offset: "0", stopColor: "#172466" }),
-            h6("stop", { offset: "0.28", stopColor: "#157db3" }),
-            h6("stop", { offset: "0.52", stopColor: "#3dcc99" }),
-            h6("stop", { offset: "0.78", stopColor: "#fcc951" }),
-            h6("stop", { offset: "1", stopColor: "#f05c4d" })
+            h7("stop", { offset: "0", stopColor: "#172466" }),
+            h7("stop", { offset: "0.28", stopColor: "#157db3" }),
+            h7("stop", { offset: "0.52", stopColor: "#3dcc99" }),
+            h7("stop", { offset: "0.78", stopColor: "#fcc951" }),
+            h7("stop", { offset: "1", stopColor: "#f05c4d" })
           )
         ),
-        h6("rect", { width: "96", height: "40", fill: "url(#mv-thumb-ramp)", opacity: "0.9" }),
-        h6("path", { d: "M0 34 L18 22 L34 28 L52 12 L70 18 L96 6 L96 40 L0 40 Z", fill: "rgba(8,14,24,.35)" })
+        h7("rect", { width: "96", height: "40", fill: "url(#mv-thumb-ramp)", opacity: "0.9" }),
+        h7("path", { d: "M0 34 L18 22 L34 28 L52 12 L70 18 L96 6 L96 40 L0 40 Z", fill: "rgba(8,14,24,.35)" })
       );
     }
     if (preset === "contour") {
-      return h6(
+      return h7(
         "svg",
         common,
-        h6("rect", { width: "96", height: "40", fill: "#0e1620" }),
+        h7("rect", { width: "96", height: "40", fill: "#0e1620" }),
         ...[0, 1, 2, 3].map(
-          (index) => h6("path", {
+          (index) => h7("path", {
             key: index,
             d: `M0 ${10 + index * 7} C 16 ${4 + index * 8}, 32 ${18 + index * 6}, 48 ${10 + index * 7} S 80 ${2 + index * 9}, 96 ${12 + index * 6}`,
             fill: "none",
@@ -16125,44 +18632,44 @@ function ShaderWorkbench({
       );
     }
     if (preset === "scan") {
-      return h6(
+      return h7(
         "svg",
         common,
-        h6("rect", { width: "96", height: "40", fill: "#0b1119" }),
+        h7("rect", { width: "96", height: "40", fill: "#0b1119" }),
         ...[0, 1, 2, 3, 4].map(
-          (index) => h6("line", { key: index, x1: "0", y1: 8 + index * 8, x2: "96", y2: 8 + index * 8, stroke: "#243244", strokeWidth: "0.5" })
+          (index) => h7("line", { key: index, x1: "0", y1: 8 + index * 8, x2: "96", y2: 8 + index * 8, stroke: "#243244", strokeWidth: "0.5" })
         ),
-        h6(
+        h7(
           "defs",
           null,
-          h6(
+          h7(
             "linearGradient",
             { id: "mv-thumb-scan", x1: "0", y1: "0", x2: "1", y2: "0" },
-            h6("stop", { offset: "0", stopColor: "rgba(55,230,255,0)" }),
-            h6("stop", { offset: "0.5", stopColor: "rgba(55,230,255,.85)" }),
-            h6("stop", { offset: "1", stopColor: "rgba(55,230,255,0)" })
+            h7("stop", { offset: "0", stopColor: "rgba(55,230,255,0)" }),
+            h7("stop", { offset: "0.5", stopColor: "rgba(55,230,255,.85)" }),
+            h7("stop", { offset: "1", stopColor: "rgba(55,230,255,0)" })
           )
         ),
-        h6("rect", { x: "30", y: "14", width: "36", height: "12", fill: "url(#mv-thumb-scan)" })
+        h7("rect", { x: "30", y: "14", width: "36", height: "12", fill: "url(#mv-thumb-scan)" })
       );
     }
     if (preset === "water") {
-      return h6(
+      return h7(
         "svg",
         common,
-        h6(
+        h7(
           "defs",
           null,
-          h6(
+          h7(
             "linearGradient",
             { id: "mv-thumb-water", x1: "0", y1: "0", x2: "0", y2: "1" },
-            h6("stop", { offset: "0", stopColor: "#0b2b52" }),
-            h6("stop", { offset: "1", stopColor: "#1b6fae" })
+            h7("stop", { offset: "0", stopColor: "#0b2b52" }),
+            h7("stop", { offset: "1", stopColor: "#1b6fae" })
           )
         ),
-        h6("rect", { width: "96", height: "40", fill: "url(#mv-thumb-water)" }),
+        h7("rect", { width: "96", height: "40", fill: "url(#mv-thumb-water)" }),
         ...[0, 1, 2].map(
-          (index) => h6("path", {
+          (index) => h7("path", {
             key: index,
             d: `M0 ${14 + index * 8} Q 12 ${8 + index * 8}, 24 ${14 + index * 8} T 48 ${14 + index * 8} T 72 ${14 + index * 8} T 96 ${14 + index * 8}`,
             fill: "none",
@@ -16173,28 +18680,28 @@ function ShaderWorkbench({
         )
       );
     }
-    return h6(
+    return h7(
       "svg",
       common,
-      h6(
+      h7(
         "defs",
         null,
-        h6(
+        h7(
           "linearGradient",
           { id: "mv-thumb-depth", x1: "0", y1: "0", x2: "0", y2: "1" },
-          h6("stop", { offset: "0", stopColor: "#67e8f9" }),
-          h6("stop", { offset: "0.55", stopColor: "#0e7490" }),
-          h6("stop", { offset: "1", stopColor: "#0b1e4b" })
+          h7("stop", { offset: "0", stopColor: "#67e8f9" }),
+          h7("stop", { offset: "0.55", stopColor: "#0e7490" }),
+          h7("stop", { offset: "1", stopColor: "#0b1e4b" })
         )
       ),
-      h6("rect", { width: "96", height: "40", fill: "url(#mv-thumb-depth)" }),
-      h6("line", { x1: "0", y1: "16", x2: "96", y2: "16", stroke: "rgba(255,255,255,.65)", strokeWidth: "0.8" })
+      h7("rect", { width: "96", height: "40", fill: "url(#mv-thumb-depth)" }),
+      h7("line", { x1: "0", y1: "16", x2: "96", y2: "16", stroke: "rgba(255,255,255,.65)", strokeWidth: "0.8" })
     );
   };
   const presetChip = (preset) => {
     const selected = selectedPresets.includes(preset);
     const order = selected ? selectedPresets.indexOf(preset) + 1 : 0;
-    return h6(
+    return h7(
       "button",
       {
         key: preset,
@@ -16204,35 +18711,35 @@ function ShaderWorkbench({
         "aria-pressed": selected,
         onClick: () => onPreset(preset)
       },
-      h6("span", { className: "thumb" }, thumb(preset)),
-      h6("span", { className: "preset-name" }, t2(`shader.preset.${preset}`)),
-      order > 0 ? h6("span", { className: "order-badge", "aria-hidden": true }, `${order}`) : null
+      h7("span", { className: "thumb" }, thumb(preset)),
+      h7("span", { className: "preset-name" }, t2(`shader.preset.${preset}`)),
+      order > 0 ? h7("span", { className: "order-badge", "aria-hidden": true }, `${order}`) : null
     );
   };
-  const orderList = selectedPresets.length > 1 ? h6(
+  const orderList = selectedPresets.length > 1 ? h7(
     "div",
     { className: "order", role: "list", "aria-label": t2("shader.orderLabel") },
     ...selectedPresets.map(
-      (preset, index) => h6(
+      (preset, index) => h7(
         "div",
         { key: preset, className: "order-item", role: "listitem" },
-        h6("span", { className: "index" }, `${index + 1}`),
-        h6("span", { className: "order-name", title: t2(`shader.preset.${preset}`) }, t2(`shader.preset.${preset}`)),
-        h6(
+        h7("span", { className: "index" }, `${index + 1}`),
+        h7("span", { className: "order-name", title: t2(`shader.preset.${preset}`) }, t2(`shader.preset.${preset}`)),
+        h7(
           "button",
           { type: "button", className: "mv-icon-btn", title: t2("shader.moveUp"), disabled: index === 0, onClick: () => onPresetMove(preset, -1) },
           "↑"
         ),
-        h6(
+        h7(
           "button",
           { type: "button", className: "mv-icon-btn", title: t2("shader.moveDown"), disabled: index === selectedPresets.length - 1, onClick: () => onPresetMove(preset, 1) },
           "↓"
         ),
-        h6("button", { type: "button", className: "mv-icon-btn", title: t2("shader.removePreset"), onClick: () => onPreset(preset) }, "✕")
+        h7("button", { type: "button", className: "mv-icon-btn", title: t2("shader.removePreset"), onClick: () => onPreset(preset) }, "✕")
       )
     )
   ) : null;
-  return h6(
+  return h7(
     "div",
     {
       className: `mv-card mv-shader ${floating.className}`,
@@ -16242,28 +18749,28 @@ function ShaderWorkbench({
       "aria-label": t2("shader.title"),
       ...floating.panelProps
     },
-    h6(
+    h7(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h6("span", { className: "title" }, t2("shader.title")),
-      h6("span", { className: "subtitle" }, targetName !== "" ? t2("shader.targetChip", { name: targetName }) : t2("shader.targetNone")),
+      h7("span", { className: "title" }, t2("shader.title")),
+      h7("span", { className: "subtitle" }, targetName !== "" ? t2("shader.targetChip", { name: targetName }) : t2("shader.targetNone")),
       floating.resetButton,
-      h6(
+      h7(
         "button",
         { type: "button", className: "mv-icon-btn", title: t2("shader.close"), "aria-label": t2("shader.close"), onClick: onClose },
         "✕"
       )
     ),
     floating.liveRegion,
-    h6(
+    h7(
       "div",
       { className: "body" },
-      h6(
+      h7(
         "div",
         { className: "field" },
-        h6("label", { htmlFor: "mv-shader-layer" }, t2("shader.layerLabel")),
-        h6(
+        h7("label", { htmlFor: "mv-shader-layer" }, t2("shader.layerLabel")),
+        h7(
           "select",
           {
             id: "mv-shader-layer",
@@ -16271,39 +18778,39 @@ function ShaderWorkbench({
             disabled: visibleLayers.length === 0,
             onChange: (event) => onLayer(event.target.value)
           },
-          h6("option", { value: "" }, targetName !== "" ? t2("shader.layerAutoNamed", { name: targetName }) : t2("shader.layerAuto")),
-          ...visibleLayers.map((layer) => h6("option", { key: layer.id, value: layer.id }, layer.name))
+          h7("option", { value: "" }, targetName !== "" ? t2("shader.layerAutoNamed", { name: targetName }) : t2("shader.layerAuto")),
+          ...visibleLayers.map((layer) => h7("option", { key: layer.id, value: layer.id }, layer.name))
         ),
-        h6(
+        h7(
           "p",
           { className: "target-line" },
           targetName === "" ? t2("shader.targetNone") : target?.auto ? t2("shader.targetAuto", { name: targetName }) : t2("shader.targetFixed", { name: targetName })
         ),
-        h6("p", { className: "hint target-hint" }, t2("shader.targetHint"))
+        h7("p", { className: "hint target-hint" }, t2("shader.targetHint"))
       ),
-      h6(
+      h7(
         "div",
         { className: "field" },
-        h6("label", null, t2("shader.presetLabel")),
-        h6(
+        h7("label", null, t2("shader.presetLabel")),
+        h7(
           "div",
           { className: "presets primary" },
           ...SHADER_PRIMARY_PRESETS.map((preset) => presetChip(preset))
         ),
-        h6("p", { className: "hint" }, t2("shader.stackHint")),
-        h6("p", { className: "hint single-hint" }, t2("shader.singleHint"))
+        h7("p", { className: "hint" }, t2("shader.stackHint")),
+        h7("p", { className: "hint single-hint" }, t2("shader.singleHint"))
       ),
       orderList,
-      selectedPresets.includes("height-false-color") ? h6(ElevationLegend, { range: elevation.range, minimum: rangeMinimum, maximum: rangeMaximum, t: t2, busy: elevation.busy, onFit: fitRange }) : null,
-      selectedPresets.includes("water") ? h6("p", { className: "hint" }, t2(selectedPresets.includes("water-depth") ? "shader.waterMasked" : "shader.waterPurpose")) : null,
+      selectedPresets.includes("height-false-color") ? h7(ElevationLegend, { range: elevation.range, minimum: rangeMinimum, maximum: rangeMaximum, t: t2, busy: elevation.busy, onFit: fitRange }) : null,
+      selectedPresets.includes("water") ? h7("p", { className: "hint" }, t2(selectedPresets.includes("water-depth") ? "shader.waterMasked" : "shader.waterPurpose")) : null,
       // A5: water-depth used to share the "淹没分析" name with earth_analyze
       // flood; state explicitly that this preset is not an analysis result.
-      selectedPresets.includes("water-depth") ? h6("p", { className: "hint depth-note" }, t2("shader.waterDepthNote")) : null,
+      selectedPresets.includes("water-depth") ? h7("p", { className: "hint depth-note" }, t2("shader.waterDepthNote")) : null,
       params,
-      h6(
+      h7(
         "label",
         { className: "live-row" },
-        h6("input", {
+        h7("input", {
           type: "checkbox",
           checked: live,
           onChange: (event) => {
@@ -16311,13 +18818,13 @@ function ShaderWorkbench({
             if (event.target.checked) onPreview();
           }
         }),
-        h6("span", null, t2("shader.livePreview"))
+        h7("span", null, t2("shader.livePreview"))
       ),
-      h6(
+      h7(
         "div",
         { className: "row" },
-        h6("button", { type: "button", className: "mv-cta primary", disabled: visibleLayers.length === 0 || elevation.busy, onClick: runApply }, t2("shader.apply")),
-        h6(
+        h7("button", { type: "button", className: "mv-cta primary", disabled: visibleLayers.length === 0 || elevation.busy, onClick: runApply }, t2("shader.apply")),
+        h7(
           "button",
           {
             type: "button",
@@ -16330,10 +18837,10 @@ function ShaderWorkbench({
           comparing ? t2("shader.compareOn") : t2("shader.compare")
         )
       ),
-      onApplyAll ? h6(
+      onApplyAll ? h7(
         "div",
         { className: "row" },
-        h6(
+        h7(
           "button",
           {
             type: "button",
@@ -16345,22 +18852,22 @@ function ShaderWorkbench({
           eligibleCount > 1 ? t2("shaderSync.applyAllCount", { n: eligibleCount }) : t2("shaderSync.applyAll")
         )
       ) : null,
-      skippedGaussianCount > 0 ? h6("p", { className: "hint" }, t2("shaderSync.skip3dgsHint", { n: skippedGaussianCount })) : null,
-      h6(
+      skippedGaussianCount > 0 ? h7("p", { className: "hint" }, t2("shaderSync.skip3dgsHint", { n: skippedGaussianCount })) : null,
+      h7(
         "div",
         { className: "row" },
-        h6("button", { type: "button", className: "mv-cta", onClick: runResetLayer }, t2("shader.resetLayer")),
-        h6("button", { type: "button", className: "mv-cta", disabled: active.length === 0, onClick: runResetAll }, t2("shader.resetAll"))
+        h7("button", { type: "button", className: "mv-cta", onClick: runResetLayer }, t2("shader.resetLayer")),
+        h7("button", { type: "button", className: "mv-cta", disabled: active.length === 0, onClick: runResetAll }, t2("shader.resetAll"))
       ),
-      h6(
+      h7(
         "div",
         { className: "active" },
-        h6("b", null, t2("shader.active")),
-        active.length === 0 ? h6("span", { className: "empty" }, t2("shader.activeEmpty")) : active.map(
-          (entry2) => h6(
+        h7("b", null, t2("shader.active")),
+        active.length === 0 ? h7("span", { className: "empty" }, t2("shader.activeEmpty")) : active.map(
+          (entry2) => h7(
             "div",
             { key: entry2.layer, className: "item" },
-            onLoadEntry ? h6(
+            onLoadEntry ? h7(
               "button",
               {
                 type: "button",
@@ -16368,11 +18875,11 @@ function ShaderWorkbench({
                 title: t2("shaderSync.loadRow", { name: entry2.layer }),
                 onClick: () => onLoadEntry(entry2)
               },
-              h6("span", null, entry2.layer)
-            ) : h6("span", { title: entry2.layer }, entry2.layer),
-            h6("span", { className: "applied-tag" }, t2("shader.appliedTag")),
-            h6("em", { title: presetLabel(entry2.preset) }, presetLabel(entry2.preset)),
-            onSyncEntry && eligibleCount > 1 ? h6(
+              h7("span", null, entry2.layer)
+            ) : h7("span", { title: entry2.layer }, entry2.layer),
+            h7("span", { className: "applied-tag" }, t2("shader.appliedTag")),
+            h7("em", { title: presetLabel(entry2.preset) }, presetLabel(entry2.preset)),
+            onSyncEntry && eligibleCount > 1 ? h7(
               "button",
               {
                 type: "button",
@@ -16383,7 +18890,7 @@ function ShaderWorkbench({
               },
               "⇄"
             ) : null,
-            onResetEntry ? h6(
+            onResetEntry ? h7(
               "button",
               {
                 type: "button",
@@ -16397,9 +18904,9 @@ function ShaderWorkbench({
           )
         )
       ),
-      visibleLayers.length === 0 ? h6("p", { className: "hint" }, t2("shader.noLayers")) : null
+      visibleLayers.length === 0 ? h7("p", { className: "hint" }, t2("shader.noLayers")) : null
     ),
-    h6(ResizeHandle, {
+    h7(ResizeHandle, {
       axis: "corner",
       edge: "corner",
       label: t2("resize.size"),
@@ -16411,1245 +18918,6 @@ function ShaderWorkbench({
     })
   );
 }
-
-// src/client/ui/vector-css.js
-var VECTOR_CSS = `
-.mv-elevation-legend{padding:12px;border:1px solid var(--mv-line);border-radius:9px;background:var(--mv-glass-strong);font-size:12px;line-height:1.5}
-.mv-elevation-legend p{margin:0 0 8px;color:var(--mv-dim)}
-.mv-elevation-legend .ramp{height:10px;border-radius:4px;background:linear-gradient(90deg,#172466,#147db3 25%,#3dcc99 50%,#fcc951 75%,#f05c4d)}
-.mv-elevation-legend .ticks{display:flex;justify-content:space-between;gap:8px;margin:5px 0 9px;font-variant-numeric:tabular-nums;color:var(--mv-text);font-size:11px}
-.mv-elevation-legend .warning{color:#d48222}
-.mv-elevation-legend .mv-cta{width:100%;font-size:12px}
-.mv-vector-labels{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
-.mv-vector-label{position:absolute;box-sizing:border-box;appearance:none;pointer-events:auto;max-width:calc(100% - 16px);margin:0;padding:7px 11px;border:1px solid #cad7e3;border-radius:8px;background:#fcfdff;color:#20344c;font:500 13px/19px "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px #07152926,0 1px 2px #07152914;cursor:pointer;transition:background .14s ease-out,border-color .14s ease-out,box-shadow .14s ease-out}
-.mv-vector-label[data-style]{border-left:3.5px solid var(--mv-label-accent,#5796cb)}
-.mv-vector-label[data-kind="note"]{font-weight:600;border-left-width:4px}
-.mv-vector-label[hidden]{display:none}
-.mv-vector-label:disabled{pointer-events:none;cursor:default}
-.mv-vector-label[data-state="hover"],.mv-vector-label[data-state="selected"]{border-color:#5796cb;background:#edf6ff;box-shadow:0 0 0 2px #79b6e83d,0 3px 12px #07152933}
-.mv-vector-label:focus-visible{outline:2px solid #5796cb;outline-offset:2px}
-.mv-root[data-mv-scheme="dark"] .mv-vector-label{background:#17212f;color:#edf5ff;border-color:#3c4d63;box-shadow:0 2px 8px #0006}
-.mv-root[data-mv-scheme="dark"] .mv-vector-label:is([data-state="hover"],[data-state="selected"]){background:#223b53;border-color:#79b6e8}
-.mv-vector-hovering .cesium-widget canvas{cursor:pointer}
-.mv-vector-card{position:absolute;left:12px;bottom:48px;z-index:13;box-sizing:border-box;width:min(344px,calc(100% - 24px));max-height:min(520px,68%);overflow:auto;padding:16px;border:1px solid var(--mv-line);border-radius:12px;background:var(--mv-glass-strong);box-shadow:var(--mv-shadow);font-size:13px;line-height:1.6;animation:mv-fade .16s ease-out}
-.mv-vector-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.mv-vector-card header>div{flex:1;min-width:0}
-.mv-vector-card .eyebrow{display:block;font-size:11px;color:var(--mv-dim);margin-bottom:3px}
-.mv-vector-card h3{margin:0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
-.mv-vector-card .summary{margin:10px 0;color:var(--mv-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.mv-vector-card dl{margin:10px 0}
-.mv-vector-card dl>div{display:grid;grid-template-columns:minmax(60px,1fr) minmax(0,2fr);gap:12px;border-top:1px solid var(--mv-line);padding:6px 0}
-.mv-vector-card dt{color:var(--mv-dim);overflow-wrap:anywhere}
-.mv-vector-card dd{margin:0;overflow-wrap:anywhere}
-.mv-vector-card footer{margin-top:10px;padding-top:10px;border-top:1px solid var(--mv-line);font-size:11px;color:var(--mv-dim)}
-.mv-vector-card .mv-vector-edit{display:grid;gap:10px;margin:10px 0}
-.mv-vector-card .mv-vector-edit label,.mv-vector-field{display:grid;gap:4px}
-.mv-vector-card .mv-vector-edit label>span,.mv-vector-field-label{font-size:11px;color:var(--mv-dim)}
-.mv-vector-card .mv-vector-edit input:not([type="checkbox"]),.mv-vector-card .mv-vector-edit textarea,.mv-vector-card .mv-vector-edit select{width:100%;box-sizing:border-box;border:1px solid var(--mv-line);border-radius:7px;background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:12px;padding:6px 8px;resize:vertical}
-.mv-vector-card .mv-vector-edit select{cursor:pointer}
-.mv-vector-card .mv-vector-edit input:focus-visible,.mv-vector-card .mv-vector-edit textarea:focus-visible,.mv-vector-card .mv-vector-edit select:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-vector-row-2{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr);gap:10px;align-items:end}
-.mv-swatch-row{display:flex;align-items:center;gap:7px;min-height:30px}
-.mv-swatch{appearance:none;position:relative;width:20px;height:20px;padding:0;border-radius:999px;border:2px solid transparent;background:var(--mv-swatch,#38c9ff);cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
-.mv-swatch:hover{transform:scale(1.1)}
-.mv-swatch.on{border-color:#fff;box-shadow:0 0 0 2px var(--mv-swatch,#38c9ff)}
-.mv-root[data-mv-scheme="dark"] .mv-swatch.on{border-color:#0f172a}
-.mv-swatch:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
-.mv-anno-palette{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;margin-top:4px;border:1px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 65%,transparent)}
-.mv-anno-palette-label{font-size:11px;color:var(--mv-dim);white-space:nowrap}
-.mv-extrude-box{display:grid;gap:7px;padding:8px 10px;border:1px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 60%,transparent)}
-.mv-extrude-toggle{display:flex!important;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--mv-text)!important}
-.mv-extrude-toggle input{appearance:auto;width:14px;height:14px;margin:0;cursor:pointer}
-.mv-extrude-toggle span{font-size:12px!important;color:var(--mv-text)!important;font-weight:500}
-.mv-extrude-height{display:grid;grid-template-columns:1fr 96px;align-items:center;gap:8px}
-.mv-extrude-hint{font-size:11px;color:var(--mv-dim);line-height:1.45}
-.mv-vector-shortcuts{margin:8px 0 0;padding:7px 9px;border-radius:8px;background:color-mix(in srgb,var(--mv-accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--mv-accent) 26%,transparent);color:var(--mv-text);font-size:11px;line-height:1.45}
-.mv-point-coords{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.mv-attr-box{display:grid;gap:7px;padding:8px 10px;border:1px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 55%,transparent)}
-.mv-attr-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.mv-attr-toggle{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;color:var(--mv-text);font:inherit;font-size:11.5px;font-weight:500;cursor:pointer}
-.mv-attr-add{padding:2px 7px;border:1px solid var(--mv-line);border-radius:6px;background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:11px;cursor:pointer}
-.mv-attr-add:hover{border-color:color-mix(in srgb,var(--mv-accent) 40%,var(--mv-line))}
-.mv-attr-list{display:grid;gap:6px}
-.mv-attr-row{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) auto;gap:6px;align-items:center}
-.mv-attr-json{font-size:11px;color:var(--mv-dim);padding:5px 7px;border:1px solid var(--mv-line);border-radius:7px;background:var(--mv-glass);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-attr-hint{font-size:11px;color:var(--mv-dim);line-height:1.4}
-.mv-overlay-toggle{flex:0 0 auto;width:20px;height:20px;font-size:11px}
-.mv-overlay-features{display:grid;gap:2px;margin:2px 0 6px 14px;padding-left:8px;border-left:1px solid var(--mv-line)}
-.mv-overlay-feature{display:flex;align-items:center;gap:4px;min-width:0}
-.mv-overlay-feature-pick{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:4px 6px;border:0;border-radius:6px;background:transparent;color:var(--mv-text);font:inherit;font-size:11.5px;text-align:left;cursor:pointer}
-.mv-overlay-feature-pick:hover{background:color-mix(in srgb,var(--mv-lift) 70%,transparent)}
-.mv-overlay-feature-dot{width:7px;height:7px;border-radius:999px;flex:0 0 auto}
-.mv-overlay-feature-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-overlay-feature-meta{font-size:10px;color:var(--mv-accent);font-variant-numeric:tabular-nums;white-space:nowrap;flex:0 0 auto}
-.mv-overlay-feature-tag{font-size:10px;color:var(--mv-dim);flex:0 0 auto}
-.mv-layer-dim-btn{min-block-size:24px;min-inline-size:28px;padding:0 5px;border-radius:6px;border:1px solid var(--mv-line);font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--mv-dim)}
-.mv-layer-dim-btn.on{border-color:color-mix(in srgb,var(--mv-accent) 60%,transparent);background:color-mix(in srgb,var(--mv-accent) 18%,transparent);color:var(--mv-fg)}
-.mv-layer-dim-btn:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
-@media(forced-colors:active){.mv-layer-dim-btn.on{border:2px solid Highlight;color:HighlightText;background:Highlight}}
-.mv-vector-card .mv-vector-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.mv-vector-card .mv-btn.mv-danger{color:#fca5a5}
-.mv-vector-card .mv-btn.mv-danger:hover{background:color-mix(in srgb,#f87171 22%,transparent)}
-.mv-vector-card .mv-btn:disabled{opacity:.45;cursor:default}
-.mv-vertex-layer{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden}
-.mv-vertex{position:absolute;left:0;top:0;box-sizing:border-box;width:13px;height:13px;margin:-7px 0 0 -7px;border:2px solid #f8fafc;border-radius:50%;background:#f59e0b;box-shadow:0 1px 4px #07152966;pointer-events:auto;cursor:grab;touch-action:none}
-.mv-vertex:hover,.mv-vertex:active{background:#fbbf24}
-.mv-vertex:active{cursor:grabbing}
-.mv-vertex.center{width:0;height:0;margin:0;border:0;background:none;box-shadow:none;cursor:move}
-.mv-vertex.center::before{content:'';position:absolute;left:-8px;top:-8px;width:16px;height:16px;box-sizing:border-box;border:2px solid #0f172a;border-radius:3px;background:#7dd3fc;transform:rotate(45deg);box-shadow:0 1px 4px #07152966}
-.mv-vertex.center:hover::before{background:#bae6fd}
-.mv-root[data-mv-scheme="dark"] .mv-vertex{border-color:#0f172a}
-.mv-profile-readout{position:absolute;left:0;top:0;z-index:12;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;border:1px solid color-mix(in srgb,#0ea5e9 34%,var(--mv-line));background:color-mix(in srgb,var(--mv-glass-strong) 94%,transparent);backdrop-filter:blur(12px) saturate(1.25);-webkit-backdrop-filter:blur(12px) saturate(1.25);box-shadow:0 8px 22px rgba(15,23,42,.18),0 1px 3px rgba(15,23,42,.10);color:var(--mv-text);font:500 12px/1.2 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;will-change:transform}
-.mv-profile-readout::after{content:'';position:absolute;left:50%;bottom:-5px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:5px solid color-mix(in srgb,var(--mv-glass-strong) 94%,transparent);transform:translateX(-50%);filter:drop-shadow(0 1px 0 color-mix(in srgb,#0ea5e9 34%,var(--mv-line)))}
-.mv-profile-readout[data-placement="bottom"]::after{bottom:auto;top:-5px;border-top:0;border-bottom:5px solid color-mix(in srgb,var(--mv-glass-strong) 94%,transparent);filter:drop-shadow(0 -1px 0 color-mix(in srgb,#0ea5e9 34%,var(--mv-line)))}
-.mv-profile-readout .mv-pr-dot{width:6px;height:6px;border-radius:50%;background:#0ea5e9;box-shadow:0 0 0 3px color-mix(in srgb,#0ea5e9 22%,transparent);flex:none}
-.mv-profile-readout .mv-pr-item{display:inline-flex;align-items:baseline;gap:2px}
-.mv-profile-readout .mv-pr-val{font-weight:600;letter-spacing:-.01em}
-.mv-profile-readout .mv-pr-unit{font-size:10.5px;color:var(--mv-dim);font-weight:500}
-.mv-profile-readout .mv-pr-sep{width:1px;height:11px;background:var(--mv-line);flex:none}
-.mv-profile-readout .mv-pr-elev .mv-pr-k{font-size:8.5px;color:#0284c7;margin-right:2px;line-height:1}
-.mv-profile-readout .mv-pr-elev .mv-pr-val{color:#0284c7;font-weight:700}
-.mv-profile-readout .mv-pr-elev.empty .mv-pr-val{color:var(--mv-dim);font-weight:500}
-.mv-root[data-mv-scheme="dark"] .mv-profile-readout{background:rgba(15,23,42,.90);border-color:rgba(56,189,248,.38);box-shadow:0 10px 26px rgba(0,0,0,.48),0 0 0 .5px rgba(255,255,255,.06) inset}
-.mv-root[data-mv-scheme="dark"] .mv-profile-readout::after{border-top-color:rgba(15,23,42,.90);filter:drop-shadow(0 1px 0 rgba(56,189,248,.38))}
-.mv-root[data-mv-scheme="dark"] .mv-profile-readout[data-placement="bottom"]::after{border-bottom-color:rgba(15,23,42,.90);filter:drop-shadow(0 -1px 0 rgba(56,189,248,.38))}
-.mv-root[data-mv-scheme="dark"] .mv-profile-readout .mv-pr-dot{background:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.24)}
-.mv-root[data-mv-scheme="dark"] .mv-profile-readout .mv-pr-elev .mv-pr-k,.mv-root[data-mv-scheme="dark"] .mv-profile-readout .mv-pr-elev .mv-pr-val{color:#38bdf8}
-.mv-pick{font-size:13px;line-height:1.6}
-.mv-pick td{padding:5px 8px;font-size:12px}
-.mv-analysis .stat{font-size:12.5px;line-height:1.65}
-.mv-analysis .chart text{font-size:10px;font-weight:500}
-.mv-sel-anchor .chip{font-size:12px;padding:4px 8px;border-radius:7px;border-width:1px}
-@media(prefers-reduced-motion:reduce){.mv-vector-label{transition:none}.mv-vector-card{animation:none}}
-`;
-
-// src/client/ui/vision-css.js
-var VISION_CSS = `
-.mv-vision-screen{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:12px;background:var(--mv-scrim);box-sizing:border-box;pointer-events:auto}
-.mv-vision{box-sizing:border-box;display:flex;flex-direction:column;gap:10px;width:min(560px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;padding:16px;border-radius:14px;background:var(--mv-glass-strong);border:1px solid var(--mv-line);box-shadow:var(--mv-shadow);color:var(--mv-text);outline:none;animation:mv-fade .16s ease-out}
-.mv-vision>*{flex-shrink:0;min-width:0}
-.mv-vision header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.mv-vision-head-actions{display:flex;align-items:center;gap:6px}
-.mv-vision h3{margin:0;font-size:15px;line-height:1.4}
-.mv-vision p{margin:0;overflow-wrap:anywhere}
-.mv-vision-note{font-size:12px;line-height:1.6;color:var(--mv-dim)}
-.mv-vision-image{position:relative;width:100%;overflow:hidden;border-radius:8px;background:#0b111a;touch-action:none}
-.mv-vision-image img,.mv-vision-image svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.mv-vision-image polygon{fill:#39b7ff30;stroke:#70d8ff;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
-.mv-vision-image circle{fill:#fff;stroke:#092638;stroke-width:2}
-.mv-vision-image circle.mv-vision-handle{fill:#70d8ff;stroke:#092638;stroke-width:2;cursor:grab}
-.mv-vision-image circle.mv-vision-handle:active{cursor:grabbing;fill:#fff}
-.mv-vision-busy-badge{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--mv-glass-strong);color:var(--mv-text);border:1px solid var(--mv-line);font-size:11px;line-height:1.4;backdrop-filter:blur(6px);pointer-events:none}
-.mv-vision-busy-dot{width:7px;height:7px;border-radius:50%;background:#70d8ff;animation:mv-pulse 1.1s ease-in-out infinite}
-@keyframes mv-pulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
-.mv-vision-status{font-size:13px;line-height:1.5}
-.mv-vision-error{font-size:13px;line-height:1.5;color:light-dark(#a52f37,#ffadb4)}
-.mv-vision-diag{font-size:11px;line-height:1.5;color:var(--mv-dim);padding:6px 10px;border-radius:8px;border:1px solid var(--mv-line);background:color-mix(in srgb,var(--mv-glass) 70%,transparent)}
-.mv-vision-diag summary{cursor:pointer;font-weight:500;color:var(--mv-text)}
-.mv-vision-diag pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-.mv-vision-cfg{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;border:1px solid var(--mv-line);background:color-mix(in srgb,var(--mv-glass) 75%,transparent)}
-.mv-vision-cfg label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--mv-dim)}
-.mv-vision-cfg input,.mv-vision-cfg select{box-sizing:border-box;width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--mv-line);background:var(--mv-bg,transparent);color:var(--mv-text);font-size:12px}
-.mv-vision-cfg-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.mv-vision-actions{display:flex;flex-wrap:wrap;gap:8px}
-.mv-vision-actions .mv-cta{flex:1 1 120px;min-height:38px;font-size:12px}
-.mv-root:has(.mv-vision-screen) :is(.mv-top,.mv-right,.mv-shader,.mv-tour,.mv-scene-details,.mv-floating,.mv-toolwin){visibility:hidden;pointer-events:none}
-`;
-
-// src/client/ui/selection-question-css.js
-var SELECTION_QUESTION_CSS = `
-.mv-selection-question{box-sizing:border-box;min-width:0;margin:2px 0 4px;padding:12px;border:1px solid color-mix(in srgb,var(--mv-accent) 35%,var(--mv-line));border-radius:12px;background:var(--mv-glass-strong);box-shadow:0 3px 12px #00000008}
-.mv-question-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.mv-question-head strong{font-size:13px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
-.mv-selection-question .mv-question-note{margin:6px 0 10px;font-size:12px;line-height:1.6;color:var(--mv-dim);overflow-wrap:anywhere}
-.mv-question-preview{display:block;width:100%;height:auto;max-height:160px;object-fit:contain;background:#0b1320;border-radius:7px;margin-bottom:10px}
-.mv-question-label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mv-text)}
-.mv-question-label textarea{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:86px;resize:vertical;max-height:220px;padding:10px;border:1px solid var(--mv-line);border-radius:8px;background:var(--mv-input);color:var(--mv-text);font:inherit;line-height:1.6;outline-offset:2px}
-.mv-question-label textarea:focus-visible{outline:2px solid var(--mv-accent)}
-.mv-question-prompts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.mv-question-prompts button{appearance:none;min-height:30px;padding:4px 8px;border:1px solid var(--mv-line);border-radius:6px;background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:11px;cursor:pointer}
-.mv-question-prompts button:hover{border-color:var(--mv-accent)}
-.mv-question-prompts button:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
-.mv-question-image{display:flex;align-items:flex-start;gap:7px;margin:10px 0;font-size:11px;line-height:1.6;color:var(--mv-dim);overflow-wrap:anywhere;cursor:pointer}
-.mv-question-image input{flex:none;margin:3px 0 0;accent-color:var(--mv-accent)}
-.mv-question-actions{display:flex;flex-wrap:wrap;gap:6px}
-.mv-question-actions .mv-cta{flex:1 1 100px;white-space:normal}
-.mv-selection-question .mv-question-status,.mv-selection-question .mv-question-error{margin:10px 0 0;font-size:12px;line-height:1.6;overflow-wrap:anywhere;color:var(--mv-dim)}
-.mv-selection-question .mv-question-error{color:var(--dsw-alias-state-error-primary,#c43b3b)}
-.mv-root[data-mv-scheme="dark"] .mv-question-error{color:var(--dsw-alias-state-error-primary,#ffa69c)}
-.mv-selection-question button:disabled{opacity:.5;cursor:default}
-@media(pointer:coarse){.mv-question-prompts button,.mv-question-image{min-height:44px}.mv-question-label textarea{font-size:16px}}
-`;
-
-// src/client/ui/parse-css.js
-var PARSE_CSS = `
-.mv-parse{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;flex:1 1 auto}
-.mv-parse-workbench{container-type:inline-size;gap:8px}
-.mv-parse-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
-.mv-parse-title{font-size:11.5px;font-weight:600;color:var(--mv-text);white-space:nowrap}
-.mv-parse-model{margin:0;padding:6px 8px;border:1px solid var(--mv-line);border-radius:7px;min-width:0;display:grid;gap:5px;color:var(--mv-text)}
-.mv-parse-model legend{padding:0 4px;font-weight:600}
-.mv-parse-model-field{display:grid;grid-template-columns:minmax(50px,auto) minmax(0,1fr);gap:7px;align-items:center;color:var(--mv-dim);font-size:11px}
-.mv-parse-model-field input,.mv-parse-model-field select{box-sizing:border-box;width:100%;min-width:0;max-inline-size:none;min-height:26px;border-radius:5px}
-.mv-parse-model-field select{appearance:auto}
-.mv-parse-model-apply,.mv-parse-scale{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.mv-parse-sec{display:flex;flex-direction:column;gap:4px;min-width:0}
-.mv-parse-sec-label{font-size:10.5px;font-weight:600;color:var(--mv-dim)}
-.mv-parse-note{font-size:10.5px;line-height:1.4;color:var(--mv-dim);overflow-wrap:anywhere}
-.mv-parse-invalid{font-size:10.5px;color:var(--mv-danger)}
-.mv-parse-mini-btn{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);border-radius:6px;padding:2px 7px;min-block-size:24px;font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
-.mv-parse-mini-btn:hover{border-color:var(--mv-accent)}
-.mv-parse-mini-btn:disabled{opacity:.45;cursor:not-allowed}
-.mv-parse-seg{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
-.mv-parse-seg-btn{appearance:none;flex:1 1 96px;min-width:0;min-block-size:26px;padding:3px 8px;border-radius:7px;border:.5px solid var(--mv-line);background:transparent;color:var(--mv-dim);font:inherit;font-size:11px;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
-.mv-parse-seg-btn.on{background:color-mix(in srgb,var(--mv-accent) 16%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 52%,transparent);color:var(--mv-text);font-weight:600}
-.mv-parse-seg-btn:disabled{opacity:.45;cursor:not-allowed}
-.mv-parse-aoi{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
-.mv-parse-aoi .mv-parse-note{flex:1 1 120px;min-width:0}
-.mv-parse-run{display:flex;flex-direction:column;gap:3px;min-width:0}
-.mv-parse-run-btn{width:100%;min-width:0}
-.mv-parse-confirm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.mv-parse-confirm-text{flex:1 1 100%;font-size:10.5px;line-height:1.35;color:var(--mv-dim)}
-.mv-parse-reason{font-size:10.5px;line-height:1.4;color:var(--mv-dim)}
-.mv-parse-chips{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:1px 0;min-block-size:26px;min-width:0}
-.mv-parse-chip{appearance:none;display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;max-inline-size:100%;min-block-size:24px;padding:3px 8px;border-radius:999px;border:.5px solid var(--mv-line);background:transparent;color:var(--mv-dim);font:inherit;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.mv-parse-chip.on{background:color-mix(in srgb,var(--mv-accent) 16%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 50%,transparent);color:var(--mv-text);font-weight:600}
-.mv-parse-chip:disabled{opacity:.45;cursor:not-allowed}
-.mv-parse-chip-add{border-style:dashed}
-.mv-parse-dot{--mv-dot:var(--mv-accent);background:var(--mv-dot);width:8px;height:8px;border-radius:999px;flex:0 0 auto;border:1px solid var(--mv-line)}
-.mv-parse-inline-input{appearance:none;flex:0 0 auto;min-block-size:24px;max-inline-size:132px;padding:2px 8px;border-radius:999px;border:.5px solid var(--mv-line);background:var(--mv-input);color:var(--mv-text);font:inherit;font-size:11px}
-.mv-parse-status{font-size:10.5px;line-height:1.4;color:var(--mv-dim);min-block-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.mv-parse-error{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 8px;border-radius:8px;border:.5px solid color-mix(in srgb,var(--mv-danger) 42%,var(--mv-line));background:color-mix(in srgb,var(--mv-danger) 9%,transparent);font-size:11px;line-height:1.45;color:var(--mv-text)}
-.mv-parse-error-msg{flex:1 1 120px;min-width:0}
-.mv-parse-settings{display:flex;flex-direction:column;gap:4px;padding:7px 8px;border-radius:8px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 55%,transparent)}
-.mv-parse-profile{display:flex;gap:8px;align-items:center;color:var(--mv-dim)}
-.mv-parse-profile select{appearance:auto;max-inline-size:none}
-.mv-parse-definitions summary{cursor:pointer;color:var(--mv-dim);padding-block:3px}
-.mv-parse-defs{display:flex;flex-direction:column;gap:3px;max-block-size:180px;overflow:auto}
-.mv-parse-def{display:flex;flex-direction:column;gap:0;font-size:10.5px;line-height:1.4}
-.mv-parse-def-name{color:var(--mv-text);font-weight:600}
-.mv-parse-def-text{color:var(--mv-dim);overflow-wrap:anywhere}
-.mv-parse-queue{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0}
-.mv-parse-queue-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}
-.mv-parse-queue-counts{font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.mv-parse-queue-tools{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
-.mv-parse-select{appearance:none;min-block-size:24px;max-inline-size:96px;padding:2px 6px;border-radius:6px;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:10.5px;cursor:pointer}
-.mv-parse-rows{display:flex;flex-direction:column;gap:2px;max-block-size:240px;overflow:auto;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 55%,transparent);min-width:0}
-.mv-parse-item-wrap{display:flex;flex-direction:column;gap:2px;min-width:0}
-.mv-parse-row{display:flex;align-items:center;gap:4px;min-width:0;min-block-size:28px;padding:2px 5px;border-radius:6px;border:1px solid transparent;font-size:11.5px;cursor:pointer}
-.mv-parse-row:hover{background:color-mix(in srgb,var(--mv-accent) 8%,transparent)}
-.mv-parse-row.on{background:color-mix(in srgb,var(--mv-accent) 10%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 26%,transparent)}
-.mv-parse-row.active{box-shadow:inset 2px 0 0 var(--mv-accent)}
-.mv-parse-check{flex:0 0 auto;inline-size:12px;block-size:12px;margin:0;accent-color:var(--mv-accent)}
-.mv-parse-item-class{border:0;background:transparent;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer;flex:1 1 auto;min-width:0;max-inline-size:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mv-text)}
-.mv-parse-item-area{flex:0 0 auto;font-size:10px;color:var(--mv-dim);font-variant-numeric:tabular-nums;white-space:nowrap;max-inline-size:72px;overflow:hidden;text-overflow:ellipsis}
-.mv-parse-item-tag{flex:0 0 auto;padding:0 4px;border-radius:4px;border:.5px solid var(--mv-line);color:var(--mv-dim);font-size:9.5px;line-height:15px;white-space:nowrap}
-.mv-parse-item-actions{display:inline-flex;align-items:center;gap:1px;flex:0 0 auto}
-.mv-parse-icon-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-inline-size:22px;min-block-size:22px;padding:0;border-radius:6px;border:.5px solid transparent;background:transparent;color:var(--mv-dim);font:inherit;font-size:12px;line-height:1;cursor:pointer}
-.mv-parse-icon-btn:hover{border-color:var(--mv-line);background:var(--mv-lift);color:var(--mv-text)}
-.mv-parse-icon-btn:disabled{opacity:.4;cursor:not-allowed}
-.mv-parse-empty{padding:10px 8px;font-size:11px;color:var(--mv-dim);text-align:center}
-.mv-parse-export{display:flex;flex-direction:column;gap:4px;margin-top:auto;padding-top:4px;min-width:0}
-.mv-parse-export-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
-.mv-parse-export-do{flex:1 1 120px;min-width:0}
-.mv-parse-row:focus-visible,.mv-parse-chip:focus-visible,.mv-parse-seg-btn:focus-visible,.mv-parse-icon-btn:focus-visible,.mv-parse-mini-btn:focus-visible,.mv-parse-inline-input:focus-visible,.mv-parse-select:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
-@container (max-width:340px){.mv-parse-item-class{max-inline-size:64px}.mv-parse-item-area{max-inline-size:56px}.mv-parse-chip{font-size:10.5px}}
-@media(forced-colors:active){.mv-parse-seg-btn.on,.mv-parse-chip.on{border:2px solid Highlight;color:HighlightText;background:Highlight}}
-`;
-
-// src/client/ui/raster-timeline-css.js
-var RASTER_TIMELINE_CSS = `
-.mv-overlay-item{display:flex;flex-direction:column;gap:4px}
-.mv-rtime{display:flex;flex-direction:column;gap:5px;margin:2px 0 4px;padding:7px 9px;border-radius:9px;background:color-mix(in srgb,var(--mv-lift) 68%,transparent);border:.5px solid var(--mv-line)}
-.mv-rtime.dim{opacity:.66}
-.mv-rtime-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
-.mv-rtime-tag{flex:none;font-size:10px;font-weight:600;padding:1px 6px;border-radius:999px;color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 14%,transparent);border:.5px solid color-mix(in srgb,var(--mv-accent) 28%,transparent)}
-.mv-rtime-current{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:5px;overflow:hidden}
-.mv-rtime-label{font-size:11px;font-weight:600;color:var(--mv-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-rtime-date{flex:none;font-size:10px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
-.mv-rtime-count{flex:none;font-size:10px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
-.mv-rtime-range{--slider-track-size:4px;--slider-thumb-size:13px;--slider-track-color:color-mix(in srgb,var(--mv-dim) 32%,transparent);--slider-fill-color:var(--mv-accent);--slider-thumb-color:var(--mv-accent);--slider-progress:calc((var(--control-value,0) - var(--attr-min,0)) / max(1,var(--attr-max,1) - var(--attr-min,0)) * 100%);appearance:none;inline-size:100%;block-size:22px;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
-.mv-rtime-range:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px;border-radius:4px}
-.mv-rtime-range::-webkit-slider-runnable-track{block-size:var(--slider-track-size);border:0;border-radius:999px;background:linear-gradient(to right,var(--slider-fill-color) var(--slider-progress),var(--slider-track-color) var(--slider-progress))}
-.mv-rtime-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;inline-size:var(--slider-thumb-size);block-size:var(--slider-thumb-size);margin-block-start:calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);border:0;border-radius:50%;background:var(--slider-thumb-color);box-shadow:0 1px 4px rgba(15,23,42,.3)}
-.mv-rtime-range::-moz-range-track{block-size:var(--slider-track-size);border:0;border-radius:999px;background:var(--slider-track-color)}
-.mv-rtime-range::-moz-range-progress{block-size:var(--slider-track-size);border-radius:999px;background:var(--slider-fill-color)}
-.mv-rtime-range::-moz-range-thumb{inline-size:var(--slider-thumb-size);block-size:var(--slider-thumb-size);border:0;border-radius:50%;background:var(--slider-thumb-color)}
-.mv-rtime-bounds{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--mv-dim);font-variant-numeric:tabular-nums;margin-top:-3px}
-.mv-rtime-bounds span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-rtime-controls{display:flex;align-items:center;gap:4px}
-.mv-rtime-btn{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-glass-strong);color:var(--mv-text);font:inherit;font-size:11px;line-height:1;padding:4px 7px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
-.mv-rtime-btn:hover:not(:disabled){border-color:var(--mv-accent);color:var(--mv-accent)}
-.mv-rtime-btn:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-rtime-btn:disabled{opacity:.42;cursor:not-allowed}
-.mv-rtime-btn.play{flex:1 1 auto}
-.mv-rtime-btn.on{background:color-mix(in srgb,var(--mv-accent) 18%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 45%,transparent);color:var(--mv-accent)}
-.mv-rtime-btn.speed{min-width:36px;font-variant-numeric:tabular-nums;color:var(--mv-dim)}
-.mv-overlay-form textarea{width:100%;box-sizing:border-box;min-height:54px;resize:vertical;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:7px;padding:6px 8px;font:inherit;font-size:11px;outline:none}
-.mv-overlay-form textarea:focus{border-color:var(--mv-accent)}
-`;
-
-// src/client/ui/compare-css.js
-var COMPARE_CSS = `
-.mv-swipe-select{max-width:140px;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:7px;padding:4px 7px;font:inherit;font-size:11px;outline:none}
-.mv-swipe-select:focus{border-color:var(--mv-accent)}
-.mv-swipe-pct{font-size:11px;color:var(--mv-dim);font-variant-numeric:tabular-nums;padding:0 2px}
-.mv-compare{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-width:0;accent-color:var(--mv-accent)}
-.mv-compare-sec{display:flex;flex-direction:column;gap:6px;padding-top:7px;border-top:.5px solid var(--mv-line);min-width:0}
-.mv-compare-sec:first-child{border-top:0;padding-top:0}
-.mv-compare-sec-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.mv-compare-sec-title{font-size:11px;font-weight:600;color:var(--mv-dim)}
-.mv-compare-field{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--mv-dim);min-width:0}
-.mv-compare-field>span{flex:none}
-.mv-compare-field select,.mv-compare-field input[type="number"]{flex:1;min-width:0;max-width:185px;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:4px 7px;font:inherit;font-size:11px;outline:none}
-.mv-compare-field select:focus,.mv-compare-field input[type="number"]:focus{border-color:var(--mv-accent)}
-.mv-compare-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.mv-compare-row .mv-cta{flex:1;min-width:0;padding:5px 8px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mv-compare-slider-row{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--mv-dim)}
-.mv-compare-slider-row input[type="range"]{flex:1;min-width:0;accent-color:var(--mv-accent);cursor:pointer}
-.mv-compare-slider-row b{font-variant-numeric:tabular-nums;color:var(--mv-text);font-weight:600;min-width:34px;text-align:right}
-.mv-compare-toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.mv-compare-toggles .mv-cta{padding:5px 7px;font-size:11px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mv-compare-sse-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.mv-compare-sse-pill{appearance:none;border:.5px solid var(--mv-line);background:transparent;color:var(--mv-dim);border-radius:6px;padding:2px 7px;font:inherit;font-size:10.5px;cursor:pointer;font-variant-numeric:tabular-nums}
-.mv-compare-sse-pill:hover{border-color:var(--mv-accent);color:var(--mv-text)}
-.mv-compare-sse-pill.on{background:color-mix(in srgb,var(--mv-accent) 18%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 50%,transparent);color:var(--mv-text);font-weight:600}
-.mv-compare-sse-input{width:54px;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:2px 5px;font:inherit;font-size:11px;text-align:right;font-variant-numeric:tabular-nums;margin-left:auto}
-.mv-compare-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;padding:5px 7px;border:.5px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-bg) 42%,transparent);font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
-.mv-compare-stats span{display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}
-.mv-compare-stats b{color:var(--mv-text);font-weight:600}
-.mv-compare-checks{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.mv-compare-check{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mv-dim);cursor:pointer}
-.mv-compare-check input{accent-color:var(--mv-accent);margin:0}
-.mv-compare-pose-box{display:flex;flex-direction:column;gap:5px}
-.mv-compare-pose-box textarea{width:100%;box-sizing:border-box;min-height:86px;resize:vertical;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:7px;padding:6px 8px;font:11px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;outline:none}
-.mv-compare-pose-box textarea:focus{border-color:var(--mv-accent)}
-.mv-compare-sec:last-child{flex:1 1 auto}
-.mv-compare-status{margin-top:auto;min-height:14px;font-size:10.5px;line-height:1.4;color:var(--mv-dim)}
-.mv-compare-warn{margin:0;font-size:10.5px;line-height:1.45;color:color-mix(in srgb,#f0b84b 72%,var(--mv-text))}
-`;
-
-// src/client/ui/layers-css.js
-var LAYERS_CSS = `
-/* ---- scene secondary segmented control (三维 / 地表) ---- */
-.mv-layers .mv-layer-tabs{display:flex;gap:2px;margin:8px 10px 4px;padding:2px;border-radius:8px;border:.5px solid color-mix(in srgb,var(--mv-line) 75%,transparent);background:color-mix(in srgb,var(--mv-lift) 80%,transparent)}
-.mv-layers .mv-layer-tab{padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:500;line-height:1.4;color:var(--mv-dim);transition:background-color .14s ease,color .14s ease,box-shadow .14s ease}
-.mv-layers .mv-layer-tab:hover{color:var(--mv-text)}
-.mv-layers .mv-layer-tab.on{background:var(--mv-glass-strong);color:var(--mv-text);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08)}
-/* ---- group header: clean transparent section divider, vertically centred ---- */
-.mv-lgroup{gap:2px}
-.mv-group{padding:6px 6px 4px 4px;gap:4px}
-.mv-lgroup>.mv-group{position:static;padding:7px 6px 5px 4px;margin-top:8px;border-top:.5px solid color-mix(in srgb,var(--mv-line) 75%,transparent);background:transparent;border-radius:0}
-.mv-lgroup:first-child>.mv-group{border-top:0;margin-top:0;padding-top:4px;border-radius:0}
-.mv-group-toggle{flex:1 1 auto;align-self:stretch;min-width:0;min-height:24px;justify-content:flex-start;padding:2px 6px 2px 4px;margin-left:-4px;gap:6px;border-radius:6px}
-.mv-group-chevron{width:12px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:var(--mv-dim)}
-.mv-group-toggle:hover .mv-group-chevron{color:var(--mv-text)}
-.mv-group-title{font-size:11.5px;font-weight:600;letter-spacing:.01em;color:color-mix(in srgb,var(--mv-text) 82%,var(--mv-dim));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mv-group-count{font-size:11px;font-weight:500;color:color-mix(in srgb,var(--mv-dim) 82%,transparent)}
-.mv-group-actions{gap:2px}
-.mv-layers .mv-group-actions .mv-cta{min-height:22px;padding:2px 8px;font-size:11px}
-.mv-layers .mv-group-actions .mv-cta:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-layers .mv-group-actions .mv-icon-btn{width:24px;height:24px;border-radius:6px;color:var(--mv-dim)}
-.mv-layers .mv-group-actions .mv-icon-btn:hover{color:var(--mv-text);background:color-mix(in srgb,var(--mv-lift) 82%,transparent)}
-.mv-layers .mv-group-actions .mv-icon-btn:disabled{opacity:.32;cursor:default}
-/* ---- rows: optically balanced height, actions flush with group header right edge ---- */
-.mv-layers .mv-layer{min-height:32px;padding:5px 6px;gap:4px;border-radius:8px;align-items:center;transition:background-color .12s ease}
-.mv-layer .mv-row-name{font-size:12px;font-weight:500;line-height:1.4}
-.mv-layer .mv-row-meta{font-size:10.5px;line-height:1.35}
-.mv-layer .mv-icon-btn{width:24px;height:24px;border-radius:6px;font-size:12px;color:var(--mv-dim)}
-.mv-layer .mv-icon-btn:hover{color:var(--mv-text);background:color-mix(in srgb,var(--mv-lift) 85%,transparent)}
-.mv-layer .mv-icon-btn:disabled{color:var(--mv-dim);opacity:.32}
-.mv-layer .mv-row-more{color:var(--mv-dim)}
-.mv-layer .mv-row-more:hover{color:var(--mv-text)}
-.mv-icon-btn.is-off{color:var(--mv-dim);background:transparent;opacity:.65}
-/* Hidden rows stay legible: dimmed name, no strike-through (that reads as deleted). */
-.mv-layer.off .name{color:var(--mv-dim)}
-.mv-layer.off .mv-row-name{text-decoration:none;color:color-mix(in srgb,var(--mv-text) 62%,transparent)}
-.mv-layer.off .mv-row-dot{opacity:.45}
-/* ---- overflow menu: bounded by the dock, long labels take a hint slot ---- */
-.mv-row-menu{min-width:160px;width:max-content;max-width:min(244px,calc(100% - 6px))}
-.mv-row-menu .mv-menu-item{padding:7px 9px}
-.mv-row-menu .mv-menu-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-row-menu .mv-menu-hint{flex:none;margin-left:auto;padding-left:10px;font-size:10.5px;color:var(--mv-dim);white-space:nowrap}
-.mv-row-menu .mv-menu-item.is-disabled{opacity:.55}
-.mv-row-menu .mv-menu-item.is-disabled .mv-menu-hint{opacity:.9}
-/* ---- feature sub-rows hang from the parent dot, not from the eye ---- */
-.mv-overlay-features{margin-left:40px;padding-left:8px;border-left:1px solid color-mix(in srgb,var(--mv-line) 90%,transparent)}
-.mv-overlay-feature-name{font-size:12px}
-/* ---- empty state: full-width quiet inset note, aligned flush with rows ---- */
-.mv-layers .mv-none{margin:2px 0 4px;padding:7px 10px;border-radius:7px;background:color-mix(in srgb,var(--mv-lift) 52%,transparent);font-size:11px;line-height:1.5;color:var(--mv-dim)}
-.mv-layers .mv-none.mv-imagery-hint{background:transparent;padding:2px 8px 4px 18px}
-.mv-lgroup-hint{margin:0 0 4px 18px;font-size:11px}
-/* ---- list padding: crisp left/right symmetry without dead scrollbar gutter ---- */
-.mv-layer-list{padding:2px 10px 12px;scrollbar-gutter:auto}
-/* ---- active shader: a dot in the meta line, so colour is not the only cue ---- */
-.mv-layer.has-shader .mv-row-meta::before{content:'';display:inline-block;width:5px;height:5px;margin-right:4px;border-radius:50%;background:#3ddc97;vertical-align:1px}
-/* ---- row menus read as actions, not as secondary notes ---- */
-.mv-row-menu .mv-menu-item{color:var(--mv-text)}
-.mv-row-menu .mv-menu-item .mv-menu-label{font-weight:500}
-/* ---- touch: the group toggle and row actions get real hit areas ---- */
-@media(pointer:coarse){
-  .mv-layer{flex-wrap:nowrap}
-  .mv-group-toggle{min-height:40px}
-  .mv-layers .mv-group-actions .mv-icon-btn{width:36px;height:36px}
-  .mv-layer .mv-icon-btn{width:36px;height:36px}
-  .mv-overlay-feature-act{width:32px;height:32px}
-  .mv-row-menu .mv-menu-item{min-height:44px}
-}
-`;
-
-// src/client/ui/css.js
-var CSS = `
-.mv-root{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--mv-bg);color:var(--mv-text);font:12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mv-z-rail:9;--mv-z-popover:40;--mv-z-toast:60;--mv-z-modal:100;--mv-console-top:10px;--mv-console-right:10px;--mv-console-gap:4px;--mv-console-width:max-content;--mv-bg:var(--dsw-alias-bg-base,#fff);--mv-text:var(--dsw-alias-label-primary,#0f1115);--mv-dim:var(--dsw-alias-label-secondary,#5b6068);--mv-line:var(--dsw-alias-border-l2,#0000001a);--mv-accent:var(--dsw-alias-state-business-primary,#4176e6);--mv-profile-line:#1d4ed8;--mv-profile-design:#c2610a;--mv-lift:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#fff);--mv-input:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-danger:var(--dsw-alias-state-error-primary,#d33b3b);--mv-fg:var(--mv-text);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#0f172a);--mv-line-strong:var(--dsw-alias-border-l1,#7dd3fc);--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(24,34,50,.28)}
-.mv-root[data-mv-scheme="dark"]{--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(3,7,13,.62);color-scheme:dark}
-.mv-root[data-mv-scheme="light"]{color-scheme:light;--mv-scrim:rgba(24,34,50,.28)}
-/* Confirmation dialog: narrow, explains the scope, safe default focused. */
-.mv-dialog.mv-confirm{width:min(430px,94%)}
-.mv-confirm .body{padding:14px}
-.mv-confirm .mv-confirm-message{margin:0;font-size:12.5px;line-height:1.6}
-.mv-confirm .mv-note{margin:0;font-size:11.5px;line-height:1.55}
-.mv-confirm .footer .right{flex-wrap:wrap;justify-content:flex-end}
-.mv-cta.danger{background:color-mix(in srgb,var(--mv-danger) 16%,transparent);border-color:color-mix(in srgb,var(--mv-danger) 46%,transparent)}
-.mv-cta.danger:hover{border-color:var(--mv-danger);background:color-mix(in srgb,var(--mv-danger) 26%,transparent)}
-/* DOM fullscreen: the panel root owns the whole screen, so the flex sizing of
-   the slot no longer applies and the floating chrome uses the viewport. */
-.mv-root:fullscreen{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0}
-.mv-globe{position:absolute;inset:0;background:#05080f}
-.mv-globe .cesium-viewer,.mv-globe .cesium-widget,.mv-globe .cesium-widget canvas{width:100%;height:100%}
-.mv-attr{position:absolute;right:10px;bottom:18px;z-index:6;font-size:10px;line-height:1.4;color:var(--mv-attrib);pointer-events:none;text-shadow:var(--mv-attrib-shadow)}
-.mv-credits{position:absolute;right:10px;bottom:2px;max-width:46%;z-index:6;font-size:10px;color:var(--mv-attrib);text-align:right;line-height:1.4;text-shadow:var(--mv-attrib-shadow)}
-.mv-compass{position:absolute;right:12px;bottom:42px;z-index:12;appearance:none;display:flex;align-items:center;justify-content:center;width:58px;height:58px;padding:0;border-radius:50%;border:1px solid var(--mv-line);background:color-mix(in srgb,var(--mv-bg) 72%,transparent);color:var(--mv-text);cursor:pointer;pointer-events:auto;box-shadow:0 4px 16px rgba(15,23,42,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.mv-compass svg{display:block;width:100%;height:100%}
-.mv-compass-rose{transform-origin:28px 28px;transition:transform .08s linear}
-.mv-compass:hover{border-color:var(--mv-accent)}
-.mv-compass:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
-@media (max-width:420px){.mv-compass{width:50px;height:50px;right:8px;bottom:36px}}
-.mv-glass{background:var(--mv-glass);border:.5px solid var(--mv-line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--mv-shadow)}
-.mv-chrome{box-sizing:border-box;position:absolute;top:var(--mv-console-top,10px);right:var(--mv-console-right,10px);display:flex;flex-direction:column;align-items:stretch;width:var(--mv-console-width,max-content);max-width:calc(100% - 20px);max-height:calc(100% - 20px);z-index:12;pointer-events:none;background:var(--mv-glass);border:.5px solid var(--mv-line);border-radius:14px;box-shadow:var(--mv-shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:opacity .18s ease,transform .18s ease}
-.mv-chrome.is-hidden{opacity:0;transform:translateY(-8px);pointer-events:none}
-/* The restore handle sits exactly where the hide button was: same offsets, same
-   26px hit area as .mv-top .mv-btn.icon, so hiding the console does not move the
-   control the user is about to click again. */
-.mv-chrome-reveal{position:absolute;top:calc(var(--mv-console-top,10px) + var(--mv-console-gap,4px));right:calc(var(--mv-console-right,10px) + var(--mv-console-gap,4px));z-index:13;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border-radius:7px;background:var(--mv-glass);color:var(--mv-text);border:.5px solid var(--mv-line);font:inherit;font-size:11.5px;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--mv-shadow)}
-.mv-chrome-reveal svg{color:var(--mv-accent)}
-.mv-top{box-sizing:border-box;position:relative;display:flex;justify-content:flex-end;align-items:center;flex:none;width:100%;min-width:0;min-height:42px;z-index:10;pointer-events:auto;border-bottom:.5px solid var(--mv-line)}
-/* 地名检索 panel body: a rail panel, not a popover, so it keeps the same
-   padding rhythm and scrolling as the layers/tools panels. */
-.mv-places{display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;overflow:auto;overscroll-behavior:contain;min-height:0;flex:1 1 auto}
-.mv-places form,.mv-places-row{display:grid;gap:8px}
-.mv-places-query{display:flex;align-items:center;gap:6px}
-.mv-places input[type=text],.mv-places input[type=search],.mv-places input[type=password],.mv-places select{box-sizing:border-box;min-width:0;border:.5px solid var(--mv-line);border-radius:8px;padding:0 9px;height:32px;background:var(--mv-input);color:var(--mv-text);font:inherit;font-size:12px;transition:border-color .14s ease,background-color .14s ease,box-shadow .14s ease}
-.mv-places input[type=text],.mv-places input[type=search],.mv-places input[type=password]{width:100%}
-.mv-places input[type=text]:focus,.mv-places input[type=search]:focus,.mv-places input[type=password]:focus,.mv-places select:focus{outline:none;border-color:var(--mv-accent);background:var(--mv-glass-strong);box-shadow:0 0 0 2px color-mix(in srgb,var(--mv-accent) 16%,transparent)}
-.mv-places-submit{flex:none;height:32px;border:0;border-radius:8px;padding:0 12px;background:var(--mv-accent);color:#fff;cursor:pointer;font:inherit;font-size:12px;font-weight:500;white-space:nowrap;transition:opacity .14s ease,filter .14s ease}
-.mv-places-submit:hover:not(:disabled){filter:brightness(1.06)}
-.mv-places-submit:disabled{opacity:.42;cursor:default}
-.mv-places-source{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--mv-dim)}
-.mv-places-source label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;white-space:nowrap}
-.mv-places-source select{flex:1;height:28px;border-radius:7px;padding:0 8px;font-size:11.5px}
-.mv-places-status,.mv-places footer{font-size:11px;color:var(--mv-dim)}
-.mv-places select option{color:var(--mv-text);background:var(--mv-glass-strong)}
-.mv-places-key{display:flex;flex-direction:column;gap:7px;padding:9px 10px;border-radius:9px;border:.5px solid color-mix(in srgb,var(--mv-line) 85%,transparent);background:color-mix(in srgb,var(--mv-lift) 48%,transparent)}
-.mv-places-key-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
-.mv-places-key-head strong{font-weight:600;color:var(--mv-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-places-key input[type=password]{height:30px;border-radius:7px;background:var(--mv-glass-strong)}
-.mv-place-link{cursor:pointer;background:none;border:0;font:inherit;font-size:11.5px;font-weight:500;padding:2px 4px;border-radius:5px;color:var(--mv-accent);white-space:nowrap}
-.mv-place-link:hover{background:color-mix(in srgb,var(--mv-accent) 10%,transparent)}
-.mv-places a{color:var(--mv-accent);text-decoration:none;font-size:11px;font-weight:500;white-space:nowrap}
-.mv-places a:hover{text-decoration:underline}
-.mv-places :focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-places-status:not(:empty){padding:7px 10px;border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 55%,transparent);line-height:1.5}
-.mv-places-status.is-error:not(:empty){border-left:2.5px solid var(--mv-danger);background:color-mix(in srgb,var(--mv-danger) 7%,transparent);color:color-mix(in srgb,var(--mv-danger) 72%,var(--mv-text))}
-.mv-places footer{display:flex;align-items:center;gap:10px;padding-top:6px;border-top:.5px solid var(--mv-line);font-size:10.5px}
-.mv-places ul{list-style:none;margin:0;padding:6px 0 0;border-top:.5px solid var(--mv-line);display:flex;flex-direction:column;gap:2px}
-.mv-places-row{gap:2px;width:100%;text-align:left;padding:7px 8px;color:inherit;background:none;border:0;border-radius:8px;font:inherit;cursor:pointer;overflow-wrap:anywhere;transition:background-color .12s ease}
-.mv-places-row strong{font-size:12px;font-weight:500;color:var(--mv-text)}
-.mv-places-row:hover,.mv-places-row:focus-visible{background:var(--mv-lift)}
-.mv-places-row span{font-size:11px;color:var(--mv-dim)}
-/* Settings → 地名检索: one card per provider, same rhythm as the source rows. */
-.mv-providers{display:grid;gap:9px}
-.mv-src.mv-provider.on{border-color:color-mix(in srgb,var(--mv-accent) 46%,var(--mv-line))}
-.mv-provider .meta span[title]{font-variant-numeric:tabular-nums}
-.mv-provider-form{display:grid;gap:9px;padding:10px;border:.5px solid var(--mv-line);border-radius:9px;background:color-mix(in srgb,var(--mv-bg) 55%,transparent)}
-.mv-provider-form .mv-field-hint{font-size:10.5px;line-height:1.45;color:var(--mv-dim);font-style:normal}
-.mv-provider-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.mv-provider-foot .mv-field-hint{flex:1 1 auto}
-.mv-provider-actions{display:flex;gap:8px;justify-content:flex-end}
-.mv-provider-state{font-size:11px;color:var(--mv-dim);margin:0}
-.mv-provider-state.danger{color:var(--mv-danger)}
-.mv-providers-add{justify-self:start}
-.mv-switch{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:32px;height:18px;margin:0;border:.5px solid var(--mv-line);border-radius:9px;background:color-mix(in srgb,var(--mv-dim) 26%,transparent);cursor:pointer;transition:background .15s ease,border-color .15s ease}
-.mv-switch::after{content:"";position:absolute;top:1.5px;left:1.5px;width:13px;height:13px;border-radius:50%;background:var(--mv-text);transition:transform .15s ease}
-.mv-switch:checked{background:var(--mv-accent);border-color:var(--mv-accent)}
-.mv-switch:checked::after{transform:translateX(14px);background:#fff}
-.mv-switch:disabled{opacity:.45;cursor:default}
-.mv-switch:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
-.mv-disclaimer{opacity:.85}
-.mv-top.menu-open{z-index:26}
-.mv-top .mv-btn,.mv-top .mv-btn.icon{width:26px;height:26px;padding:0;justify-content:center;gap:0;flex:none}
-.mv-top .mv-btn-icon{margin:0}
-.mv-top .mv-btn-label{display:none}
-/* Destination name lives here now (it used to be a second row inside the dock),
-   so the console has one title and the panel body starts right under it. */
-.mv-top-head{display:flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;padding:0 6px 0 12px;overflow:hidden}
-.mv-top-title{font-size:12.5px;font-weight:600;letter-spacing:-.01em;line-height:1.2;color:var(--mv-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
-.mv-top-detail{font-size:11.5px;line-height:1.2;color:var(--mv-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:128px}
-.mv-top-back,.mv-top-close{appearance:none;display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--mv-dim);font:inherit;font-size:15px;line-height:1;cursor:pointer}
-.mv-top-close{font-size:12px}
-.mv-top-back:hover,.mv-top-close:hover{background:var(--mv-lift);color:var(--mv-text)}
-.mv-top-close.danger:hover{background:color-mix(in srgb,var(--mv-danger) 14%,transparent);color:var(--mv-danger)}
-.mv-top .mv-sep{margin:0 2px}
-.mv-top .mv-icon-btn{width:26px;height:26px}
-.mv-chrome-hide{margin-left:1px}
-.mv-actions{position:relative;display:flex;align-items:center;gap:2px;padding:4px 4px 4px 6px;border-radius:0;pointer-events:auto;flex:1 1 auto;flex-wrap:nowrap;justify-content:flex-end;min-width:0;row-gap:2px}
-.mv-btn{appearance:none;border:0;background:transparent;color:var(--mv-dim);font:inherit;font-size:12px;line-height:1;padding:7px 9px;border-radius:7px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
-.mv-btn:hover{background:color-mix(in srgb,var(--mv-lift) 72%,transparent);color:var(--mv-text)}
-.mv-btn.on{background:color-mix(in srgb,var(--mv-accent) 26%,transparent);color:var(--mv-text)}
-.mv-btn.icon{padding:7px 8px;flex:none}
-.mv-btn-icon{display:inline-flex;align-items:center;justify-content:center;flex:none}
-.mv-btn-label{display:inline-block}
-.mv-btn:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-sep{width:1px;height:17px;background:var(--mv-line);margin:0 3px}
-.mv-btn-dot{width:5px;height:5px;border-radius:999px;background:var(--mv-accent);flex:none;margin-left:1px;box-shadow:0 0 0 2px color-mix(in srgb,var(--mv-accent) 22%,transparent)}
-.mv-menu{position:relative;display:inline-flex}
-.mv-menu.mv-data-menu{position:static}
-.mv-menu-panel{position:absolute;top:calc(100% + 6px);right:0;min-width:206px;padding:4px;border-radius:11px;z-index:26;display:flex;flex-direction:column;gap:1px;background:color-mix(in srgb,var(--mv-glass-strong) 96%,transparent)}
-.mv-data-menu .mv-menu-panel{left:auto;right:4px;box-sizing:border-box;width:min(260px,calc(100vw - 24px));min-width:0;max-height:min(360px,55vh);overflow:auto;overscroll-behavior:contain}
-.mv-data-menu .mv-menu-panel>*{flex-shrink:0}
-.mv-menu-item{appearance:none;border:0;background:transparent;color:var(--mv-text);font:inherit;font-size:12.5px;line-height:1.55;text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
-.mv-menu-item:hover{background:color-mix(in srgb,var(--mv-lift) 80%,transparent)}
-.mv-menu-item:disabled{opacity:.42;cursor:default}
-.mv-menu-item:disabled:hover{background:transparent}
-.mv-menu-section{padding:4px 10px 2px;font-size:10.5px;line-height:1.4;letter-spacing:.04em;color:var(--mv-dim);white-space:nowrap}
-/* v1.8 menu rows: displaced check, leading icon, trailing hint, danger tone.
-   One slot order for every menu in the panel (数据 / 视图 / 输出 / row ⋯). */
-.mv-menu-item>.mv-menu-check{flex:none;width:11px;font-size:11px;line-height:1;color:var(--mv-accent);text-align:center}
-.mv-menu-item>.mv-menu-icon{flex:none;display:inline-flex;align-items:center;color:var(--mv-dim)}
-.mv-menu-item:hover>.mv-menu-icon{color:var(--mv-text)}
-.mv-menu-item>.mv-menu-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mv-text)}
-.mv-menu-item>.mv-menu-hint{margin-left:auto;font-size:11px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
-.mv-menu-item.is-danger{color:var(--mv-danger)}
-.mv-menu-item.is-danger>.mv-menu-label{color:var(--mv-danger)}
-.mv-menu-item.is-danger>.mv-menu-icon{color:var(--mv-danger)}
-.mv-menu-item.is-danger:hover{background:color-mix(in srgb,var(--mv-danger) 12%,transparent)}
-.mv-actions .mv-btn-icon{display:inline-flex;align-items:center;color:var(--mv-dim);margin-right:2px}
-.mv-actions .mv-btn.on .mv-btn-icon{color:var(--mv-text)}
-.mv-quick{display:inline-flex;align-items:center;gap:1px;padding:2px;border-radius:8px;border:.5px solid color-mix(in srgb,var(--mv-line) 70%,transparent);background:color-mix(in srgb,var(--mv-lift) 75%,transparent)}
-.mv-quick .mv-btn{border-radius:6px;transition:background-color .14s ease,color .14s ease,box-shadow .14s ease}
-.mv-quick .mv-btn.on{background:var(--mv-glass-strong);color:var(--mv-accent);box-shadow:0 1px 2px rgba(15,23,42,.08)}
-.mv-quick .mv-btn.on .mv-btn-icon{color:var(--mv-accent)}
-
-.mv-menu-item .ellipsis{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-urlbar{position:absolute;top:58px;left:0;right:0;margin:0 auto;display:flex;align-items:center;gap:6px;padding:6px;border-radius:11px;z-index:12;width:min(640px,82%)}
-.mv-urlbar input{flex:1;min-width:0;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:7px;padding:7px 9px;font:inherit;font-size:12px;outline:none}
-.mv-urlbar input:focus{border-color:var(--mv-accent)}
-.mv-urlbar button{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:12px;padding:7px 13px;border-radius:7px;cursor:pointer;flex:none}
-.mv-urlbar button:hover{border-color:var(--mv-accent)}
-.mv-urlbar .mv-urlbar-close{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:none;border-radius:7px;background:transparent;color:var(--mv-dim);font-size:13px;line-height:1}
-.mv-urlbar .mv-urlbar-close:hover{background:color-mix(in srgb,var(--mv-lift) 80%,transparent);color:var(--mv-text)}
-/* Right-hand floating column: the analysis card (Agent result) and the layer
-   card share one stack so a new analysis never overlaps the layers list. */
-.mv-right{box-sizing:border-box;position:relative;display:flex;flex-direction:column;gap:0;min-height:0;max-height:none;flex:1 1 auto;align-self:stretch;width:min(300px,calc(100% - 20px));z-index:auto;pointer-events:auto;overflow:visible;background:transparent;border:0;border-radius:0}
-.mv-chrome .mv-right{max-width:100%}
-.mv-right>*{pointer-events:auto;box-sizing:border-box;max-width:100%;z-index:var(--mv-z-rail);min-height:0;flex:0 1 auto}
-/* v1.6.2 Batch D: single-active right dock.  One tab strip, one visible panel;
-   every other panel stays mounted but hidden so drafts/scroll survive a switch. */
-.mv-dock{padding:0;gap:0;overflow:visible}
-/* A collapsed dock has no visible tray: the console header is the only thing
-   left, and clicking a destination reopens the panel. Panels stay mounted. */
-.mv-dock.is-collapsed{display:none}
-.mv-dock-actions{display:inline-flex;align-items:center;gap:2px;flex:none;margin-left:2px}
-.mv-dock-actions .mv-icon-btn{width:24px;height:24px;font-size:12px}
-.mv-dock-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;padding:0}
-.mv-dock-panel{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden}
-.mv-dock-panel[hidden]{display:none}
-.mv-report-preview{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;background:var(--mv-glass)}
-.mv-report-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:.5px solid var(--mv-line);flex:none}
-.mv-report-preview-title{font-size:12px;font-weight:600;color:var(--mv-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-report-preview-frame{flex:1 1 auto;min-height:0;width:100%;border:0;background:#fff}
-.mv-dock-panel .in-dock{height:100%;max-height:none!important;width:100%;flex:1 1 auto;min-height:0;border-radius:0;border:0;box-shadow:none;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;position:relative;inset:auto;top:auto;right:auto;bottom:auto;left:auto;z-index:auto}
-.mv-dock-panel .in-dock>header{display:none!important}
-.mv-dock-panel .in-dock>.mv-resize-handle{display:none!important}
-.mv-dock-panel .in-dock.mv-analysis>.body{flex:1 1 auto;min-height:0}
-.mv-dock-panel .in-dock.mv-layers .mv-data-panel{flex:1 1 auto;min-height:0}
-.mv-dock-panel .in-dock.mv-tools .mv-tool-index-wrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
-.mv-dock-panel .in-dock.mv-tools .mv-tool-index{overflow:visible}
-.mv-dock-panel .in-dock.mv-toolwin>.mv-toolwin-body{flex:1 1 auto;min-height:0;overflow:auto;padding-bottom:12px}
-.mv-panel-detail{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0}
-.mv-panel-empty{display:flex;flex-direction:column;gap:6px;padding:18px 16px;color:var(--mv-dim)}
-.mv-panel-empty h3{margin:0;font-size:13px;color:var(--mv-text)}
-.mv-panel-empty p{margin:0;font-size:12px;line-height:1.55}
-.mv-panel-object{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;overflow:auto}
-.mv-dock-card-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:.5px solid var(--mv-line);flex:none}
-.mv-dock-card-head>div{flex:1;min-width:0}
-.mv-dock-card-head h3{margin:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-dock-card-head .eyebrow{font-size:10px;color:var(--mv-dim);letter-spacing:.04em;text-transform:uppercase}
-.mv-card{background:var(--mv-glass);border:.5px solid var(--mv-line);box-shadow:var(--mv-shadow);border-radius:13px}
-/* Workbench resize grips: thin transparent edges, visible only on hover/focus. */
-.mv-resize-handle{position:absolute;z-index:40;touch-action:none;background:transparent;pointer-events:auto}
-.mv-resize-width{top:0;bottom:0;width:8px;cursor:ew-resize}
-.mv-resize-left{left:0}
-.mv-resize-right{right:0}
-.mv-resize-height{left:0;right:0;height:8px;cursor:ns-resize}
-.mv-resize-bottom{bottom:0}
-.mv-resize-corner{right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize}
-.mv-resize-handle:hover,.mv-resize-handle:focus-visible{background:color-mix(in srgb,var(--mv-accent) 28%,transparent);outline:none}
-.mv-resize-handle:focus-visible{box-shadow:inset 0 0 0 1px var(--mv-accent)}
-.mv-tools,.mv-layers,.mv-analysis{position:relative}
-.mv-layers{width:100%;min-height:0;flex:1 1 auto;display:flex;flex-direction:column;border-radius:13px;overflow:hidden}
-.mv-head-actions{display:inline-flex;align-items:center;gap:2px;flex:none}
-/* Tools card: functions (measure / analysis / sun / effects / views) live here,
-   never in the layer card. It caps its height so the layer list keeps room. */
-.mv-tools{width:100%;flex:0 1 auto;min-height:0;max-height:min(52%,400px);display:flex;flex-direction:column;border-radius:13px;overflow:hidden;container-type:inline-size}
-.mv-tools>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px 9px 14px;font-size:13px;font-weight:600;color:var(--mv-text);border-bottom:.5px solid var(--mv-line);flex-shrink:0}
-.mv-tools.minimized>header{border-bottom:0}
-.mv-tools-title{display:inline-flex;align-items:center;gap:7px;min-width:0}
-.mv-tools-active-pill{min-width:0;max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:500;color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 12%,transparent);border:.5px solid color-mix(in srgb,var(--mv-accent) 26%,transparent)}
-.mv-tools .mv-tool-list{overflow:auto;padding:4px 10px 10px;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable}
-.mv-tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:3px 0 6px}
-.mv-tool-grid .mv-cta{padding:6px 8px;font-size:11px}
-/* Box-selection readout inside the Tools card (canvas gesture → area/GeoJSON). */
-.mv-selection{display:flex;flex-direction:column;gap:5px;margin-top:5px}
-.mv-selection .stat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11px;color:var(--mv-dim)}
-.mv-selection .stat b{color:var(--mv-text);font-weight:600;font-variant-numeric:tabular-nums}
-.mv-selection-actions{display:flex;gap:5px;flex-wrap:wrap}
-.mv-selection-actions .mv-cta{flex:1;min-width:0;padding:6px 8px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mv-analysis{flex:0 1 auto;min-height:0;max-height:min(72%,460px);width:100%;max-width:100%;display:flex;flex-direction:column;overflow:hidden}
-/* The chart is the first body child now; a docked (narrow) panel still gets the
-   taller cap so the profile thumbnail is never squeezed to zero. */
-.mv-root.mv-docked .mv-analysis{max-height:min(72%,460px)}
-.mv-analysis>header{display:flex;align-items:center;gap:2px;padding:7px 7px 7px 11px;border-bottom:.5px solid var(--mv-line)}
-.mv-analysis>header .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}
-.mv-analysis .body{flex:1 1 auto;padding:8px 11px 10px;overflow:auto;display:flex;flex-direction:column;gap:5px;min-height:0}
-.mv-analysis .layer{color:var(--mv-dim);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-analysis .stat{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:11.5px;line-height:1.5}
-.mv-analysis .stat span{flex:none;color:var(--mv-dim)}
-.mv-analysis .stat b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;word-break:break-word}
-.mv-analysis .chart{width:100%;height:auto;display:block;margin-top:0;border:.5px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-bg) 45%,transparent)}
-.mv-analysis .chart text{fill:var(--mv-dim);font-size:8px}
-.mv-analysis .hint{margin:2px 0 0;color:var(--mv-dim);font-size:10px;line-height:1.5}
-.mv-analysis .body>.hint:last-child{margin-top:auto;padding-top:6px}
-.mv-analysis .warnings{margin:0;color:var(--mv-dim);font-size:10px;line-height:1.45;word-break:break-word}
-.mv-analysis .profile-tools{display:flex;flex-direction:column;gap:6px;border-top:.5px solid var(--mv-line);padding-top:7px;margin-top:3px}
-.mv-analysis .profile-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.mv-analysis .profile-row select,.mv-analysis .profile-row input{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:4px 6px;font:inherit;font-size:11px;min-width:0}
-.mv-analysis .profile-width{display:inline-flex;align-items:center;gap:4px;color:var(--mv-dim);font-size:10.5px}
-.mv-analysis .profile-width input{width:52px}
-.mv-analysis .profile-row .mv-cta{flex:1;padding:5px 6px;font-size:10.5px;white-space:nowrap}
-.mv-analysis .profile-note{margin:0;color:var(--mv-dim);font-size:9.5px;line-height:1.45}
-.mv-analysis .profile-chart-thumb{appearance:none;display:flex;flex-direction:column;gap:2px;width:100%;padding:0;border:0;background:transparent;text-align:right;cursor:zoom-in;flex:none}
-.mv-analysis .profile-chart-hint{font-size:9.5px;color:var(--mv-dim)}
-.mv-chart-modal{position:absolute;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,18,30,.55)}
-.mv-chart-dialog{width:min(980px,94vw);max-height:90vh;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--mv-glass-strong);border:.5px solid var(--mv-line);box-shadow:var(--mv-shadow)}
-.mv-chart-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:.5px solid var(--mv-line);font-size:13px;font-weight:600}
-.mv-chart-body{padding:12px;overflow:auto;background:#fff}
-.mv-chart-body img{display:block;width:100%;height:auto}
-.mv-chart-actions{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:.5px solid var(--mv-line);flex-wrap:wrap}
-.mv-chart-note{margin-left:auto;font-size:9.5px;color:var(--mv-dim)}
-.mv-layer-tabs{display:flex;gap:2px;padding:6px 8px 4px;border-bottom:.5px solid var(--mv-line)}
-.mv-layer-tab{appearance:none;border:0;background:transparent;color:var(--mv-dim);font:inherit;font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:7px;cursor:pointer;flex:1;white-space:nowrap}
-.mv-layer-tab.on{background:color-mix(in srgb,var(--mv-accent) 16%,transparent);color:var(--mv-text)}
-.mv-layer-tab:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-layer-list[hidden]{display:none}
-.mv-sun{margin:8px 4px 4px;padding:8px;border:.5px solid var(--mv-line);border-radius:9px;background:color-mix(in srgb,var(--mv-bg) 40%,transparent);display:flex;flex-direction:column;gap:6px}
-.mv-sun-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
-.mv-sun-toggle{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--mv-dim);cursor:pointer}
-.mv-sun-row{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--mv-dim)}
-.mv-sun-row input[type=date]{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:3px 5px;font:inherit;font-size:10.5px;min-width:0}
-.mv-sun-row select{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:3px 5px;font:inherit;font-size:10.5px;min-width:0;flex:1}
-.mv-sun-clock{margin-left:auto;font-variant-numeric:tabular-nums}
-.mv-sun-range{width:100%}
-.mv-sun-readout{display:flex;gap:10px;font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
-.mv-sun-playback{display:flex;align-items:center;gap:6px}
-.mv-sun-play{padding:3px 9px;font-size:10.5px;line-height:1.4;border-radius:6px;border:.5px solid var(--mv-line);background:var(--mv-input);color:var(--mv-text);cursor:pointer;white-space:nowrap}
-.mv-sun-play.on{background:color-mix(in srgb,var(--mv-accent) 22%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 55%,transparent)}
-.mv-sun-speeds{display:flex;align-items:center;gap:3px;margin-left:auto}
-.mv-sun-speed{padding:2px 6px;font-size:10px;line-height:1.35;border-radius:5px;border:.5px solid var(--mv-line);background:transparent;color:var(--mv-dim);cursor:pointer}
-.mv-sun-speed.on{background:color-mix(in srgb,var(--mv-accent) 18%,transparent);color:var(--mv-text);border-color:color-mix(in srgb,var(--mv-accent) 50%,transparent)}
-.mv-sun-checks{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.mv-sun-check{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--mv-dim);cursor:pointer}
-.mv-sun-note{margin:0;font-size:9.5px;line-height:1.45;color:var(--mv-dim)}
-.mv-sun-zone{font-size:10px;color:var(--mv-dim);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-sun-note.mv-sun-night{color:color-mix(in srgb,var(--mv-dim) 70%,var(--mv-accent) 30%)}
-.mv-sun-note.mv-sun-alert{color:var(--mv-accent)}
-/* Shader workbench (B3): one compact card on the left, never wider than 320px. */
-.mv-shader{position:absolute;top:60px;left:10px;width:min(340px,calc(100% - 20px));max-height:calc(100% - 150px);z-index:14;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;--shader-mint:#3ddc97;background:color-mix(in srgb,var(--mv-glass-strong) 94%,#0a0f15 6%);backdrop-filter:blur(14px) saturate(1.08);-webkit-backdrop-filter:blur(14px) saturate(1.08);border:.5px solid color-mix(in srgb,var(--mv-line) 65%,transparent);box-shadow:0 24px 64px rgba(2,8,20,.35)}.mv-shader>header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:.5px solid var(--mv-line);background:linear-gradient(180deg,color-mix(in srgb,var(--shader-mint) 7%,transparent),transparent)}
-.mv-shader>header .title{flex:none;font-size:13px;font-weight:650;letter-spacing:.01em}
-.mv-shader>header .subtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--mv-dim)}
-.mv-shader .body{flex:1 1 auto;padding:12px 13px 14px;overflow:auto;display:flex;flex-direction:column;gap:11px;min-height:0}
-.mv-shader .field{display:flex;flex-direction:column;gap:5px;min-width:0}
-.mv-shader .field label{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:color-mix(in srgb,var(--mv-dim) 88%,var(--mv-text))}
-.mv-shader .field select,.mv-shader .field input{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:8px;padding:7px 9px;font:inherit;font-size:12.5px;outline:none;min-width:0}
-.mv-shader .field select:focus,.mv-shader .field input:focus{border-color:var(--shader-mint);box-shadow:0 0 0 2px color-mix(in srgb,var(--shader-mint) 18%,transparent)}
-.mv-shader .target-line{margin:0;font-size:11px;line-height:1.45;color:var(--mv-dim)}
-.mv-shader .params{display:grid;grid-template-columns:1fr;gap:9px}
-.mv-shader .param{display:flex;flex-direction:column;gap:4px}
-.mv-shader .param-head label{font-size:11px;color:var(--mv-dim)}
-.mv-shader .param-controls{display:grid;grid-template-columns:1fr 62px;gap:7px;align-items:center}
-.mv-shader .param .slider{appearance:none;-webkit-appearance:none;width:100%;height:4px;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--shader-mint) 55%,transparent),color-mix(in srgb,var(--shader-mint) 18%,transparent));outline:none;margin:0}
-.mv-shader .param .slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--shader-mint);border:2px solid #0b1512;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
-.mv-shader .param .slider::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--shader-mint);border:2px solid #0b1512;cursor:pointer}
-.mv-shader .param .number{padding:5px 6px;text-align:right;font-size:11.5px}
-.mv-shader .presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
-.mv-shader .preset{position:relative;display:flex;flex-direction:column;gap:5px;appearance:none;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-input) 82%,transparent);color:var(--mv-dim);font:inherit;font-size:11px;padding:5px;border-radius:9px;cursor:pointer;text-align:left;min-width:0}
-.mv-shader .preset .thumb{display:block;height:48px;flex-shrink:0;border-radius:6px;overflow:hidden;background:#0a1018;border:.5px solid color-mix(in srgb,var(--mv-line) 60%,transparent)}
-.mv-shader .preset .thumb-svg{display:block;width:100%;height:100%}
-.mv-shader .preset .preset-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.5;color:var(--mv-dim)}
-.mv-shader .preset:hover{border-color:color-mix(in srgb,var(--shader-mint) 40%,var(--mv-line));color:var(--mv-text)}
-.mv-shader .preset.on{border-color:var(--shader-mint);background:color-mix(in srgb,var(--shader-mint) 12%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--shader-mint) 55%,transparent),0 6px 18px rgba(0,0,0,.25);color:var(--mv-text)}
-.mv-shader .preset.on .preset-name{color:var(--mv-text);font-weight:600}
-.mv-shader .order-badge{position:absolute;top:6px;right:6px;min-width:16px;height:16px;padding:0 3px;border-radius:5px;background:var(--shader-mint);color:#04241a;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.mv-shader .order{display:flex;flex-direction:column;gap:3px;border:.5px dashed color-mix(in srgb,var(--mv-line) 70%,transparent);border-radius:9px;padding:6px 7px}
-.mv-shader .order-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mv-text)}
-.mv-shader .order-item .index{width:15px;height:15px;border-radius:4px;background:color-mix(in srgb,var(--shader-mint) 22%,transparent);color:var(--shader-mint);font-size:10px;display:flex;align-items:center;justify-content:center;flex:none}
-.mv-shader .order-item .order-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-shader .order-item .mv-icon-btn{width:22px;height:22px;font-size:12px}
-.mv-shader .order-item .mv-icon-btn:disabled{opacity:.3;cursor:default}
-.mv-shader .live-row{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--mv-dim);cursor:pointer;user-select:none}
-.mv-shader .live-row input{accent-color:var(--shader-mint);width:14px;height:14px;margin:0}
-.mv-shader .row{display:flex;gap:7px}
-.mv-shader .row .mv-cta{flex:1;min-width:0;padding:7px 8px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mv-shader .row .mv-cta.on{border-color:var(--shader-mint);color:var(--shader-mint);background:color-mix(in srgb,var(--shader-mint) 12%,transparent)}
-.mv-shader .row .mv-cta:disabled{opacity:.45;cursor:not-allowed}
-.mv-shader .active{display:flex;flex-direction:column;gap:5px;border-top:.5px solid var(--mv-line);padding-top:9px}
-.mv-shader .active b{font-size:10px;letter-spacing:.06em;color:var(--mv-dim);font-weight:600;text-transform:uppercase}
-.mv-shader .active .item{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.4;min-width:0}
-.mv-shader .active .item>span:first-child{min-width:0;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mv-text)}
-.mv-shader .active .item .mv-shader-load{appearance:none;border:0;background:transparent;padding:0;margin:0;font:inherit;color:var(--mv-text);cursor:pointer;text-align:left;min-width:0;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
-.mv-shader .active .item .mv-shader-load span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-shader .active .item .mv-shader-load:hover{color:var(--shader-mint)}
-.mv-shader .active .item .mv-icon-btn{width:20px;height:20px;font-size:11px}
-.mv-shader .applied-tag{flex:none;font-size:9px;letter-spacing:.04em;color:#04241a;background:color-mix(in srgb,var(--shader-mint) 80%,transparent);border-radius:4px;padding:1px 4px}
-.mv-shader .active .item em{flex:1;min-width:0;font-style:normal;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
-.mv-shader .empty{color:var(--mv-dim);font-size:11px}
-.mv-shader .hint{margin:0;color:var(--mv-dim);font-size:10.5px;line-height:1.5}
-.mv-layers>header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:13px;font-weight:600;letter-spacing:0;color:var(--mv-text);border-bottom:.5px solid var(--mv-line)}
-.mv-layers>header .mv-icon-btn{width:26px;height:26px;font-size:13px}
-.mv-layer-list{flex:1 1 auto;min-height:0;overflow:auto;padding:4px 10px 12px;overscroll-behavior:contain;scrollbar-width:thin}
-.mv-layer{display:flex;align-items:center;gap:2px;padding:5px 6px;border-radius:8px}
-.mv-layer:hover{background:color-mix(in srgb,var(--mv-lift) 64%,transparent)}
-.mv-layer .mv-warn{flex:none;color:#f0b84b;font-size:12px;line-height:1;cursor:help;padding:0 2px}
-.mv-layer .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;cursor:pointer}
-.mv-layer.off .name{color:var(--mv-dim);text-decoration:none}
-.mv-layer.has-shader{border-left:2px solid color-mix(in srgb,#3ddc97 70%,transparent);box-sizing:border-box}
-.mv-layer.has-shader:hover{background:color-mix(in srgb,#3ddc97 8%,transparent)}
-.mv-layer{position:relative}
-.mv-layer .mv-shader-edit{color:#3ddc97}
-.mv-layer .mv-shader-edit.on{color:#3ddc97}
-.mv-layer .mv-shader-edit:disabled{opacity:.34;cursor:default;color:var(--mv-dim)}
-.mv-layer .mv-shader-edit:disabled:hover{background:transparent;color:var(--mv-dim)}
-.mv-row-more.on{background:color-mix(in srgb,var(--mv-accent) 26%,transparent);color:var(--mv-text)}
-.mv-row-menu{position:absolute;top:calc(100% + 4px);right:4px;z-index:31;min-width:192px;padding:5px;border-radius:10px;display:flex;flex-direction:column;gap:1px;box-shadow:var(--mv-shadow);max-height:min(420px,60vh);overflow:auto;overscroll-behavior:contain}
-.mv-row-menu{background:var(--mv-glass-strong)}
-.mv-row-menu.up{top:auto;bottom:calc(100% + 4px)}
-.mv-row-menu .mv-sep{width:auto;height:.5px;margin:4px 6px;background:var(--mv-line)}
-.mv-layer .mv-shader-edit:hover{background:color-mix(in srgb,#3ddc97 18%,transparent);color:#7ff0c4}
-.mv-icon-btn{appearance:none;border:0;background:transparent;color:var(--mv-dim);width:26px;height:26px;border-radius:7px;cursor:pointer;font:inherit;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.mv-layer{gap:3px;padding:5px 7px;align-items:center}
-.mv-layer .mv-icon-btn{font-size:14px;color:color-mix(in srgb,var(--mv-text) 66%,transparent)}
-.mv-layer .mv-icon-btn:hover{color:var(--mv-text)}
-/* Layer panel v1.6: four groups (L1 terrain / L2 vector / L3 raster / L4 imagery)
-   plus the 3D Tiles list. The imagery group folds because one source is normally in use. */
-.mv-group{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 4px 5px;margin-top:3px;border-top:.5px solid var(--mv-line)}
-.mv-group-actions{display:inline-flex;align-items:center;gap:4px;flex:none}
-.mv-add3d-menu .mv-cta{text-align:left;width:100%}
-.mv-group:first-child{border-top:0;margin-top:0;padding-top:9px}
-.mv-group-title{min-width:0;font-size:11.5px;line-height:1.4;font-weight:600;letter-spacing:0;color:var(--mv-text)}
-.mv-layers .mv-layer{min-height:30px;box-sizing:border-box;padding:5px 8px}
-/* v1.8 scene card: LayerGroup header + generic LayerRow shell.
-   Every group uses the same chevron/title/count/actions rhythm so the eye scans
-   one column of headers instead of six bespoke blocks. */
-.mv-lgroup{display:flex;flex-direction:column;gap:1px}
-.mv-lgroup>.mv-group{padding:11px 4px 5px;border-top:.5px solid color-mix(in srgb,var(--mv-line) 85%,transparent);margin-top:5px}
-.mv-lgroup:first-child>.mv-group{border-top:0;margin-top:0;padding-top:4px}
-.mv-lgroup-items,.mv-lgroup-body{display:flex;flex-direction:column;gap:1px}
-/* One list row can own a nested feature list (imported layer, annotation); the
-   wrapper keeps the row and its children in one column so the row's own flex
-   line never swallows the features. */
-.mv-lgroup-item{display:flex;flex-direction:column;gap:1px;min-width:0}
-.mv-lgroup-item>.mv-layer{width:100%;box-sizing:border-box}
-.mv-overlay-feature-act{width:22px;height:22px;font-size:12px;opacity:0}
-.mv-overlay-feature:hover .mv-overlay-feature-act,.mv-overlay-feature-act:focus-visible{opacity:1}
-@media(pointer:coarse){.mv-overlay-feature-act{opacity:1}}
-.mv-icon-btn:disabled{opacity:.4;cursor:default}
-.mv-btn:disabled{opacity:.45;cursor:default}
-.mv-group-toggle{appearance:none;border:0;background:transparent;color:inherit;font:inherit;display:inline-flex;align-items:center;gap:5px;min-width:0;padding:2px 5px 2px 3px;border-radius:6px;cursor:pointer}
-.mv-group-toggle:hover{background:color-mix(in srgb,var(--mv-lift) 70%,transparent)}
-.mv-group-toggle:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-group-chevron{flex:none;display:inline-block;font-size:10px;line-height:1;color:var(--mv-dim);transition:transform .12s ease;transform:rotate(0)}
-.mv-group-chevron.open{transform:rotate(90deg)}
-.mv-group-count{flex:none;font-size:11px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
-.mv-lgroup-hint{margin:0 0 3px 14px}
-.mv-layers .mv-group-actions .mv-cta{padding:2px 8px;font-size:10.5px;line-height:1.6}
-.mv-layers .mv-group-actions .mv-icon-btn{width:22px;height:22px;font-size:12px}
-.mv-layer .name{display:flex;flex-direction:column;align-items:flex-start;gap:1px;cursor:pointer}
-.mv-layer .mv-row-name{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
-.mv-layer .mv-row-meta{display:block;font-size:10px;line-height:1.35;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mv-layer.off .mv-row-name{text-decoration:line-through}
-.mv-layer.off .name{text-decoration:none}
-.mv-layer.selected{background:color-mix(in srgb,var(--mv-accent) 14%,transparent)}
-.mv-layer.menu-open{background:color-mix(in srgb,var(--mv-lift) 70%,transparent)}
-.mv-row-dot{flex:none;width:8px;height:8px;border-radius:50%;margin:0 3px 0 1px;box-shadow:0 0 0 1.5px color-mix(in srgb,#fff 70%,transparent)}
-.mv-overlay-toggle{width:20px;height:20px;font-size:11px;color:var(--mv-dim)}
-.mv-layer-dim-btn{width:24px;font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--mv-dim)}
-.mv-layer-dim-btn.on{color:var(--mv-text);background:color-mix(in srgb,var(--mv-accent) 18%,transparent)}
-.mv-none.mv-imagery-hint{font-size:10.5px;line-height:1.5;padding-top:2px}
-.mv-terrain-error{display:flex;align-items:center;gap:6px;color:var(--mv-danger)}
-/* AddLayerDialog: "what kind of data is this?" first, then one form. */
-.mv-add-layer{width:min(520px,calc(100vw - 32px));max-height:min(78vh,720px);display:flex;flex-direction:column}
-.mv-add-layer>header{display:flex;align-items:center;gap:8px}
-.mv-add-layer>header>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-add-layer>.body{overflow:auto;display:flex;flex-direction:column;gap:9px;padding-top:2px}
-.mv-add-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.mv-add-kind{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 11px;border-radius:11px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 40%,transparent);color:var(--mv-text);font:inherit;cursor:pointer;text-align:left}
-.mv-add-kind:hover{border-color:color-mix(in srgb,var(--mv-accent) 42%,var(--mv-line));background:color-mix(in srgb,var(--mv-lift) 78%,transparent)}
-.mv-add-kind:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-add-kind-icon{color:var(--mv-accent)}
-.mv-add-kind b{font-size:12.5px;font-weight:600}
-.mv-add-kind-hint{font-size:10.5px;line-height:1.45;color:var(--mv-dim)}
-.mv-add-routes{display:flex;flex-direction:column;gap:6px}
-.mv-add-route{appearance:none;display:flex;align-items:center;gap:9px;padding:10px 11px;border-radius:10px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 40%,transparent);color:var(--mv-text);font:inherit;cursor:pointer;text-align:left}
-.mv-add-route:hover{border-color:color-mix(in srgb,var(--mv-accent) 42%,var(--mv-line))}
-.mv-add-route:disabled{opacity:.5;cursor:default}
-.mv-add-route>span{display:flex;flex-direction:column;gap:1px;min-width:0}
-.mv-add-route b{font-size:12px;font-weight:600}
-.mv-add-route em{font-style:normal;font-size:10.5px;color:var(--mv-dim)}
-.mv-add-recents{display:flex;flex-direction:column;gap:1px}
-.mv-add-recents .mv-menu-section{padding-left:2px}
-.mv-add-recent{appearance:none;display:flex;align-items:center;gap:7px;padding:6px 8px;border:0;border-radius:7px;background:transparent;color:var(--mv-text);font:inherit;font-size:11.5px;cursor:pointer;text-align:left;min-width:0}
-.mv-add-recent:hover{background:color-mix(in srgb,var(--mv-lift) 75%,transparent)}
-.mv-add-recent .ellipsis{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-dialog-back{font-size:16px}
-/* LayerProperties: identical 信息 / 外观 / 数据 tabs for every layer kind. */
-.mv-props{width:min(460px,calc(100vw - 32px));max-height:min(70vh,620px);display:flex;flex-direction:column}
-.mv-props>header{display:flex;align-items:center;gap:8px}
-.mv-props>header>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-prop-body{display:flex;flex-direction:column;gap:7px;padding:12px 14px;overflow:auto;min-height:0}
-.mv-prop-row{display:flex;align-items:flex-start;gap:10px;font-size:11.5px;line-height:1.5}
-.mv-prop-label{flex:none;width:64px;color:var(--mv-dim)}
-.mv-prop-value{flex:1;min-width:0;overflow-wrap:anywhere}
-.mv-field-hint{display:block;font-style:normal;font-size:10.5px;line-height:1.45;color:var(--mv-dim)}
-.mv-note.mv-danger{color:var(--mv-danger)}
-
-.mv-layers .mv-layer .name{font-size:12px;line-height:1.45;font-weight:400}
-.mv-choice{appearance:none;width:100%;text-align:left;border:1px solid transparent;background:transparent;color:var(--mv-text);font:inherit;cursor:pointer}
-.mv-choice .tick{color:var(--mv-accent);font-size:12px;font-weight:600;flex:none}
-.mv-choice.on{background:color-mix(in srgb,var(--mv-accent) 10%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 18%,transparent)}
-.mv-choice.on .name{font-weight:600}
-.mv-choice:focus-visible,.mv-layers .mv-cta:focus-visible,.mv-layers .mv-icon-btn:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-group .mv-cta{flex:none;font-size:11px;padding:5px 8px}
-/* Collapsible card-within-card box for the long imagery basemap selector. */
-.mv-imagery-hint{margin:2px 2px 0;padding:4px 6px 2px;font-size:10.5px;line-height:1.45;opacity:.88}
-/* Foldable group header (unmistakable disclosure chevron + active basemap chip). */
-.mv-group-chevron{flex:none;color:var(--mv-accent);font-size:12px;line-height:1;transform:rotate(0deg);transition:transform 160ms cubic-bezier(0.16,1,0.3,1)}
-.mv-group-chevron.open{transform:rotate(90deg)}
-.mv-group-toggle:focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px;border-radius:6px}
-.mv-opacity{width:64px;flex:none;accent-color:var(--mv-accent)}
-.mv-overlay-row{gap:2px}
-.mv-none{padding:6px 8px 8px;font-size:11px;line-height:1.5;color:var(--mv-dim)}
-.mv-terrain-error{display:flex;align-items:flex-start;gap:6px;margin:2px 6px 6px;padding:7px 9px;border-radius:8px;background:color-mix(in srgb,#f0b84b 14%,transparent);border:.5px solid color-mix(in srgb,#f0b84b 38%,transparent);color:color-mix(in srgb,#f0b84b 65%,var(--mv-text))}
-.mv-terrain-error span{flex:1;min-width:0}
-.mv-terrain-error .mv-icon-btn{width:22px;height:22px;font-size:13px;flex:none}
-.mv-overlay-form{border:.5px solid var(--mv-line);border-radius:8px;padding:8px;margin:2px 4px 6px;display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb,var(--mv-lift) 40%,transparent)}
-.mv-overlay-form .mv-field{display:flex;flex-direction:column;gap:3px}
-.mv-overlay-form .mv-field label{font-size:10px;color:var(--mv-dim)}
-.mv-overlay-form input,.mv-overlay-form select{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:5px 7px;font:inherit;font-size:11px;min-width:0}
-.mv-icon-btn:hover{background:color-mix(in srgb,var(--mv-lift) 82%,transparent);color:var(--mv-text)}
-.mv-icon-btn.on{color:var(--mv-accent)}
-.mv-hud{position:absolute;left:10px;bottom:10px;z-index:9;padding:8px 11px;border-radius:11px;display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mv-dim);max-width:min(640px,calc(100% - 20px));white-space:nowrap;pointer-events:none}
-.mv-hud .row{display:flex;gap:10px;flex-wrap:nowrap;align-items:baseline;min-width:0;overflow:hidden}
-.mv-hud .row>span{flex:none;white-space:nowrap}
-.mv-hud b{color:var(--mv-text);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.mv-pick{position:absolute;right:10px;bottom:10px;width:322px;max-height:44%;display:flex;flex-direction:column;z-index:13;border-radius:12px;overflow:hidden}
-.mv-pick>header{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:11px;color:var(--mv-dim);border-bottom:.5px solid var(--mv-line)}
-.mv-pick table{width:100%;border-collapse:collapse;font-size:11px;overflow:auto;display:block}
-.mv-pick td{padding:3px 9px;vertical-align:top;border-top:.5px solid var(--mv-line);word-break:break-all}
-.mv-pick td:first-child{color:var(--mv-dim);width:38%}
-.mv-measure{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:16px;z-index:11;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.35;color:var(--mv-text);white-space:nowrap;pointer-events:none;display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--mv-glass-strong) 94%,transparent);border:.5px solid color-mix(in srgb,var(--mv-line) 80%,transparent);box-shadow:0 6px 18px rgba(0,0,0,.22);backdrop-filter:none;-webkit-backdrop-filter:none}
-.mv-measure-end{pointer-events:auto;appearance:none;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:11px;padding:3px 10px;border-radius:999px;cursor:pointer}
-.mv-measure-end:hover{border-color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 20%,transparent)}
-.mv-measure-end.danger{border-color:color-mix(in srgb,var(--mv-danger) 42%,var(--mv-line));color:var(--mv-danger)}
-.mv-measure-end.danger:hover{border-color:var(--mv-danger);background:color-mix(in srgb,var(--mv-danger) 18%,transparent)}
-.mv-measure-actions{display:inline-flex;align-items:center;gap:5px;pointer-events:auto}
-.mv-analysis-actions{display:flex;gap:6px;border-top:.5px solid var(--mv-line);padding-top:7px;margin-top:3px}
-.mv-analysis-actions .mv-cta{flex:1;padding:6px 8px;font-size:11px}
-.mv-toast{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:64px;z-index:var(--mv-z-toast);background:var(--mv-glass-strong);border:.5px solid var(--mv-line);color:var(--mv-text);padding:8px 14px;border-radius:9px;font-size:12px;max-width:72%;word-break:break-all;box-shadow:var(--mv-shadow)}
-.mv-overlay{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--mv-overlay);pointer-events:none}
-.mv-overlay.dim{background:var(--mv-scrim)}
-.mv-empty{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:470px;pointer-events:auto;padding:24px 28px;border-radius:16px;background:var(--mv-glass-strong);border:.5px solid var(--mv-line);box-shadow:0 24px 64px var(--mv-shadow)}
-.mv-empty .mv-empty-close{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:none;border-radius:7px;background:transparent;color:var(--mv-dim);font-size:14px;line-height:1;cursor:pointer;transition:background .12s,color .12s}
-.mv-empty .mv-empty-close:hover{background:color-mix(in srgb,var(--mv-lift) 80%,transparent);color:var(--mv-text)}
-.mv-empty .mv-empty-close:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-empty h2{margin:0;font-size:17px;font-weight:600;letter-spacing:.01em;color:var(--mv-text)}
-.mv-empty p{margin:0;color:var(--mv-dim);font-size:12px;line-height:1.75}
-.mv-empty .buttons{display:flex;gap:8px;margin-top:2px}
-.mv-cta{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:12px;padding:8px 16px;border-radius:9px;cursor:pointer;transition:background .15s ease,border-color .15s ease}
-.mv-cta.primary{background:color-mix(in srgb,var(--mv-accent) 20%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 45%,transparent)}
-.mv-cta:hover{border-color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 26%,transparent)}
-.mv-cta:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-cta:disabled{opacity:.45;cursor:not-allowed}
-.mv-spinner{width:24px;height:24px;border-radius:50%;border:2px solid rgba(120,160,255,.22);border-top-color:var(--mv-accent);animation:mv-spin .9s linear infinite}
-@keyframes mv-spin{to{transform:rotate(360deg)}}
-.mv-overlay.dim:has(>.mv-empty>.mv-spinner){background:color-mix(in srgb,var(--mv-scrim) 42%,transparent)}
-.mv-overlay.dim>.mv-empty:has(>.mv-spinner){box-sizing:border-box;width:min(290px,100%);padding:30px 24px 26px;gap:22px;border-radius:22px;background:color-mix(in srgb,var(--mv-glass-strong) 94%,transparent);border-color:color-mix(in srgb,#8bb6dc 20%,transparent);box-shadow:0 12px 40px rgba(62,103,143,.1);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.mv-overlay.dim>.mv-empty:has(>.mv-spinner) p{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:12px;font-weight:500;line-height:1.6;letter-spacing:.02em;color:var(--mv-dim)}
-.mv-overlay.dim>.mv-empty>.mv-spinner{position:relative;box-sizing:border-box;flex:0 0 80px;width:80px!important;height:80px!important;min-width:80px;min-height:80px;max-width:80px;max-height:80px;aspect-ratio:1;overflow:hidden;isolation:isolate;border:0;border-radius:50%!important;corner-shape:round!important;clip-path:circle(50%);background:#e2f2fd;box-shadow:none;animation:none}
-.mv-overlay.dim>.mv-empty>.mv-spinner::before,.mv-overlay.dim>.mv-empty>.mv-spinner::after{content:none}
-.mv-loading-globe{display:block;width:80px!important;height:80px!important;border:0;border-radius:50%!important;corner-shape:round!important;clip-path:circle(50%)}
-.mv-modal{position:absolute;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:var(--mv-scrim);padding:20px}
-.mv-dialog{width:min(740px,94%);max-height:86%;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:var(--mv-glass-strong);border:.5px solid var(--mv-line);box-shadow:0 24px 64px var(--mv-shadow)}
-.mv-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:.5px solid var(--mv-line);font-size:13px;font-weight:600}
-.mv-tabs{display:flex;gap:4px;padding:8px 12px 0;border-bottom:.5px solid var(--mv-line)}
-.mv-tab{appearance:none;border:0;background:transparent;color:var(--mv-dim);font:inherit;font-size:12px;padding:8px 12px;border-radius:8px 8px 0 0;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
-.mv-tab:hover{color:var(--mv-text)}
-.mv-tab.on{color:var(--mv-text);border-bottom-color:var(--mv-accent)}
-.mv-tab:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-dialog .body{padding:12px 14px;overflow:auto;display:flex;flex-direction:column;gap:8px}
-.mv-note{margin:0 0 2px;color:var(--mv-dim);font-size:11px;line-height:1.65}
-.mv-src{display:flex;align-items:center;gap:8px;padding:8px 10px;border:.5px solid var(--mv-line);border-radius:9px;background:color-mix(in srgb,var(--mv-bg) 55%,transparent)}
-.mv-src .meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.mv-src .meta b{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-src .meta span{font-size:10.5px;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-src .badge{font-size:10px;padding:1px 6px;border-radius:999px;border:.5px solid var(--mv-line);color:var(--mv-dim);flex:none}
-.mv-form{border:.5px solid var(--mv-line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:color-mix(in srgb,var(--mv-bg) 42%,transparent)}
-.mv-form .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.mv-field{display:flex;flex-direction:column;gap:3px;min-width:0}
-.mv-field label{font-size:10.5px;color:var(--mv-dim)}
-.mv-field input,.mv-field select{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:6px 8px;font:inherit;font-size:12px;outline:none;min-width:0}
-.mv-field input:focus,.mv-field select:focus{border-color:var(--mv-accent)}
-.mv-field.check{flex-direction:row;align-items:center;gap:7px}
-.mv-field.check label{font-size:12px;color:var(--mv-text);cursor:pointer}
-.mv-field.check input{appearance:auto;width:13px;height:13px;padding:0;margin:0}
-.mv-dialog .footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-top:.5px solid var(--mv-line)}
-.mv-dialog .footer .right{display:flex;gap:8px}
-
-.mv-seg{display:flex;gap:2px;padding:3px;border:.5px solid var(--mv-line);border-radius:9px;background:var(--mv-input)}
-.mv-seg button{appearance:none;border:0;background:transparent;color:var(--mv-dim);font:inherit;font-size:11.5px;padding:6px 12px;border-radius:6px;cursor:pointer;flex:1}
-.mv-seg button.on{background:color-mix(in srgb,var(--mv-accent) 22%,transparent);color:var(--mv-text)}
-.mv-seg button:focus-visible,.mv-icon-btn:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-/* Docked inside the session right sidebar: fill the tab body, tighten chrome. */
-/* The host already draws the tab strip right above this body, so the floating
-   toolbar keeps a visible gap instead of hugging it; the layer card follows the
-   same offset so the two never collide when the action row wraps. */
-.mv-root.mv-docked{container-type:inline-size;margin-top:9px;--mv-console-top:16px;--mv-console-right:16px;--mv-console-gap:3px}
-.mv-root.mv-docked .mv-chrome{max-height:calc(100% - 32px)}
-.mv-root.mv-docked .mv-actions{gap:0;padding:3px 3px 3px 5px;max-width:100%;min-width:0;row-gap:2px}
-.mv-root.mv-docked .mv-shader{top:96px;left:20px;width:min(320px,calc(100% - 40px));max-height:calc(100% - 250px)}
-.mv-root.mv-docked .mv-dialog{width:min(680px,96%)}
-/* Narrow docked panes: shrink labels, then separators, before the action row
-   is allowed to wrap; the dock follows the wrapped height through flex flow. */
-@container (max-width: 760px){
-  .mv-root.mv-docked .mv-actions .mv-btn{padding:6px 8px}
-  .mv-root.mv-docked .mv-actions .mv-sep{margin:0 1px}
-  .mv-root.mv-docked .mv-actions .mv-btn.icon{padding:7px 6px}
-}
-@container (max-width: 620px){
-  .mv-root.mv-docked .mv-actions .mv-btn-label{display:none}
-  .mv-root.mv-docked .mv-actions .mv-btn{padding:7px 8px}
-}
-@container (max-width: 540px){
-  .mv-root.mv-docked .mv-actions{justify-content:flex-end}
-}
-/* 320px-wide docks: drop the separators and extra padding so the action row
-   wraps cleanly instead of overflowing the pane. */
-@container (max-width: 420px){
-  .mv-root.mv-docked{--mv-console-top:12px;--mv-console-right:12px;--mv-console-gap:2px}
-  .mv-root.mv-docked .mv-chrome{max-height:calc(100% - 24px)}
-  .mv-root.mv-docked .mv-actions .mv-btn{padding:6px 7px}
-  .mv-root.mv-docked .mv-actions .mv-sep{display:none}
-  .mv-root.mv-docked .mv-actions .mv-btn.icon{padding:7px 6px}
-  .mv-root.mv-docked .mv-layers{top:92px;right:12px;width:min(284px,calc(100% - 24px))}
-  .mv-root.mv-docked .mv-right{width:min(300px,calc(100% - 24px))}
-  .mv-root.mv-docked .mv-right .mv-layers{position:static;top:auto;right:auto;width:100%;max-height:none}
-  .mv-root.mv-docked .mv-right .mv-analysis{max-width:100%}
-  .mv-root.mv-docked .mv-tools{max-height:min(48%,360px)}
-  .mv-root.mv-docked .mv-shader{top:92px;left:12px;width:min(320px,calc(100% - 24px));max-height:calc(100% - 236px)}
-}
-/* Snapshot mode: the picture is meant to be clean, so every overlay is hidden. */
-.mv-about{display:flex;flex-direction:column;gap:12px;padding:2px 0;font-size:12px}
-.mv-about .intro{margin:0;color:var(--mv-dim);line-height:1.75}
-.mv-about .row{display:flex;gap:12px;align-items:baseline}
-.mv-about .row .key{width:76px;flex:none;color:var(--mv-dim);font-size:11px}
-.mv-about a{color:var(--mv-accent);text-decoration:none;word-break:break-all}
-.mv-about a:hover{text-decoration:underline}
-.mv-about .team{display:flex;flex-direction:column;gap:1px}
-.mv-about .team small{color:var(--mv-dim);font-size:10.5px}
-.mv-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:.5px solid var(--mv-line);border-radius:9px;background:color-mix(in srgb,var(--mv-bg) 55%,transparent)}
-.mv-toggle .text{display:flex;flex-direction:column;gap:2px;min-width:0}
-.mv-toggle .text b{font-size:12px;font-weight:600}
-.mv-toggle .text span{color:var(--mv-dim);font-size:10.5px;line-height:1.5}
-.mv-toggle input{appearance:auto;width:15px;height:15px;flex:none;margin:0;cursor:pointer}
-/* Local path authorisation dialog: narrower than the settings dialog, with
-   labelled path rows so the user sees exactly which folder is granted. */
-.mv-access{width:min(560px,94%)}
-.mv-access-path{display:flex;flex-direction:column;gap:6px;border:.5px solid var(--mv-line);border-radius:9px;padding:9px 11px;background:color-mix(in srgb,var(--mv-bg) 42%,transparent)}
-.mv-access-path .row{display:flex;gap:10px;align-items:baseline;min-width:0}
-.mv-access-path .key{flex:none;width:54px;font-size:10.5px;color:var(--mv-dim)}
-.mv-access-path code{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;line-height:1.55;color:var(--mv-text);word-break:break-all;user-select:text}
-.mv-access .mv-note b{color:var(--mv-text);font-weight:600}
-.mv-access .footer .right{margin-left:auto}
-.mv-health{width:min(680px,94%)}
-.mv-health-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0}
-.mv-health-rows{display:flex;flex-direction:column;gap:5px}
-.mv-health-rows .row{display:flex;gap:10px;font-size:12px;line-height:1.5}
-.mv-health-rows .key{width:112px;flex:none;color:var(--mv-dim);font-size:11px}
-.mv-health-rows .value{min-width:0;word-break:break-all}
-.mv-health-section{display:flex;flex-direction:column;gap:6px;border-top:.5px solid var(--mv-line);padding-top:8px}
-.mv-health-section>b{font-size:12px}
-.mv-health-runtime{font-size:11.5px;color:var(--mv-dim);line-height:1.6}
-.mv-health .issues{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;max-height:220px;overflow:auto}
-.mv-health .issues li{display:flex;gap:8px;align-items:baseline;font-size:11.5px;line-height:1.55}
-.mv-health .issues .badge{flex:none;font-size:10px;padding:1px 6px;border-radius:999px;border:.5px solid var(--mv-line);color:var(--mv-dim)}
-.mv-health .issues .lvl-error .badge{color:#ff8b8b;border-color:rgba(255,139,139,.45)}
-.mv-health .issues .lvl-warn .badge{color:#ffc46b;border-color:rgba(255,196,107,.45)}
-.mv-health .issues code{flex:none;color:var(--mv-accent);font-size:10.5px}
-.mv-health .issues .msg{color:var(--mv-dim);word-break:break-word}
-.mv-health-path{display:flex;align-items:center;gap:8px;border-top:.5px solid var(--mv-line);padding-top:8px;font-size:11px}
-.mv-health-path .key{flex:none;color:var(--mv-dim)}
-.mv-health-path code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mv-text);direction:rtl;text-align:left}
-/* Narrow panes: keep the primary cursor/elevation readout on one line and drop
-   secondary telemetry instead of letting every glyph wrap into a vertical column. */
-@container (max-width: 560px){
-  .mv-root.mv-docked .mv-hud .mv-hud-camera,.mv-root.mv-docked .mv-hud .mv-hud-heading{display:none}
-  .mv-root.mv-docked .mv-hud .mv-hud-layer{display:none}
-}
-@container (max-width: 420px){
-  .mv-root.mv-docked .mv-hud{padding:6px 9px;font-size:10.5px;gap:2px}
-  .mv-root.mv-docked .mv-hud .mv-hud-fps{display:none}
-}
-@media (max-width: 760px){
-  .mv-hud .mv-hud-camera,.mv-hud .mv-hud-heading,.mv-hud .mv-hud-layer{display:none}
-}
-@media (max-width: 480px){
-  .mv-hud{padding:6px 9px;font-size:10.5px;gap:2px}
-  .mv-hud .mv-hud-fps{display:none}
-}
-/* v1.7 P0 — the scene as an instrument: a restrained vignette instead of more
-   chrome, a selection card with corner brackets, and the tour story bar. */
-.mv-root::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(115% 115% at 50% 46%,rgba(3,7,13,0) 56%,rgba(3,7,13,.26) 100%)}
-.mv-root[data-mv-scheme="light"]::after{background:radial-gradient(115% 115% at 50% 46%,rgba(24,34,50,0) 58%,rgba(24,34,50,.10) 100%)}
-.mv-sel-anchor{position:absolute;left:0;top:0;width:0;height:0;z-index:8;pointer-events:none}
-.mv-sel-anchor .c{position:absolute;width:11px;height:11px;border:1.5px solid #7dd3fc;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
-.mv-sel-anchor .c.tl{left:-26px;top:-26px;border-right:0;border-bottom:0}
-.mv-sel-anchor .c.tr{left:15px;top:-26px;border-left:0;border-bottom:0}
-.mv-sel-anchor .c.bl{left:-26px;top:15px;border-right:0;border-top:0}
-.mv-sel-anchor .c.br{left:15px;top:15px;border-left:0;border-top:0}
-.mv-sel-anchor .leader{position:absolute;left:0;top:14px;width:1px;height:52px;background:linear-gradient(180deg,rgba(125,211,252,.9),rgba(125,211,252,.02))}
-.mv-sel-anchor .chip{position:absolute;left:8px;top:38px;padding:2px 6px;border-radius:5px;background:rgba(6,12,20,.78);color:#d8ecff;font:inherit;font-size:10.5px;font-variant-numeric:tabular-nums;white-space:nowrap;border:.5px solid rgba(125,211,252,.35)}
-.mv-select{position:absolute;box-sizing:border-box;left:0;right:0;margin:0 auto;bottom:18px;z-index:12;width:min(360px,calc(100% - 24px));max-height:calc(100% - 132px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:9px;animation:mv-fade .16s cubic-bezier(.16,1,.3,1)}
-.mv-scene-details{position:absolute;top:64px;right:12px;z-index:30;width:min(360px,calc(100% - 24px));max-height:calc(100% - 130px);overflow:auto;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;animation:mv-fade .16s ease-out}
-.mv-scene-details>header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:var(--mv-text)}
-.mv-sd-section{display:flex;flex-direction:column;gap:4px;border-top:.5px solid var(--mv-line);padding-top:7px}
-.mv-sd-section:first-of-type{border-top:0;padding-top:0}
-.mv-sd-title{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mv-dim)}
-.mv-sd-row{display:flex;align-items:baseline;gap:8px;font-size:11.5px}
-.mv-sd-row span{color:var(--mv-dim);flex:none}
-.mv-sd-row b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-sd-layer{display:flex;flex-direction:column;gap:2px;font-size:11.5px;padding:4px 0}
-.mv-sd-layer b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-sd-layer span{color:var(--mv-dim);font-size:10.5px;font-variant-numeric:tabular-nums}
-.mv-sd-empty{font-size:11px;color:var(--mv-dim)}
-.mv-sd-warn{font-size:10.5px;line-height:1.45;color:#f0b84b;margin:0}
-.mv-select header{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mv-dim);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase}
-.mv-select h3{margin:0;font-size:15px;font-weight:600;line-height:1.4;color:var(--mv-text);overflow-wrap:anywhere}
-.mv-select p{margin:0}
-.mv-select .layer{font-size:11px;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-select .facts{display:flex;flex-direction:column;gap:4px;border-top:.5px solid var(--mv-line);border-bottom:.5px solid var(--mv-line);padding:7px 0}
-.mv-select .fact{display:flex;align-items:baseline;gap:6px;font-size:11.5px}
-.mv-select .fact .key{color:var(--mv-dim);flex:none}
-.mv-select .fact b{font-weight:600;font-variant-numeric:tabular-nums}
-.mv-select .fact em{flex:1;min-width:0;text-align:right;font-style:normal;font-size:10.5px;color:var(--mv-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mv-select .fact .mv-sel-conf{margin-left:auto;flex:none;font-size:9.5px;line-height:1;padding:2px 5px;border-radius:5px;border:1px solid color-mix(in srgb,currentColor 45%,transparent);background:color-mix(in srgb,currentColor 12%,transparent);white-space:nowrap}
-.mv-select .props{display:flex;flex-direction:column;gap:3px;border-bottom:.5px solid var(--mv-line);padding:6px 0;min-height:0;max-height:220px;overflow:auto;scrollbar-width:thin}
-.mv-select .props-title{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--mv-dim)}
-.mv-select .coords{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:11px;color:var(--mv-dim)}
-.mv-select .coords code{flex:1;font-size:11px;font-variant-numeric:tabular-nums;color:var(--mv-text)}
-.mv-select .props-more{margin:4px 0 0;font-size:10px;color:var(--mv-dim)}
-.mv-sel-meta{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 7px}
-.mv-sel-meta-chip{padding:2px 6px;border-radius:6px;font-size:10.5px;line-height:1.3;color:var(--mv-dim);background:color-mix(in srgb,var(--mv-lift) 72%,transparent);border:.5px solid var(--mv-line);white-space:nowrap}
-.mv-sel-props-toggle{appearance:none;margin-top:4px;padding:3px 6px;border-radius:6px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 55%,transparent);color:var(--mv-accent);font:inherit;font-size:10.5px;font-weight:500;cursor:pointer;align-self:flex-start}
-.mv-sel-props-toggle:hover{background:color-mix(in srgb,var(--mv-accent) 12%,transparent)}
-.mv-sel-props-toggle:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-select .prop{display:flex;align-items:baseline;gap:8px;font-size:11px;min-width:0}
-.mv-select .prop span{flex:none;max-width:42%;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-select .prop b{flex:1;min-width:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-sel-conf.high{color:#4ade80}
-.mv-sel-conf.medium{color:#f0b84b}
-.mv-sel-conf.low{color:#ff8b8b}
-.mv-select .sampling{font-size:10px;color:var(--mv-dim);line-height:1.45}
-.mv-select .footnote{margin:0;font-size:9.5px;line-height:1.45;color:color-mix(in srgb,var(--mv-dim) 78%,transparent)}
-.mv-select .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
-.mv-select .actions .mv-cta{flex:1;padding:6px 8px;font-size:11.5px;white-space:nowrap}
-.mv-select .actions .mv-cta:disabled{opacity:.5;cursor:default}
-.mv-select-loading{flex-direction:row;align-items:center;gap:9px;font-size:11.5px;color:var(--mv-dim)}
-.mv-select-loading .mv-spinner{width:14px;height:14px;border-width:2px}
-.mv-select-error{font-size:11.5px;line-height:1.5;color:color-mix(in srgb,#ff8b8b 78%,var(--mv-text));border-left:2px solid #ff8b8b;padding-left:8px}
-.mv-sel-hint{position:absolute;left:0;right:0;margin:0 auto;width:max-content;top:62px;z-index:11;padding:6px 12px;border-radius:999px;font-size:11px;color:var(--mv-dim);pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
-.mv-tour{position:absolute;left:0;right:0;margin:0 auto;bottom:18px;z-index:12;width:min(560px,calc(100% - 20px));border-radius:12px;padding:9px 12px 10px;display:flex;flex-direction:column;gap:6px;animation:mv-fade .2s cubic-bezier(.16,1,.3,1)}
-.mv-tour-head{display:flex;align-items:center;gap:8px}
-.mv-tour-head b{font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--mv-dim);text-transform:uppercase}
-.mv-tour-stop-name{font-size:11.5px;font-weight:600;color:var(--mv-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.mv-tour-progress{margin-left:auto;font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums}
-.mv-tour-body{display:flex;align-items:center;gap:10px;min-width:0}
-.mv-tour-thumb{width:64px;height:40px;border-radius:7px;object-fit:cover;flex:none;border:.5px solid var(--mv-line)}
-.mv-tour-caption{margin:0;font-size:13px;line-height:1.5;color:var(--mv-text);flex:1;min-width:0}
-.mv-tour-actions{display:flex;align-items:center;gap:6px}
-.mv-tour-actions .mv-cta{flex:1;padding:6px 10px;font-size:11.5px}
-.mv-tour-hint{margin:0;font-size:10px;color:var(--mv-dim)}
-@keyframes mv-fade{from{opacity:0}to{opacity:1}}
-.mv-group-actions{display:flex;gap:6px;flex:none}
-.mv-bm-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 48%,transparent);border:.5px solid var(--mv-line);font-size:10.5px;color:var(--mv-dim)}
-.mv-bm-bar-text{font-variant-numeric:tabular-nums}
-.mv-bm-bar-btn{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-input);color:var(--mv-text);border-radius:6px;padding:2px 7px;font:inherit;font-size:10px;cursor:pointer}
-.mv-bm-bar-btn:hover{border-color:var(--mv-accent);color:var(--mv-accent)}
-.mv-bm-list{display:flex;flex-direction:column;gap:8px;min-width:0}
-.mv-bookmark{display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:10px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 38%,transparent);transition:border-color 140ms ease,background-color 140ms ease}
-.mv-bookmark:hover{border-color:color-mix(in srgb,var(--mv-accent) 32%,var(--mv-line))}
-.mv-bookmark.active{border-color:color-mix(in srgb,var(--mv-accent) 55%,var(--mv-line));background:color-mix(in srgb,var(--mv-accent) 9%,transparent)}
-.mv-bm-main{display:flex;align-items:stretch;gap:8px;min-width:0}
-.mv-bm-thumb{position:relative;appearance:none;padding:0;width:82px;height:54px;border-radius:7px;overflow:hidden;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-bg) 75%,var(--mv-accent) 10%);cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
-.mv-bm-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.mv-bm-thumb:hover{border-color:var(--mv-accent)}
-.mv-bm-thumb-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--mv-dim);font-variant-numeric:tabular-nums;line-height:1.2}
-.mv-bm-thumb-ph strong{font-size:11px;font-weight:600;color:var(--mv-text)}
-.mv-bm-thumb-ph small{font-size:9.5px;opacity:.8}
-.mv-bm-index{position:absolute;top:3px;left:3px;min-width:17px;height:17px;padding:0 4px;border-radius:5px;background:rgba(15,23,42,.78);color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(0,0,0,.35)}
-.mv-bm-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:2px}
-.mv-bm-title-row{display:flex;align-items:center;gap:4px;min-width:0}
-.mv-bm-title-row .mv-bookmark-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;padding:1px 0}
-.mv-bm-title-row .mv-bookmark-name:hover{color:var(--mv-accent)}
-.mv-bm-rename{flex:1;min-width:0;background:var(--mv-input);border:.5px solid var(--mv-accent);color:var(--mv-text);border-radius:5px;padding:1px 6px;font:inherit;font-size:12px;font-weight:600;outline:none}
-.mv-bm-ops{display:flex;align-items:center;gap:2px;flex:none}
-.mv-bm-op{appearance:none;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--mv-dim);font-size:11px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.mv-bm-op:hover:not(:disabled){background:color-mix(in srgb,var(--mv-accent) 14%,transparent);color:var(--mv-text)}
-.mv-bm-op.danger:hover:not(:disabled){background:color-mix(in srgb,var(--mv-danger) 16%,transparent);color:var(--mv-danger)}
-.mv-bm-op:disabled{opacity:.28;cursor:default}
-.mv-bm-meta{font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-bm-coords{font-size:10px;color:color-mix(in srgb,var(--mv-dim) 78%,transparent);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-caption{background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:4px 7px;font:inherit;font-size:11px;margin:0;outline:none;min-width:0;width:100%;box-sizing:border-box}
-.mv-caption:focus{border-color:var(--mv-accent)}
-.mv-caption::placeholder{color:color-mix(in srgb,var(--mv-dim) 70%,transparent)}
-.mv-tool-group{display:block;padding:8px 0 4px;border-top:.5px solid var(--mv-line);min-width:0}
-.mv-tool-group:first-child{border-top:0;padding-top:4px}
-.mv-tool-group>.mv-group-title{display:block;margin:0 0 5px;font-size:11px;line-height:1.4;color:var(--mv-dim);font-weight:600}
-.mv-tool-group-body{display:flex;flex-direction:column;gap:5px;min-width:0}
-.mv-tool-group-body>.mv-none,.mv-tool-group-body .mv-selection>.mv-none{margin:0;padding:1px 0 1px 8px;border-left:2px solid color-mix(in srgb,var(--mv-accent) 28%,var(--mv-line));font-size:11px;line-height:1.5;overflow-wrap:break-word}
-.mv-tool-group-body>.mv-tool-grid{margin:3px 0 6px}
-.mv-tool-group-body .mv-cta,.mv-selection-actions .mv-cta{box-sizing:border-box;min-height:0;font-size:11px;line-height:1.4}
-.mv-tools .mv-cta{border:.5px solid var(--mv-line);border-radius:8px;box-shadow:none;word-break:normal}
-.mv-tools .mv-cta[aria-pressed="true"]{border-color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 13%,var(--mv-glass));color:var(--mv-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mv-accent) 22%,transparent)}
-.mv-tool-group-body>.mv-cta{width:100%;white-space:normal;text-wrap:pretty;padding:5px 8px}
-.mv-tool-group-body .mv-selection{margin:0;gap:5px;min-width:0}
-.mv-selection-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.mv-selection-modes .mv-cta{width:100%;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mv-tools .mv-group-actions{display:flex;gap:6px}
-.mv-tools .mv-sun{margin:0}
-/* Toolbox v1.6: 2-column bento tile index; clicking a tile opens a pop-out ToolWindow. */
-.mv-tool-index-wrap{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
-.mv-tool-index{flex:1 1 auto;align-content:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:8px 10px 10px;overflow:auto;min-height:0;scrollbar-width:thin}
-.mv-tool-group-title{grid-column:1/-1;padding:6px 2px 1px;color:var(--mv-dim);font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-top:.5px solid var(--mv-line);margin-top:2px}
-.mv-tool-group-title:first-child{border-top:0;margin-top:0;padding-top:0}
-@container (max-width: 240px){.mv-tool-index{grid-template-columns:minmax(0,1fr)}}
-.mv-tool-entry{position:relative;appearance:none;display:flex;align-items:center;gap:7px;width:100%;min-width:0;border:.5px solid var(--mv-line);border-radius:10px;background:color-mix(in srgb,var(--mv-lift) 46%,transparent);color:var(--mv-text);font:inherit;font-size:11.5px;font-weight:500;padding:7px 8px;cursor:pointer;text-align:left;transition:background-color 140ms ease,border-color 140ms ease}
-.mv-tool-entry:hover{background:color-mix(in srgb,var(--mv-lift) 85%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 28%,var(--mv-line))}
-.mv-tool-entry.on{background:color-mix(in srgb,var(--mv-accent) 13%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 36%,transparent)}
-.mv-tool-entry:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-tool-entry-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:color-mix(in srgb,var(--mv-dim) 12%,transparent);color:var(--mv-dim);flex:none}
-.mv-tool-entry.on .mv-tool-entry-icon{background:color-mix(in srgb,var(--mv-accent) 18%,transparent);color:var(--mv-accent)}
-.mv-tool-entry-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-tool-entry-dot{width:6px;height:6px;border-radius:999px;background:var(--mv-accent);flex:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--mv-accent) 22%,transparent)}
-.mv-toolwin{position:relative;width:100%;flex:0 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:13px;overflow:hidden;border-top:2px solid color-mix(in srgb,var(--mv-accent) 55%,transparent)}
-.mv-toolwin>header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px 8px 12px;border-bottom:.5px solid var(--mv-line);flex-shrink:0;font-size:12px;font-weight:600;color:var(--mv-text)}
-.mv-toolwin.minimized>header{border-bottom:0}
-.mv-toolwin-title{display:inline-flex;align-items:center;gap:7px;min-width:0}
-.mv-toolwin-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--mv-accent) 14%,transparent);color:var(--mv-accent);flex:none}
-.mv-toolwin-title>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-toolwin-body{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;padding:8px 12px 10px;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
-.mv-toolwin-body>p.mv-none:last-child{margin-top:auto;padding-top:8px}
-.mv-toolwin-body>.mv-tool-grid{margin:0}
-.mv-toolwin-body .mv-cta{border:.5px solid var(--mv-line);border-radius:8px;font-size:11px;line-height:1.4}
-.mv-toolwin-body .mv-cta[aria-pressed="true"]{border-color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 13%,var(--mv-glass))}
-.mv-toolwin-body .mv-group-title{margin-top:4px}
-.mv-floating.moved{position:absolute;right:auto;bottom:auto;margin:0;box-shadow:0 18px 48px rgba(2,8,20,.32),0 2px 10px rgba(2,8,20,.14)}
-.mv-floating.dragging{opacity:.96;box-shadow:0 24px 60px rgba(2,8,20,.42);transition:none!important;user-select:none;-webkit-user-select:none}
-.mv-floating.dragging *{user-select:none!important;-webkit-user-select:none!important}
-.mv-window-header{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-.mv-floating.dragging .mv-window-header,.mv-floating.dragging .mv-drag-handle{cursor:grabbing}
-.mv-window-header :is(.title,.mv-toolwin-title,.mv-tools-title,.mv-tabs){flex:1;min-width:0}
-.mv-drag-handle{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:24px;padding:0;margin:0 2px 0 -4px;border:0;border-radius:6px;background:transparent;color:var(--mv-dim);font-size:12px;letter-spacing:-1px;line-height:1;cursor:grab;touch-action:none;flex:none;user-select:none;-webkit-user-select:none}
-.mv-drag-handle:hover,.mv-drag-handle:focus-visible{color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 12%,transparent);outline:none}
-.mv-drag-handle:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.mv-tools-hint{flex:none;font-size:10.5px;line-height:1.5;color:var(--mv-dim);margin:auto 0 0;padding:7px 12px 10px;border-top:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-bg) 35%,transparent);text-wrap:pretty}
-.mv-tools-count{flex:none;font-size:10px;font-weight:500;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--mv-accent) 14%,transparent);color:var(--mv-accent)}
-.mv-profile-opts{display:flex;flex-direction:column;gap:4px;padding:6px 8px;border:.5px solid var(--mv-line);border-radius:8px;background:color-mix(in srgb,var(--mv-bg) 35%,transparent)}
-.mv-profile-opt{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--mv-dim)}
-.mv-profile-opt span{flex:none}
-.mv-profile-opt select{flex:1;min-width:0;max-width:170px;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:6px;padding:3px 6px;font:inherit;font-size:10.5px}
-.mv-tool-effects-list{display:flex;flex-direction:column;gap:3px;padding:2px 0}
-.mv-tool-effects-list .mv-layer{min-height:26px;padding:4px 6px;display:flex;align-items:center;justify-content:space-between;gap:6px}
-.mv-root.mv-docked .mv-toolwin{max-height:none}
-.mv-bookmark-name{appearance:none;background:transparent;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:4px 0}
-.mv-root :is(button,input,select,textarea):focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
-.mv-data-panel{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain}
-.mv-select>*{flex-shrink:0}
-.mv-select .layer,.mv-select .prop,.mv-select .fact{font-size:12px}
-.mv-select .sampling,.mv-select .footnote,.mv-select .props-title,.mv-select .fact em{font-size:11px;line-height:1.5;color:var(--mv-dim)}
-.mv-select .fact .mv-sel-conf{font-size:11px;line-height:1.2}
-.mv-root .mv-sel-conf.high{color:light-dark(#167344,#76e0a4)}
-.mv-root .mv-sel-conf.medium{color:light-dark(#8a5208,#f0be65)}
-.mv-root .mv-sel-conf.low{color:light-dark(#b52b35,#ffadb4)}
-.mv-swipe{position:absolute;inset:0;pointer-events:none;z-index:18;overflow:hidden}
-.mv-swipe-line{position:absolute;background:var(--mv-accent,#38bdf8);box-shadow:0 0 8px rgba(0,0,0,.45)}
-.mv-swipe.vert .mv-swipe-line{top:0;bottom:0;width:2px;transform:translateX(-1px)}
-.mv-swipe.horiz .mv-swipe-line{left:0;right:0;height:2px;transform:translateY(-1px)}
-.mv-swipe-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:999px;background:var(--mv-surface-hi,rgba(15,23,42,.92));border:1.5px solid var(--mv-accent,#38bdf8);color:var(--mv-fg,#f8fafc);display:flex;align-items:center;justify-content:center;font-size:13px;cursor:ew-resize;pointer-events:auto;user-select:none;box-shadow:0 2px 10px rgba(0,0,0,.4)}
-.mv-swipe.horiz .mv-swipe-handle{cursor:ns-resize}
-.mv-swipe-badge{position:absolute;padding:3px 8px;border-radius:999px;background:rgba(15,23,42,.82);color:#f8fafc;font-size:11px;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;border:.5px solid rgba(255,255,255,.18)}
-.mv-swipe.vert .mv-swipe-badge.with{top:56px;right:10px}
-.mv-swipe.vert .mv-swipe-badge.without{top:56px;left:10px}
-.mv-swipe.horiz .mv-swipe-badge.with{left:16px;bottom:10px}
-.mv-swipe.horiz .mv-swipe-badge.without{left:16px;top:10px}
-.mv-swipe-bar{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;pointer-events:auto;font-size:12px}
-.mv-swipe-title{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
-${VECTOR_CSS}
-${VISION_CSS}
-${SELECTION_QUESTION_CSS}
-${PARSE_CSS}
-${RASTER_TIMELINE_CSS}
-${COMPARE_CSS}
-${LAYERS_CSS}
-@container (max-width:480px){
-  .mv-root.mv-docked{--mv-console-top:12px;--mv-console-right:12px;--mv-console-gap:2px}
-  .mv-root.mv-docked .mv-chrome{left:12px;right:12px;width:auto;max-width:none;max-height:calc(100% - 24px)}
-  .mv-root.mv-docked .mv-right{width:100%!important;max-width:none;max-height:calc(100% - 132px)}
-  .mv-root.mv-docked .mv-shader{box-sizing:border-box;left:12px;right:12px;width:auto;max-height:calc(100% - 132px)}
-  .mv-root.mv-docked .mv-tools{max-height:none}
-  .mv-root .mv-select{left:12px;right:12px;width:auto;margin:0;bottom:16px;max-height:calc(100% - 132px)}
-  .mv-root:has(.mv-shader) .mv-right,.mv-root:has(.mv-select) .mv-right,.mv-root:has(.mv-select) .mv-shader{visibility:hidden;pointer-events:none}
-  .mv-root .mv-select .actions .mv-cta{flex:1 1 100px;min-height:36px}
-}
-@media(pointer:coarse){
-  .mv-root .mv-icon-btn{width:44px;height:44px}
-  .mv-root .mv-layer{flex-wrap:wrap}
-  .mv-root .mv-cta,.mv-root .mv-layer-tab{min-height:44px}
-}
-@media(prefers-reduced-motion:reduce){.mv-root *,.mv-root *::before,.mv-root *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-`;
-var TOOL_CSS = `
-.mv-toolrow{display:flex;align-items:center;min-width:0;height:calc(24px + var(--dsh-content-font-delta,0px));color:var(--dsw-alias-label-tertiary,#8a8f98);font-size:var(--dsh-content-font-size-secondary,13px);line-height:calc(24px + var(--dsh-content-font-delta,0px))}
-.mv-toolrow .glyph{display:inline-flex;flex:none;align-items:center;justify-content:center;width:calc(16px + var(--dsh-content-font-delta,0px));height:calc(16px + var(--dsh-content-font-delta,0px));margin-right:6px;color:inherit}
-.mv-toolrow .glyph svg{width:calc(14px + var(--dsh-content-font-delta,0px));height:calc(14px + var(--dsh-content-font-delta,0px))}
-.mv-toolrow .title{flex:none;color:inherit}
-.mv-toolrow .sep{flex:none;width:2px;height:2px;margin:0 8px;border-radius:1px;background:var(--dsw-alias-label-caption,#a8adb5)}
-.mv-toolrow .summary{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-toolrow[data-state="error"] .summary{color:var(--dsw-alias-state-error-primary,#e5484d)}
-.mv-toolrow .open{appearance:none;flex:none;margin-left:8px;border:.5px solid var(--dsw-alias-border-l1,#d0d4da);border-radius:999px;background:var(--dsw-alias-bg-base,transparent);color:var(--dsw-alias-label-secondary,#5b6068);font:inherit;font-size:11px;line-height:16px;padding:2px 9px;cursor:pointer;opacity:.72;transition:opacity .1s,background .1s}
-.mv-toolrow .open:hover,.mv-toolrow .open:focus-visible{opacity:1;background:var(--dsw-alias-interactive-bg-hover-solid,rgba(127,127,127,.16));color:var(--dsw-alias-label-primary,#0f1115)}
-.mv-toolrow .open:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#4176e6);outline-offset:1px}
-.mv-toolrow .thumb{flex:none;display:inline-flex;margin-left:8px;width:40px;height:24px;overflow:hidden;border-radius:4px;border:.5px solid var(--dsw-alias-border-l1,#d0d4da);background:var(--dsw-alias-bg-base,transparent)}
-.mv-toolrow .thumb img{display:block;width:100%;height:100%;object-fit:cover}
-`;
 
 // src/client/ui/reveal-panel.js
 function revealPanel() {
@@ -17672,18 +18940,21 @@ function revealPanel() {
   return false;
 }
 
+// src/client/ui/viewer-dialogs.js
+var import_react15 = __toESM(require("react"), 1);
+
 // src/client/ui/dialogs.js
-var import_react11 = __toESM(require("react"), 1);
+var import_react14 = __toESM(require("react"), 1);
 
 // src/client/ui/use-dialog-a11y.js
-var import_react9 = __toESM(require("react"), 1);
+var import_react12 = __toESM(require("react"), 1);
 var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {}) {
-  const dialogRef = import_react9.default.useRef(null);
-  const restoreRef = import_react9.default.useRef(null);
-  const handlerRef = import_react9.default.useRef({ onEscape });
+  const dialogRef = import_react12.default.useRef(null);
+  const restoreRef = import_react12.default.useRef(null);
+  const handlerRef = import_react12.default.useRef({ onEscape });
   handlerRef.current = { onEscape };
-  import_react9.default.useEffect(() => {
+  import_react12.default.useEffect(() => {
     if (!open) return void 0;
     restoreRef.current = typeof document !== "undefined" ? document.activeElement : null;
     const onKeyDown2 = (event) => {
@@ -17717,8 +18988,8 @@ function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {}) {
 }
 
 // src/client/ui/place-providers.js
-var import_react10 = __toESM(require("react"), 1);
-var h7 = import_react10.default.createElement;
+var import_react13 = __toESM(require("react"), 1);
+var h8 = import_react13.default.createElement;
 var PLACE_TYPES = Object.freeze(["tianditu", "amap", "photon", "nominatim"]);
 var PLACE_TYPE_META = Object.freeze({
   tianditu: { needsKey: true, help: "https://cloudcenter.tianditu.gov.cn/", url: "https://api.tianditu.gov.cn/v2/search" },
@@ -17762,15 +19033,15 @@ function placeErrorMessage(t2, code, entry2) {
   return t2(key, { name });
 }
 function PlaceProvidersPanel({ t: t2, url, askConfirm }) {
-  const [config, setConfig] = import_react10.default.useState(null);
-  const [loadError, setLoadError] = import_react10.default.useState("");
-  const [editing, setEditing] = import_react10.default.useState(null);
-  const [form, setForm] = import_react10.default.useState(null);
-  const [busy, setBusy] = import_react10.default.useState("");
-  const [status, setStatus] = import_react10.default.useState(null);
+  const [config, setConfig] = import_react13.default.useState(null);
+  const [loadError, setLoadError] = import_react13.default.useState("");
+  const [editing, setEditing] = import_react13.default.useState(null);
+  const [form, setForm] = import_react13.default.useState(null);
+  const [busy, setBusy] = import_react13.default.useState("");
+  const [status, setStatus] = import_react13.default.useState(null);
   const language = isChinese() ? "zh" : "en";
   const list = config?.providers ?? [];
-  import_react10.default.useEffect(() => {
+  import_react13.default.useEffect(() => {
     const controller = new AbortController();
     placeRequest(url, "GET", null, controller.signal).then((data) => {
       if (!controller.signal.aborted) setConfig(data);
@@ -17858,13 +19129,13 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm }) {
       setBusy("");
     }
   }
-  const link = (href, text) => h7("a", { className: "mv-place-link", href, target: "_blank", rel: "noreferrer" }, text);
-  const field = (label, input, hint) => h7(
+  const link = (href, text) => h8("a", { className: "mv-place-link", href, target: "_blank", rel: "noreferrer" }, text);
+  const field = (label, input, hint) => h8(
     "div",
     { className: "mv-field" },
-    h7("label", null, label),
+    h8("label", null, label),
     input,
-    hint ? h7("small", { className: "mv-field-hint" }, hint) : null
+    hint ? h8("small", { className: "mv-field-hint" }, hint) : null
   );
   const change = (patch) => setForm((current2) => ({ ...current2, ...patch }));
   function formView() {
@@ -17872,12 +19143,12 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm }) {
     const previous = placeProvider(config, form.id);
     const managed = previous?.managed === true;
     const keyState = managed ? t2("settings.places.managed") : previous?.configured ? t2("settings.places.configured") : t2("settings.places.notConfigured");
-    return h7(
+    return h8(
       "div",
       { className: "mv-provider-form", key: form.id },
       field(
         t2("settings.places.nameLabel"),
-        h7("input", {
+        h8("input", {
           type: "text",
           maxLength: 120,
           value: form.name,
@@ -17888,19 +19159,19 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm }) {
       ),
       field(
         t2("settings.places.typeLabel"),
-        h7("select", {
+        h8("select", {
           value: form.type,
           disabled: editing.builtin,
           onChange: (event) => {
             const type = event.target.value;
             change({ type, url: placeTypeMeta(type).url, key: "", clearKey: false });
           }
-        }, PLACE_TYPES.map((type) => h7("option", { key: type, value: type }, t2(`places.provider.${type}`)))),
+        }, PLACE_TYPES.map((type) => h8("option", { key: type, value: type }, t2(`places.provider.${type}`)))),
         t2(`settings.places.note.${form.type}`)
       ),
       field(
         t2("settings.places.urlLabel"),
-        h7("input", {
+        h8("input", {
           type: "text",
           maxLength: 400,
           spellCheck: false,
@@ -17910,11 +19181,11 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm }) {
         }),
         t2("settings.places.urlHint")
       ),
-      meta.needsKey && !managed ? h7(
+      meta.needsKey && !managed ? h8(
         "div",
         { className: "mv-field" },
-        h7("label", null, `${t2("settings.places.keyLabel")} · ${keyState}`),
-        h7("input", {
+        h8("label", null, `${t2("settings.places.keyLabel")} · ${keyState}`),
+        h8("input", {
           type: "password",
           autoComplete: "off",
           maxLength: 128,
@@ -17922,26 +19193,26 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm }) {
           placeholder: previous?.configured ? "••••••••" : t2("settings.places.keyLabel"),
           onChange: (event) => change({ key: event.target.value, clearKey: false })
         }),
-        h7(
+        h8(
           "div",
           { className: "mv-provider-foot" },
-          h7("small", { className: "mv-field-hint" }, t2("settings.places.keyOptional")),
-          form.clearKey ? h7("small", { className: "mv-provider-state danger" }, t2("settings.places.keyWillClear")) : null,
-          previous?.configured ? h7("button", { type: "button", className: "mv-place-link", onClick: () => change({ key: "", clearKey: true }) }, t2("settings.places.clearKey")) : null
+          h8("small", { className: "mv-field-hint" }, t2("settings.places.keyOptional")),
+          form.clearKey ? h8("small", { className: "mv-provider-state danger" }, t2("settings.places.keyWillClear")) : null,
+          previous?.configured ? h8("button", { type: "button", className: "mv-place-link", onClick: () => change({ key: "", clearKey: true }) }, t2("settings.places.clearKey")) : null
         )
       ) : null,
-      h7(
+      h8(
         "div",
         { className: "mv-provider-foot" },
         meta.help ? link(meta.help, `${t2("settings.places.getKey")} ↗`) : null,
         meta.policy ? link(meta.policy, t2("places.policy")) : null,
-        form.url.trim() !== meta.url ? h7("button", { type: "button", className: "mv-place-link", onClick: () => change({ url: meta.url }) }, t2("settings.places.restoreUrl")) : null
+        form.url.trim() !== meta.url ? h8("button", { type: "button", className: "mv-place-link", onClick: () => change({ url: meta.url }) }, t2("settings.places.restoreUrl")) : null
       ),
-      h7(
+      h8(
         "div",
         { className: "mv-provider-actions" },
-        h7("button", { type: "button", className: "mv-cta", onClick: cancelForm }, t2("btn.cancel")),
-        h7("button", { type: "button", className: "mv-cta primary", disabled: busy === form.id, onClick: () => void saveForm() }, t2("btn.save"))
+        h8("button", { type: "button", className: "mv-cta", onClick: cancelForm }, t2("btn.cancel")),
+        h8("button", { type: "button", className: "mv-cta primary", disabled: busy === form.id, onClick: () => void saveForm() }, t2("btn.save"))
       )
     );
   }
@@ -17950,10 +19221,10 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm }) {
     const on = entry2.enabled === true;
     const keyState = entry2.managed ? t2("settings.places.managed") : entry2.needsKey ? entry2.configured ? t2("settings.places.configured") : t2("settings.places.notConfigured") : t2("settings.places.noKey");
     const testable = on && (!entry2.needsKey || entry2.configured);
-    return h7(
+    return h8(
       "div",
       { key: entry2.id, className: `mv-src mv-provider${on ? " on" : ""}` },
-      h7("input", {
+      h8("input", {
         type: "checkbox",
         role: "switch",
         className: "mv-switch",
@@ -17962,15 +19233,15 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm }) {
         "aria-label": t2("settings.places.enableLabel", { name: providerLabel(t2, entry2) }),
         onChange: (event) => void toggle(entry2, event.target.checked)
       }),
-      h7(
+      h8(
         "div",
         { className: "meta" },
-        h7("b", null, providerLabel(t2, entry2)),
-        h7("span", { title: entry2.url }, entry2.url),
-        h7("span", null, `${t2(`places.provider.${entry2.type}`)} · ${keyState}`)
+        h8("b", null, providerLabel(t2, entry2)),
+        h8("span", { title: entry2.url }, entry2.url),
+        h8("span", null, `${t2(`places.provider.${entry2.type}`)} · ${keyState}`)
       ),
-      h7("span", { className: "badge" }, entry2.builtin ? t2("settings.places.builtin") : t2("settings.places.custom")),
-      h7("button", {
+      h8("span", { className: "badge" }, entry2.builtin ? t2("settings.places.builtin") : t2("settings.places.custom")),
+      h8("button", {
         type: "button",
         className: "mv-icon-btn",
         title: t2("settings.places.test"),
@@ -17978,14 +19249,14 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm }) {
         disabled: !testable || busy === entry2.id,
         onClick: () => void runTest(entry2)
       }, "⟳"),
-      h7("button", {
+      h8("button", {
         type: "button",
         className: "mv-icon-btn",
         title: t2("settings.places.edit"),
         "aria-label": `${t2("settings.places.edit")} · ${providerLabel(t2, entry2)}`,
         onClick: () => startEdit(entry2)
       }, "✎"),
-      entry2.builtin ? null : h7("button", {
+      entry2.builtin ? null : h8("button", {
         type: "button",
         className: "mv-icon-btn",
         title: t2("settings.places.delete"),
@@ -17995,23 +19266,23 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm }) {
     );
   }
   if (!config) {
-    return h7("div", null, h7("p", { className: "mv-note" }, loadError ? placeErrorMessage(t2, loadError, "photon") : t2("toast.loadingData")));
+    return h8("div", null, h8("p", { className: "mv-note" }, loadError ? placeErrorMessage(t2, loadError, "photon") : t2("toast.loadingData")));
   }
-  const statusLine = status ? h7("p", { className: `mv-provider-state${status.kind === "fail" ? " danger" : ""}`, role: "status" }, status.text) : null;
-  return h7(
+  const statusLine = status ? h8("p", { className: `mv-provider-state${status.kind === "fail" ? " danger" : ""}`, role: "status" }, status.text) : null;
+  return h8(
     "div",
     { className: "mv-providers" },
-    h7("p", { className: "mv-note" }, t2("settings.places.hint")),
+    h8("p", { className: "mv-note" }, t2("settings.places.hint")),
     list.map((entry2) => editing?.mode === "edit" && form && entry2.id === form.id ? formView() : row2(entry2)),
-    editing?.mode === "add" && form ? formView() : h7("button", { type: "button", className: "mv-cta mv-providers-add", onClick: startAdd, disabled: busy !== "" }, `+ ${t2("settings.places.add")}`),
+    editing?.mode === "add" && form ? formView() : h8("button", { type: "button", className: "mv-cta mv-providers-add", onClick: startAdd, disabled: busy !== "" }, `+ ${t2("settings.places.add")}`),
     statusLine,
-    h7("p", { className: "mv-note" }, t2("settings.places.defaultNote")),
-    h7("p", { className: "mv-note mv-disclaimer" }, t2("settings.places.thirdParty"))
+    h8("p", { className: "mv-note" }, t2("settings.places.defaultNote")),
+    h8("p", { className: "mv-note mv-disclaimer" }, t2("settings.places.thirdParty"))
   );
 }
 
 // src/client/ui/dialogs.js
-var h8 = import_react11.default.createElement;
+var h9 = import_react14.default.createElement;
 var sourceFrameCount = (source) => Array.isArray(source?.frames) && source.frames.length > 0 ? source.frames.length : Array.isArray(source?.times) && source.times.length > 0 ? source.times.length : 0;
 var SOURCE_TYPES = {
   imagery: ["xyz", "arcgis", "wms"],
@@ -18032,42 +19303,42 @@ var emptySource = (kind) => ({
 });
 function SourceForm({ kind, source, onPickLocal, onChange, onCancel, t: t2 }) {
   const set = (patch) => onChange({ ...source, ...patch });
-  const field = (label, input) => h8("div", { className: "mv-field" }, h8("label", null, label), input);
+  const field = (label, input) => h9("div", { className: "mv-field" }, h9("label", null, label), input);
   const pickTiles = async () => {
     if (typeof onPickLocal !== "function") return;
     const url = await onPickLocal();
     if (url) set({ type: "xyz", url, maximumLevel: source.maximumLevel ?? 18 });
   };
-  const text = (key, value, placeholder) => h8("input", {
+  const text = (key, value, placeholder) => h9("input", {
     key,
     value: value ?? "",
     placeholder: placeholder ?? "",
     onChange: (event) => set({ [key]: event.target.value })
   });
-  return h8(
+  return h9(
     "div",
     { className: "mv-form" },
-    h8(
+    h9(
       "div",
       { className: "grid" },
       field(t2("settings.field.name"), text("name", source.name)),
       field(
         t2("settings.field.type"),
-        h8(
+        h9(
           "select",
           { value: source.type, onChange: (event) => set({ type: event.target.value }) },
-          SOURCE_TYPES[kind].map((type) => h8("option", { key: type, value: type }, t2(SOURCE_TYPE_KEY[type])))
+          SOURCE_TYPES[kind].map((type) => h9("option", { key: type, value: type }, t2(SOURCE_TYPE_KEY[type])))
         )
       )
     ),
     field(t2("settings.field.url"), text("url", source.url, kind === "imagery" ? "https://…/{z}/{x}/{y}.png" : "https://…")),
     field(t2("settings.field.credit"), text("credit", source.credit)),
-    kind === "imagery" && source.type === "xyz" ? h8(
+    kind === "imagery" && source.type === "xyz" ? h9(
       "div",
       { className: "grid" },
       field(
         t2("settings.field.maxLevel"),
-        h8("input", {
+        h9("input", {
           type: "number",
           min: 0,
           max: 25,
@@ -18077,19 +19348,19 @@ function SourceForm({ kind, source, onPickLocal, onChange, onCancel, t: t2 }) {
       ),
       field(
         t2("settings.field.tilingScheme"),
-        h8(
+        h9(
           "select",
           {
             value: source.tilingScheme ?? "web-mercator",
             onChange: (event) => set({ tilingScheme: event.target.value })
           },
-          h8("option", { value: "web-mercator" }, t2("settings.tiling.webMercator")),
-          h8("option", { value: "geographic" }, t2("settings.tiling.geographic"))
+          h9("option", { value: "web-mercator" }, t2("settings.tiling.webMercator")),
+          h9("option", { value: "geographic" }, t2("settings.tiling.geographic"))
         )
       ),
       field(
         t2("settings.field.subdomains"),
-        h8("input", {
+        h9("input", {
           value: (source.subdomains ?? []).join(","),
           onChange: (event) => set({
             subdomains: event.target.value.split(",").map((item) => item.trim()).filter((item) => item !== "")
@@ -18097,24 +19368,24 @@ function SourceForm({ kind, source, onPickLocal, onChange, onCancel, t: t2 }) {
         })
       )
     ) : null,
-    kind === "imagery" && source.type === "xyz" ? h8(
+    kind === "imagery" && source.type === "xyz" ? h9(
       "div",
       { className: "grid" },
-      h8(
+      h9(
         "div",
         { className: "mv-field check" },
-        h8("input", {
+        h9("input", {
           id: "mv-reverse-y",
           type: "checkbox",
           checked: source.reverseY === true,
           onChange: (event) => set({ reverseY: event.target.checked })
         }),
-        h8("label", { htmlFor: "mv-reverse-y" }, t2("settings.field.tms"))
+        h9("label", { htmlFor: "mv-reverse-y" }, t2("settings.field.tms"))
       ),
-      h8(
+      h9(
         "div",
         { className: "mv-field" },
-        h8(
+        h9(
           "button",
           { type: "button", className: "mv-cta", onClick: pickTiles },
           t2("settings.field.localTiles")
@@ -18122,47 +19393,47 @@ function SourceForm({ kind, source, onPickLocal, onChange, onCancel, t: t2 }) {
       )
     ) : null,
     kind === "imagery" && source.type === "wms" ? field(t2("settings.field.layers"), text("layers", source.layers)) : null,
-    kind === "terrain" ? h8(
+    kind === "terrain" ? h9(
       "div",
       { className: "grid" },
-      h8(
+      h9(
         "div",
         { className: "mv-field check" },
-        h8("input", {
+        h9("input", {
           id: "mv-normals",
           type: "checkbox",
           checked: source.requestVertexNormals === true,
           onChange: (event) => set({ requestVertexNormals: event.target.checked })
         }),
-        h8("label", { htmlFor: "mv-normals" }, t2("settings.field.normals"))
+        h9("label", { htmlFor: "mv-normals" }, t2("settings.field.normals"))
       ),
-      h8(
+      h9(
         "div",
         { className: "mv-field check" },
-        h8("input", {
+        h9("input", {
           id: "mv-water",
           type: "checkbox",
           checked: source.requestWaterMask === true,
           onChange: (event) => set({ requestWaterMask: event.target.checked })
         }),
-        h8("label", { htmlFor: "mv-water" }, t2("settings.field.waterMask"))
+        h9("label", { htmlFor: "mv-water" }, t2("settings.field.waterMask"))
       )
     ) : null,
-    h8(
+    h9(
       "div",
       { style: { display: "flex", justifyContent: "flex-end", gap: "8px" } },
-      h8("button", { type: "button", className: "mv-cta", onClick: onCancel }, t2("btn.cancel"))
+      h9("button", { type: "button", className: "mv-cta", onClick: onCancel }, t2("btn.cancel"))
     )
   );
 }
 function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLocal, onSave, onClose, messages, meta, bridgeOn, bridgeReload, askConfirm, notify }) {
   const t2 = messages;
   const dialogRef = useDialogA11y({ open: true, onEscape: onClose });
-  const [draft, setDraft] = import_react11.default.useState(() => clone(config));
-  const [tab, setTab] = import_react11.default.useState("imagery");
-  const [editing, setEditing] = import_react11.default.useState(null);
-  const field = (label, input) => h8("div", { className: "mv-field" }, h8("label", null, label), input);
-  const [autoOpen, setAutoOpen] = import_react11.default.useState(readAutoOpen);
+  const [draft, setDraft] = import_react14.default.useState(() => clone(config));
+  const [tab, setTab] = import_react14.default.useState("imagery");
+  const [editing, setEditing] = import_react14.default.useState(null);
+  const field = (label, input) => h9("div", { className: "mv-field" }, h9("label", null, label), input);
+  const [autoOpen, setAutoOpen] = import_react14.default.useState(readAutoOpen);
   const activeId = (kind) => kind === "imagery" ? draft.settings.imagery : draft.settings.terrain;
   const setSources = (kind, list) => setDraft((current2) => ({ ...current2, [kind]: list }));
   const selectSource = (kind, id) => setDraft((current2) => ({
@@ -18215,7 +19486,7 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
     ["dark", "theme.dark"]
   ];
   const rowsFor = (kind) => draft[kind].map(
-    (source) => editing?.kind === kind && editing.id === source.id ? h8(SourceForm, {
+    (source) => editing?.kind === kind && editing.id === source.id ? h9(SourceForm, {
       key: source.id,
       kind,
       source,
@@ -18223,13 +19494,13 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
       onPickLocal,
       onChange: (next) => updateSource(kind, next),
       onCancel: () => setEditing(null)
-    }) : h8(
+    }) : h9(
       "div",
       { key: source.id, className: "mv-src" },
       // Enable switch, same control as the 地名检索 tab: on = this source is
       // the one in use, off = nothing of this kind is loaded. Picking another
       // row moves the switch, because only one source per kind can be active.
-      h8("input", {
+      h9("input", {
         type: "checkbox",
         role: "switch",
         className: "mv-switch",
@@ -18238,15 +19509,15 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
         "aria-label": t2("settings.sourceEnable", { name: source.name }),
         onChange: (event) => selectSource(kind, event.target.checked ? source.id : null)
       }),
-      h8(
+      h9(
         "div",
         { className: "meta" },
-        h8("b", null, source.name),
-        h8("span", null, source.url)
+        h9("b", null, source.name),
+        h9("span", null, source.url)
       ),
-      h8("span", { className: "badge" }, t2(SOURCE_TYPE_KEY[source.type] ?? source.type)),
-      kind === "imagery" && sourceFrameCount(source) >= 2 ? h8("span", { className: "badge" }, t2("rasterTime.frameCount", { n: sourceFrameCount(source) })) : null,
-      h8(
+      h9("span", { className: "badge" }, t2(SOURCE_TYPE_KEY[source.type] ?? source.type)),
+      kind === "imagery" && sourceFrameCount(source) >= 2 ? h9("span", { className: "badge" }, t2("rasterTime.frameCount", { n: sourceFrameCount(source) })) : null,
+      h9(
         "button",
         {
           type: "button",
@@ -18256,7 +19527,7 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
         },
         "✎"
       ),
-      h8(
+      h9(
         "button",
         {
           type: "button",
@@ -18277,15 +19548,15 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
       )
     )
   );
-  const appearance = h8(
+  const appearance = h9(
     "div",
     { style: { display: "flex", flexDirection: "column", gap: "10px" } },
-    h8("p", { className: "mv-note" }, t2("theme.appearanceHint")),
-    h8(
+    h9("p", { className: "mv-note" }, t2("theme.appearanceHint")),
+    h9(
       "div",
       { className: "mv-seg", role: "radiogroup" },
       segments.map(
-        ([value, key]) => h8(
+        ([value, key]) => h9(
           "button",
           {
             key: value,
@@ -18299,17 +19570,17 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
         )
       )
     ),
-    h8("p", { className: "mv-note" }, `${t2("theme.auto")} · ${environmentDark ? t2("theme.dark") : t2("theme.light")}`),
-    h8(
+    h9("p", { className: "mv-note" }, `${t2("theme.auto")} · ${environmentDark ? t2("theme.dark") : t2("theme.light")}`),
+    h9(
       "label",
       { className: "mv-toggle" },
-      h8(
+      h9(
         "span",
         { className: "text" },
-        h8("b", null, t2("settings.autoOpenPanel")),
-        h8("span", null, t2("settings.autoOpenPanelHint"))
+        h9("b", null, t2("settings.autoOpenPanel")),
+        h9("span", null, t2("settings.autoOpenPanelHint"))
       ),
-      h8("input", {
+      h9("input", {
         type: "checkbox",
         checked: autoOpen,
         onChange: (event) => {
@@ -18318,16 +19589,16 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
         }
       })
     ),
-    h8(
+    h9(
       "label",
       { className: "mv-toggle" },
-      h8(
+      h9(
         "span",
         { className: "text" },
-        h8("b", null, t2("settings.screenshotHud")),
-        h8("span", null, t2("settings.screenshotHudHint"))
+        h9("b", null, t2("settings.screenshotHud")),
+        h9("span", null, t2("settings.screenshotHudHint"))
       ),
-      h8("input", {
+      h9("input", {
         type: "checkbox",
         checked: draft.settings.screenshotHud === true,
         onChange: (event) => setDraft((current2) => ({
@@ -18338,7 +19609,7 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
     ),
     field(
       t2("settings.quality"),
-      h8(
+      h9(
         "select",
         {
           value: draft.settings.quality === "high" ? "high" : "balanced",
@@ -18347,21 +19618,21 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
             settings: { ...current2.settings, quality: event.target.value }
           }))
         },
-        h8("option", { value: "balanced" }, t2("settings.qualityBalanced")),
-        h8("option", { value: "high" }, t2("settings.qualityHigh"))
+        h9("option", { value: "balanced" }, t2("settings.qualityBalanced")),
+        h9("option", { value: "high" }, t2("settings.qualityHigh"))
       )
     ),
-    h8("p", { className: "mv-note" }, t2("settings.qualityHint")),
-    h8(
+    h9("p", { className: "mv-note" }, t2("settings.qualityHint")),
+    h9(
       "label",
       { className: "mv-toggle" },
-      h8(
+      h9(
         "span",
         { className: "text" },
-        h8("b", null, t2("settings.terrainDepthTest")),
-        h8("span", null, t2("settings.terrainDepthTestHint"))
+        h9("b", null, t2("settings.terrainDepthTest")),
+        h9("span", null, t2("settings.terrainDepthTestHint"))
       ),
-      h8("input", {
+      h9("input", {
         type: "checkbox",
         // Missing/false = off: underground content stays visible, matching the
         // Cesium default and the documented behaviour before v1.5.
@@ -18372,16 +19643,16 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
         }))
       })
     ),
-    h8(
+    h9(
       "label",
       { className: "mv-toggle" },
-      h8(
+      h9(
         "span",
         { className: "text" },
-        h8("b", null, t2("settings.showLayers")),
-        h8("span", null, t2("settings.showLayersHint"))
+        h9("b", null, t2("settings.showLayers")),
+        h9("span", null, t2("settings.showLayersHint"))
       ),
-      h8("input", {
+      h9("input", {
         type: "checkbox",
         checked: draft.settings.showLayers !== false,
         onChange: (event) => setDraft((current2) => ({
@@ -18390,16 +19661,16 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
         }))
       })
     ),
-    h8(
+    h9(
       "label",
       { className: "mv-toggle" },
-      h8(
+      h9(
         "span",
         { className: "text" },
-        h8("b", null, t2("settings.showHud")),
-        h8("span", null, t2("settings.showHudHint"))
+        h9("b", null, t2("settings.showHud")),
+        h9("span", null, t2("settings.showHudHint"))
       ),
-      h8("input", {
+      h9("input", {
         type: "checkbox",
         checked: draft.settings.showHud !== false,
         onChange: (event) => setDraft((current2) => ({
@@ -18408,16 +19679,16 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
         }))
       })
     ),
-    h8(
+    h9(
       "label",
       { className: "mv-toggle" },
-      h8(
+      h9(
         "span",
         { className: "text" },
-        h8("b", null, t2("settings.hudDetailed")),
-        h8("span", null, t2("settings.hudDetailedHint"))
+        h9("b", null, t2("settings.hudDetailed")),
+        h9("span", null, t2("settings.hudDetailedHint"))
       ),
-      h8("input", {
+      h9("input", {
         type: "checkbox",
         // Off by default: the instrument keeps five numbers unless asked.
         checked: draft.settings.hudDetailed === true,
@@ -18431,69 +19702,69 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
   const homepage = meta?.homepage ?? FALLBACK_ABOUT.homepage;
   const issuesUrl = meta?.issues ?? `${String(homepage).replace(/\/+$/, "")}/issues`;
   const teamUrl = meta?.team?.url ?? FALLBACK_ABOUT.teamUrl;
-  const about = h8(
+  const about = h9(
     "div",
     { className: "mv-about" },
-    h8("p", { className: "intro" }, t2("about.intro")),
-    h8(
+    h9("p", { className: "intro" }, t2("about.intro")),
+    h9(
       "div",
       { className: "row" },
-      h8("span", { className: "key" }, t2("about.version")),
-      h8("span", null, meta?.version ?? FALLBACK_ABOUT.version)
+      h9("span", { className: "key" }, t2("about.version")),
+      h9("span", null, meta?.version ?? FALLBACK_ABOUT.version)
     ),
-    h8(
+    h9(
       "div",
       { className: "row" },
-      h8("span", { className: "key" }, t2("about.homepage")),
-      h8("a", { href: homepage, target: "_blank", rel: "noopener noreferrer" }, homepage)
+      h9("span", { className: "key" }, t2("about.homepage")),
+      h9("a", { href: homepage, target: "_blank", rel: "noopener noreferrer" }, homepage)
     ),
-    h8(
+    h9(
       "div",
       { className: "row" },
-      h8("span", { className: "key" }, t2("about.issues")),
-      h8("a", { href: issuesUrl, target: "_blank", rel: "noopener noreferrer" }, "GitHub Issues")
+      h9("span", { className: "key" }, t2("about.issues")),
+      h9("a", { href: issuesUrl, target: "_blank", rel: "noopener noreferrer" }, "GitHub Issues")
     ),
-    h8(
+    h9(
       "div",
       { className: "row" },
-      h8("span", { className: "key" }, t2("about.team")),
-      h8(
+      h9("span", { className: "key" }, t2("about.team")),
+      h9(
         "div",
         { className: "team" },
-        h8("a", { href: teamUrl, target: "_blank", rel: "noopener noreferrer" }, meta?.team?.name ?? t2("about.teamName")),
-        h8("small", null, teamUrl)
+        h9("a", { href: teamUrl, target: "_blank", rel: "noopener noreferrer" }, meta?.team?.name ?? t2("about.teamName")),
+        h9("small", null, teamUrl)
       )
     ),
-    h8(
+    h9(
       "div",
       { className: "row" },
-      h8("span", { className: "key" }, t2("about.agent")),
-      h8("span", null, bridgeReload ? t2("about.agent.stale") : bridgeOn ? t2("about.agent.on") : t2("about.agent.off"))
+      h9("span", { className: "key" }, t2("about.agent")),
+      h9("span", null, bridgeReload ? t2("about.agent.stale") : bridgeOn ? t2("about.agent.on") : t2("about.agent.off"))
     ),
-    h8(
+    h9(
       "div",
       { className: "row" },
-      h8("span", { className: "key" }, t2("about.licenseLabel")),
-      h8("span", null, t2("about.license"))
+      h9("span", { className: "key" }, t2("about.licenseLabel")),
+      h9("span", null, t2("about.license"))
     )
   );
-  return h8(
+  return h9(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose() },
-    h8(
+    h9(
       "div",
       { ref: dialogRef, className: "mv-dialog", role: "dialog", "aria-modal": true },
-      h8(
+      h9(
         "header",
         null,
-        h8("b", null, t2("settings.title")),
-        h8("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
+        h9("b", null, t2("settings.title")),
+        h9("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
       ),
-      h8(
+      h9(
         "div",
         { className: "mv-tabs" },
         [["imagery", "settings.tab.imagery"], ["terrain", "settings.tab.terrain"], ["places", "settings.tab.places"], ["appearance", "settings.tab.appearance"], ["about", "settings.tab.about"]].map(
-          ([value, key]) => h8(
+          ([value, key]) => h9(
             "button",
             {
               key: value,
@@ -18505,36 +19776,36 @@ function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLoc
           )
         )
       ),
-      h8(
+      h9(
         "div",
         { className: "body" },
-        tab === "about" ? about : tab === "appearance" ? appearance : tab === "places" ? h8(PlaceProvidersPanel, { t: t2, url: meta?.placesUrl, askConfirm }) : h8(
-          import_react11.default.Fragment,
+        tab === "about" ? about : tab === "appearance" ? appearance : tab === "places" ? h9(PlaceProvidersPanel, { t: t2, url: meta?.placesUrl, askConfirm }) : h9(
+          import_react14.default.Fragment,
           null,
-          h8("p", { className: "mv-note" }, t2(tab === "imagery" ? "settings.imageryHint" : "settings.terrainHint")),
+          h9("p", { className: "mv-note" }, t2(tab === "imagery" ? "settings.imageryHint" : "settings.terrainHint")),
           rowsFor(tab),
-          draft[tab].length === 0 && editing === null ? h8("p", { className: "mv-note" }, t2("settings.empty")) : null,
-          h8(
+          draft[tab].length === 0 && editing === null ? h9("p", { className: "mv-note" }, t2("settings.empty")) : null,
+          h9(
             "div",
             { style: { display: "flex", justifyContent: "flex-start" } },
-            h8("button", { type: "button", className: "mv-cta", onClick: () => addSource(tab) }, `+ ${t2("btn.add")}`)
+            h9("button", { type: "button", className: "mv-cta", onClick: () => addSource(tab) }, `+ ${t2("btn.add")}`)
           )
         )
       ),
-      h8(
+      h9(
         "div",
         { className: "footer" },
-        h8(
+        h9(
           "div",
           { style: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 } },
           // The places tab saves on its own, so source restore/save do not apply there.
-          tab === "places" ? null : h8("button", { type: "button", className: "mv-cta", onClick: restore }, t2("btn.restore"))
+          tab === "places" ? null : h9("button", { type: "button", className: "mv-cta", onClick: restore }, t2("btn.restore"))
         ),
-        h8(
+        h9(
           "div",
           { className: "right" },
-          h8("button", { type: "button", className: "mv-cta", onClick: onClose }, t2("btn.cancel")),
-          tab === "places" ? null : h8("button", { type: "button", className: "mv-cta primary", onClick: save }, t2("btn.save"))
+          h9("button", { type: "button", className: "mv-cta", onClick: onClose }, t2("btn.cancel")),
+          tab === "places" ? null : h9("button", { type: "button", className: "mv-cta primary", onClick: save }, t2("btn.save"))
         )
       )
     )
@@ -18557,120 +19828,120 @@ function HealthDialog({ state, messages: t2, onClose, onCopy }) {
   ] : [];
   const runtime = report?.runtime ?? null;
   const reportPath = state?.reportPath ?? report?.reportPath ?? "";
-  const body = state?.loading ? h8(
+  const body = state?.loading ? h9(
     "div",
     { className: "mv-health-loading" },
-    h8("div", { className: "mv-spinner" }),
-    h8("p", { className: "mv-note" }, t2("health.loading"))
-  ) : state?.error ? h8("p", { className: "mv-note" }, t2("health.failed", { message: state.error })) : report ? h8(
+    h9("div", { className: "mv-spinner" }),
+    h9("p", { className: "mv-note" }, t2("health.loading"))
+  ) : state?.error ? h9("p", { className: "mv-note" }, t2("health.failed", { message: state.error })) : report ? h9(
     "div",
     { className: "mv-health-body" },
-    h8(
+    h9(
       "div",
       { className: "mv-health-rows" },
       rows.map(
-        ([key, value]) => h8(
+        ([key, value]) => h9(
           "div",
           { className: "row", key },
-          h8("span", { className: "key" }, t2(key)),
-          h8("span", { className: "value" }, value)
+          h9("span", { className: "key" }, t2(key)),
+          h9("span", { className: "value" }, value)
         )
       )
     ),
-    h8(
+    h9(
       "div",
       { className: "mv-health-section" },
-      h8("b", null, `${t2("health.issues")} · ${issues.length}`),
-      issues.length > 0 ? h8(
+      h9("b", null, `${t2("health.issues")} · ${issues.length}`),
+      issues.length > 0 ? h9(
         "ul",
         { className: "issues" },
         issues.map(
-          (issue, index) => h8(
+          (issue, index) => h9(
             "li",
             { key: `${issue.code}-${index}`, className: `lvl-${issue.level}` },
-            h8("span", { className: "badge" }, t2(`health.level.${issue.level}`)),
-            h8("code", null, issue.code),
-            h8("span", { className: "msg" }, issue.message)
+            h9("span", { className: "badge" }, t2(`health.level.${issue.level}`)),
+            h9("code", null, issue.code),
+            h9("span", { className: "msg" }, issue.message)
           )
         )
-      ) : h8("p", { className: "mv-note" }, t2("health.noIssues"))
+      ) : h9("p", { className: "mv-note" }, t2("health.noIssues"))
     ),
-    runtime ? h8(
+    runtime ? h9(
       "div",
       { className: "mv-health-section" },
-      h8("b", null, t2("health.runtime")),
-      h8(
+      h9("b", null, t2("health.runtime")),
+      h9(
         "div",
         { className: "mv-health-runtime" },
         `${t2("hud.tiles")} ${runtime.tiles ?? 0} · ${t2("hud.pending")} ${runtime.pending ?? 0} · ${t2("hud.triangles")} ${runtime.triangles ?? 0}`
       )
     ) : null,
-    h8(
+    h9(
       "div",
       { className: "mv-health-path" },
-      h8("span", { className: "key" }, t2("health.reportPath")),
-      h8("code", { title: reportPath }, reportPath || t2("health.unknown")),
-      reportPath ? h8("button", { type: "button", className: "mv-cta", onClick: onCopy }, t2("health.copy")) : null
+      h9("span", { className: "key" }, t2("health.reportPath")),
+      h9("code", { title: reportPath }, reportPath || t2("health.unknown")),
+      reportPath ? h9("button", { type: "button", className: "mv-cta", onClick: onCopy }, t2("health.copy")) : null
     )
   ) : null;
-  return h8(
+  return h9(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose() },
-    h8(
+    h9(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-health", role: "dialog", "aria-modal": true },
-      h8(
+      h9(
         "header",
         null,
-        h8("b", null, state?.layer ? `${t2("health.title")} · ${state.layer}` : t2("health.title")),
-        h8("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
+        h9("b", null, state?.layer ? `${t2("health.title")} · ${state.layer}` : t2("health.title")),
+        h9("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
       ),
-      h8("div", { className: "body" }, body)
+      h9("div", { className: "body" }, body)
     )
   );
 }
 function PathAccessDialog({ request, busy, t: t2, onAllow, onDeny }) {
-  const denyRef = import_react11.default.useRef(null);
+  const denyRef = import_react14.default.useRef(null);
   const dialogRef = useDialogA11y({ open: true, onEscape: onDeny });
-  import_react11.default.useEffect(() => {
+  import_react14.default.useEffect(() => {
     denyRef.current?.focus?.();
   }, []);
   const action = request.request === "load" ? t2("access.request.load") : request.request === "inspect" ? t2("access.request.inspect") : t2("access.request.generic");
-  const row2 = (key, value) => value ? h8("div", { key, className: "row" }, h8("span", { className: "key" }, t2(key)), h8("code", { title: value }, value)) : null;
-  return h8(
+  const row2 = (key, value) => value ? h9("div", { key, className: "row" }, h9("span", { className: "key" }, t2(key)), h9("code", { title: value }, value)) : null;
+  return h9(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && !busy && onDeny() },
-    h8(
+    h9(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-access", role: "dialog", "aria-modal": true, "aria-labelledby": "mv-access-title" },
-      h8(
+      h9(
         "header",
         null,
-        h8("b", { id: "mv-access-title" }, `${t2("access.title")} · ${action}`),
-        h8("button", { type: "button", className: "mv-icon-btn", onClick: onDeny, disabled: busy, title: t2("btn.close") }, "✕")
+        h9("b", { id: "mv-access-title" }, `${t2("access.title")} · ${action}`),
+        h9("button", { type: "button", className: "mv-icon-btn", onClick: onDeny, disabled: busy, title: t2("btn.close") }, "✕")
       ),
-      h8(
+      h9(
         "div",
         { className: "body" },
-        h8("p", { className: "mv-note" }, t2("access.body")),
-        h8(
+        h9("p", { className: "mv-note" }, t2("access.body")),
+        h9(
           "div",
           { className: "mv-access-path" },
           row2("access.path", request.path),
           row2("access.dir", request.directory),
           request.resolved ? row2("access.target", request.target) : null
         ),
-        request.kind === "missing" ? h8("p", { className: "mv-note" }, t2("access.missing")) : null,
-        request.resolved ? h8("p", { className: "mv-note" }, t2("access.resolved")) : null
+        request.kind === "missing" ? h9("p", { className: "mv-note" }, t2("access.missing")) : null,
+        request.resolved ? h9("p", { className: "mv-note" }, t2("access.resolved")) : null
       ),
-      h8(
+      h9(
         "div",
         { className: "footer" },
-        h8(
+        h9(
           "div",
           { className: "right" },
-          h8("button", { ref: denyRef, type: "button", className: "mv-cta", onClick: onDeny, disabled: busy }, t2("access.cancel")),
-          h8(
+          h9("button", { ref: denyRef, type: "button", className: "mv-cta", onClick: onDeny, disabled: busy }, t2("access.cancel")),
+          h9(
             "button",
             { type: "button", className: "mv-cta primary", onClick: onAllow, disabled: busy },
             busy ? t2("access.allowing") : t2("access.allow")
@@ -18684,26 +19955,26 @@ function ScanDialog({ scan, t: t2, onSelect, onClose }) {
   const dialogRef = useDialogA11y({ open: Boolean(scan), onEscape: onClose });
   if (!scan) return null;
   const items = Array.isArray(scan.items) ? scan.items : [];
-  return h8(
+  return h9(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose() },
-    h8(
+    h9(
       "div",
       { ref: dialogRef, className: "mv-dialog", role: "dialog", "aria-modal": true },
-      h8(
+      h9(
         "header",
         null,
-        h8("b", null, t2("layers.title")),
-        h8("span", { className: "path", style: { fontWeight: 400, color: "var(--mv-dim)" } }, scan.dir),
-        h8("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
+        h9("b", null, t2("layers.title")),
+        h9("span", { className: "path", style: { fontWeight: 400, color: "var(--mv-dim)" } }, scan.dir),
+        h9("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
       ),
-      h8(
+      h9(
         "div",
         { className: "body" },
-        h8("p", { className: "mv-note" }, t2("scan.foundCount", { n: items.length })),
-        scan.truncated ? h8("p", { className: "mv-note" }, t2("scan.truncatedHint", { limit: scan.limit ?? 200 })) : null,
+        h9("p", { className: "mv-note" }, t2("scan.foundCount", { n: items.length })),
+        scan.truncated ? h9("p", { className: "mv-note" }, t2("scan.truncatedHint", { limit: scan.limit ?? 200 })) : null,
         items.map(
-          (item) => h8(
+          (item) => h9(
             "button",
             {
               key: item.url,
@@ -18712,7 +19983,7 @@ function ScanDialog({ scan, t: t2, onSelect, onClose }) {
               style: { textAlign: "left", display: "flex", flexDirection: "column", gap: "2px" },
               onClick: () => onSelect(item)
             },
-            h8("span", null, item.name)
+            h9("span", null, item.name)
           )
         )
       )
@@ -18720,17 +19991,97 @@ function ScanDialog({ scan, t: t2, onSelect, onClose }) {
   );
 }
 
+// src/client/ui/viewer-dialogs.js
+var h10 = import_react15.default.createElement;
+function ViewerDialogs({
+  t: t2,
+  scan,
+  onCloseScan,
+  onSelectScanItem,
+  health,
+  onCloseHealth,
+  notify,
+  settingsOpen,
+  sources,
+  defaults,
+  environmentDark,
+  themeMode,
+  meta,
+  bridgeOn,
+  bridgeReload,
+  onPickLocalTiles,
+  onSaveSources,
+  onCloseSettings,
+  askConfirm,
+  accessRequest,
+  accessBusy,
+  onAllowAccess,
+  onDenyAccess
+}) {
+  return h10(
+    import_react15.default.Fragment,
+    null,
+    scan ? h10(ScanDialog, {
+      key: "scan",
+      scan,
+      t: t2,
+      onClose: onCloseScan,
+      onSelect: onSelectScanItem
+    }) : null,
+    health ? h10(HealthDialog, {
+      key: "health",
+      state: health,
+      messages: t2,
+      onClose: onCloseHealth,
+      onCopy: async () => {
+        const path = health.reportPath ?? health.report?.reportPath;
+        if (!path) return;
+        try {
+          await navigator.clipboard.writeText(path);
+          notify(t2("health.copied"));
+        } catch {
+          notify(t2("health.copyFailed"));
+        }
+      }
+    }) : null,
+    settingsOpen && sources && defaults ? h10(SourcesDialog, {
+      key: "settings",
+      config: sources,
+      defaults,
+      environmentDark,
+      themeMode,
+      messages: t2,
+      meta,
+      bridgeOn,
+      bridgeReload,
+      onPickLocal: onPickLocalTiles,
+      onSave: onSaveSources,
+      onClose: onCloseSettings,
+      askConfirm,
+      notify
+    }) : null,
+    accessRequest ? h10(PathAccessDialog, {
+      key: "access",
+      request: accessRequest,
+      busy: accessBusy,
+      t: t2,
+      onAllow: onAllowAccess,
+      onDeny: onDenyAccess
+    }) : null
+  );
+}
+
 // src/client/ui/url-bar.js
-var import_react12 = __toESM(require("react"), 1);
-var h9 = import_react12.default.createElement;
+var import_react16 = __toESM(require("react"), 1);
+var h11 = import_react16.default.createElement;
 var WINDOW_KEY = "urlbar";
 function UrlBar({ value, placeholder, submitLabel, closeLabel = "Close", onChange, onSubmit, onClose }) {
   const zIndex = useFloatingZIndex(WINDOW_KEY);
   const focus = () => focusFloatingWindow(WINDOW_KEY);
-  return h9(
+  return h11(
     "div",
     { className: "mv-urlbar mv-glass", style: { zIndex }, onPointerDownCapture: focus, onFocusCapture: focus },
-    h9("input", {
+    h11("input", {
       autoFocus: true,
       value,
       placeholder,
@@ -18740,8 +20091,8 @@ function UrlBar({ value, placeholder, submitLabel, closeLabel = "Close", onChang
         if (event.key === "Escape") onClose();
       }
     }),
-    h9("button", { type: "button", onClick: onSubmit }, submitLabel),
-    h9(
+    h11("button", { type: "button", onClick: onSubmit }, submitLabel),
+    h11(
       "button",
       {
         type: "button",
@@ -18756,7 +20107,7 @@ function UrlBar({ value, placeholder, submitLabel, closeLabel = "Close", onChang
 }
 
 // src/client/ui/compass.js
-var import_react13 = __toESM(require("react"), 1);
+var import_react17 = __toESM(require("react"), 1);
 
 // src/client/scene/heading.js
 function headingDegrees(heading) {
@@ -18766,7 +20117,7 @@ function headingDegrees(heading) {
 }
 
 // src/client/ui/compass.js
-var h10 = import_react13.default.createElement;
+var h12 = import_react17.default.createElement;
 var TICKS = Array.from({ length: 24 }, (_, index) => {
   const angle = index * 15 * Math.PI / 180;
   const major = index % 6 === 0;
@@ -18782,9 +20133,9 @@ var TICKS = Array.from({ length: 24 }, (_, index) => {
   };
 });
 function Compass({ getViewer, t: t2 }) {
-  const needleRef = import_react13.default.useRef(null);
-  const viewerRef = import_react13.default.useRef(null);
-  import_react13.default.useEffect(() => {
+  const needleRef = import_react17.default.useRef(null);
+  const viewerRef = import_react17.default.useRef(null);
+  import_react17.default.useEffect(() => {
     const viewer = getViewer?.();
     viewerRef.current = viewer;
     if (!viewer) return void 0;
@@ -18813,7 +20164,7 @@ function Compass({ getViewer, t: t2 }) {
       duration: 0.5
     });
   };
-  return h10(
+  return h12(
     "button",
     {
       type: "button",
@@ -18822,13 +20173,13 @@ function Compass({ getViewer, t: t2 }) {
       "aria-label": t2("compass.reset"),
       onClick: resetNorth
     },
-    h10(
+    h12(
       "svg",
       { viewBox: "0 0 56 56", width: 56, height: 56, "aria-hidden": true },
-      h10("circle", { cx: 28, cy: 28, r: 26, fill: "none", stroke: "currentColor", strokeWidth: 0.8, opacity: 0.4 }),
-      h10("circle", { cx: 28, cy: 28, r: 20.8, fill: "none", stroke: "currentColor", strokeWidth: 0.55, opacity: 0.28 }),
+      h12("circle", { cx: 28, cy: 28, r: 26, fill: "none", stroke: "currentColor", strokeWidth: 0.8, opacity: 0.4 }),
+      h12("circle", { cx: 28, cy: 28, r: 20.8, fill: "none", stroke: "currentColor", strokeWidth: 0.55, opacity: 0.28 }),
       ...TICKS.map(
-        (tick) => h10("line", {
+        (tick) => h12("line", {
           key: tick.key,
           x1: tick.x1,
           y1: tick.y1,
@@ -18839,27 +20190,27 @@ function Compass({ getViewer, t: t2 }) {
           opacity: tick.opacity
         })
       ),
-      h10("text", { x: 28, y: 10.6, textAnchor: "middle", fontSize: 7, fontWeight: 700, fill: "var(--mv-accent)" }, "N"),
-      h10("text", { x: 46.8, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "E"),
-      h10("text", { x: 28, y: 49.8, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "S"),
-      h10("text", { x: 9.2, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "W"),
-      h10(
+      h12("text", { x: 28, y: 10.6, textAnchor: "middle", fontSize: 7, fontWeight: 700, fill: "var(--mv-accent)" }, "N"),
+      h12("text", { x: 46.8, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "E"),
+      h12("text", { x: 28, y: 49.8, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "S"),
+      h12("text", { x: 9.2, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "W"),
+      h12(
         "g",
         { ref: needleRef, className: "mv-compass-rose" },
-        h10("path", { d: "M28 13 32.2 28 28 26.2 23.8 28Z", fill: "#e5484d" }),
-        h10("path", { d: "M28 43 23.8 28 28 29.8 32.2 28Z", fill: "currentColor", opacity: 0.52 }),
-        h10("circle", { cx: 28, cy: 28, r: 2.1, fill: "var(--mv-glass-strong, #fff)", stroke: "currentColor", strokeWidth: 0.6, opacity: 0.95 })
+        h12("path", { d: "M28 13 32.2 28 28 26.2 23.8 28Z", fill: "#e5484d" }),
+        h12("path", { d: "M28 43 23.8 28 28 29.8 32.2 28Z", fill: "currentColor", opacity: 0.52 }),
+        h12("circle", { cx: 28, cy: 28, r: 2.1, fill: "var(--mv-glass-strong, #fff)", stroke: "currentColor", strokeWidth: 0.6, opacity: 0.95 })
       )
     )
   );
 }
 
 // src/client/ui/hud.js
-var import_react14 = __toESM(require("react"), 1);
-var h11 = import_react14.default.createElement;
+var import_react18 = __toESM(require("react"), 1);
+var h13 = import_react18.default.createElement;
 function StatusHud({ fps, stats, viewerRef, cesiumRef, labels, readoutRef, detailed = false }) {
-  const cursorRef = import_react14.default.useRef(null);
-  import_react14.default.useEffect(() => {
+  const cursorRef = import_react18.default.useRef(null);
+  import_react18.default.useEffect(() => {
     const viewer = viewerRef.current;
     const Cesium = cesiumRef.current;
     if (!viewer || !Cesium) return void 0;
@@ -18938,40 +20289,73 @@ function StatusHud({ fps, stats, viewerRef, cesiumRef, labels, readoutRef, detai
       if (readoutRef) readoutRef.current = null;
     };
   }, []);
-  return h11(
+  return h13(
     "div",
     { className: "mv-hud mv-glass" },
-    h11(
+    h13(
       "div",
       { className: "row mv-hud-primary" },
       // fps is null while the scene is idle (no render pass for 2 s); a dash is
       // honest, a 0 would suggest the scene renders nothing while idling.
-      h11("span", { className: "mv-hud-fps", title: t("hud.fpsTitle") }, "FPS ", h11("b", null, fps === null ? "—" : fps)),
-      h11("span", { className: "mv-hud-cursor" }, `${labels.pointer} `, h11("b", { ref: cursorRef }, t("hud.empty"))),
-      h11("span", { className: "mv-hud-camera" }, `${labels.camera} `, h11("b", null, stats.height)),
-      detailed ? h11("span", { className: "mv-hud-heading" }, `${labels.heading} `, h11("b", null, `${stats.heading} / ${stats.pitch}`)) : null
+      h13("span", { className: "mv-hud-fps", title: t("hud.fpsTitle") }, "FPS ", h13("b", null, fps === null ? "—" : fps)),
+      h13("span", { className: "mv-hud-cursor" }, `${labels.pointer} `, h13("b", { ref: cursorRef }, t("hud.empty"))),
+      h13("span", { className: "mv-hud-camera" }, `${labels.camera} `, h13("b", null, stats.height)),
+      detailed ? h13("span", { className: "mv-hud-heading" }, `${labels.heading} `, h13("b", null, `${stats.heading} / ${stats.pitch}`)) : null
     ),
     detailed ? (stats.layers ?? []).map(
-      (row2) => h11(
+      (row2) => h13(
         "div",
         { key: row2.id, className: "row mv-hud-layer" },
-        h11("b", null, row2.name),
-        h11("span", null, `${labels.tiles} `, h11("b", null, formatCount(row2.tiles))),
-        h11("span", null, `${labels.pending} `, h11("b", null, formatCount(row2.pending))),
-        h11("span", null, `${labels.triangles} `, h11("b", null, formatCount(row2.triangles))),
-        h11("span", null, `${labels.cache} `, h11("b", null, formatBytes(row2.memory)))
+        h13("b", null, row2.name),
+        h13("span", null, `${labels.tiles} `, h13("b", null, formatCount(row2.tiles))),
+        h13("span", null, `${labels.pending} `, h13("b", null, formatCount(row2.pending))),
+        h13("span", null, `${labels.triangles} `, h13("b", null, formatCount(row2.triangles))),
+        h13("span", null, `${labels.cache} `, h13("b", null, formatBytes(row2.memory)))
       )
     ) : null
   );
 }
 
+// src/client/ui/extension-slots.js
+var import_react19 = __toESM(require("react"), 1);
+var h14 = import_react19.default.createElement;
+function renderOverlayRows(rows, props) {
+  if (!Array.isArray(rows) || rows.length === 0) return null;
+  return h14(
+    "div",
+    { className: "mv-ext-overlay" },
+    ...rows.map((row2) => h14(row2.component, { key: row2.id, ...props }))
+  );
+}
+function renderToolsSections(rows, props) {
+  if (!Array.isArray(rows) || rows.length === 0) return null;
+  return h14(
+    import_react19.default.Fragment,
+    null,
+    ...rows.map(
+      (row2) => h14(
+        "section",
+        { key: row2.id, className: "mv-tool-group mv-ext-tool-group" },
+        h14("h3", { className: "mv-group-title" }, row2.title ?? ""),
+        h14("div", { className: "mv-tool-group-body" }, h14(row2.component, { ...props }))
+      )
+    )
+  );
+}
+function CanvasOverlayHost({ surfaceId = null, sessionId = null, docked = false, t: t2 }) {
+  return renderOverlayRows(useRegisteredOverlays(), { surfaceId, sessionId, docked, t: t2 });
+}
+function ToolsExtensionHost({ surfaceId = null, sessionId = null, docked = false, t: t2 }) {
+  return renderToolsSections(useRegisteredToolsSections(), { surfaceId, sessionId, docked, t: t2 });
+}
+
 // src/client/ui/topbar.js
-var import_react18 = __toESM(require("react"), 1);
+var import_react23 = __toESM(require("react"), 1);
 
 // src/client/ui/menu-item.js
-var import_react15 = __toESM(require("react"), 1);
+var import_react20 = __toESM(require("react"), 1);
 var MENU_SEP = { width: "auto", height: ".5px", margin: "4px 8px" };
-var h12 = import_react15.default.createElement;
+var h15 = import_react20.default.createElement;
 function MenuItem({
   onClick,
   children,
@@ -18991,7 +20375,7 @@ function MenuItem({
     icon ? "has-icon" : "",
     isCheck ? "is-check" : ""
   ].filter(Boolean).join(" ");
-  return h12(
+  return h15(
     "button",
     {
       type: "button",
@@ -19002,10 +20386,10 @@ function MenuItem({
       title: title ?? (typeof children === "string" ? children : void 0),
       disabled
     },
-    h12("span", { className: "mv-menu-check", "aria-hidden": true }, isCheck && checked ? "✓" : ""),
-    icon ? h12("span", { className: "mv-menu-icon", "aria-hidden": true }, icon) : null,
-    h12("span", { className: "mv-menu-label" }, children),
-    hint ? h12("span", { className: "mv-menu-hint" }, hint) : null
+    h15("span", { className: "mv-menu-check", "aria-hidden": true }, isCheck && checked ? "✓" : ""),
+    icon ? h15("span", { className: "mv-menu-icon", "aria-hidden": true }, icon) : null,
+    h15("span", { className: "mv-menu-label" }, children),
+    hint ? h15("span", { className: "mv-menu-hint" }, hint) : null
   );
 }
 
@@ -19094,7 +20478,7 @@ function recordRecentTilesetUrl(list, source, { restored = false, storage: stora
 
 // src/client/ui/data-menu.js
 function dataMenuItems({
-  h: h52,
+  h: h54,
   MenuItem: MenuItem2,
   t: t2,
   recentDirs,
@@ -19113,27 +20497,27 @@ function dataMenuItems({
     if (typeof closeMenu === "function") closeMenu();
     action();
   };
-  const icon = (name) => h52(GlyphIcon, { name });
+  const icon = (name) => h54(GlyphIcon, { name });
   const items = [];
   if (typeof onAddLayer === "function") {
-    items.push(h52("span", { key: "add-label", className: "mv-menu-section" }, t2("menu.addGroup")));
-    items.push(h52(MenuItem2, { key: "add", icon: icon("add"), onClick: run(() => onAddLayer(null)) }, t2("menu.addLayer")));
+    items.push(h54("span", { key: "add-label", className: "mv-menu-section" }, t2("menu.addGroup")));
+    items.push(h54(MenuItem2, { key: "add", icon: icon("add"), onClick: run(() => onAddLayer(null)) }, t2("menu.addLayer")));
   }
   if (typeof onImportVector === "function") {
     items.push(
-      h52(MenuItem2, { key: "import", icon: icon("import"), onClick: run(() => onImportVector()) }, t2("menu.import"))
+      h54(MenuItem2, { key: "import", icon: icon("import"), onClick: run(() => onImportVector()) }, t2("menu.import"))
     );
   }
-  items.push(h52(MenuItem2, { key: "local", icon: icon("folder"), onClick: run(onOpenLocal) }, t2("btn.openLocal")));
-  items.push(h52(MenuItem2, { key: "url", icon: icon("link"), onClick: run(onToggleUrlBar) }, t2("menu.loadAddress")));
+  items.push(h54(MenuItem2, { key: "local", icon: icon("folder"), onClick: run(onOpenLocal) }, t2("btn.openLocal")));
+  items.push(h54(MenuItem2, { key: "url", icon: icon("link"), onClick: run(onToggleUrlBar) }, t2("menu.loadAddress")));
   const recent = [];
   if (Array.isArray(recentUrls) && recentUrls.length > 0) {
     for (const entry2 of recentUrls) {
       recent.push(
-        h52(
+        h54(
           MenuItem2,
           { key: `url:${entry2.url}`, title: entry2.url, icon: icon("history"), onClick: run(() => onOpenRecentUrl(entry2.url)) },
-          h52("span", { className: "ellipsis" }, recentUrlLabel(entry2.url))
+          h54("span", { className: "ellipsis" }, recentUrlLabel(entry2.url))
         )
       );
     }
@@ -19141,22 +20525,22 @@ function dataMenuItems({
   if (Array.isArray(recentDirs) && recentDirs.length > 0) {
     for (const entry2 of recentDirs) {
       recent.push(
-        h52(
+        h54(
           MenuItem2,
           { key: `dir:${entry2.dir}`, title: entry2.dir, icon: icon("history"), onClick: run(() => onOpenRecentDirectory(entry2.dir)) },
-          h52("span", { className: "ellipsis" }, entry2.name)
+          h54("span", { className: "ellipsis" }, entry2.name)
         )
       );
     }
   }
   if (recent.length > 0) {
-    items.push(h52("span", { key: "recent-label", className: "mv-menu-section" }, t2("menu.recent")));
+    items.push(h54("span", { key: "recent-label", className: "mv-menu-section" }, t2("menu.recent")));
     items.push(...recent);
   }
-  items.push(h52("i", { key: "sep", className: "mv-sep", style: MENU_SEP }));
-  items.push(h52("span", { key: "manage-label", className: "mv-menu-section" }, t2("menu.manage")));
+  items.push(h54("i", { key: "sep", className: "mv-sep", style: MENU_SEP }));
+  items.push(h54("span", { key: "manage-label", className: "mv-menu-section" }, t2("menu.manage")));
   items.push(
-    h52(
+    h54(
       MenuItem2,
       { key: "clearAgent", danger: true, disabled: !(agentOverlayCount > 0), onClick: run(onClearAgent) },
       t2("menu.clearAgent")
@@ -19167,7 +20551,7 @@ function dataMenuItems({
 
 // src/client/ui/toolbar-output.js
 function outputMenuItems({
-  h: h52,
+  h: h54,
   MenuItem: MenuItem2,
   t: t2,
   sessionId = null,
@@ -19184,11 +20568,11 @@ function outputMenuItems({
     if (typeof closeMenu === "function") closeMenu();
     action();
   };
-  const icon = (name) => h52(GlyphIcon, { name });
+  const icon = (name) => h54(GlyphIcon, { name });
   const items = [
-    h52(MenuItem2, { key: "screenshot", icon: icon("output"), onClick: run(onScreenshot) }, t2("btn.screenshot")),
-    h52(MenuItem2, { key: "report", icon: icon("export"), onClick: run(onReport) }, t2("menu.report")),
-    h52(
+    h54(MenuItem2, { key: "screenshot", icon: icon("output"), onClick: run(onScreenshot) }, t2("btn.screenshot")),
+    h54(MenuItem2, { key: "report", icon: icon("export"), onClick: run(onReport) }, t2("menu.report")),
+    h54(
       MenuItem2,
       {
         key: "vector",
@@ -19201,20 +20585,20 @@ function outputMenuItems({
     )
   ];
   if (sessionId || typeof onOpenBeside === "function") {
-    items.push(h52("i", { key: "sep2", className: "mv-sep", style: MENU_SEP }));
+    items.push(h54("i", { key: "sep2", className: "mv-sep", style: MENU_SEP }));
   }
   if (sessionId) {
-    items.push(h52(MenuItem2, { key: "ask", icon: icon("chat"), onClick: run(onAskAgent) }, t2("btn.askAgent")));
+    items.push(h54(MenuItem2, { key: "ask", icon: icon("chat"), onClick: run(onAskAgent) }, t2("btn.askAgent")));
   }
   if (!docked && typeof onOpenBeside === "function") {
-    items.push(h52(MenuItem2, { key: "beside", icon: icon("chat"), onClick: run(onOpenBeside) }, t2("btn.beside")));
+    items.push(h54(MenuItem2, { key: "beside", icon: icon("chat"), onClick: run(onOpenBeside) }, t2("btn.beside")));
   }
   return items;
 }
 
 // src/client/ui/toolbar-view.js
 function viewMenuItems({
-  h: h52,
+  h: h54,
   MenuItem: MenuItem2,
   t: t2,
   showHud = false,
@@ -19231,35 +20615,35 @@ function viewMenuItems({
     if (typeof closeMenu === "function") closeMenu();
     action();
   };
-  const icon = (name) => h52(GlyphIcon, { name });
+  const icon = (name) => h54(GlyphIcon, { name });
   const items = [
-    h52(MenuItem2, { key: "reset", icon: icon("view"), onClick: run(onResetView) }, t2("btn.reset")),
-    h52(
+    h54(MenuItem2, { key: "reset", icon: icon("view"), onClick: run(onResetView) }, t2("btn.reset")),
+    h54(
       MenuItem2,
-      { key: "hud", icon: h52(GlyphIcon, { name: "props" }), checked: showHud, onClick: run(onToggleHud) },
+      { key: "hud", icon: h54(GlyphIcon, { name: "props" }), checked: showHud, onClick: run(onToggleHud) },
       t2("btn.hud")
     ),
-    h52(
+    h54(
       MenuItem2,
-      { key: "fullscreen", icon: h52(GlyphIcon, { name: "scene" }), checked: fullscreen, onClick: run(onToggleFullscreen) },
+      { key: "fullscreen", icon: h54(GlyphIcon, { name: "scene" }), checked: fullscreen, onClick: run(onToggleFullscreen) },
       fullscreen ? t2("btn.fullscreenExit") : t2("btn.fullscreenTitle")
     )
   ];
   if (typeof onOpenBookmarks === "function" || typeof onShowSceneDetails === "function") {
-    items.push(h52("i", { key: "sep", className: "mv-sep", style: MENU_SEP }));
+    items.push(h54("i", { key: "sep", className: "mv-sep", style: MENU_SEP }));
   }
   if (typeof onOpenBookmarks === "function") {
-    items.push(h52(MenuItem2, { key: "bookmarks", icon: icon("history"), onClick: run(onOpenBookmarks) }, t2("menu.bookmarks")));
+    items.push(h54(MenuItem2, { key: "bookmarks", icon: icon("history"), onClick: run(onOpenBookmarks) }, t2("menu.bookmarks")));
   }
   if (typeof onShowSceneDetails === "function") {
     items.push(
-      h52(MenuItem2, { key: "details", icon: icon("output"), onClick: run(onShowSceneDetails) }, t2("sceneDetails.title"))
+      h54(MenuItem2, { key: "details", icon: icon("output"), onClick: run(onShowSceneDetails) }, t2("sceneDetails.title"))
     );
   }
   if (typeof onToggleChrome === "function") {
-    items.push(h52("i", { key: "chrome-sep", className: "mv-sep", style: MENU_SEP }));
+    items.push(h54("i", { key: "chrome-sep", className: "mv-sep", style: MENU_SEP }));
     items.push(
-      h52(
+      h54(
         MenuItem2,
         { key: "hideChrome", icon: icon("hide"), hint: "H", onClick: run(onToggleChrome) },
         t2("dock.hideChrome")
@@ -19270,10 +20654,10 @@ function viewMenuItems({
 }
 
 // src/client/ui/toolbar-quick.js
-var import_react16 = __toESM(require("react"), 1);
-var h13 = import_react16.default.createElement;
+var import_react21 = __toESM(require("react"), 1);
+var h16 = import_react21.default.createElement;
 function ToolbarQuick({ t: t2, showLayers, showTools, showPlaces, showResult, resultDisabled = false, resultUnread = false, onToggleLayers, onToggleTools, onTogglePlaces, onOpenResult }) {
-  const entry2 = (key, icon, label, onClick, active, title = label, disabled = false, unread = false) => h13(
+  const entry2 = (key, icon, label, onClick, active, title = label, disabled = false, unread = false) => h16(
     "button",
     {
       key,
@@ -19287,26 +20671,26 @@ function ToolbarQuick({ t: t2, showLayers, showTools, showPlaces, showResult, re
       disabled,
       onClick: disabled ? void 0 : onClick
     },
-    h13("span", { className: "mv-btn-icon", "aria-hidden": true }, icon),
-    h13("span", { className: "mv-btn-label" }, label),
-    unread ? h13("span", { className: "mv-btn-dot", "aria-hidden": true }) : null
+    h16("span", { className: "mv-btn-icon", "aria-hidden": true }, icon),
+    h16("span", { className: "mv-btn-label" }, label),
+    unread ? h16("span", { className: "mv-btn-dot", "aria-hidden": true }) : null
   );
-  return h13(
-    import_react16.default.Fragment,
+  return h16(
+    import_react21.default.Fragment,
     null,
-    entry2("layers", h13(LayersIcon), t2("btn.layers"), onToggleLayers, showLayers, showLayers ? t2("btn.layersHide") : t2("btn.layersShow")),
-    entry2("tools", h13(ToolsIcon), t2("btn.tools"), onToggleTools, showTools, showTools ? t2("btn.toolsHide") : t2("btn.toolsShow")),
-    entry2("places", h13(GlyphIcon, { name: "search" }), t2("places.title"), onTogglePlaces, showPlaces, showPlaces ? t2("btn.panelHide") : t2("btn.panelShow")),
+    entry2("layers", h16(LayersIcon), t2("btn.layers"), onToggleLayers, showLayers, showLayers ? t2("btn.layersHide") : t2("btn.layersShow")),
+    entry2("tools", h16(ToolsIcon), t2("btn.tools"), onToggleTools, showTools, showTools ? t2("btn.toolsHide") : t2("btn.toolsShow")),
+    entry2("places", h16(GlyphIcon, { name: "search" }), t2("places.title"), onTogglePlaces, showPlaces, showPlaces ? t2("btn.panelHide") : t2("btn.panelShow")),
     // D8: with nothing in the result tab the destination stays inert.
-    entry2("result", h13(ToolEntryIcon, { kind: "analysis" }), t2("panel.tab.result"), onOpenResult, showResult, resultDisabled ? t2("btn.resultEmpty") : t2("panel.tab.result"), resultDisabled, resultUnread && !resultDisabled)
+    entry2("result", h16(ToolEntryIcon, { kind: "analysis" }), t2("panel.tab.result"), onOpenResult, showResult, resultDisabled ? t2("btn.resultEmpty") : t2("panel.tab.result"), resultDisabled, resultUnread && !resultDisabled)
   );
 }
 
 // src/client/ui/toolbar-settings.js
-var import_react17 = __toESM(require("react"), 1);
-var h14 = import_react17.default.createElement;
+var import_react22 = __toESM(require("react"), 1);
+var h17 = import_react22.default.createElement;
 function ToolbarSettings({ t: t2, setSettingsOpen }) {
-  return h14(
+  return h17(
     "button",
     {
       type: "button",
@@ -19315,14 +20699,14 @@ function ToolbarSettings({ t: t2, setSettingsOpen }) {
       "aria-label": t2("btn.settings"),
       onClick: () => setSettingsOpen(true)
     },
-    h14(
+    h17(
       "svg",
       { viewBox: "0 0 24 24", width: 15, height: 15, "aria-hidden": true, style: { display: "block" } },
-      h14(
+      h17(
         "g",
         { stroke: "currentColor", strokeWidth: 1.55, fill: "none", strokeLinecap: "round" },
-        h14("circle", { cx: 12, cy: 12, r: 3.2 }),
-        h14("path", {
+        h17("circle", { cx: 12, cy: 12, r: 3.2 }),
+        h17("path", {
           d: "M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.4 1z"
         })
       )
@@ -19331,7 +20715,7 @@ function ToolbarSettings({ t: t2, setSettingsOpen }) {
 }
 
 // src/client/ui/topbar.js
-var h15 = import_react18.default.createElement;
+var h18 = import_react23.default.createElement;
 function TopBar({
   t: t2,
   menuRef,
@@ -19351,10 +20735,10 @@ function TopBar({
   onToggleChrome
 }) {
   const closeMenu = () => setOpenMenu(null);
-  const menu = (id, label, items, icon) => h15(
+  const menu = (id, label, items, icon) => h18(
     "div",
     { key: id, className: `mv-menu mv-data-menu${openMenu === id ? " open" : ""}` },
-    h15(
+    h18(
       "button",
       {
         type: "button",
@@ -19366,18 +20750,18 @@ function TopBar({
         title: label,
         onClick: () => setOpenMenu(openMenu === id ? null : id)
       },
-      icon ? h15("span", { className: "mv-btn-icon", "aria-hidden": true }, icon) : null,
-      h15("span", { className: "mv-btn-label" }, `${label} ▾`)
+      icon ? h18("span", { className: "mv-btn-icon", "aria-hidden": true }, icon) : null,
+      h18("span", { className: "mv-btn-label" }, `${label} ▾`)
     ),
-    openMenu === id ? h15("div", { className: "mv-menu-panel mv-glass", role: "menu", "aria-label": label }, items) : null
+    openMenu === id ? h18("div", { className: "mv-menu-panel mv-glass", role: "menu", "aria-label": label }, items) : null
   );
-  return h15(
+  return h18(
     "div",
     { key: "top", className: `mv-top${openMenu ? " menu-open" : ""}` },
-    h15(
+    h18(
       "div",
       { key: "head", className: "mv-top-head" },
-      panelDetail && typeof onBack === "function" ? h15(
+      panelDetail && typeof onBack === "function" ? h18(
         "button",
         {
           type: "button",
@@ -19388,9 +20772,9 @@ function TopBar({
         },
         "‹"
       ) : null,
-      h15("span", { key: "title", className: "mv-top-title", title: panelLabel }, panelLabel),
-      panelDetail ? h15("span", { key: "detail", className: "mv-top-detail", title: panelDetail }, `· ${panelDetail}`) : null,
-      typeof onClosePanel === "function" ? h15(
+      h18("span", { key: "title", className: "mv-top-title", title: panelLabel }, panelLabel),
+      panelDetail ? h18("span", { key: "detail", className: "mv-top-detail", title: panelDetail }, `· ${panelDetail}`) : null,
+      typeof onClosePanel === "function" ? h18(
         "button",
         {
           key: "close",
@@ -19403,22 +20787,22 @@ function TopBar({
         "✕"
       ) : null
     ),
-    h15(
+    h18(
       "div",
       { ref: menuRef, className: "mv-actions" },
       menu(
         "data",
         t2("btn.data"),
-        dataMenuItems({ h: h15, MenuItem, t: t2, closeMenu, ...data }),
-        h15(GlyphIcon, { name: "folder" })
+        dataMenuItems({ h: h18, MenuItem, t: t2, closeMenu, ...data }),
+        h18(GlyphIcon, { name: "folder" })
       ),
-      menu("view", t2("btn.view"), viewMenuItems({ h: h15, MenuItem, t: t2, closeMenu, ...view }), h15(GlyphIcon, { name: "view" })),
-      menu("output", t2("btn.output"), outputMenuItems({ h: h15, MenuItem, t: t2, closeMenu, ...output }), h15(GlyphIcon, { name: "export" })),
-      h15("i", { key: "s1", className: "mv-sep" }),
-      h15("div", { key: "quick", className: "mv-quick", role: "group", "aria-label": t2("panel.title") }, h15(ToolbarQuick, { t: t2, ...quick })),
-      h15("i", { key: "s2", className: "mv-sep" }),
-      h15(ToolbarSettings, { t: t2, setSettingsOpen: onOpenSettings }),
-      h15(
+      menu("view", t2("btn.view"), viewMenuItems({ h: h18, MenuItem, t: t2, closeMenu, ...view }), h18(GlyphIcon, { name: "view" })),
+      menu("output", t2("btn.output"), outputMenuItems({ h: h18, MenuItem, t: t2, closeMenu, ...output }), h18(GlyphIcon, { name: "export" })),
+      h18("i", { key: "s1", className: "mv-sep" }),
+      h18("div", { key: "quick", className: "mv-quick", role: "group", "aria-label": t2("panel.title") }, h18(ToolbarQuick, { t: t2, ...quick })),
+      h18("i", { key: "s2", className: "mv-sep" }),
+      h18(ToolbarSettings, { t: t2, setSettingsOpen: onOpenSettings }),
+      h18(
         "button",
         {
           key: "hide-chrome",
@@ -19429,17 +20813,17 @@ function TopBar({
           "aria-keyshortcuts": "H",
           onClick: onToggleChrome
         },
-        h15(GlyphIcon, { name: "hide" })
+        h18(GlyphIcon, { name: "hide" })
       )
     )
   );
 }
 
 // src/client/ui/scene-dialogs.js
-var import_react21 = __toESM(require("react"), 1);
+var import_react26 = __toESM(require("react"), 1);
 
 // src/client/ui/add-layer-dialog.js
-var import_react19 = __toESM(require("react"), 1);
+var import_react24 = __toESM(require("react"), 1);
 
 // src/client/scene/vector-errors.js
 function vectorError(message2) {
@@ -19997,7 +21381,7 @@ function isVectorDrag(dataTransfer) {
 }
 
 // src/client/ui/add-layer-dialog.js
-var h16 = import_react19.default.createElement;
+var h19 = import_react24.default.createElement;
 var OVERLAY_TYPES2 = ["wms", "xyz", "arcgis"];
 var EMPTY_DRAFT = {
   type: "wms",
@@ -20009,7 +21393,7 @@ var EMPTY_DRAFT = {
   timesText: "",
   framesText: ""
 };
-var KINDS = [
+var KINDS2 = [
   { id: "3d", glyph: "scene", title: (t2) => t2("layers.addKind3d"), hint: (t2) => t2("layers.addKind3dHint") },
   { id: "raster", glyph: "raster", title: (t2) => t2("layers.addKindRaster"), hint: (t2) => t2("layers.addKindRasterHint") },
   { id: "vector", glyph: "vector", title: (t2) => t2("layers.addKindVector"), hint: (t2) => t2("layers.addKindVectorHint") }
@@ -20027,15 +21411,15 @@ function AddLayerDialog({
   onImportVector
 }) {
   const open = Boolean(request);
-  const [kind, setKind] = import_react19.default.useState(request?.kind ?? null);
-  const [draft, setDraft] = import_react19.default.useState(EMPTY_DRAFT);
-  const [error, setError] = import_react19.default.useState("");
-  const [vectorError2, setVectorError] = import_react19.default.useState("");
-  const [busy, setBusy] = import_react19.default.useState(false);
-  const fileRef = import_react19.default.useRef(null);
+  const [kind, setKind] = import_react24.default.useState(request?.kind ?? null);
+  const [draft, setDraft] = import_react24.default.useState(EMPTY_DRAFT);
+  const [error, setError] = import_react24.default.useState("");
+  const [vectorError2, setVectorError] = import_react24.default.useState("");
+  const [busy, setBusy] = import_react24.default.useState(false);
+  const fileRef = import_react24.default.useRef(null);
   const requestClose = () => onClose?.();
   const dialogRef = useDialogA11y({ open, onEscape: requestClose });
-  import_react19.default.useEffect(() => {
+  import_react24.default.useEffect(() => {
     if (!open) return;
     setKind(request?.kind ?? null);
     setDraft(EMPTY_DRAFT);
@@ -20089,14 +21473,14 @@ function AddLayerDialog({
       setBusy(false);
     }
   };
-  const field = (label, control, hint) => h16(
+  const field = (label, control, hint) => h19(
     "label",
     { className: "mv-field" },
-    h16("span", null, label),
+    h19("span", null, label),
     control,
-    hint ? h16("em", { className: "mv-field-hint" }, hint) : null
+    hint ? h19("em", { className: "mv-field-hint" }, hint) : null
   );
-  const back = () => kind === null ? null : h16(
+  const back = () => kind === null ? null : h19(
     "button",
     {
       type: "button",
@@ -20107,51 +21491,51 @@ function AddLayerDialog({
     },
     "‹"
   );
-  const kindChooser = () => h16(
+  const kindChooser = () => h19(
     "div",
     { className: "mv-add-kinds" },
-    ...KINDS.map(
-      (entry2) => h16(
+    ...KINDS2.map(
+      (entry2) => h19(
         "button",
         { key: entry2.id, type: "button", className: "mv-add-kind", onClick: () => setKind(entry2.id) },
-        h16("span", { className: "mv-add-kind-icon", "aria-hidden": true }, h16(GlyphIcon, { name: entry2.glyph, size: 20 })),
-        h16("b", null, entry2.title(t2)),
-        h16("span", { className: "mv-add-kind-hint" }, entry2.hint(t2))
+        h19("span", { className: "mv-add-kind-icon", "aria-hidden": true }, h19(GlyphIcon, { name: entry2.glyph, size: 20 })),
+        h19("b", null, entry2.title(t2)),
+        h19("span", { className: "mv-add-kind-hint" }, entry2.hint(t2))
       )
     )
   );
-  const body3d = () => h16(
-    import_react19.default.Fragment,
+  const body3d = () => h19(
+    import_react24.default.Fragment,
     null,
-    h16("p", { className: "mv-note" }, t2("layers.add3dHint")),
-    h16(
+    h19("p", { className: "mv-note" }, t2("layers.add3dHint")),
+    h19(
       "div",
       { className: "mv-add-routes" },
-      h16(
+      h19(
         "button",
         { type: "button", className: "mv-add-route", onClick: () => {
           onClose?.();
           onOpenLocal?.();
         } },
-        h16(GlyphIcon, { name: "folder", size: 18 }),
-        h16("span", null, h16("b", null, t2("btn.openLocal")), h16("em", null, t2("menu.add3dLocalHint")))
+        h19(GlyphIcon, { name: "folder", size: 18 }),
+        h19("span", null, h19("b", null, t2("btn.openLocal")), h19("em", null, t2("menu.add3dLocalHint")))
       ),
-      h16(
+      h19(
         "button",
         { type: "button", className: "mv-add-route", onClick: () => {
           onClose?.();
           onOpenUrl?.();
         } },
-        h16(GlyphIcon, { name: "link", size: 18 }),
-        h16("span", null, h16("b", null, t2("btn.openUrl")), h16("em", null, t2("menu.add3dUrlHint")))
+        h19(GlyphIcon, { name: "link", size: 18 }),
+        h19("span", null, h19("b", null, t2("btn.openUrl")), h19("em", null, t2("menu.add3dUrlHint")))
       )
     ),
-    Array.isArray(recentDirs) && recentDirs.length > 0 ? h16(
+    Array.isArray(recentDirs) && recentDirs.length > 0 ? h19(
       "div",
       { className: "mv-add-recents" },
-      h16("p", { className: "mv-menu-section" }, t2("menu.recentDirs")),
+      h19("p", { className: "mv-menu-section" }, t2("menu.recentDirs")),
       ...recentDirs.map(
-        (entry2) => h16(
+        (entry2) => h19(
           "button",
           {
             key: entry2.dir,
@@ -20163,33 +21547,33 @@ function AddLayerDialog({
               onOpenRecent?.(entry2.dir);
             }
           },
-          h16(GlyphIcon, { name: "history", size: 14 }),
-          h16("span", { className: "ellipsis" }, entry2.name)
+          h19(GlyphIcon, { name: "history", size: 14 }),
+          h19("span", { className: "ellipsis" }, entry2.name)
         )
       )
     ) : null
   );
-  const bodyRasterOnline = () => h16(
-    import_react19.default.Fragment,
+  const bodyRasterOnline = () => h19(
+    import_react24.default.Fragment,
     null,
     field(
       t2("layers.overlayType"),
-      h16(
+      h19(
         "select",
         { value: draft.type, onChange: (event) => patch({ type: event.target.value }) },
-        ...OVERLAY_TYPES2.map((type) => h16("option", { key: type, value: type }, type.toUpperCase()))
+        ...OVERLAY_TYPES2.map((type) => h19("option", { key: type, value: type }, type.toUpperCase()))
       )
     ),
     field(
       t2("layers.overlayName"),
-      h16("input", { value: draft.name, onChange: (event) => patch({ name: event.target.value }) })
+      h19("input", { value: draft.name, onChange: (event) => patch({ name: event.target.value }) })
     ),
     field(
       t2("layers.overlayUrl"),
-      h16("input", { value: draft.url, placeholder: "https://…", onChange: (event) => patch({ url: event.target.value }) }),
+      h19("input", { value: draft.url, placeholder: "https://…", onChange: (event) => patch({ url: event.target.value }) }),
       t2("menu.addRasterUrlHint")
     ),
-    onPickLocalTiles ? h16(
+    onPickLocalTiles ? h19(
       "button",
       {
         type: "button",
@@ -20210,11 +21594,11 @@ function AddLayerDialog({
     ) : null,
     draft.type === "wms" ? field(
       t2("layers.overlayLayers"),
-      h16("input", { value: draft.layers, placeholder: "flood:risk", onChange: (event) => patch({ layers: event.target.value }) })
+      h19("input", { value: draft.layers, placeholder: "flood:risk", onChange: (event) => patch({ layers: event.target.value }) })
     ) : null,
     field(
       t2("layers.overlayOpacity"),
-      h16("input", {
+      h19("input", {
         type: "range",
         min: 0,
         max: 100,
@@ -20224,7 +21608,7 @@ function AddLayerDialog({
     ),
     field(
       t2("rasterTime.modeLabel"),
-      h16(
+      h19(
         "select",
         {
           value: draft.timeMode,
@@ -20233,14 +21617,14 @@ function AddLayerDialog({
             setError("");
           }
         },
-        h16("option", { value: "none" }, t2("rasterTime.modeNone")),
-        h16("option", { value: "times" }, t2("rasterTime.modeTimes")),
-        h16("option", { value: "frames" }, t2("rasterTime.modeFrames"))
+        h19("option", { value: "none" }, t2("rasterTime.modeNone")),
+        h19("option", { value: "times" }, t2("rasterTime.modeTimes")),
+        h19("option", { value: "frames" }, t2("rasterTime.modeFrames"))
       )
     ),
     draft.timeMode === "times" ? field(
       t2("rasterTime.timesLabel"),
-      h16("textarea", {
+      h19("textarea", {
         value: draft.timesText,
         placeholder: t2("rasterTime.timesPlaceholder"),
         onChange: (event) => patch({ timesText: event.target.value })
@@ -20249,19 +21633,19 @@ function AddLayerDialog({
     ) : null,
     draft.timeMode === "frames" ? field(
       t2("rasterTime.framesLabel"),
-      h16("textarea", {
+      h19("textarea", {
         value: draft.framesText,
         placeholder: t2("rasterTime.framesPlaceholder"),
         onChange: (event) => patch({ framesText: event.target.value })
       })
     ) : null,
-    error ? h16("p", { className: "mv-note mv-danger" }, error) : null
+    error ? h19("p", { className: "mv-note mv-danger" }, error) : null
   );
-  const bodyVector = () => h16(
-    import_react19.default.Fragment,
+  const bodyVector = () => h19(
+    import_react24.default.Fragment,
     null,
-    h16("p", { className: "mv-note" }, t2("layers.addVectorHint")),
-    h16("input", {
+    h19("p", { className: "mv-note" }, t2("layers.addVectorHint")),
+    h19("input", {
       ref: fileRef,
       type: "file",
       accept: ".geojson,.json,.shp,.dbf,.prj,.cpg",
@@ -20272,7 +21656,7 @@ function AddLayerDialog({
         event.target.value = "";
       }
     }),
-    h16(
+    h19(
       "button",
       {
         type: "button",
@@ -20280,23 +21664,23 @@ function AddLayerDialog({
         disabled: busy,
         onClick: () => fileRef.current?.click()
       },
-      h16(GlyphIcon, { name: "import", size: 18 }),
-      h16("span", null, h16("b", null, busy ? t2("layers.importing") : t2("layers.importVector")), h16("em", null, t2("layers.importFormats")))
+      h19(GlyphIcon, { name: "import", size: 18 }),
+      h19("span", null, h19("b", null, busy ? t2("layers.importing") : t2("layers.importVector")), h19("em", null, t2("layers.importFormats")))
     ),
-    vectorError2 ? h16("p", { className: "mv-note mv-danger" }, vectorError2) : null
+    vectorError2 ? h19("p", { className: "mv-note mv-danger" }, vectorError2) : null
   );
-  const footer = kind === "raster" ? h16(
+  const footer = kind === "raster" ? h19(
     "div",
     { className: "footer" },
-    h16("div", null),
-    h16(
+    h19("div", null),
+    h19(
       "div",
       { className: "mv-dialog-actions" },
-      h16("button", { type: "button", className: "mv-cta", onClick: onClose }, t2("btn.cancel")),
-      h16("button", { type: "button", className: "mv-cta primary", onClick: submitRaster }, t2("layers.overlayAdd"))
+      h19("button", { type: "button", className: "mv-cta", onClick: onClose }, t2("btn.cancel")),
+      h19("button", { type: "button", className: "mv-cta primary", onClick: submitRaster }, t2("layers.overlayAdd"))
     )
   ) : null;
-  return h16(
+  return h19(
     "div",
     {
       className: "mv-modal mv-add-layer-modal",
@@ -20304,15 +21688,15 @@ function AddLayerDialog({
         if (event.target === event.currentTarget) requestClose();
       }
     },
-    h16(
+    h19(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-add-layer", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId },
-      h16(
+      h19(
         "header",
         null,
         back(),
-        h16("b", { id: titleId }, kind === null ? t2("layers.addTitle") : KINDS.find((entry2) => entry2.id === kind).title(t2)),
-        h16(
+        h19("b", { id: titleId }, kind === null ? t2("layers.addTitle") : KINDS2.find((entry2) => entry2.id === kind).title(t2)),
+        h19(
           "button",
           {
             type: "button",
@@ -20324,7 +21708,7 @@ function AddLayerDialog({
           "✕"
         )
       ),
-      h16(
+      h19(
         "div",
         { className: "body" },
         kind === null ? kindChooser() : kind === "3d" ? body3d() : kind === "raster" ? bodyRasterOnline() : bodyVector()
@@ -20335,16 +21719,16 @@ function AddLayerDialog({
 }
 
 // src/client/ui/layer-properties.js
-var import_react20 = __toESM(require("react"), 1);
-var h17 = import_react20.default.createElement;
+var import_react25 = __toESM(require("react"), 1);
+var h20 = import_react25.default.createElement;
 var TABS = ["info", "look", "data"];
 function row(label, value) {
   if (value === null || value === void 0 || value === "") return null;
-  return h17(
+  return h20(
     "div",
     { key: label, className: "mv-prop-row" },
-    h17("span", { className: "mv-prop-label" }, label),
-    h17("span", { className: "mv-prop-value", title: String(value) }, String(value))
+    h20("span", { className: "mv-prop-label" }, label),
+    h20("span", { className: "mv-prop-value", title: String(value) }, String(value))
   );
 }
 function LayerProperties({
@@ -20369,13 +21753,13 @@ function LayerProperties({
 }) {
   const open = Boolean(selection);
   const dialogRef = useDialogA11y({ open, onEscape: onClose });
-  const [tab, setTab] = import_react20.default.useState("info");
+  const [tab, setTab] = import_react25.default.useState("info");
   const propTabLabel = {
     info: t2("layers.propsTab.info"),
     look: t2("layers.propsTab.look"),
     data: t2("layers.propsTab.data")
   };
-  import_react20.default.useEffect(() => {
+  import_react25.default.useEffect(() => {
     if (open) setTab("info");
   }, [open, selection?.kind, selection?.id, selection?.index]);
   if (!open) return null;
@@ -20394,7 +21778,7 @@ function LayerProperties({
     tint = shader ? shaderEntrySummary(t2, shader) : "";
     const titleId2 = "mv-prop-title";
     const tabs = TABS.map(
-      (entry2) => h17(
+      (entry2) => h20(
         "button",
         {
           key: entry2,
@@ -20407,7 +21791,7 @@ function LayerProperties({
         propTabLabel[entry2]
       )
     );
-    const body2 = tab === "info" ? h17(
+    const body2 = tab === "info" ? h20(
       "div",
       { className: "mv-prop-body" },
       row(t2("layers.propsName"), name),
@@ -20415,15 +21799,15 @@ function LayerProperties({
       row(t2("layers.propsSource"), source),
       row(t2("layers.propsShader"), tint || t2("layers.propsShaderNone")),
       row(t2("layers.propsVisible"), layer.visible ? t2("layers.propsShown") : t2("layers.propsHidden"))
-    ) : tab === "look" ? h17(
+    ) : tab === "look" ? h20(
       "div",
       { className: "mv-prop-body" },
-      h17(
+      h20(
         "button",
         { type: "button", className: "mv-cta", onClick: () => onToggleLayer?.(layer.id) },
         layer.visible ? t2("layers.propsHide") : t2("layers.propsShow")
       ),
-      h17(
+      h20(
         "button",
         {
           type: "button",
@@ -20437,11 +21821,11 @@ function LayerProperties({
         },
         t2("layers.appearance")
       )
-    ) : h17(
+    ) : h20(
       "div",
       { className: "mv-prop-body" },
-      h17("button", { type: "button", className: "mv-cta", onClick: () => onFlyLayer?.(layer.id) }, t2("btn.flyTo")),
-      h17(
+      h20("button", { type: "button", className: "mv-cta", onClick: () => onFlyLayer?.(layer.id) }, t2("btn.flyTo")),
+      h20(
         "button",
         {
           type: "button",
@@ -20454,19 +21838,19 @@ function LayerProperties({
         t2("layers.propsHealth")
       )
     );
-    return h17(
+    return h20(
       "div",
       { className: "mv-modal mv-prop-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose?.() },
-      h17(
+      h20(
         "div",
         { ref: dialogRef, className: "mv-dialog mv-props", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId2 },
-        h17(
+        h20(
           "header",
           null,
-          h17("b", { id: titleId2 }, `${t2("layers.properties")} · ${name}`),
-          h17("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
+          h20("b", { id: titleId2 }, `${t2("layers.properties")} · ${name}`),
+          h20("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
         ),
-        h17("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
+        h20("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
         body2
       )
     );
@@ -20479,7 +21863,7 @@ function LayerProperties({
     const titleId2 = "mv-prop-title";
     const frames = hasRasterTimeline(overlay) ? resolveSourceFrames(overlay) : [];
     const tabs = TABS.map(
-      (entry2) => h17(
+      (entry2) => h20(
         "button",
         {
           key: entry2,
@@ -20492,7 +21876,7 @@ function LayerProperties({
         propTabLabel[entry2]
       )
     );
-    const body2 = tab === "info" ? h17(
+    const body2 = tab === "info" ? h20(
       "div",
       { className: "mv-prop-body" },
       row(t2("layers.propsName"), overlay.name),
@@ -20500,14 +21884,14 @@ function LayerProperties({
       row(t2("layers.propsSource"), overlay.url),
       row(t2("layers.propsFrames"), frames.length > 0 ? String(frames.length) : ""),
       row(t2("layers.propsVisible"), overlay.visible === false ? t2("layers.propsHidden") : t2("layers.propsShown"))
-    ) : tab === "look" ? h17(
+    ) : tab === "look" ? h20(
       "div",
       { className: "mv-prop-body" },
-      h17(
+      h20(
         "label",
         { className: "mv-field" },
-        h17("span", null, t2("layers.overlayOpacity")),
-        h17("input", {
+        h20("span", null, t2("layers.overlayOpacity")),
+        h20("input", {
           type: "range",
           min: 0,
           max: 100,
@@ -20515,7 +21899,7 @@ function LayerProperties({
           onChange: (event) => onOverlayOpacity?.(overlay.id, Number(event.target.value) / 100)
         })
       ),
-      h17(
+      h20(
         "button",
         {
           type: "button",
@@ -20524,11 +21908,11 @@ function LayerProperties({
         },
         overlay.visible === false ? t2("layers.propsShow") : t2("layers.propsHide")
       )
-    ) : h17(
+    ) : h20(
       "div",
       { className: "mv-prop-body" },
       row(t2("layers.propsSource"), overlay.url),
-      h17(
+      h20(
         "button",
         {
           type: "button",
@@ -20540,19 +21924,19 @@ function LayerProperties({
         t2("layers.propsCopyUrl")
       )
     );
-    return h17(
+    return h20(
       "div",
       { className: "mv-modal mv-prop-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose?.() },
-      h17(
+      h20(
         "div",
         { ref: dialogRef, className: "mv-dialog mv-props", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId2 },
-        h17(
+        h20(
           "header",
           null,
-          h17("b", { id: titleId2 }, `${t2("layers.properties")} · ${overlay.name}`),
-          h17("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
+          h20("b", { id: titleId2 }, `${t2("layers.properties")} · ${overlay.name}`),
+          h20("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
         ),
-        h17("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
+        h20("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
         body2
       )
     );
@@ -20561,13 +21945,13 @@ function LayerProperties({
   if (!overlayRow) return null;
   const features = Array.isArray(overlayDetails?.[selection.index]) ? overlayDetails[selection.index] : [];
   const titleId = "mv-prop-title-vector";
-  const body = h17(
+  const body = h20(
     "div",
     { className: "mv-prop-body" },
     row(t2("layers.propsName"), overlayRow.label),
     row(t2("layers.propsKind"), t2("layers.propsVector")),
     row(t2("layers.propsFeatures"), String(features.length)),
-    h17(
+    h20(
       "button",
       {
         type: "button",
@@ -20579,7 +21963,7 @@ function LayerProperties({
       },
       t2("btn.flyTo")
     ),
-    features.length > 0 && onSelectAgentFeature ? h17(
+    features.length > 0 && onSelectAgentFeature ? h20(
       "button",
       {
         type: "button",
@@ -20591,23 +21975,23 @@ function LayerProperties({
       },
       t2("layers.propsEditFeatures")
     ) : null,
-    onExportOverlay ? h17(
+    onExportOverlay ? h20(
       "button",
       { type: "button", className: "mv-cta", onClick: () => onExportOverlay(selection.index) },
       t2("layers.exportVector")
     ) : null
   );
-  return h17(
+  return h20(
     "div",
     { className: "mv-modal mv-prop-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose?.() },
-    h17(
+    h20(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-props", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId },
-      h17(
+      h20(
         "header",
         null,
-        h17("b", { id: titleId }, `${t2("layers.properties")} · ${overlayRow.label}`),
-        h17("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
+        h20("b", { id: titleId }, `${t2("layers.properties")} · ${overlayRow.label}`),
+        h20("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
       ),
       body
     )
@@ -20615,7 +21999,7 @@ function LayerProperties({
 }
 
 // src/client/ui/scene-dialogs.js
-var h18 = import_react21.default.createElement;
+var h21 = import_react26.default.createElement;
 function SceneDialogs({
   t: t2,
   request,
@@ -20642,10 +22026,10 @@ function SceneDialogs({
   onExportOverlay,
   onFlyAgentOverlay
 }) {
-  return h18(
-    import_react21.default.Fragment,
+  return h21(
+    import_react26.default.Fragment,
     null,
-    h18(AddLayerDialog, {
+    h21(AddLayerDialog, {
       key: "add-layer",
       t: t2,
       request,
@@ -20658,7 +22042,7 @@ function SceneDialogs({
       onOverlayAdd,
       onImportVector
     }),
-    selection ? h18(LayerProperties, {
+    selection ? h21(LayerProperties, {
       key: "layer-props",
       t: t2,
       selection,
@@ -20683,19 +22067,19 @@ function SceneDialogs({
 }
 
 // src/client/ui/right-stack.js
-var import_react44 = __toESM(require("react"), 1);
+var import_react49 = __toESM(require("react"), 1);
 
 // src/client/ui/layers-panel.js
-var import_react28 = __toESM(require("react"), 1);
+var import_react33 = __toESM(require("react"), 1);
 
 // src/client/ui/layers-entities.js
-var import_react25 = __toESM(require("react"), 1);
+var import_react30 = __toESM(require("react"), 1);
 
 // src/client/ui/layer-row.js
-var import_react22 = __toESM(require("react"), 1);
-var h19 = import_react22.default.createElement;
+var import_react27 = __toESM(require("react"), 1);
+var h22 = import_react27.default.createElement;
 function RowEye({ t: t2, visible, onToggle }) {
-  return h19(
+  return h22(
     "button",
     {
       type: "button",
@@ -20705,11 +22089,11 @@ function RowEye({ t: t2, visible, onToggle }) {
       "aria-pressed": !visible,
       onClick: onToggle
     },
-    h19(EyeIcon, { size: 15, off: !visible })
+    h22(EyeIcon, { size: 15, off: !visible })
   );
 }
 function RowDot({ color }) {
-  return h19("span", { className: "mv-row-dot", "aria-hidden": true, style: { background: color } });
+  return h22("span", { className: "mv-row-dot", "aria-hidden": true, style: { background: color } });
 }
 function LayerRow({
   t: t2,
@@ -20732,9 +22116,9 @@ function LayerRow({
   children = null
 }) {
   const label = title || name;
-  const moreRef = import_react22.default.useRef?.(null) ?? { current: null };
-  const [up, setUp] = import_react22.default.useState(false);
-  import_react22.default.useLayoutEffect?.(() => {
+  const moreRef = import_react27.default.useRef?.(null) ?? { current: null };
+  const [up, setUp] = import_react27.default.useState(false);
+  import_react27.default.useLayoutEffect?.(() => {
     if (!menuOpen) {
       setUp(false);
       return;
@@ -20747,7 +22131,7 @@ function LayerRow({
     const needed = 44 + (menu?.length ?? 0) * 34;
     setUp(listRect.bottom - rect.bottom < needed);
   }, [menuOpen, menu]);
-  return h19(
+  return h22(
     "div",
     {
       className: `mv-layer${off ? " off" : ""}${selected ? " selected" : ""}${menuOpen ? " menu-open" : ""}${className ? ` ${className}` : ""}`,
@@ -20760,9 +22144,9 @@ function LayerRow({
         onMenuToggle(null);
       } : void 0
     },
-    warn ? h19("span", { className: "mv-warn", title: warnTitle, "aria-label": warnTitle }, "⚠") : null,
+    warn ? h22("span", { className: "mv-warn", title: warnTitle, "aria-label": warnTitle }, "⚠") : null,
     lead,
-    h19(
+    h22(
       "span",
       {
         className: "name",
@@ -20775,11 +22159,11 @@ function LayerRow({
           onNameDoubleClick();
         } : void 0
       },
-      h19("span", { className: "mv-row-name" }, name),
-      meta ? h19("span", { className: "mv-row-meta" }, meta) : null
+      h22("span", { className: "mv-row-name" }, name),
+      meta ? h22("span", { className: "mv-row-meta" }, meta) : null
     ),
     trail,
-    menu && menu.length > 0 ? h19(
+    menu && menu.length > 0 ? h22(
       "button",
       {
         type: "button",
@@ -20796,13 +22180,13 @@ function LayerRow({
           onMenuToggle?.(menuOpen ? null : id);
         }
       },
-      h19(LayerActionIcon, { kind: "more", size: 15 })
+      h22(LayerActionIcon, { kind: "more", size: 15 })
     ) : null,
-    menu && menuOpen ? h19(
+    menu && menuOpen ? h22(
       "div",
       { className: `mv-row-menu mv-glass${up ? " up" : ""}`, role: "menu", "aria-label": t2("layers.more") },
       menu.map(
-        (item, index) => item?.sep ? h19("i", { key: item.key ?? `sep-${index}`, className: "mv-sep" }) : h19(
+        (item, index) => item?.sep ? h22("i", { key: item.key ?? `sep-${index}`, className: "mv-sep" }) : h22(
           MenuItem,
           {
             key: item.key ?? `item-${index}`,
@@ -20825,11 +22209,11 @@ function LayerRow({
 }
 
 // src/client/ui/use-row-menu.js
-var import_react23 = __toESM(require("react"), 1);
+var import_react28 = __toESM(require("react"), 1);
 function useRowMenu() {
-  const [openId, setOpenId] = import_react23.default.useState(null);
-  const ref = import_react23.default.useRef(null);
-  import_react23.default.useEffect(() => {
+  const [openId, setOpenId] = import_react28.default.useState(null);
+  const ref = import_react28.default.useRef(null);
+  import_react28.default.useEffect(() => {
     if (openId === null || typeof document === "undefined") return void 0;
     const close = (event) => {
       if (!ref.current?.contains(event.target)) setOpenId(null);
@@ -20841,7 +22225,7 @@ function useRowMenu() {
 }
 
 // src/client/ui/layer-group.js
-var import_react24 = __toESM(require("react"), 1);
+var import_react29 = __toESM(require("react"), 1);
 
 // src/client/ui/panel-prefs.js
 var STORAGE_PREFIX = "mv.pref.";
@@ -20867,10 +22251,10 @@ function groupOpenKey(id) {
 }
 
 // src/client/ui/layer-group.js
-var h20 = import_react24.default.createElement;
+var h23 = import_react29.default.createElement;
 function useGroupOpen(id, fallback = true) {
-  const [open, setOpen] = import_react24.default.useState(() => readPanelFlag(groupOpenKey(id), fallback));
-  const toggle = import_react24.default.useCallback(() => {
+  const [open, setOpen] = import_react29.default.useState(() => readPanelFlag(groupOpenKey(id), fallback));
+  const toggle = import_react29.default.useCallback(() => {
     setOpen((value) => {
       writePanelFlag(groupOpenKey(id), !value);
       return !value;
@@ -20884,15 +22268,15 @@ function groupCount(rows) {
   return hidden > 0 ? `${total - hidden}/${total}` : String(total);
 }
 function LayerGroup({ t: t2, id, title, count, open, onToggle, actions, empty, hint, children }) {
-  const body = children ?? (empty ? h20("p", { className: "mv-none" }, empty) : null);
+  const body = children ?? (empty ? h23("p", { className: "mv-none" }, empty) : null);
   const toggleLabel = open ? t2("layers.groupCollapse") : t2("layers.groupExpand");
-  return h20(
+  return h23(
     "div",
     { className: `mv-lgroup${open ? " open" : ""}`, "data-group": id },
-    h20(
+    h23(
       "div",
       { className: "mv-group" },
-      h20(
+      h23(
         "button",
         {
           type: "button",
@@ -20903,19 +22287,19 @@ function LayerGroup({ t: t2, id, title, count, open, onToggle, actions, empty, h
           title: toggleLabel,
           onClick: onToggle
         },
-        h20("span", { className: `mv-group-chevron${open ? " open" : ""}`, "aria-hidden": true }, "▸"),
-        h20("span", { className: "mv-group-title" }, title),
-        count === void 0 || count === null ? null : h20("span", { className: "mv-group-count" }, `· ${count}`)
+        h23("span", { className: `mv-group-chevron${open ? " open" : ""}`, "aria-hidden": true }, "▸"),
+        h23("span", { className: "mv-group-title" }, title),
+        count === void 0 || count === null ? null : h23("span", { className: "mv-group-count" }, `· ${count}`)
       ),
-      actions ? h20("div", { className: "mv-group-actions" }, actions) : null
+      actions ? h23("div", { className: "mv-group-actions" }, actions) : null
     ),
-    hint ? h20("p", { className: "mv-note mv-lgroup-hint" }, hint) : null,
-    open ? h20("div", { id: `mv-lgroup-body-${id}`, className: "mv-lgroup-body" }, body) : null
+    hint ? h23("p", { className: "mv-note mv-lgroup-hint" }, hint) : null,
+    open ? h23("div", { id: `mv-lgroup-body-${id}`, className: "mv-lgroup-body" }, body) : null
   );
 }
 
 // src/client/ui/layers-entities.js
-var h21 = import_react25.default.createElement;
+var h24 = import_react30.default.createElement;
 function splitEntityRows(agentOverlays) {
   const rows = Array.isArray(agentOverlays) ? agentOverlays : [];
   return {
@@ -20956,7 +22340,7 @@ function LayersEntities({
   onToggleOverlayVisible
 }) {
   const rowMenu = useRowMenu();
-  const [expanded, setExpanded] = import_react25.default.useState({});
+  const [expanded, setExpanded] = import_react30.default.useState({});
   const [openAnnotations, toggleAnnotations] = useGroupOpen("annotations");
   const [openMeasurements, toggleMeasurements] = useGroupOpen("measurements");
   const [openContent, toggleContent] = useGroupOpen("content");
@@ -20974,7 +22358,7 @@ function LayersEntities({
     const presets = Array.isArray(shader?.preset) ? shader.preset : shader?.preset ? [shader.preset] : [];
     return presets.map((preset) => t2(`shader.preset.${preset}`)).join(" + ");
   };
-  const flyButton = (row2) => onFlyAgentOverlay ? h21(
+  const flyButton = (row2) => onFlyAgentOverlay ? h24(
     "button",
     {
       type: "button",
@@ -20983,14 +22367,14 @@ function LayersEntities({
       "aria-label": t2("btn.flyTo"),
       onClick: () => onFlyAgentOverlay(row2.kind, row2.index)
     },
-    h21(LayerActionIcon, { kind: "locate", size: 15 })
+    h24(LayerActionIcon, { kind: "locate", size: 15 })
   ) : null;
-  const rowEye = (row2) => onToggleOverlayVisible ? h21(RowEye, {
+  const rowEye = (row2) => onToggleOverlayVisible ? h24(RowEye, {
     t: t2,
     visible: row2.hidden !== true,
     onToggle: () => onToggleOverlayVisible(row2.kind, row2.index, row2.hidden === true)
   }) : null;
-  const clearButton = (label, count, disabled, onClick) => h21(
+  const clearButton = (label, count, disabled, onClick) => h24(
     "button",
     {
       type: "button",
@@ -21000,12 +22384,12 @@ function LayersEntities({
       disabled,
       onClick: disabled ? void 0 : onClick
     },
-    h21(LayerActionIcon, { kind: "delete", size: 15 })
+    h24(LayerActionIcon, { kind: "delete", size: 15 })
   );
-  const action = (icon, label, onClick, disabled = false) => h21(
+  const action = (icon, label, onClick, disabled = false) => h24(
     "button",
     { type: "button", className: "mv-icon-btn", title: label, "aria-label": label, disabled, onClick: disabled ? void 0 : onClick },
-    h21(GlyphIcon, { name: icon, size: 15 })
+    h24(GlyphIcon, { name: icon, size: 15 })
   );
   const annotationRow = (row2) => {
     const features = featureList(row2);
@@ -21037,20 +22421,20 @@ function LayersEntities({
       { key: "sep", sep: true },
       { key: "remove", label: t2("layers.removeFromScene"), danger: true, onClick: () => onRemoveAgentOverlay?.(row2.kind, row2.index) }
     ].filter(Boolean);
-    return h21(
+    return h24(
       "div",
       { key: row2.id, className: "mv-lgroup-item" },
-      h21(LayerRow, {
+      h24(LayerRow, {
         t: t2,
         id: rowId(row2),
         name: row2.label,
         meta: row2.detail,
         off: row2.hidden === true,
-        lead: h21(
-          import_react25.default.Fragment,
+        lead: h24(
+          import_react30.default.Fragment,
           null,
           rowEye(row2),
-          hasFeatures ? h21(
+          hasFeatures ? h24(
             "button",
             {
               type: "button",
@@ -21062,12 +22446,12 @@ function LayersEntities({
             },
             isOpen ? "▾" : "▸"
           ) : null,
-          h21(RowDot, { color: dotColor(row2) })
+          h24(RowDot, { color: dotColor(row2) })
         ),
-        trail: h21(
-          import_react25.default.Fragment,
+        trail: h24(
+          import_react30.default.Fragment,
           null,
-          canExtrude ? h21(
+          canExtrude ? h24(
             "button",
             {
               type: "button",
@@ -21086,14 +22470,14 @@ function LayersEntities({
         onMenuToggle: rowMenu.setOpenId,
         onNameClick: () => onFlyAgentOverlay?.(row2.kind, row2.index)
       }),
-      features.length > 0 && isOpen ? h21(
+      features.length > 0 && isOpen ? h24(
         "div",
         { className: "mv-overlay-features" },
         ...features.map(
-          (feat) => h21(
+          (feat) => h24(
             "div",
             { key: feat.featureId || `${row2.id}-${feat.featureIndex}`, className: "mv-overlay-feature" },
-            h21(
+            h24(
               "button",
               {
                 type: "button",
@@ -21101,20 +22485,20 @@ function LayersEntities({
                 title: t2("layers.featureSelectHint"),
                 onClick: () => onSelectAgentFeature?.(row2.index, feat.featureIndex)
               },
-              h21("span", {
+              h24("span", {
                 className: "mv-overlay-feature-dot",
                 "aria-hidden": true,
                 style: { background: VECTOR_COLORS[feat.style] ?? VECTOR_COLORS.accent }
               }),
-              h21("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
-              feat.heightM != null ? h21(
+              h24("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
+              feat.heightM != null ? h24(
                 "span",
                 { className: "mv-overlay-feature-meta" },
                 `≈${Math.round(feat.heightM)}m${feat.estFloors != null ? `/${t2("parse.floors", { n: feat.estFloors })}` : ""}`
               ) : null,
-              h21("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
+              h24("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
             ),
-            onFlyAgentFeature ? h21(
+            onFlyAgentFeature ? h24(
               "button",
               {
                 type: "button",
@@ -21123,9 +22507,9 @@ function LayersEntities({
                 "aria-label": t2("btn.flyTo"),
                 onClick: () => onFlyAgentFeature(row2.index, feat.featureIndex)
               },
-              h21(LayerActionIcon, { kind: "locate", size: 15 })
+              h24(LayerActionIcon, { kind: "locate", size: 15 })
             ) : null,
-            onRemoveAgentFeature ? h21(
+            onRemoveAgentFeature ? h24(
               "button",
               {
                 type: "button",
@@ -21134,24 +22518,24 @@ function LayersEntities({
                 "aria-label": t2("btn.delete"),
                 onClick: () => onRemoveAgentFeature(row2.index, feat.featureIndex)
               },
-              h21(LayerActionIcon, { kind: "delete", size: 15 })
+              h24(LayerActionIcon, { kind: "delete", size: 15 })
             ) : null
           )
         )
       ) : null
     );
   };
-  const measureRow = (row2) => h21(LayerRow, {
+  const measureRow = (row2) => h24(LayerRow, {
     key: row2.id,
     t: t2,
     id: rowId(row2),
     name: row2.label,
     meta: row2.detail,
-    lead: h21(
-      import_react25.default.Fragment,
+    lead: h24(
+      import_react30.default.Fragment,
       null,
       rowEye(row2),
-      h21(RowDot, { color: VECTOR_COLORS.accent })
+      h24(RowDot, { color: VECTOR_COLORS.accent })
     ),
     trail: flyButton(row2),
     menu: [
@@ -21169,7 +22553,7 @@ function LayersEntities({
     const is3dgs = layer.kind === "3dgs";
     const summary = shader ? shaderEntrySummary(t2, shader) : "";
     const swipeOn = (swipeState?.kind === "3d" || swipeState?.kind === "split") && swipeState?.id === layer.id || swipeState?.kind === "pair" && (swipeState?.leftId === layer.id || swipeState?.rightId === layer.id);
-    return h21(LayerRow, {
+    return h24(LayerRow, {
       key: layer.id,
       t: t2,
       id: `layer-${layer.id}`,
@@ -21180,15 +22564,15 @@ function LayersEntities({
       warnTitle: t2("layers.georefWarning"),
       off: !layer.visible,
       className: shader ? "has-shader" : "",
-      lead: h21(RowEye, {
+      lead: h24(RowEye, {
         t: t2,
         visible: layer.visible,
         onToggle: () => onToggleLayer(layer.id)
       }),
-      trail: h21(
-        import_react25.default.Fragment,
+      trail: h24(
+        import_react30.default.Fragment,
         null,
-        h21(
+        h24(
           "button",
           {
             type: "button",
@@ -21201,9 +22585,9 @@ function LayersEntities({
               onEditLayerShader(layer, shader);
             }
           },
-          h21(LayerActionIcon, { kind: "shader", size: 15 })
+          h24(LayerActionIcon, { kind: "shader", size: 15 })
         ),
-        h21(
+        h24(
           "button",
           {
             type: "button",
@@ -21212,7 +22596,7 @@ function LayersEntities({
             "aria-label": t2("btn.flyTo"),
             onClick: () => onFlyLayer(layer.id)
           },
-          h21(LayerActionIcon, { kind: "locate", size: 15 })
+          h24(LayerActionIcon, { kind: "locate", size: 15 })
         )
       ),
       menu: [
@@ -21235,10 +22619,10 @@ function LayersEntities({
       onNameDoubleClick: () => onOpenLayerProperties?.({ kind: "3d", id: layer.id })
     });
   };
-  return h21(
+  return h24(
     "div",
     { key: "list-3d", className: "mv-layer-list", ref: rowMenu.ref },
-    h21(
+    h24(
       LayerGroup,
       {
         t: t2,
@@ -21247,8 +22631,8 @@ function LayersEntities({
         count: groupCount(annotations),
         open: openAnnotations,
         onToggle: toggleAnnotations,
-        actions: h21(
-          import_react25.default.Fragment,
+        actions: h24(
+          import_react30.default.Fragment,
           null,
           onQuickAnnotate ? action("pen", t2("annotation.quickDraw"), onQuickAnnotate) : null,
           clearButton(t2("layers.clearAnnotations"), annotations.length, annotations.length === 0, onClearAnnotations)
@@ -21257,7 +22641,7 @@ function LayersEntities({
       },
       annotations.length > 0 ? annotations.map(annotationRow) : null
     ),
-    h21(
+    h24(
       LayerGroup,
       {
         t: t2,
@@ -21266,8 +22650,8 @@ function LayersEntities({
         count: groupCount(measurements),
         open: openMeasurements,
         onToggle: toggleMeasurements,
-        actions: h21(
-          import_react25.default.Fragment,
+        actions: h24(
+          import_react30.default.Fragment,
           null,
           onOpenMeasure ? action("ruler", t2("btn.measure"), onOpenMeasure) : null,
           clearButton(t2("layers.clearMeasurements"), measurements.length, measurements.length === 0, onClearMeasurements)
@@ -21276,7 +22660,7 @@ function LayersEntities({
       },
       measurements.length > 0 ? measurements.map(measureRow) : null
     ),
-    h21(
+    h24(
       LayerGroup,
       {
         t: t2,
@@ -21285,8 +22669,8 @@ function LayersEntities({
         count: groupCount(layers2),
         open: openContent,
         onToggle: toggleContent,
-        actions: h21(
-          import_react25.default.Fragment,
+        actions: h24(
+          import_react30.default.Fragment,
           null,
           layers2.length > 0 ? action("frame", t2("layers.frameAll"), onFrameAll) : null,
           action("add", t2("layers.addLayer"), () => onAddLayer?.("3d"))
@@ -21299,29 +22683,29 @@ function LayersEntities({
 }
 
 // src/client/ui/layers-surface.js
-var import_react27 = __toESM(require("react"), 1);
+var import_react32 = __toESM(require("react"), 1);
 
 // src/client/ui/raster-timeline.js
-var import_react26 = __toESM(require("react"), 1);
-var h22 = import_react26.default.createElement;
+var import_react31 = __toESM(require("react"), 1);
+var h25 = import_react31.default.createElement;
 var PLAYBACK_SPEEDS = [
   { label: "0.5×", ms: 2e3 },
   { label: "1×", ms: 1e3 },
   { label: "2×", ms: 500 }
 ];
 function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSelectFrame }) {
-  const frames = import_react26.default.useMemo(() => resolveSourceFrames(source), [source]);
-  const [playing, setPlaying] = import_react26.default.useState(false);
-  const [speedIdx, setSpeedIdx] = import_react26.default.useState(1);
+  const frames = import_react31.default.useMemo(() => resolveSourceFrames(source), [source]);
+  const [playing, setPlaying] = import_react31.default.useState(false);
+  const [speedIdx, setSpeedIdx] = import_react31.default.useState(1);
   const current2 = clampFrameIndex(frameIndex, frames);
-  const currentRef = import_react26.default.useRef(current2);
+  const currentRef = import_react31.default.useRef(current2);
   currentRef.current = current2;
-  const selectRef = import_react26.default.useRef(onSelectFrame);
+  const selectRef = import_react31.default.useRef(onSelectFrame);
   selectRef.current = onSelectFrame;
-  import_react26.default.useEffect(() => {
+  import_react31.default.useEffect(() => {
     if ((disabled || frames.length < 2) && playing) setPlaying(false);
   }, [disabled, frames.length, playing]);
-  import_react26.default.useEffect(() => {
+  import_react31.default.useEffect(() => {
     if (!playing || disabled || frames.length < 2) return void 0;
     const intervalMs = PLAYBACK_SPEEDS[speedIdx]?.ms ?? 1e3;
     const timer = setInterval(() => {
@@ -21341,7 +22725,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
     const next = (current2 + delta + frames.length) % frames.length;
     onSelectFrame?.(source.id, next);
   };
-  return h22(
+  return h25(
     "div",
     {
       className: `mv-rtime${disabled ? " dim" : ""}`,
@@ -21349,19 +22733,19 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
       role: "region",
       "aria-label": t2("rasterTime.sliderLabel", { name: source.name })
     },
-    h22(
+    h25(
       "div",
       { className: "mv-rtime-head" },
-      h22("span", { className: "mv-rtime-tag" }, t2("rasterTime.title")),
-      h22(
+      h25("span", { className: "mv-rtime-tag" }, t2("rasterTime.title")),
+      h25(
         "span",
         { className: "mv-rtime-current", title: valueText },
-        h22("span", { className: "mv-rtime-label" }, active.label),
-        showDate ? h22("span", { className: "mv-rtime-date" }, active.time) : null
+        h25("span", { className: "mv-rtime-label" }, active.label),
+        showDate ? h25("span", { className: "mv-rtime-date" }, active.time) : null
       ),
-      h22("span", { className: "mv-rtime-count" }, `${current2 + 1}/${frames.length}`)
+      h25("span", { className: "mv-rtime-count" }, `${current2 + 1}/${frames.length}`)
     ),
-    h22("input", {
+    h25("input", {
       type: "range",
       className: "mv-rtime-range",
       min: 0,
@@ -21380,16 +22764,16 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         onSelectFrame?.(source.id, Number(event.target.value));
       }
     }),
-    h22(
+    h25(
       "div",
       { className: "mv-rtime-bounds", "aria-hidden": true },
-      h22("span", null, first.time || first.label),
-      h22("span", null, last.time || last.label)
+      h25("span", null, first.time || first.label),
+      h25("span", null, last.time || last.label)
     ),
-    h22(
+    h25(
       "div",
       { className: "mv-rtime-controls" },
-      h22(
+      h25(
         "button",
         {
           type: "button",
@@ -21400,7 +22784,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         },
         "⏮"
       ),
-      h22(
+      h25(
         "button",
         {
           type: "button",
@@ -21411,7 +22795,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         },
         playing ? `⏸ ${t2("rasterTime.pause")}` : `▶ ${t2("rasterTime.play")}`
       ),
-      h22(
+      h25(
         "button",
         {
           type: "button",
@@ -21422,7 +22806,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         },
         "⏭"
       ),
-      h22(
+      h25(
         "button",
         {
           type: "button",
@@ -21438,7 +22822,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
 }
 
 // src/client/ui/layers-surface.js
-var h23 = import_react27.default.createElement;
+var h26 = import_react32.default.createElement;
 var OVERLAY_KIND_LABEL = { wms: "WMS", xyz: "XYZ", arcgis: "ArcGIS" };
 function LayersSurface({
   t: t2,
@@ -21475,7 +22859,7 @@ function LayersSurface({
   onAddLayer
 }) {
   const rowMenu = useRowMenu();
-  const [expanded, setExpanded] = import_react27.default.useState({});
+  const [expanded, setExpanded] = import_react32.default.useState({});
   const [openVector, toggleVector] = useGroupOpen("vector");
   const [openRaster, toggleRaster] = useGroupOpen("raster");
   const [openImagery, toggleImagery] = useGroupOpen("imagery", false);
@@ -21488,18 +22872,18 @@ function LayersSurface({
   const imagerySummary = settings?.imagery == null ? t2("layers.imageryNone") : activeImagerySource?.name ?? String(settings.imagery);
   const activeTerrainSource = terrainActive == null ? null : terrainSources.find((source) => source.id === terrainActive) ?? null;
   const terrainSummary = terrainActive == null ? t2("layers.terrainNone") : activeTerrainSource?.name ?? String(terrainActive);
-  const radioRow = (key, label, active, onClick) => h23(
+  const radioRow = (key, label, active, onClick) => h26(
     "button",
     { key, type: "button", className: `mv-layer mv-choice${active ? " on" : ""}`, "aria-pressed": active, onClick },
-    h23("span", { className: "name" }, h23("span", { className: "mv-row-name" }, label)),
-    h23("span", { className: "tick", "aria-hidden": true }, active ? "✓" : "")
+    h26("span", { className: "name" }, h26("span", { className: "mv-row-name" }, label)),
+    h26("span", { className: "tick", "aria-hidden": true }, active ? "✓" : "")
   );
-  const action = (icon, label, onClick, disabled = false) => h23(
+  const action = (icon, label, onClick, disabled = false) => h26(
     "button",
     { type: "button", className: "mv-icon-btn", title: label, "aria-label": label, disabled, onClick: disabled ? void 0 : onClick },
-    h23(GlyphIcon, { name: icon, size: 15 })
+    h26(GlyphIcon, { name: icon, size: 15 })
   );
-  const clearButton = (label, count, onClick) => h23(
+  const clearButton = (label, count, onClick) => h26(
     "button",
     {
       type: "button",
@@ -21509,16 +22893,16 @@ function LayersSurface({
       disabled: count === 0,
       onClick: count === 0 ? void 0 : onClick
     },
-    h23(LayerActionIcon, { kind: "delete", size: 15 })
+    h26(LayerActionIcon, { kind: "delete", size: 15 })
   );
   const featureCount = (row2) => {
     const features = Array.isArray(overlayDetails?.[row2.index]) ? overlayDetails[row2.index] : [];
     return features.length;
   };
-  const featureRow = (row2, feat) => h23(
+  const featureRow = (row2, feat) => h26(
     "div",
     { key: feat.featureId || `${row2.id}-${feat.featureIndex}`, className: "mv-overlay-feature" },
-    h23(
+    h26(
       "button",
       {
         type: "button",
@@ -21526,15 +22910,15 @@ function LayersSurface({
         title: t2("layers.featureSelectHint"),
         onClick: () => onSelectAgentFeature?.(row2.index, feat.featureIndex)
       },
-      h23("span", {
+      h26("span", {
         className: "mv-overlay-feature-dot",
         "aria-hidden": true,
         style: { background: VECTOR_COLORS[feat.style] ?? VECTOR_COLORS.accent }
       }),
-      h23("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
-      h23("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
+      h26("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
+      h26("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
     ),
-    onFlyAgentFeature ? h23(
+    onFlyAgentFeature ? h26(
       "button",
       {
         type: "button",
@@ -21543,9 +22927,9 @@ function LayersSurface({
         "aria-label": t2("btn.flyTo"),
         onClick: () => onFlyAgentFeature(row2.index, feat.featureIndex)
       },
-      h23(LayerActionIcon, { kind: "locate", size: 15 })
+      h26(LayerActionIcon, { kind: "locate", size: 15 })
     ) : null,
-    onRemoveAgentFeature ? h23(
+    onRemoveAgentFeature ? h26(
       "button",
       {
         type: "button",
@@ -21554,7 +22938,7 @@ function LayersSurface({
         "aria-label": t2("btn.delete"),
         onClick: () => onRemoveAgentFeature(row2.index, feat.featureIndex)
       },
-      h23(LayerActionIcon, { kind: "delete", size: 15 })
+      h26(LayerActionIcon, { kind: "delete", size: 15 })
     ) : null
   );
   const importRow = (row2) => {
@@ -21563,24 +22947,24 @@ function LayersSurface({
     const isOpen = Boolean(expanded[`import-${row2.id}`]);
     const color = VECTOR_COLORS[features[0]?.style] ?? VECTOR_COLORS.accent;
     const rowId = `import-${row2.id}`;
-    return h23(
+    return h26(
       "div",
       { key: row2.id, className: "mv-lgroup-item" },
-      h23(LayerRow, {
+      h26(LayerRow, {
         t: t2,
         id: rowId,
         name: row2.label,
         meta: count > 0 ? `${count} ${t2("layers.propsFeaturesUnit")}` : row2.detail,
         off: row2.hidden === true,
-        lead: h23(
-          import_react27.default.Fragment,
+        lead: h26(
+          import_react32.default.Fragment,
           null,
-          h23(RowEye, {
+          h26(RowEye, {
             t: t2,
             visible: row2.hidden !== true,
             onToggle: () => onToggleOverlayVisible?.(row2.kind, row2.index, row2.hidden === true)
           }),
-          features.length > 0 ? h23(
+          features.length > 0 ? h26(
             "button",
             {
               type: "button",
@@ -21592,9 +22976,9 @@ function LayersSurface({
             },
             isOpen ? "▾" : "▸"
           ) : null,
-          h23(RowDot, { color })
+          h26(RowDot, { color })
         ),
-        trail: onFlyAgentOverlay ? h23(
+        trail: onFlyAgentOverlay ? h26(
           "button",
           {
             type: "button",
@@ -21603,7 +22987,7 @@ function LayersSurface({
             "aria-label": t2("btn.flyTo"),
             onClick: () => onFlyAgentOverlay?.(row2.kind, row2.index)
           },
-          h23(LayerActionIcon, { kind: "locate", size: 15 })
+          h26(LayerActionIcon, { kind: "locate", size: 15 })
         ) : null,
         menu: [
           { key: "fly", label: t2("btn.flyTo"), onClick: () => onFlyAgentOverlay?.(row2.kind, row2.index) },
@@ -21623,7 +23007,7 @@ function LayersSurface({
         onNameClick: () => onFlyAgentOverlay?.(row2.kind, row2.index),
         onNameDoubleClick: () => onOpenLayerProperties?.({ kind: "vector", index: row2.index })
       }),
-      features.length > 0 && isOpen ? h23(
+      features.length > 0 && isOpen ? h26(
         "div",
         { className: "mv-overlay-features" },
         ...features.map((feat) => featureRow(row2, feat))
@@ -21634,25 +23018,25 @@ function LayersSurface({
     const percent = Math.round((overlay.opacity ?? 1) * 100);
     const swipeOn = swipeState?.kind === "raster" && swipeState?.id === overlay.id;
     const kid = `raster-${overlay.id}`;
-    return h23(
+    return h26(
       "div",
       { key: overlay.id, className: "mv-lgroup-item" },
-      h23(LayerRow, {
+      h26(LayerRow, {
         t: t2,
         id: kid,
         name: overlay.name,
         meta: `${OVERLAY_KIND_LABEL[overlay.type] ?? String(overlay.type).toUpperCase()} · ${percent}%${hasRasterTimeline(overlay) ? ` · ${t2("rasterTime.badge")}` : ""}`,
         title: overlay.url,
         off: overlay.visible === false,
-        lead: h23(RowEye, {
+        lead: h26(RowEye, {
           t: t2,
           visible: overlay.visible !== false,
           onToggle: () => onOverlayVisible?.(overlay.id, overlay.visible === false)
         }),
-        trail: h23(
-          import_react27.default.Fragment,
+        trail: h26(
+          import_react32.default.Fragment,
           null,
-          h23(
+          h26(
             "button",
             {
               type: "button",
@@ -21662,9 +23046,9 @@ function LayersSurface({
               disabled: index === 0,
               onClick: index === 0 ? void 0 : () => onOverlayMove?.(overlay.id, -1)
             },
-            h23(LayerActionIcon, { kind: "up", size: 14 })
+            h26(LayerActionIcon, { kind: "up", size: 14 })
           ),
-          h23(
+          h26(
             "button",
             {
               type: "button",
@@ -21674,7 +23058,7 @@ function LayersSurface({
               disabled: index === overlays.length - 1,
               onClick: index === overlays.length - 1 ? void 0 : () => onOverlayMove?.(overlay.id, 1)
             },
-            h23(LayerActionIcon, { kind: "down", size: 14 })
+            h26(LayerActionIcon, { kind: "down", size: 14 })
           )
         ),
         menu: [
@@ -21694,7 +23078,7 @@ function LayersSurface({
         menuOpen: rowMenu.openId === kid,
         onMenuToggle: rowMenu.setOpenId
       }),
-      hasRasterTimeline(overlay) ? h23(RasterTimeline, {
+      hasRasterTimeline(overlay) ? h26(RasterTimeline, {
         t: t2,
         source: overlay,
         frameIndex: rasterFrames?.[overlay.id] ?? 0,
@@ -21703,10 +23087,10 @@ function LayersSurface({
       }) : null
     );
   };
-  return h23(
+  return h26(
     "div",
     { key: "list-surface", className: "mv-layer-list", ref: rowMenu.ref },
-    h23(
+    h26(
       LayerGroup,
       {
         t: t2,
@@ -21715,11 +23099,11 @@ function LayersSurface({
         count: groupCount(imports),
         open: openVector,
         onToggle: toggleVector,
-        actions: h23(
-          import_react27.default.Fragment,
+        actions: h26(
+          import_react32.default.Fragment,
           null,
           onAddLayer ? action("import", t2("layers.importVector"), () => onAddLayer("vector")) : null,
-          vectorExport ? h23(
+          vectorExport ? h26(
             "button",
             {
               type: "button",
@@ -21737,7 +23121,7 @@ function LayersSurface({
       },
       imports.length > 0 ? imports.map(importRow) : null
     ),
-    h23(
+    h26(
       LayerGroup,
       {
         t: t2,
@@ -21751,7 +23135,7 @@ function LayersSurface({
       },
       overlays.length > 0 ? overlays.map(overlayRow) : null
     ),
-    h23(
+    h26(
       LayerGroup,
       {
         t: t2,
@@ -21762,25 +23146,25 @@ function LayersSurface({
         onToggle: toggleImagery,
         hint: openImagery ? null : `${t2("layers.imageryCurrent")} ${imagerySummary}`
       },
-      h23(
-        import_react27.default.Fragment,
+      h26(
+        import_react32.default.Fragment,
         null,
         radioRow("i-off", t2("menu.none"), settings?.imagery == null, () => onSelectImagery(null)),
         imagerySources.map(
           (source) => radioRow(`i-${source.id}`, source.name, settings?.imagery === source.id, () => onSelectImagery(source.id))
         ),
-        h23("p", { className: "mv-none mv-imagery-hint" }, t2("layers.imageryCoverageHint"))
+        h26("p", { className: "mv-none mv-imagery-hint" }, t2("layers.imageryCoverageHint"))
       )
     ),
     // The active multi-period basemap keeps its timeline outside the fold: frame
     // switching is the reason the layer exists, not a detail of its group.
-    activeImagerySource && hasRasterTimeline(activeImagerySource) ? h23(RasterTimeline, {
+    activeImagerySource && hasRasterTimeline(activeImagerySource) ? h26(RasterTimeline, {
       t: t2,
       source: activeImagerySource,
       frameIndex: rasterFrames?.[activeImagerySource.id] ?? 0,
       onSelectFrame: onSelectRasterFrame
     }) : null,
-    h23(
+    h26(
       LayerGroup,
       {
         t: t2,
@@ -21790,8 +23174,8 @@ function LayersSurface({
         onToggle: toggleTerrain,
         hint: openTerrain ? null : `${t2("layers.terrainCurrent")} ${terrainSummary}`
       },
-      h23(
-        import_react27.default.Fragment,
+      h26(
+        import_react32.default.Fragment,
         null,
         radioRow("t-off", t2("menu.terrainOff"), terrainActive === null, () => onSelectTerrain(null)),
         terrainSources.map(
@@ -21799,11 +23183,11 @@ function LayersSurface({
         )
       )
     ),
-    terrainError ? h23(
+    terrainError ? h26(
       "div",
       { className: "mv-none mv-terrain-error" },
-      h23("span", null, terrainError),
-      h23(
+      h26("span", null, terrainError),
+      h26(
         "button",
         { type: "button", className: "mv-icon-btn", title: t2("terrain.retry"), "aria-label": t2("terrain.retry"), onClick: onRetryTerrain },
         "↻"
@@ -21813,7 +23197,7 @@ function LayersSurface({
 }
 
 // src/client/ui/layers-panel.js
-var h24 = import_react28.default.createElement;
+var h27 = import_react33.default.createElement;
 var nextTabsId = 0;
 var TAB_KEY = "layers.tab.surface";
 function LayersPanel({
@@ -21866,8 +23250,8 @@ function LayersPanel({
   forceFloat = false,
   onFloatingChange
 }) {
-  const [tab, setTab] = import_react28.default.useState(() => readPanelFlag(TAB_KEY, false) ? "surface" : "3d");
-  const selectTab = import_react28.default.useCallback((next) => {
+  const [tab, setTab] = import_react33.default.useState(() => readPanelFlag(TAB_KEY, false) ? "surface" : "3d");
+  const selectTab = import_react33.default.useCallback((next) => {
     setTab(next);
     writePanelFlag(TAB_KEY, next === "surface");
   }, []);
@@ -21889,11 +23273,11 @@ function LayersPanel({
     restoreSaved: false,
     hasExplicitWidth: Boolean(resize.size.width)
   });
-  import_react28.default.useEffect(() => {
+  import_react33.default.useEffect(() => {
     onFloatingChange?.(floating.moved);
   }, [floating.moved, onFloatingChange]);
-  const tabsId = import_react28.default.useMemo(() => `mv-data-${++nextTabsId}`, []);
-  const tabsRef = import_react28.default.useRef(null);
+  const tabsId = import_react33.default.useMemo(() => `mv-data-${++nextTabsId}`, []);
+  const tabsRef = import_react33.default.useRef(null);
   const onTabKey = (event) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
@@ -21908,7 +23292,7 @@ function LayersPanel({
   const entitiesCount = layers2.length + annotations.length + measurements.length;
   const surfaceCount = imports.length + overlayCount;
   const panelStyle = embedded ? void 0 : floating.moved ? { ...floating.style, ...resize.style } : { ...floating.style, height: resize.style?.height, maxHeight: resize.style?.maxHeight };
-  const tabButton = (value, label, count) => h24(
+  const tabButton = (value, label, count) => h27(
     "button",
     {
       type: "button",
@@ -21923,7 +23307,7 @@ function LayersPanel({
     },
     `${label}${count > 0 ? ` · ${count}` : ""}`
   );
-  return h24(
+  return h27(
     "div",
     {
       className: `mv-layers mv-glass ${floating.className}${embedded ? " in-dock" : ""}`,
@@ -21931,16 +23315,16 @@ function LayersPanel({
       style: panelStyle,
       ...floating.panelProps
     },
-    h24(
+    h27(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h24("span", { className: "title" }, t2("layers.title")),
-      h24(
+      h27("span", { className: "title" }, t2("layers.title")),
+      h27(
         "div",
         { className: "mv-head-actions" },
         floating.resetButton,
-        h24(
+        h27(
           "button",
           {
             type: "button",
@@ -21951,7 +23335,7 @@ function LayersPanel({
           },
           "＋"
         ),
-        h24(
+        h27(
           "button",
           {
             type: "button",
@@ -21962,7 +23346,7 @@ function LayersPanel({
           },
           "ⓘ"
         ),
-        h24(
+        h27(
           "button",
           {
             type: "button",
@@ -21976,7 +23360,7 @@ function LayersPanel({
       )
     ),
     floating.liveRegion,
-    h24(
+    h27(
       "div",
       {
         key: "layer-tabs",
@@ -21989,10 +23373,10 @@ function LayersPanel({
       tabButton("3d", t2("layers.tab.3d"), entitiesCount),
       tabButton("surface", t2("layers.tab.surface"), surfaceCount)
     ),
-    h24(
+    h27(
       "div",
       { id: `${tabsId}-panel`, role: "tabpanel", "aria-labelledby": `${tabsId}-${tab}`, className: "mv-data-panel" },
-      tab === "3d" ? h24(LayersEntities, {
+      tab === "3d" ? h27(LayersEntities, {
         t: t2,
         layers: layers2,
         shaderActive,
@@ -22022,7 +23406,7 @@ function LayersPanel({
         canSend,
         onClearAnnotations,
         onClearMeasurements
-      }) : h24(LayersSurface, {
+      }) : h27(LayersSurface, {
         t: t2,
         config,
         settings,
@@ -22055,7 +23439,7 @@ function LayersPanel({
         onAddLayer
       })
     ),
-    h24(ResizeHandle, {
+    h27(ResizeHandle, {
       axis: "height",
       edge: "bottom",
       label: t2("resize.height"),
@@ -22065,7 +23449,7 @@ function LayersPanel({
       min: resize.minHeight,
       max: resize.maxHeight
     }),
-    floating.moved ? h24(ResizeHandle, {
+    floating.moved ? h27(ResizeHandle, {
       axis: "corner",
       edge: "corner",
       label: t2("resize.size"),
@@ -22079,8 +23463,8 @@ function LayersPanel({
 }
 
 // src/client/ui/place-search.js
-var import_react29 = __toESM(require("react"), 1);
-var h25 = import_react29.default.createElement;
+var import_react34 = __toESM(require("react"), 1);
+var h28 = import_react34.default.createElement;
 var pref = "dsh-digital-earth.place-provider";
 function preferred() {
   try {
@@ -22096,15 +23480,15 @@ function remember(id) {
   }
 }
 function PlaceSearchPanel({ t: t2, url, onFly }) {
-  const [config, setConfig] = import_react29.default.useState(null);
-  const [provider, setProvider] = import_react29.default.useState(preferred);
-  const [query, setQuery] = import_react29.default.useState("");
-  const [key, setKey] = import_react29.default.useState("");
-  const [editing, setEditing] = import_react29.default.useState(false);
-  const [busy, setBusy] = import_react29.default.useState(false);
-  const [error, setError] = import_react29.default.useState("");
-  const [results, setResults] = import_react29.default.useState(null);
-  const active = import_react29.default.useRef(null);
+  const [config, setConfig] = import_react34.default.useState(null);
+  const [provider, setProvider] = import_react34.default.useState(preferred);
+  const [query, setQuery] = import_react34.default.useState("");
+  const [key, setKey] = import_react34.default.useState("");
+  const [editing, setEditing] = import_react34.default.useState(false);
+  const [busy, setBusy] = import_react34.default.useState(false);
+  const [error, setError] = import_react34.default.useState("");
+  const [results, setResults] = import_react34.default.useState(null);
+  const active = import_react34.default.useRef(null);
   const enabled = (config?.providers ?? []).filter((entry3) => entry3.enabled);
   const usable = enabled.some((entry3) => entry3.id === provider) ? provider : enabled[0]?.id ?? "";
   const entry2 = placeProvider(config, usable);
@@ -22112,9 +23496,9 @@ function PlaceSearchPanel({ t: t2, url, onFly }) {
   const configured = entry2?.configured === true;
   const managed = entry2?.managed === true;
   const keyField = Boolean(usable) && meta.needsKey && !managed && (editing || !configured);
-  const link = (href, text) => h25("a", { href, target: "_blank", rel: "noreferrer" }, text);
-  import_react29.default.useEffect(() => () => active.current?.abort(), []);
-  import_react29.default.useEffect(() => {
+  const link = (href, text) => h28("a", { href, target: "_blank", rel: "noreferrer" }, text);
+  import_react34.default.useEffect(() => () => active.current?.abort(), []);
+  import_react34.default.useEffect(() => {
     const controller = new AbortController();
     placeRequest(url, "GET", null, controller.signal).then((data) => {
       if (controller.signal.aborted) return;
@@ -22129,7 +23513,7 @@ function PlaceSearchPanel({ t: t2, url, onFly }) {
     });
     return () => controller.abort();
   }, [url]);
-  import_react29.default.useEffect(() => {
+  import_react34.default.useEffect(() => {
     if (config && usable && usable !== provider) {
       setProvider(usable);
       remember(usable);
@@ -22175,63 +23559,63 @@ function PlaceSearchPanel({ t: t2, url, onFly }) {
     }
   }
   const status = !usable ? t2("places.noneEnabled") : busy ? t2("places.busy") : error ? placeErrorMessage(t2, error, entry2) : results?.length === 0 ? t2("places.empty") : "";
-  return h25(
+  return h28(
     "div",
     { className: "mv-places", "aria-label": t2("places.title") },
-    h25(
+    h28(
       "form",
       { onSubmit: (event) => {
         event.preventDefault();
         if (!busy && usable && query.trim()) void search();
       } },
-      h25(
+      h28(
         "div",
         { className: "mv-places-query" },
-        h25("input", { type: "search", maxLength: 160, value: query, placeholder: t2("places.placeholder"), "aria-label": t2("places.title"), disabled: !usable, onChange: (event) => {
+        h28("input", { type: "search", maxLength: 160, value: query, placeholder: t2("places.placeholder"), "aria-label": t2("places.title"), disabled: !usable, onChange: (event) => {
           reset();
           setQuery(event.target.value);
         } }),
-        h25("button", { type: "submit", className: "mv-places-submit", disabled: busy || !usable || !query.trim() || keyField && !key.trim() }, keyField ? t2("places.saveSearch") : t2("places.search"))
+        h28("button", { type: "submit", className: "mv-places-submit", disabled: busy || !usable || !query.trim() || keyField && !key.trim() }, keyField ? t2("places.saveSearch") : t2("places.search"))
       ),
-      usable ? h25(
+      usable ? h28(
         "div",
         { className: "mv-places-source" },
-        h25("label", null, t2("places.source"), h25("select", { value: usable, onChange: changeProvider }, enabled.map((item) => h25("option", { key: item.id, value: item.id }, providerLabel(t2, item))))),
-        keyField ? null : configured && !managed && meta.needsKey ? h25("button", { type: "button", className: "mv-place-link", onClick: () => {
+        h28("label", null, t2("places.source"), h28("select", { value: usable, onChange: changeProvider }, enabled.map((item) => h28("option", { key: item.id, value: item.id }, providerLabel(t2, item))))),
+        keyField ? null : configured && !managed && meta.needsKey ? h28("button", { type: "button", className: "mv-place-link", onClick: () => {
           reset();
           setEditing(!editing);
           setKey("");
         } }, editing ? t2("btn.cancel") : t2("places.changeKey")) : null
       ) : null,
-      keyField ? h25(
+      keyField ? h28(
         "label",
         { className: "mv-places-key" },
-        h25(
+        h28(
           "span",
           { className: "mv-places-key-head" },
-          h25("strong", null, `${providerLabel(t2, entry2)} · ${t2("settings.places.keyLabel")}`),
+          h28("strong", null, `${providerLabel(t2, entry2)} · ${t2("settings.places.keyLabel")}`),
           meta.help ? link(meta.help, `${t2("settings.places.getKey")} ↗`) : null
         ),
-        h25("input", { type: "password", autoComplete: "off", maxLength: 128, value: key, placeholder: managed ? t2("settings.places.managed") : t2("settings.places.keyLabel"), "aria-label": `${providerLabel(t2, entry2)} · ${t2("settings.places.keyLabel")}`, onChange: (event) => setKey(event.target.value) })
+        h28("input", { type: "password", autoComplete: "off", maxLength: 128, value: key, placeholder: managed ? t2("settings.places.managed") : t2("settings.places.keyLabel"), "aria-label": `${providerLabel(t2, entry2)} · ${t2("settings.places.keyLabel")}`, onChange: (event) => setKey(event.target.value) })
       ) : null
     ),
-    h25("div", { role: "status", "aria-live": "polite", className: `mv-places-status${error ? " is-error" : ""}` }, status),
-    results?.length ? h25("ul", null, results.map((row2, i) => h25(
+    h28("div", { role: "status", "aria-live": "polite", className: `mv-places-status${error ? " is-error" : ""}` }, status),
+    results?.length ? h28("ul", null, results.map((row2, i) => h28(
       "li",
       { key: i },
       // A result flies the camera and keeps the panel open, so several places
       // can be compared without reopening the search.
-      h25(
+      h28(
         "button",
         { type: "button", className: "mv-places-row", onClick: () => {
           if (row2.region) void search(row2.region);
           else if (!onFly(row2)) setError("camera");
         } },
-        h25("strong", null, row2.name),
-        h25("span", null, row2.region ? t2("places.refine") : row2.detail || [row2.lon, row2.lat].map((n) => n.toFixed(4)).join(", "))
+        h28("strong", null, row2.name),
+        h28("span", null, row2.region ? t2("places.refine") : row2.detail || [row2.lon, row2.lat].map((n) => n.toFixed(4)).join(", "))
       )
     ))) : null,
-    meta.osm && usable ? h25(
+    meta.osm && usable ? h28(
       "footer",
       null,
       link("https://www.openstreetmap.org/copyright", t2("places.attribution")),
@@ -22241,7 +23625,7 @@ function PlaceSearchPanel({ t: t2, url, onFly }) {
 }
 
 // src/client/ui/tools-panel.js
-var import_react30 = __toESM(require("react"), 1);
+var import_react35 = __toESM(require("react"), 1);
 
 // src/client/ui/tool-catalog.js
 var TOOL_ENTRIES = [
@@ -22271,7 +23655,7 @@ function toolEntry(id) {
 }
 
 // src/client/ui/tools-panel.js
-var h26 = import_react30.default.createElement;
+var h29 = import_react35.default.createElement;
 function ToolsPanel({
   t: t2,
   openWindows = [],
@@ -22281,7 +23665,10 @@ function ToolsPanel({
   onCollapse,
   embedded = false,
   forceFloat = false,
-  onFloatingChange
+  onFloatingChange,
+  surfaceId = null,
+  sessionId = null,
+  docked = false
 }) {
   const resize = usePanelResize({
     storageKey: "tools",
@@ -22301,10 +23688,10 @@ function ToolsPanel({
     restoreSaved: false,
     hasExplicitWidth: Boolean(resize.size.width)
   });
-  import_react30.default.useEffect(() => {
+  import_react35.default.useEffect(() => {
     onFloatingChange?.(floating.moved);
   }, [floating.moved, onFloatingChange]);
-  const [indexMinimizedState, setIndexMinimized] = import_react30.default.useState(() => readPanelFlag(TOOLS_MINIMIZED_KEY, false));
+  const [indexMinimizedState, setIndexMinimized] = import_react35.default.useState(() => readPanelFlag(TOOLS_MINIMIZED_KEY, false));
   const indexMinimized = embedded ? false : indexMinimizedState;
   const activeEntries = (Array.isArray(openWindows) ? openWindows : []).map((win) => toolEntry(typeof win === "string" ? win : win?.id)).filter(Boolean);
   const openSet = new Set(activeEntries.map((item) => item.id));
@@ -22317,7 +23704,7 @@ function ToolsPanel({
   };
   const row2 = (item) => {
     const active = openSet.has(item.id);
-    return h26(
+    return h29(
       "button",
       {
         key: item.id,
@@ -22336,13 +23723,13 @@ function ToolsPanel({
           onSelectTool?.(item.id);
         }
       },
-      h26("span", { className: "mv-tool-entry-icon" }, h26(ToolEntryIcon, { kind: item.icon })),
-      h26("span", { className: "mv-tool-entry-name" }, t2(item.labelKey)),
-      active ? h26("span", { className: "mv-tool-entry-dot", "aria-hidden": true }) : null
+      h29("span", { className: "mv-tool-entry-icon" }, h29(ToolEntryIcon, { kind: item.icon })),
+      h29("span", { className: "mv-tool-entry-name" }, t2(item.labelKey)),
+      active ? h29("span", { className: "mv-tool-entry-dot", "aria-hidden": true }) : null
     );
   };
   const panelStyle = embedded ? void 0 : indexMinimized ? floating.moved ? floating.style : { zIndex: floating.zIndex } : floating.moved ? { ...floating.style, ...resize.style } : { ...floating.style, height: resize.style?.height, maxHeight: resize.style?.maxHeight };
-  return h26(
+  return h29(
     "div",
     {
       className: `mv-tools mv-glass ${floating.className}${indexMinimized ? " minimized" : ""}${embedded ? " in-dock" : ""}`,
@@ -22350,17 +23737,17 @@ function ToolsPanel({
       style: panelStyle,
       ...floating.panelProps
     },
-    h26(
+    h29(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h26(
+      h29(
         "span",
         { className: "mv-tools-title" },
-        h26("span", null, t2("tools.title")),
-        activeEntries.length > 0 && !indexMinimized ? h26("span", { className: "mv-tools-count" }, t2("tools.openCount", { n: activeEntries.length })) : null,
+        h29("span", null, t2("tools.title")),
+        activeEntries.length > 0 && !indexMinimized ? h29("span", { className: "mv-tools-count" }, t2("tools.openCount", { n: activeEntries.length })) : null,
         indexMinimized ? activeEntries.map(
-          (entry2) => h26(
+          (entry2) => h29(
             "button",
             {
               key: entry2.id,
@@ -22372,11 +23759,11 @@ function ToolsPanel({
           )
         ) : null
       ),
-      h26(
+      h29(
         "div",
         { className: "mv-head-actions" },
         floating.resetButton,
-        h26(
+        h29(
           "button",
           {
             type: "button",
@@ -22388,24 +23775,25 @@ function ToolsPanel({
           },
           indexMinimized ? "▸" : "▾"
         ),
-        h26("button", { type: "button", className: "mv-icon-btn", title: t2("tools.collapse"), "aria-label": t2("tools.collapse"), onClick: onCollapse }, "✕")
+        h29("button", { type: "button", className: "mv-icon-btn", title: t2("tools.collapse"), "aria-label": t2("tools.collapse"), onClick: onCollapse }, "✕")
       )
     ),
     floating.liveRegion,
-    indexMinimized ? null : h26(
+    indexMinimized ? null : h29(
       "div",
       { className: "mv-tool-index-wrap" },
-      h26(
+      h29(
         "div",
         { className: "mv-tool-index", role: "navigation", "aria-label": t2("tools.index") },
         ...toolGroups().flatMap((group) => [
-          h26("div", { key: `group:${group.titleKey}`, className: "mv-tool-group-title" }, t2(group.titleKey)),
+          h29("div", { key: `group:${group.titleKey}`, className: "mv-tool-group-title" }, t2(group.titleKey)),
           ...group.entries.map(row2)
         ])
       ),
-      h26("p", { className: "mv-tools-hint" }, t2("tools.independentHint"))
+      h29(ToolsExtensionHost, { key: "extension", surfaceId, sessionId, docked, t: t2 }),
+      h29("p", { className: "mv-tools-hint" }, t2("tools.independentHint"))
     ),
-    indexMinimized ? null : h26(ResizeHandle, {
+    indexMinimized ? null : h29(ResizeHandle, {
       axis: "height",
       edge: "bottom",
       label: t2("resize.height"),
@@ -22415,7 +23803,7 @@ function ToolsPanel({
       min: resize.minHeight,
       max: resize.maxHeight
     }),
-    indexMinimized || !floating.moved ? null : h26(ResizeHandle, {
+    indexMinimized || !floating.moved ? null : h29(ResizeHandle, {
       axis: "corner",
       edge: "corner",
       label: t2("resize.size"),
@@ -22429,8 +23817,8 @@ function ToolsPanel({
 }
 
 // src/client/ui/tool-window.js
-var import_react31 = __toESM(require("react"), 1);
-var h27 = import_react31.default.createElement;
+var import_react36 = __toESM(require("react"), 1);
+var h30 = import_react36.default.createElement;
 function ToolWindow({
   t: t2,
   entry: entry2,
@@ -22469,7 +23857,7 @@ function ToolWindow({
     restoreSaved: false,
     hasExplicitWidth: Boolean(resize.size.width)
   });
-  import_react31.default.useEffect(() => {
+  import_react36.default.useEffect(() => {
     onFloatingChange?.(floating.moved);
   }, [floating.moved, onFloatingChange]);
   if (!entry2) return null;
@@ -22478,7 +23866,7 @@ function ToolWindow({
   const dockedResize = { height: resize.style?.height, maxHeight: resize.style?.maxHeight };
   const baseStyle = floating.moved ? { ...floating.style, ...resize.style } : { ...floating.style, ...dockedResize };
   const bodyStyle = embedded ? void 0 : minimized ? floating.moved ? floating.style : void 0 : expanded ? { ...baseStyle, height: "min(480px, 60vh)", maxHeight: "none", flex: "0 0 auto" } : baseStyle;
-  return h27(
+  return h30(
     "section",
     {
       className: `mv-toolwin mv-glass ${floating.className}${minimized ? " minimized" : ""}${expanded && !minimized ? " expanded" : ""}${embedded ? " in-dock" : ""}`,
@@ -22487,21 +23875,21 @@ function ToolWindow({
       "aria-label": label,
       ...floating.panelProps
     },
-    h27(
+    h30(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h27(
+      h30(
         "span",
         { className: "mv-toolwin-title" },
-        h27("span", { className: "mv-toolwin-badge" }, h27(ToolEntryIcon, { kind: entry2.icon, size: 14 })),
-        h27("span", null, label)
+        h30("span", { className: "mv-toolwin-badge" }, h30(ToolEntryIcon, { kind: entry2.icon, size: 14 })),
+        h30("span", null, label)
       ),
-      h27(
+      h30(
         "div",
         { className: "mv-head-actions" },
         floating.resetButton,
-        typeof onToggleExpand === "function" ? h27(
+        typeof onToggleExpand === "function" ? h30(
           "button",
           {
             type: "button",
@@ -22513,7 +23901,7 @@ function ToolWindow({
           },
           expanded && !minimized ? "⤡" : "⤢"
         ) : null,
-        h27(
+        h30(
           "button",
           {
             type: "button",
@@ -22525,7 +23913,7 @@ function ToolWindow({
           },
           minimized ? "▸" : "▾"
         ),
-        h27(
+        h30(
           "button",
           {
             type: "button",
@@ -22539,8 +23927,8 @@ function ToolWindow({
       )
     ),
     floating.liveRegion,
-    minimized && !embedded ? null : h27("div", { className: "mv-toolwin-body" }, children),
-    minimized || expanded ? null : h27(ResizeHandle, {
+    minimized && !embedded ? null : h30("div", { className: "mv-toolwin-body" }, children),
+    minimized || expanded ? null : h30(ResizeHandle, {
       axis: "height",
       edge: "bottom",
       label: t2("resize.height"),
@@ -22550,7 +23938,7 @@ function ToolWindow({
       min: resize.minHeight,
       max: resize.maxHeight
     }),
-    minimized || expanded || !floating.moved ? null : h27(ResizeHandle, {
+    minimized || expanded || !floating.moved ? null : h30(ResizeHandle, {
       axis: "corner",
       edge: "corner",
       label: t2("resize.size"),
@@ -22564,10 +23952,10 @@ function ToolWindow({
 }
 
 // src/client/ui/tool-windows.js
-var import_react40 = __toESM(require("react"), 1);
+var import_react45 = __toESM(require("react"), 1);
 
 // src/client/ui/sun-timeline.js
-var import_react32 = __toESM(require("react"), 1);
+var import_react37 = __toESM(require("react"), 1);
 
 // src/client/scene/sun-sky-fx.js
 var SUN_SKY_STAGE_NAME = "czm_dsh_sun_sky_fx";
@@ -23266,7 +24654,7 @@ function createSunTimeline({ getCesium, getViewer, getLayers }) {
 }
 
 // src/client/ui/sun-timeline.js
-var h28 = import_react32.default.createElement;
+var h31 = import_react37.default.createElement;
 var ZONE_MODES = ["scene", "browser", "utc"];
 var PLAYBACK_SPEEDS2 = [15, 60, 180];
 function translate(t2, key, vars) {
@@ -23278,19 +24666,19 @@ function translate(t2, key, vars) {
   }
 }
 function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, active }) {
-  const [enabled, setEnabled] = import_react32.default.useState(false);
-  const [zoneMode, setZoneMode] = import_react32.default.useState("scene");
-  const [day, setDay] = import_react32.default.useState(sunTodayInput);
-  const [minutes, setMinutes] = import_react32.default.useState(10 * 60);
-  const [shadows, setShadows] = import_react32.default.useState(true);
-  const [effects, setEffects] = import_react32.default.useState(true);
-  const [playing, setPlaying] = import_react32.default.useState(false);
-  const [speed, setSpeed] = import_react32.default.useState(60);
-  const [readout, setReadout] = import_react32.default.useState(null);
-  const [failed, setFailed] = import_react32.default.useState(null);
-  const sunRef = import_react32.default.useRef(null);
-  const exactMinutesRef = import_react32.default.useRef(10 * 60);
-  const layersRef = import_react32.default.useRef(getLayers);
+  const [enabled, setEnabled] = import_react37.default.useState(false);
+  const [zoneMode, setZoneMode] = import_react37.default.useState("scene");
+  const [day, setDay] = import_react37.default.useState(sunTodayInput);
+  const [minutes, setMinutes] = import_react37.default.useState(10 * 60);
+  const [shadows, setShadows] = import_react37.default.useState(true);
+  const [effects, setEffects] = import_react37.default.useState(true);
+  const [playing, setPlaying] = import_react37.default.useState(false);
+  const [speed, setSpeed] = import_react37.default.useState(60);
+  const [readout, setReadout] = import_react37.default.useState(null);
+  const [failed, setFailed] = import_react37.default.useState(null);
+  const sunRef = import_react37.default.useRef(null);
+  const exactMinutesRef = import_react37.default.useRef(10 * 60);
+  const layersRef = import_react37.default.useRef(getLayers);
   layersRef.current = getLayers;
   if (!sunRef.current) {
     sunRef.current = createSunTimeline({ getCesium, getViewer, getLayers: () => layersRef.current?.() });
@@ -23358,7 +24746,7 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
     setZoneMode(next);
     if (enabled) apply2(day, exactMinutesRef.current, shadows, next, effects);
   };
-  import_react32.default.useEffect(() => {
+  import_react37.default.useEffect(() => {
     if (!enabled || !playing || typeof requestAnimationFrame !== "function") return void 0;
     let frameId = 0;
     let lastTime = performance.now();
@@ -23387,7 +24775,7 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
     frameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frameId);
   }, [enabled, playing, speed, day, zoneMode, shadows, effects]);
-  import_react32.default.useEffect(() => {
+  import_react37.default.useEffect(() => {
     if (active !== false || !enabled) return;
     setPlaying(false);
     sunRef.current.restore();
@@ -23395,7 +24783,7 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
     setReadout(null);
     setFailed(null);
   }, [active, enabled]);
-  import_react32.default.useEffect(
+  import_react37.default.useEffect(
     () => () => {
       sunRef.current?.restore();
     },
@@ -23412,39 +24800,39 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
   };
   const notes = [];
   if (failed) {
-    notes.push(h28("p", { key: "failed", className: "mv-sun-note mv-sun-alert" }, failureText()));
+    notes.push(h31("p", { key: "failed", className: "mv-sun-note mv-sun-alert" }, failureText()));
   } else if (readout?.night) {
-    notes.push(h28("p", { key: "night", className: "mv-sun-note mv-sun-night" }, translate(t2, "sun.nightHint")));
+    notes.push(h31("p", { key: "night", className: "mv-sun-note mv-sun-night" }, translate(t2, "sun.nightHint")));
   }
-  notes.push(h28("p", { key: "tz", className: "mv-sun-note" }, translate(t2, "sun.timezoneHint")));
+  notes.push(h31("p", { key: "tz", className: "mv-sun-note" }, translate(t2, "sun.timezoneHint")));
   if (readout) {
-    notes.push(h28("p", { key: "sky", className: "mv-sun-note" }, translate(t2, effects ? "sun.fxHint" : "sun.skyHint")));
+    notes.push(h31("p", { key: "sky", className: "mv-sun-note" }, translate(t2, effects ? "sun.fxHint" : "sun.skyHint")));
   }
-  return h28(
+  return h31(
     "div",
     { className: "mv-sun" },
-    h28(
+    h31(
       "div",
       { className: "mv-sun-head" },
-      h28("b", null, t2("sun.title")),
-      h28(
+      h31("b", null, t2("sun.title")),
+      h31(
         "label",
         { className: "mv-sun-toggle" },
-        h28("input", { type: "checkbox", checked: enabled, onChange: (event) => toggle(event.target.checked) }),
+        h31("input", { type: "checkbox", checked: enabled, onChange: (event) => toggle(event.target.checked) }),
         t2("sun.enable")
       )
     ),
-    enabled ? h28(
-      import_react32.default.Fragment,
+    enabled ? h31(
+      import_react37.default.Fragment,
       null,
-      h28(
+      h31(
         "div",
         { className: "mv-sun-row" },
-        h28("span", null, t2("sun.date")),
-        h28("input", { type: "date", value: day, "aria-label": t2("sun.date"), onChange: (event) => changeDay(event.target.value) }),
-        h28("span", { className: "mv-sun-clock" }, sunClockLabel(minutes))
+        h31("span", null, t2("sun.date")),
+        h31("input", { type: "date", value: day, "aria-label": t2("sun.date"), onChange: (event) => changeDay(event.target.value) }),
+        h31("span", { className: "mv-sun-clock" }, sunClockLabel(minutes))
       ),
-      h28("input", {
+      h31("input", {
         className: "mv-sun-range",
         type: "range",
         min: 0,
@@ -23454,10 +24842,10 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
         "aria-label": t2("sun.time"),
         onChange: (event) => changeMinutes(Number(event.target.value))
       }),
-      h28(
+      h31(
         "div",
         { className: "mv-sun-playback" },
-        h28(
+        h31(
           "button",
           {
             type: "button",
@@ -23466,11 +24854,11 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
           },
           playing ? `⏸ ${translate(t2, "sun.pause") || "Pause"}` : `▶ ${translate(t2, "sun.play") || "Play"}`
         ),
-        h28(
+        h31(
           "div",
           { className: "mv-sun-speeds" },
           ...PLAYBACK_SPEEDS2.map(
-            (value) => h28(
+            (value) => h31(
               "button",
               {
                 key: value,
@@ -23483,53 +24871,53 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
           )
         )
       ),
-      h28(
+      h31(
         "div",
         { className: "mv-sun-row" },
-        h28("span", null, t2("sun.zone")),
-        h28(
+        h31("span", null, t2("sun.zone")),
+        h31(
           "select",
           { value: zoneMode, "aria-label": t2("sun.zone"), onChange: (event) => changeZone(event.target.value) },
-          ...ZONE_MODES.map((mode) => h28("option", { key: mode, value: mode }, translate(t2, `sun.zone.${mode}`)))
+          ...ZONE_MODES.map((mode) => h31("option", { key: mode, value: mode }, translate(t2, `sun.zone.${mode}`)))
         )
       ),
-      h28("div", { className: "mv-sun-zone" }, zoneLabel),
-      h28(
+      h31("div", { className: "mv-sun-zone" }, zoneLabel),
+      h31(
         "div",
         { className: "mv-sun-readout" },
-        h28("span", null, `${t2("sun.altitude")} ${readout ? `${readout.altitude.toFixed(1)}°` : "—"}`),
-        h28("span", null, `${t2("sun.azimuth")} ${readout ? `${readout.azimuth.toFixed(1)}°` : "—"}`)
+        h31("span", null, `${t2("sun.altitude")} ${readout ? `${readout.altitude.toFixed(1)}°` : "—"}`),
+        h31("span", null, `${t2("sun.azimuth")} ${readout ? `${readout.azimuth.toFixed(1)}°` : "—"}`)
       ),
-      h28(
+      h31(
         "div",
         { className: "mv-sun-checks" },
-        h28(
+        h31(
           "label",
           { className: "mv-sun-check" },
-          h28("input", { type: "checkbox", checked: shadows, onChange: (event) => changeShadows(event.target.checked) }),
+          h31("input", { type: "checkbox", checked: shadows, onChange: (event) => changeShadows(event.target.checked) }),
           t2("sun.shadows")
         ),
-        h28(
+        h31(
           "label",
           { className: "mv-sun-check" },
-          h28("input", { type: "checkbox", checked: effects, onChange: (event) => changeEffects(event.target.checked) }),
+          h31("input", { type: "checkbox", checked: effects, onChange: (event) => changeEffects(event.target.checked) }),
           translate(t2, "sun.effects") || "Sky & sun FX"
         )
       ),
       notes
-    ) : h28("p", { className: "mv-none" }, t2("sun.hint"))
+    ) : h31("p", { className: "mv-none" }, t2("sun.hint"))
   );
 }
 
 // src/client/ui/tools-bookmarks.js
-var import_react33 = __toESM(require("react"), 1);
-var h29 = import_react33.default.createElement;
+var import_react38 = __toESM(require("react"), 1);
+var h32 = import_react38.default.createElement;
 function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast }) {
-  const [bookmarks, setBookmarks] = import_react33.default.useState(() => loadBookmarks());
-  const [notice, setNotice] = import_react33.default.useState("");
-  const [activeId, setActiveId] = import_react33.default.useState(null);
-  const [editingId, setEditingId] = import_react33.default.useState(null);
-  const [draftName, setDraftName] = import_react33.default.useState("");
+  const [bookmarks, setBookmarks] = import_react38.default.useState(() => loadBookmarks());
+  const [notice, setNotice] = import_react38.default.useState("");
+  const [activeId, setActiveId] = import_react38.default.useState(null);
+  const [editingId, setEditingId] = import_react38.default.useState(null);
+  const [draftName, setDraftName] = import_react38.default.useState("");
   const persist = (next) => {
     setBookmarks(next);
     setNotice(saveBookmarks(next) ? "" : t2("bookmarks.saveFailed"));
@@ -23591,14 +24979,14 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
     setBookmarks(next);
     saveBookmarks(next);
   };
-  return h29(
-    import_react33.default.Fragment,
+  return h32(
+    import_react38.default.Fragment,
     null,
-    h29(
+    h32(
       "div",
       { className: "mv-group-actions" },
-      h29("button", { type: "button", className: "mv-cta", onClick: saveCurrent }, t2("bookmarks.save")),
-      h29(
+      h32("button", { type: "button", className: "mv-cta", onClick: saveCurrent }, t2("bookmarks.save")),
+      h32(
         "button",
         {
           type: "button",
@@ -23612,31 +25000,31 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
         t2("tour.start")
       )
     ),
-    bookmarks.length >= 2 ? h29(
+    bookmarks.length >= 2 ? h32(
       "div",
       { className: "mv-bm-bar" },
-      h29("span", { className: "mv-bm-bar-text" }, t2("bookmarks.tourOrder", { n: bookmarks.length })),
-      h29(
+      h32("span", { className: "mv-bm-bar-text" }, t2("bookmarks.tourOrder", { n: bookmarks.length })),
+      h32(
         "button",
         { type: "button", className: "mv-bm-bar-btn", title: t2("bookmarks.reverseHint"), onClick: reverseAll },
         t2("bookmarks.reverse")
       )
     ) : null,
-    notice !== "" ? h29("div", { className: "mv-none" }, notice) : null,
-    bookmarks.length === 0 ? h29("div", { className: "mv-none" }, t2("bookmarks.empty")) : h29(
+    notice !== "" ? h32("div", { className: "mv-none" }, notice) : null,
+    bookmarks.length === 0 ? h32("div", { className: "mv-none" }, t2("bookmarks.empty")) : h32(
       "div",
       { className: "mv-bm-list" },
       ...bookmarks.map((item, index) => {
         const meta = formatBookmarkMeta(item.view);
         const isEditing = editingId === item.id;
         const isActive = activeId === item.id;
-        return h29(
+        return h32(
           "div",
           { key: item.id, className: `mv-bookmark${isActive ? " active" : ""}` },
-          h29(
+          h32(
             "div",
             { className: "mv-bm-main" },
-            h29(
+            h32(
               "button",
               {
                 type: "button",
@@ -23644,21 +25032,21 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                 title: t2("bookmarks.flyHint"),
                 onClick: () => flyTo(item)
               },
-              item.thumb ? h29("img", { src: item.thumb, alt: item.name }) : h29(
+              item.thumb ? h32("img", { src: item.thumb, alt: item.name }) : h32(
                 "span",
                 { className: "mv-bm-thumb-ph" },
-                h29("strong", null, meta?.alt ?? "3D"),
-                h29("small", null, meta ? `${meta.compass}` : "")
+                h32("strong", null, meta?.alt ?? "3D"),
+                h32("small", null, meta ? `${meta.compass}` : "")
               ),
-              h29("span", { className: "mv-bm-index" }, String(index + 1))
+              h32("span", { className: "mv-bm-index" }, String(index + 1))
             ),
-            h29(
+            h32(
               "div",
               { className: "mv-bm-info" },
-              h29(
+              h32(
                 "div",
                 { className: "mv-bm-title-row" },
-                isEditing ? h29("input", {
+                isEditing ? h32("input", {
                   className: "mv-bm-rename",
                   value: draftName,
                   maxLength: 60,
@@ -23670,7 +25058,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     if (event.key === "Enter") commitRename(item.id);
                     else if (event.key === "Escape") setEditingId(null);
                   }
-                }) : h29(
+                }) : h32(
                   "button",
                   {
                     type: "button",
@@ -23681,10 +25069,10 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                   },
                   item.name
                 ),
-                h29(
+                h32(
                   "div",
                   { className: "mv-bm-ops" },
-                  h29(
+                  h32(
                     "button",
                     {
                       type: "button",
@@ -23696,7 +25084,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "↑"
                   ),
-                  h29(
+                  h32(
                     "button",
                     {
                       type: "button",
@@ -23708,7 +25096,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "↓"
                   ),
-                  h29(
+                  h32(
                     "button",
                     {
                       type: "button",
@@ -23719,7 +25107,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "✎"
                   ),
-                  h29(
+                  h32(
                     "button",
                     {
                       type: "button",
@@ -23730,7 +25118,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "↻"
                   ),
-                  h29(
+                  h32(
                     "button",
                     {
                       type: "button",
@@ -23743,7 +25131,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                   )
                 )
               ),
-              meta ? h29(
+              meta ? h32(
                 "div",
                 { className: "mv-bm-meta", title: meta.coords },
                 t2("bookmarks.metaLine", {
@@ -23753,10 +25141,10 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                   compass: meta.compass
                 })
               ) : null,
-              meta ? h29("div", { className: "mv-bm-coords" }, meta.coords) : null
+              meta ? h32("div", { className: "mv-bm-coords" }, meta.coords) : null
             )
           ),
-          h29("input", {
+          h32("input", {
             className: "mv-caption",
             value: item.caption ?? "",
             placeholder: t2("bookmarks.captionPlaceholder"),
@@ -23775,28 +25163,28 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
 }
 
 // src/client/ui/selection-tool.js
-var import_react35 = __toESM(require("react"), 1);
+var import_react40 = __toESM(require("react"), 1);
 
 // src/client/ui/selection-question.js
-var import_react34 = __toESM(require("react"), 1);
-var h30 = import_react34.default.createElement;
+var import_react39 = __toESM(require("react"), 1);
+var h33 = import_react39.default.createElement;
 function SelectionQuestion({ selection, t: t2, onAskSelection, showToast }) {
-  const [open, setOpen] = import_react34.default.useState(true);
-  const [question, setQuestion] = import_react34.default.useState("");
-  const [includeImage, setIncludeImage] = import_react34.default.useState(Boolean(selection.frame?.image));
-  const [status, setStatus] = import_react34.default.useState("idle");
-  const [error, setError] = import_react34.default.useState("");
-  const inputRef = import_react34.default.useRef(null);
-  const requestRef = import_react34.default.useRef(null);
-  const busyRef = import_react34.default.useRef(false);
-  const aliveRef = import_react34.default.useRef(true);
-  import_react34.default.useEffect(() => {
+  const [open, setOpen] = import_react39.default.useState(true);
+  const [question, setQuestion] = import_react39.default.useState("");
+  const [includeImage, setIncludeImage] = import_react39.default.useState(Boolean(selection.frame?.image));
+  const [status, setStatus] = import_react39.default.useState("idle");
+  const [error, setError] = import_react39.default.useState("");
+  const inputRef = import_react39.default.useRef(null);
+  const requestRef = import_react39.default.useRef(null);
+  const busyRef = import_react39.default.useRef(false);
+  const aliveRef = import_react39.default.useRef(true);
+  import_react39.default.useEffect(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
     };
   }, []);
-  import_react34.default.useEffect(() => {
+  import_react39.default.useEffect(() => {
     if (open) {
       inputRef.current?.scrollIntoView?.({ block: "nearest", behavior: "auto" });
     }
@@ -23843,25 +25231,25 @@ ${JSON.stringify(selectionQuestionContext(selection))}`);
       showToast?.(t2("selection.copyFailed"));
     }
   };
-  if (!open) return h30("button", { type: "button", className: "mv-cta primary", onClick: () => setOpen(true) }, t2("question.open"));
+  if (!open) return h33("button", { type: "button", className: "mv-cta primary", onClick: () => setOpen(true) }, t2("question.open"));
   const sending = status === "sending";
   const noContext = selection.kind === "screen" && (!includeImage || !selection.frame?.image);
-  return h30(
+  return h33(
     "form",
     { className: "mv-selection-question", onSubmit: submit, "aria-label": t2("question.title"), "aria-busy": sending },
-    h30(
+    h33(
       "div",
       { className: "mv-question-head" },
-      h30("strong", null, t2("question.title")),
-      h30("button", { type: "button", className: "mv-icon-btn", disabled: sending, "aria-label": t2("question.close"), onClick: () => setOpen(false) }, "✕")
+      h33("strong", null, t2("question.title")),
+      h33("button", { type: "button", className: "mv-icon-btn", disabled: sending, "aria-label": t2("question.close"), onClick: () => setOpen(false) }, "✕")
     ),
-    h30("p", { className: "mv-question-note" }, t2("question.hint")),
-    selection.frame?.image ? h30("img", { className: "mv-question-preview", src: selection.frame.image, alt: t2("question.imageAlt") }) : h30("p", { className: "mv-question-note" }, t2(selection.kind === "screen" ? "question.error.screen_requires_image" : "question.noImage")),
-    h30(
+    h33("p", { className: "mv-question-note" }, t2("question.hint")),
+    selection.frame?.image ? h33("img", { className: "mv-question-preview", src: selection.frame.image, alt: t2("question.imageAlt") }) : h33("p", { className: "mv-question-note" }, t2(selection.kind === "screen" ? "question.error.screen_requires_image" : "question.noImage")),
+    h33(
       "label",
       { className: "mv-question-label" },
       t2("question.label"),
-      h30("textarea", {
+      h33("textarea", {
         ref: inputRef,
         value: question,
         rows: 3,
@@ -23874,7 +25262,7 @@ ${JSON.stringify(selectionQuestionContext(selection))}`);
         }
       })
     ),
-    h30("div", { className: "mv-question-prompts" }, ...["describe", "compare", "next"].map((key) => h30("button", {
+    h33("div", { className: "mv-question-prompts" }, ...["describe", "compare", "next"].map((key) => h33("button", {
       type: "button",
       key,
       disabled: sending,
@@ -23883,10 +25271,10 @@ ${JSON.stringify(selectionQuestionContext(selection))}`);
         inputRef.current?.focus?.({ preventScroll: true });
       }
     }, t2(`question.quick.${key}`)))),
-    selection.frame?.image ? h30(
+    selection.frame?.image ? h33(
       "label",
       { className: "mv-question-image" },
-      h30("input", { type: "checkbox", checked: includeImage, disabled: sending, onChange: (event) => {
+      h33("input", { type: "checkbox", checked: includeImage, disabled: sending, onChange: (event) => {
         setIncludeImage(event.target.checked);
         requestRef.current = null;
         setStatus("idle");
@@ -23894,20 +25282,20 @@ ${JSON.stringify(selectionQuestionContext(selection))}`);
       } }),
       t2("question.includeImage")
     ) : null,
-    h30(
+    h33(
       "div",
       { className: "mv-question-actions" },
-      h30("button", { type: "submit", className: "mv-cta primary", disabled: sending || status === "sent" || noContext || !question.trim() || typeof onAskSelection !== "function" }, t2(sending ? "question.sending" : "question.send")),
-      h30("button", { type: "button", className: "mv-cta", onClick: () => void copy() }, t2("question.copy"))
+      h33("button", { type: "submit", className: "mv-cta primary", disabled: sending || status === "sent" || noContext || !question.trim() || typeof onAskSelection !== "function" }, t2(sending ? "question.sending" : "question.send")),
+      h33("button", { type: "button", className: "mv-cta", onClick: () => void copy() }, t2("question.copy"))
     ),
-    status === "sent" ? h30("p", { className: "mv-question-status", role: "status" }, t2("question.sent")) : null,
-    error ? h30("p", { className: "mv-question-error", role: "alert" }, t2(`question.error.${error}`)) : null,
-    noContext && selection.frame?.image ? h30("p", { className: "mv-question-note" }, t2("question.error.screen_requires_image")) : null
+    status === "sent" ? h33("p", { className: "mv-question-status", role: "status" }, t2("question.sent")) : null,
+    error ? h33("p", { className: "mv-question-error", role: "alert" }, t2(`question.error.${error}`)) : null,
+    noContext && selection.frame?.image ? h33("p", { className: "mv-question-note" }, t2("question.error.screen_requires_image")) : null
   );
 }
 
 // src/client/ui/selection-tool.js
-var h31 = import_react35.default.createElement;
+var h34 = import_react40.default.createElement;
 function summaryText(t2, selection) {
   if (selection.kind === "screen") return t2("selection.surfaceUnavailable");
   if (selection.kind === "objects") {
@@ -23922,9 +25310,9 @@ function summaryText(t2, selection) {
   return `${t2("selection.area")}: ${area}; ${t2("selection.perimeter")}: ${perimeter}; ${t2("selection.vertices")}: ${verts}`;
 }
 function SelectionTool({ t: t2, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, onParseSelection }) {
-  const [selection, setSelection] = import_react35.default.useState(null);
-  const [activeMode, setActiveMode] = import_react35.default.useState(null);
-  const toolRef = import_react35.default.useRef(null);
+  const [selection, setSelection] = import_react40.default.useState(null);
+  const [activeMode, setActiveMode] = import_react40.default.useState(null);
+  const toolRef = import_react40.default.useRef(null);
   const viewer = typeof getViewer === "function" ? getViewer() : null;
   const commit = () => {
     setSelection(toolRef.current?.getSelection() ?? null);
@@ -23945,11 +25333,11 @@ function SelectionTool({ t: t2, getCesium, getViewer, showToast, runAnalysis, ge
       }
     });
   }
-  import_react35.default.useEffect(() => {
+  import_react40.default.useEffect(() => {
     setSelection(toolRef.current?.getSelection() ?? null);
     setActiveMode(toolRef.current?.isActive() ? toolRef.current?.getMode?.() ?? null : null);
   }, [viewer]);
-  import_react35.default.useEffect(() => {
+  import_react40.default.useEffect(() => {
     const session = toolRef.current;
     return () => session?.cancel();
   }, [viewer]);
@@ -24051,118 +25439,118 @@ function SelectionTool({ t: t2, getCesium, getViewer, showToast, runAnalysis, ge
   if (isObjects) {
     const rows = Array.isArray(selection.rows) ? selection.rows : [];
     stats.push(
-      h31("div", { key: "count", className: "stat" }, h31("span", null, t2("selection.objectsSelected")), h31("b", null, String(rows.length))),
+      h34("div", { key: "count", className: "stat" }, h34("span", null, t2("selection.objectsSelected")), h34("b", null, String(rows.length))),
       ...rows.slice(0, 8).map(
-        (row2, index) => h31(
+        (row2, index) => h34(
           "div",
           { key: `row-${index}-${row2.kind}-${row2.index}`, className: "stat" },
-          h31("span", null, row2.label ?? `${row2.kind} ${row2.index + 1}`),
-          h31("b", null, row2.detail ?? "")
+          h34("span", null, row2.label ?? `${row2.kind} ${row2.index + 1}`),
+          h34("b", null, row2.detail ?? "")
         )
       )
     );
   } else if (selection?.kind === "point") {
     stats.push(
-      h31("div", { key: "lon", className: "stat" }, h31("span", null, t2("selection.lon")), h31("b", null, selection.lon.toFixed(6))),
-      h31("div", { key: "lat", className: "stat" }, h31("span", null, t2("selection.lat")), h31("b", null, selection.lat.toFixed(6))),
-      h31(
+      h34("div", { key: "lon", className: "stat" }, h34("span", null, t2("selection.lon")), h34("b", null, selection.lon.toFixed(6))),
+      h34("div", { key: "lat", className: "stat" }, h34("span", null, t2("selection.lat")), h34("b", null, selection.lat.toFixed(6))),
+      h34(
         "div",
         { key: "height", className: "stat" },
-        h31("span", null, t2("selection.height")),
-        h31("b", null, selection.height === null ? "—" : formatHeight(selection.height))
+        h34("span", null, t2("selection.height")),
+        h34("b", null, selection.height === null ? "—" : formatHeight(selection.height))
       )
     );
   } else if (selection && !isScreen) {
     stats.push(
-      h31("div", { key: "area", className: "stat" }, h31("span", null, t2("selection.area")), h31("b", null, formatArea(selection.area_m2))),
-      h31("div", { key: "perimeter", className: "stat" }, h31("span", null, t2("selection.perimeter")), h31("b", null, formatDistance(selection.perimeter_m))),
-      selection.heightRange ? h31(
+      h34("div", { key: "area", className: "stat" }, h34("span", null, t2("selection.area")), h34("b", null, formatArea(selection.area_m2))),
+      h34("div", { key: "perimeter", className: "stat" }, h34("span", null, t2("selection.perimeter")), h34("b", null, formatDistance(selection.perimeter_m))),
+      selection.heightRange ? h34(
         "div",
         { key: "height", className: "stat" },
-        h31("span", null, t2("selection.heightRange")),
-        h31("b", null, `${formatHeight(selection.heightRange.min)} – ${formatHeight(selection.heightRange.max)}`)
+        h34("span", null, t2("selection.heightRange")),
+        h34("b", null, `${formatHeight(selection.heightRange.min)} – ${formatHeight(selection.heightRange.max)}`)
       ) : null,
-      h31("div", { key: "verts", className: "stat" }, h31("span", null, t2("selection.vertices")), h31("b", null, `${Math.max(0, selection.ring.length - 1)}`))
+      h34("div", { key: "verts", className: "stat" }, h34("span", null, t2("selection.vertices")), h34("b", null, `${Math.max(0, selection.ring.length - 1)}`))
     );
   }
-  return h31(
+  return h34(
     "div",
     { className: "mv-selection" },
-    h31(
+    h34(
       "div",
       { className: "mv-selection-actions mv-selection-modes" },
-      h31(
+      h34(
         "button",
         { type: "button", className: `mv-cta${activeMode === "point" ? " primary" : ""}`, "aria-pressed": activeMode === "point", onClick: () => start("point") },
         t2(activeMode === "point" ? "selection.pointActive" : "selection.point")
       ),
-      h31(
+      h34(
         "button",
         { type: "button", className: `mv-cta${activeMode === "polygon" ? " primary" : ""}`, "aria-pressed": activeMode === "polygon", onClick: () => start("polygon") },
         t2(activeMode === "polygon" ? "selection.polygonActive" : "selection.polygon")
       ),
-      h31(
+      h34(
         "button",
         { type: "button", className: `mv-cta${activeMode === "rect" ? " primary" : ""}`, "aria-pressed": activeMode === "rect", onClick: () => start("rect") },
         t2(activeMode === "rect" ? "selection.rectActive" : "selection.rect")
       ),
-      h31(
+      h34(
         "button",
         { type: "button", className: `mv-cta${activeMode === "objects" ? " primary" : ""}`, "aria-pressed": activeMode === "objects", onClick: () => start("objects") },
         t2(activeMode === "objects" ? "selection.objectsActive" : "selection.objects")
       )
     ),
-    h31(
+    h34(
       "p",
       { className: "mv-none" },
       t2(
         activeMode === "point" ? "selection.pointHint" : activeMode === "polygon" ? "selection.polygonHint" : activeMode === "objects" ? "selection.objectsHint" : activeMode === "rect" ? "selection.dragHint" : "selection.hint"
       )
     ),
-    selection ? h31(
-      import_react35.default.Fragment,
+    selection ? h34(
+      import_react40.default.Fragment,
       null,
-      h31(SelectionQuestion, { key: `${selection.created_at}-${selection.kind}`, selection, t: t2, onAskSelection, showToast }),
+      h34(SelectionQuestion, { key: `${selection.created_at}-${selection.kind}`, selection, t: t2, onAskSelection, showToast }),
       ...stats,
-      selection.approximate && !isScreen ? h31("p", { key: "approx", className: "mv-none" }, t2(selection.kind === "vision" ? "vision.selectionApproximate" : selection.source === "screen-visible-surface" ? "selection.surfaceApproximate" : "selection.approximate")) : null,
-      selection.complete ? null : h31("p", { key: "partial", className: "mv-none" }, t2(isScreen ? "selection.surfaceUnavailable" : "selection.partial")),
-      isScreen ? null : isObjects ? h31(
+      selection.approximate && !isScreen ? h34("p", { key: "approx", className: "mv-none" }, t2(selection.kind === "vision" ? "vision.selectionApproximate" : selection.source === "screen-visible-surface" ? "selection.surfaceApproximate" : "selection.approximate")) : null,
+      selection.complete ? null : h34("p", { key: "partial", className: "mv-none" }, t2(isScreen ? "selection.surfaceUnavailable" : "selection.partial")),
+      isScreen ? null : isObjects ? h34(
         "div",
         { className: "mv-selection-actions" },
-        h31("button", { type: "button", className: "mv-cta", onClick: removeObjects }, t2("selection.objectsRemove")),
-        h31("button", { type: "button", className: "mv-cta", onClick: exportObjects }, t2("selection.objectsExport")),
-        h31("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.objectsCopy"))
-      ) : isPoint ? h31(
+        h34("button", { type: "button", className: "mv-cta", onClick: removeObjects }, t2("selection.objectsRemove")),
+        h34("button", { type: "button", className: "mv-cta", onClick: exportObjects }, t2("selection.objectsExport")),
+        h34("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.objectsCopy"))
+      ) : isPoint ? h34(
         "div",
         { className: "mv-selection-actions" },
-        h31("button", { type: "button", className: "mv-cta", onClick: () => void skyline() }, t2("selection.skyline")),
-        h31("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
-      ) : h31(
+        h34("button", { type: "button", className: "mv-cta", onClick: () => void skyline() }, t2("selection.skyline")),
+        h34("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
+      ) : h34(
         "div",
         { className: "mv-selection-actions" },
-        typeof onParseSelection === "function" ? h31("button", { type: "button", className: "mv-cta", title: t2("selection.parseAoiHint"), onClick: () => onParseSelection(selection) }, t2("selection.parseAoi")) : null,
-        h31("button", { type: "button", className: "mv-cta", title: t2("selection.floodBounds"), onClick: () => void flood() }, t2("selection.flood")),
-        h31("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
+        typeof onParseSelection === "function" ? h34("button", { type: "button", className: "mv-cta", title: t2("selection.parseAoiHint"), onClick: () => onParseSelection(selection) }, t2("selection.parseAoi")) : null,
+        h34("button", { type: "button", className: "mv-cta", title: t2("selection.floodBounds"), onClick: () => void flood() }, t2("selection.flood")),
+        h34("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
       ),
-      h31(
+      h34(
         "div",
         { className: "mv-selection-actions" },
-        isObjects ? null : h31("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.copy")),
-        h31("button", { type: "button", className: "mv-cta", onClick: clear }, t2("selection.clear"))
+        isObjects ? null : h34("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.copy")),
+        h34("button", { type: "button", className: "mv-cta", onClick: clear }, t2("selection.clear"))
       )
     ) : null
   );
 }
 
 // src/client/ui/parse-panel.js
-var import_react38 = __toESM(require("react"), 1);
+var import_react43 = __toESM(require("react"), 1);
 
 // src/client/ui/parse-workbench.js
-var import_react37 = __toESM(require("react"), 1);
+var import_react42 = __toESM(require("react"), 1);
 
 // src/client/ui/parse-model-settings.js
-var import_react36 = __toESM(require("react"), 1);
-var h32 = import_react36.default.createElement;
+var import_react41 = __toESM(require("react"), 1);
+var h35 = import_react41.default.createElement;
 var modeLabels = { "dsh-default": "parse.mode.dsh-default", "dsh-model": "parse.mode.dsh-model", "openai-compat": "parse.mode.openai-compat" };
 async function requestConfig(url, session, signal, config) {
   const headers = { "x-dsh-panel": "vision-config" };
@@ -24181,14 +25569,14 @@ async function requestConfig(url, session, signal, config) {
   return result;
 }
 function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
-  const [saved, setSaved] = import_react36.default.useState(null);
-  const [draft, setDraft] = import_react36.default.useState(null);
-  const [directory, setDirectory] = import_react36.default.useState(null);
-  const [error, setError] = import_react36.default.useState(false);
-  const [writing, setWriting] = import_react36.default.useState(false);
-  const [reload, setReload] = import_react36.default.useState(0);
-  const controller = import_react36.default.useRef(null);
-  import_react36.default.useEffect(() => {
+  const [saved, setSaved] = import_react41.default.useState(null);
+  const [draft, setDraft] = import_react41.default.useState(null);
+  const [directory, setDirectory] = import_react41.default.useState(null);
+  const [error, setError] = import_react41.default.useState(false);
+  const [writing, setWriting] = import_react41.default.useState(false);
+  const [reload, setReload] = import_react41.default.useState(0);
+  const controller = import_react41.default.useRef(null);
+  import_react41.default.useEffect(() => {
     const gate = new AbortController();
     controller.current = gate;
     setSaved(null);
@@ -24206,7 +25594,7 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
     return () => gate.abort();
   }, [url, sessionId, reload]);
   const mode = draft?.mode;
-  import_react36.default.useEffect(() => {
+  import_react41.default.useEffect(() => {
     if (mode !== "dsh-model" || directory !== null) return;
     const gate = new AbortController();
     fetch(url, { credentials: "same-origin", headers: { "x-dsh-panel": "vision-model-directory" }, signal: gate.signal }).then(async (response) => {
@@ -24218,10 +25606,10 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
     });
     return () => gate.abort();
   }, [mode, directory, url]);
-  const status = error ? h32("div", { role: "alert", className: "mv-parse-invalid" }, [
+  const status = error ? h35("div", { role: "alert", className: "mv-parse-invalid" }, [
     t2("parse.modelConfigError"),
     " ",
-    h32("button", {
+    h35("button", {
       key: "retry",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -24229,18 +25617,18 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
       disabled: busy || writing
     }, t2("parse.retry"))
   ]) : null;
-  if (!draft) return status || h32("span", { role: "status", className: "mv-parse-note" }, t2("parse.loadingModels"));
+  if (!draft) return status || h35("span", { role: "status", className: "mv-parse-note" }, t2("parse.loadingModels"));
   const dsh = draft.dshModel, api = draft.openaiCompat;
   const update = (key, value) => setDraft((old) => ({ ...old, [key]: value }));
-  const field = (label, input2) => h32("label", { key: label, className: "mv-parse-model-field" }, [h32("span", { key: "label" }, t2(label)), import_react36.default.cloneElement(input2, { "aria-label": t2(label) })]);
-  const select = (value, onChange, opts) => h32("select", {
+  const field = (label, input2) => h35("label", { key: label, className: "mv-parse-model-field" }, [h35("span", { key: "label" }, t2(label)), import_react41.default.cloneElement(input2, { "aria-label": t2(label) })]);
+  const select = (value, onChange, opts) => h35("select", {
     key: "input",
     className: "mv-parse-select",
     value,
     onChange: (e) => onChange(e.target.value)
   }, opts);
-  const option = (id, label) => h32("option", { key: id, value: id }, label);
-  const input = (value, onChange, type = "text", placeholder) => h32("input", {
+  const option = (id, label) => h35("option", { key: id, value: id }, label);
+  const input = (value, onChange, type = "text", placeholder) => h35("input", {
     key: "input",
     className: "mv-parse-inline-input",
     value: value || "",
@@ -24253,7 +25641,7 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
   const ds = draft.mode === "dsh-model", external = draft.mode === "openai-compat";
   const active = saved.probe?.model || saved.config[saved.config.mode === "openai-compat" ? "openaiCompat" : "dshModel"]?.model;
   const fields = [
-    h32("legend", { key: "legend" }, t2("parse.modelTitle")),
+    h35("legend", { key: "legend" }, t2("parse.modelTitle")),
     field("parse.modelSource", select(draft.mode, (v) => update("mode", v), Object.entries(modeLabels).map(([id, key]) => option(id, t2(key)))))
   ];
   if (ds) {
@@ -24261,7 +25649,7 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
     const models = groupsAvailable.find((group) => group.id === dsh.provider)?.models ?? [];
     const setProvider = (provider) => update("dshModel", { provider, model: groupsAvailable.find((g) => g.id === provider)?.models[0]?.id || "" });
     if (directory === null) {
-      fields.push(h32("span", { key: "catalog-loading", role: "status", className: "mv-parse-note" }, t2("parse.loadingModels")));
+      fields.push(h35("span", { key: "catalog-loading", role: "status", className: "mv-parse-note" }, t2("parse.loadingModels")));
     } else if (directory.length) {
       const groups = directory.map((g) => option(g.id, g.name || g.id));
       if (!directory.some((g) => g.id === dsh.provider)) groups.unshift(option(dsh.provider, dsh.provider || t2("parse.chooseProvider")));
@@ -24307,8 +25695,8 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
     }
   }
   const valid = ds ? dsh.provider.trim() && dsh.model.trim() : !external || /^https?:\/\//i.test(api.baseUrl) && api.model.trim();
-  fields.push(h32("div", { key: "save", className: "mv-parse-model-apply" }, [
-    h32("button", {
+  fields.push(h35("div", { key: "save", className: "mv-parse-model-apply" }, [
+    h35("button", {
       key: "apply",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -24316,17 +25704,17 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
       disabled: !valid || JSON.stringify(saved.config) === JSON.stringify(draft),
       onClick: save
     }, t2("parse.applyModel")),
-    h32(
+    h35(
       "span",
       { key: "current", className: "mv-parse-note", role: "status" },
       saved.probe?.code === "model_not_visual" ? t2("parse.err.model_not_visual") : saved.probe?.ok === false ? t2("parse.modelUnavailable") : t2("parse.activeModel", { name: active || t2("parse.mode.dsh-default") })
     )
   ]), status);
-  return h32("fieldset", { className: "mv-parse-model", disabled: busy || writing }, fields);
+  return h35("fieldset", { className: "mv-parse-model", disabled: busy || writing }, fields);
 }
 
 // src/client/ui/parse-workbench.js
-var h33 = import_react37.default.createElement;
+var h36 = import_react42.default.createElement;
 function filterCandidates(candidates, filter) {
   const list = Array.isArray(candidates) ? candidates : [];
   if (filter === "pending" || filter === "accepted" || filter === "rejected") {
@@ -24388,9 +25776,9 @@ function filterEntries(t2) {
   ];
 }
 function renderHeader(t2, state, ui) {
-  return h33("div", { className: "mv-parse-head", "data-row": "head" }, [
-    h33("span", { key: "title", className: "mv-parse-title" }, t2("parse.panelTitle")),
-    h33("button", {
+  return h36("div", { className: "mv-parse-head", "data-row": "head" }, [
+    h36("span", { key: "title", className: "mv-parse-title" }, t2("parse.panelTitle")),
+    h36("button", {
       key: "settings",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -24403,8 +25791,8 @@ function renderHeader(t2, state, ui) {
 }
 function renderSettings(t2, state, actions) {
   const catalog = Array.isArray(state?.classes?.catalog) ? state.classes.catalog : [];
-  return h33("div", { className: "mv-parse-settings", "data-row": "settings" }, [
-    state?.visionConfigUrl ? h33(ParseModelSettings, {
+  return h36("div", { className: "mv-parse-settings", "data-row": "settings" }, [
+    state?.visionConfigUrl ? h36(ParseModelSettings, {
       key: "model",
       t: t2,
       url: state.visionConfigUrl,
@@ -24412,8 +25800,8 @@ function renderSettings(t2, state, actions) {
       busy: state.busy,
       actions
     }) : null,
-    h33("label", { key: "scale", className: "mv-parse-scale" }, [
-      h33("input", {
+    h36("label", { key: "scale", className: "mv-parse-scale" }, [
+      h36("input", {
         key: "toggle",
         type: "checkbox",
         checked: state?.multiScale === true,
@@ -24422,10 +25810,10 @@ function renderSettings(t2, state, actions) {
       }),
       t2("parse.multiScale")
     ]),
-    h33("span", { key: "scale-detail", className: "mv-parse-note" }, t2("parse.multiScaleHint")),
-    h33("label", { key: "locator", className: "mv-parse-profile", title: t2("parse.locatorHint") }, [
+    h36("span", { key: "scale-detail", className: "mv-parse-note" }, t2("parse.multiScaleHint")),
+    h36("label", { key: "locator", className: "mv-parse-profile", title: t2("parse.locatorHint") }, [
       t2("parse.locator"),
-      h33("select", {
+      h36("select", {
         key: "select",
         className: "mv-parse-select",
         value: state?.locator ?? "joint",
@@ -24433,13 +25821,13 @@ function renderSettings(t2, state, actions) {
         "aria-label": t2("parse.locator"),
         onChange: (e) => actions?.setLocator?.(e.target.value)
       }, [
-        h33("option", { key: "joint", value: "joint" }, t2("parse.joint")),
-        h33("option", { key: "names", value: "names" }, t2("parse.namedLabels")),
-        h33("option", { key: "separate", value: "separate" }, t2("parse.separate"))
+        h36("option", { key: "joint", value: "joint" }, t2("parse.joint")),
+        h36("option", { key: "names", value: "names" }, t2("parse.namedLabels")),
+        h36("option", { key: "separate", value: "separate" }, t2("parse.separate"))
       ])
     ]),
-    h33("label", { key: "reuse", className: "mv-parse-scale", title: t2("parse.reuseHint") }, [
-      h33("input", {
+    h36("label", { key: "reuse", className: "mv-parse-scale", title: t2("parse.reuseHint") }, [
+      h36("input", {
         key: "toggle",
         type: "checkbox",
         checked: state?.reuse !== false,
@@ -24448,23 +25836,23 @@ function renderSettings(t2, state, actions) {
       }),
       t2("parse.reuse")
     ]),
-    state?.report?.reusedCalls > 0 ? h33("span", { key: "reused", className: "mv-parse-note" }, t2("parse.reusedCount", { n: state.report.reusedCalls })) : null,
-    state?.report?.modelUsed ? h33("span", { key: "used", className: "mv-parse-note" }, t2("parse.lastModel", { name: state.report.modelUsed })) : null,
-    h33(
+    state?.report?.reusedCalls > 0 ? h36("span", { key: "reused", className: "mv-parse-note" }, t2("parse.reusedCount", { n: state.report.reusedCalls })) : null,
+    state?.report?.modelUsed ? h36("span", { key: "used", className: "mv-parse-note" }, t2("parse.lastModel", { name: state.report.modelUsed })) : null,
+    h36(
       "details",
       { key: "definitions", className: "mv-parse-definitions" },
-      h33("summary", null, t2("parse.settingsClasses")),
-      h33("div", { key: "defs", className: "mv-parse-defs" }, catalog.map((entry2) => h33("div", {
+      h36("summary", null, t2("parse.settingsClasses")),
+      h36("div", { key: "defs", className: "mv-parse-defs" }, catalog.map((entry2) => h36("div", {
         key: entry2.key,
         className: "mv-parse-def"
       }, [
-        h33("span", { key: "name", className: "mv-parse-def-name" }, entry2.custom ? `${entry2.name} · ${t2("parse.customTag")}` : entry2.name),
-        h33("span", { key: "text", className: "mv-parse-def-text" }, entry2.definition)
+        h36("span", { key: "name", className: "mv-parse-def-name" }, entry2.custom ? `${entry2.name} · ${t2("parse.customTag")}` : entry2.name),
+        h36("span", { key: "text", className: "mv-parse-def-text" }, entry2.definition)
       ])))
     ),
-    h33("div", { key: "resolution", className: "mv-parse-note" }, t2("parse.settingsResolution")),
-    h33("div", { key: "tiling", className: "mv-parse-note" }, t2("parse.settingsTiling")),
-    state?.report?.usage ? h33("div", { key: "tokens", className: "mv-parse-note" }, t2("parse.tokenUsage", {
+    h36("div", { key: "resolution", className: "mv-parse-note" }, t2("parse.settingsResolution")),
+    h36("div", { key: "tiling", className: "mv-parse-note" }, t2("parse.settingsTiling")),
+    state?.report?.usage ? h36("div", { key: "tokens", className: "mv-parse-note" }, t2("parse.tokenUsage", {
       n: state.report.usage.totalTokens,
       measured: state.report.usage.measuredCalls,
       calls: state.report.calls - (state.report.reusedCalls || 0)
@@ -24475,7 +25863,7 @@ function renderRun(t2, state, actions) {
   const busy = state?.busy === true;
   const rows = [];
   if (busy) {
-    rows.push(h33("button", {
+    rows.push(h36("button", {
       key: "stop",
       type: "button",
       className: "mv-cta danger mv-parse-run-btn",
@@ -24485,17 +25873,17 @@ function renderRun(t2, state, actions) {
     }, t2("parse.stop")));
   } else if (state?.confirmRerun === true) {
     const rerun = state?.rerun ?? {};
-    rows.push(h33("div", {
+    rows.push(h36("div", {
       key: "confirm",
       className: "mv-parse-confirm",
       role: "group",
       "aria-label": t2("parse.rerunConfirm", { n: rerun.total ?? 0, accepted: rerun.accepted ?? 0 })
     }, [
-      h33("span", { key: "text", className: "mv-parse-confirm-text" }, t2("parse.rerunConfirm", {
+      h36("span", { key: "text", className: "mv-parse-confirm-text" }, t2("parse.rerunConfirm", {
         n: rerun.total ?? 0,
         accepted: rerun.accepted ?? 0
       })),
-      h33("button", {
+      h36("button", {
         key: "go",
         type: "button",
         className: "mv-cta primary mv-parse-run-btn",
@@ -24503,7 +25891,7 @@ function renderRun(t2, state, actions) {
         title: t2("parse.rerunGo"),
         onClick: () => actions?.confirmRun?.()
       }, t2("parse.rerunGo")),
-      h33("button", {
+      h36("button", {
         key: "no",
         type: "button",
         className: "mv-parse-mini-btn",
@@ -24515,7 +25903,7 @@ function renderRun(t2, state, actions) {
   } else {
     const canRun = state?.canRun === true;
     const label = typeof state?.primaryLabel === "string" && state.primaryLabel !== "" ? state.primaryLabel : t2("parse.start");
-    rows.push(h33("button", {
+    rows.push(h36("button", {
       key: "run",
       type: "button",
       className: "mv-cta primary mv-parse-run-btn",
@@ -24528,12 +25916,12 @@ function renderRun(t2, state, actions) {
     }, label));
   }
   if (!busy && typeof state?.reason === "string" && state.reason !== "") {
-    rows.push(h33("div", { key: "reason", className: "mv-parse-reason" }, state.reason));
+    rows.push(h36("div", { key: "reason", className: "mv-parse-reason" }, state.reason));
   }
-  return h33("div", { className: "mv-parse-run", "data-row": "run" }, rows);
+  return h36("div", { className: "mv-parse-run", "data-row": "run" }, rows);
 }
 function renderStatus(t2, state) {
-  return h33("div", {
+  return h36("div", {
     className: "mv-parse-status",
     role: "status",
     "aria-live": "polite",
@@ -24544,9 +25932,9 @@ function renderError(t2, state, actions) {
   const error = state?.error;
   if (!error) return null;
   const message2 = typeof error.message === "string" && error.message !== "" ? error.message : t2("parse.err.model_failed");
-  return h33("div", { className: "mv-parse-error", "data-error": error.code ?? "error", role: "alert" }, [
-    h33("div", { key: "msg", className: "mv-parse-error-msg" }, message2),
-    h33("button", {
+  return h36("div", { className: "mv-parse-error", "data-error": error.code ?? "error", role: "alert" }, [
+    h36("div", { key: "msg", className: "mv-parse-error-msg" }, message2),
+    h36("button", {
       key: "retry",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -24561,13 +25949,13 @@ function renderScope(t2, state, actions) {
   const scope = state?.scope ?? "view";
   const aoi = state?.aoi ?? {};
   const drawing = aoi.drawing === true;
-  const rows = [h33("div", {
+  const rows = [h36("div", {
     key: "seg",
     className: "mv-parse-seg",
     role: "group",
     "aria-label": t2("parse.scopeLabel")
   }, [
-    h33("button", {
+    h36("button", {
       key: "view",
       type: "button",
       "data-scope": "view",
@@ -24577,7 +25965,7 @@ function renderScope(t2, state, actions) {
       title: t2("parse.scopeCurrent"),
       onClick: () => actions?.setScope?.("view")
     }, t2("parse.scopeCurrent")),
-    h33("button", {
+    h36("button", {
       key: "aoi",
       type: "button",
       "data-scope": "aoi",
@@ -24593,8 +25981,8 @@ function renderScope(t2, state, actions) {
   ])];
   if (scope === "aoi") {
     const drawEntries = [{ id: "rect", label: aoi.ready === true ? t2("parse.aoiRedraw") : t2("parse.aoiDraw") }];
-    rows.push(h33("div", { key: "aoi", className: "mv-parse-aoi" }, [
-      ...drawEntries.map(({ id, label }) => h33("button", {
+    rows.push(h36("div", { key: "aoi", className: "mv-parse-aoi" }, [
+      ...drawEntries.map(({ id, label }) => h36("button", {
         key: id,
         type: "button",
         className: "mv-parse-mini-btn",
@@ -24603,7 +25991,7 @@ function renderScope(t2, state, actions) {
         title: drawing ? t2("parse.drawing") : label,
         onClick: () => actions?.startDrawAoi?.(id)
       }, drawing ? t2("parse.drawing") : label)),
-      aoi.ready === true ? h33("button", {
+      aoi.ready === true ? h36("button", {
         key: "clear",
         type: "button",
         className: "mv-parse-mini-btn",
@@ -24612,15 +26000,15 @@ function renderScope(t2, state, actions) {
         title: t2("parse.aoiClear"),
         onClick: () => actions?.clearAoi?.()
       }, t2("parse.aoiClear")) : null,
-      h33("span", { key: "note", className: "mv-parse-note" }, aoi.ready === true ? t2("parse.aoiReadyLabel", { area: Number.isFinite(aoi.area_m2) ? formatArea(aoi.area_m2) : "—" }) : t2("parse.needAoi"))
+      h36("span", { key: "note", className: "mv-parse-note" }, aoi.ready === true ? t2("parse.aoiReadyLabel", { area: Number.isFinite(aoi.area_m2) ? formatArea(aoi.area_m2) : "—" }) : t2("parse.needAoi"))
     ]));
   }
-  return h33("div", { className: "mv-parse-sec", "data-row": "scope" }, rows);
+  return h36("div", { className: "mv-parse-sec", "data-row": "scope" }, rows);
 }
 function renderClasses(t2, state, actions, ui) {
   const busy = state?.busy === true;
   const catalog = Array.isArray(state?.classes?.catalog) ? state.classes.catalog : [];
-  const chips = catalog.map((entry2) => h33("button", {
+  const chips = catalog.map((entry2) => h36("button", {
     key: entry2.key,
     type: "button",
     "data-class": entry2.key,
@@ -24630,11 +26018,11 @@ function renderClasses(t2, state, actions, ui) {
     title: entry2.definition ? `${entry2.name} · ${entry2.definition}` : entry2.name,
     onClick: () => actions?.toggleClass?.(entry2.key)
   }, [
-    h33("span", { key: "dot", className: "mv-parse-dot", style: dotStyle(entry2.color), "aria-hidden": true }),
+    h36("span", { key: "dot", className: "mv-parse-dot", style: dotStyle(entry2.color), "aria-hidden": true }),
     entry2.name
   ]));
   if (ui.customOpen) {
-    chips.push(h33("input", {
+    chips.push(h36("input", {
       key: "custom-input",
       type: "text",
       className: "mv-parse-inline-input",
@@ -24654,7 +26042,7 @@ function renderClasses(t2, state, actions, ui) {
         }
       }
     }));
-    chips.push(h33("button", {
+    chips.push(h36("button", {
       key: "custom-save",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -24663,7 +26051,7 @@ function renderClasses(t2, state, actions, ui) {
       title: t2("parse.customSave"),
       onClick: () => ui.submitCustom()
     }, t2("parse.customSave")));
-    chips.push(h33("button", {
+    chips.push(h36("button", {
       key: "custom-cancel",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -24672,7 +26060,7 @@ function renderClasses(t2, state, actions, ui) {
       onClick: () => ui.closeCustom()
     }, t2("parse.cancel")));
   } else {
-    chips.push(h33("button", {
+    chips.push(h36("button", {
       key: "custom-add",
       type: "button",
       className: "mv-parse-chip mv-parse-chip-add",
@@ -24682,7 +26070,7 @@ function renderClasses(t2, state, actions, ui) {
       onClick: () => ui.openCustom()
     }, t2("parse.customClass")));
   }
-  chips.push(h33("button", {
+  chips.push(h36("button", {
     key: "reset",
     type: "button",
     className: "mv-parse-mini-btn",
@@ -24691,10 +26079,10 @@ function renderClasses(t2, state, actions, ui) {
     title: t2("parse.classResetHint"),
     onClick: () => actions?.resetClasses?.()
   }, t2("parse.classReset")));
-  return h33("div", { className: "mv-parse-sec", "data-row": "classes" }, [
-    h33("label", { key: "profile", className: "mv-parse-profile" }, [
+  return h36("div", { className: "mv-parse-sec", "data-row": "classes" }, [
+    h36("label", { key: "profile", className: "mv-parse-profile" }, [
       t2("parse.classProfile"),
-      h33("select", {
+      h36("select", {
         key: "choice",
         className: "mv-parse-select",
         disabled: busy,
@@ -24702,13 +26090,13 @@ function renderClasses(t2, state, actions, ui) {
         "aria-label": t2("parse.classProfile"),
         onChange: (e) => actions?.setClassProfile?.(e.target.value)
       }, [
-        h33("option", { key: "general", value: "general" }, t2("parse.generalProfile")),
-        h33("option", { key: "sports", value: "sports" }, t2("parse.sportsProfile"))
+        h36("option", { key: "general", value: "general" }, t2("parse.generalProfile")),
+        h36("option", { key: "sports", value: "sports" }, t2("parse.sportsProfile"))
       ])
     ]),
-    h33("div", { key: "chips", className: "mv-parse-chips", role: "group", "aria-label": t2("parse.classesLabel") }, chips),
-    ui.customError ? h33("div", { key: "invalid", className: "mv-parse-invalid", role: "alert" }, t2("parse.customInvalid")) : null,
-    h33("div", { key: "summary", className: "mv-parse-note" }, state?.classes?.summary ?? "")
+    h36("div", { key: "chips", className: "mv-parse-chips", role: "group", "aria-label": t2("parse.classesLabel") }, chips),
+    ui.customError ? h36("div", { key: "invalid", className: "mv-parse-invalid", role: "alert" }, t2("parse.customInvalid")) : null,
+    h36("div", { key: "summary", className: "mv-parse-note" }, state?.classes?.summary ?? "")
   ]);
 }
 function renderRow(t2, state, actions, candidate) {
@@ -24718,7 +26106,7 @@ function renderRow(t2, state, actions, candidate) {
   const active = state?.activeId === id;
   const status = candidate?.status ?? "pending";
   const classText = candidate?.className || candidate?.classKey || t2("parse.class.other");
-  const icon = (key, action, glyph, label, run) => h33("button", {
+  const icon = (key, action, glyph, label, run) => h36("button", {
     key,
     type: "button",
     className: "mv-parse-icon-btn",
@@ -24750,14 +26138,14 @@ function renderRow(t2, state, actions, candidate) {
     icon("remove", "remove", "⌫", t2("parse.remove"), () => actions?.remove?.([id])),
     icon("fly", "fly", "⌖", t2("parse.flyTo"), () => actions?.flyTo?.(id))
   );
-  return h33("div", { key: id, role: "listitem", className: "mv-parse-item-wrap", "data-id": id }, h33("div", {
+  return h36("div", { key: id, role: "listitem", className: "mv-parse-item-wrap", "data-id": id }, h36("div", {
     className: `mv-parse-row mv-parse-item${selected ? " on" : ""}${active ? " active" : ""}`,
     "data-item-id": id,
     onClick: () => {
       if (!busy) actions?.activate?.(id);
     }
   }, [
-    h33("input", {
+    h36("input", {
       key: "select",
       type: "checkbox",
       className: "mv-parse-check",
@@ -24772,8 +26160,8 @@ function renderRow(t2, state, actions, candidate) {
         actions?.select?.(next);
       }
     }),
-    h33("span", { key: "dot", className: "mv-parse-dot", style: dotStyle(candidate?.color), "aria-hidden": true }),
-    h33("button", {
+    h36("span", { key: "dot", className: "mv-parse-dot", style: dotStyle(candidate?.color), "aria-hidden": true }),
+    h36("button", {
       key: "class",
       type: "button",
       className: "mv-parse-item-class",
@@ -24782,9 +26170,9 @@ function renderRow(t2, state, actions, candidate) {
       "aria-label": t2("parse.previewCandidate", { name: classText }),
       onClick: (event) => press(event, () => actions?.activate?.(id))
     }, classText),
-    candidate?.clippedAtTileEdge === true ? h33("span", { key: "clipped", className: "mv-parse-item-tag", title: t2("parse.clippedHint") }, t2("parse.clippedTag")) : null,
-    h33("span", { key: "area", className: "mv-parse-item-area", title: t2("parse.areaLabel") }, areaText(candidate?.area_m2)),
-    h33("span", { key: "actions", className: "mv-parse-item-actions" }, buttons)
+    candidate?.clippedAtTileEdge === true ? h36("span", { key: "clipped", className: "mv-parse-item-tag", title: t2("parse.clippedHint") }, t2("parse.clippedTag")) : null,
+    h36("span", { key: "area", className: "mv-parse-item-area", title: t2("parse.areaLabel") }, areaText(candidate?.area_m2)),
+    h36("span", { key: "actions", className: "mv-parse-item-actions" }, buttons)
   ]));
 }
 function renderQueue(t2, state, actions) {
@@ -24792,15 +26180,15 @@ function renderQueue(t2, state, actions) {
   const rows = visibleCandidates(state);
   const counts = state?.counts ?? {};
   const pending = Number(counts.pending) || 0;
-  return h33("div", { className: "mv-parse-queue", "data-row": "queue" }, [
-    h33("div", { key: "head", className: "mv-parse-queue-head" }, [
-      h33("span", { key: "counts", className: "mv-parse-queue-counts" }, t2("parse.queueCounts", {
+  return h36("div", { className: "mv-parse-queue", "data-row": "queue" }, [
+    h36("div", { key: "head", className: "mv-parse-queue-head" }, [
+      h36("span", { key: "counts", className: "mv-parse-queue-counts" }, t2("parse.queueCounts", {
         n: Number(counts.total) || 0,
         pending,
         accepted: Number(counts.accepted) || 0
       })),
-      h33("span", { key: "tools", className: "mv-parse-queue-tools", role: "group", "aria-label": t2("parse.filterLabel") }, [
-        h33("select", {
+      h36("span", { key: "tools", className: "mv-parse-queue-tools", role: "group", "aria-label": t2("parse.filterLabel") }, [
+        h36("select", {
           key: "filter",
           className: "mv-parse-select",
           "data-filter-select": "1",
@@ -24809,8 +26197,8 @@ function renderQueue(t2, state, actions) {
           title: t2("parse.filterLabel"),
           disabled: busy,
           onChange: (event) => actions?.setFilter?.(event?.target?.value ?? "all")
-        }, filterEntries(t2).map((entry2) => h33("option", { key: entry2.id, value: entry2.id }, entry2.label))),
-        h33("button", {
+        }, filterEntries(t2).map((entry2) => h36("option", { key: entry2.id, value: entry2.id }, entry2.label))),
+        h36("button", {
           key: "pending",
           type: "button",
           className: "mv-parse-mini-btn",
@@ -24821,7 +26209,7 @@ function renderQueue(t2, state, actions) {
             (state?.candidates ?? []).filter((candidate) => candidate?.status === "pending").map((candidate) => candidate.id)
           )
         }, t2("parse.selectPending")),
-        h33("button", {
+        h36("button", {
           key: "adopt-selected",
           type: "button",
           className: "mv-parse-mini-btn",
@@ -24830,7 +26218,7 @@ function renderQueue(t2, state, actions) {
           title: t2("parse.adoptSelected"),
           onClick: () => actions?.adopt?.(state?.selected ?? [])
         }, t2("parse.adoptSelected")),
-        h33("button", {
+        h36("button", {
           key: "reject-selected",
           type: "button",
           className: "mv-parse-mini-btn",
@@ -24839,7 +26227,7 @@ function renderQueue(t2, state, actions) {
           title: t2("parse.rejectSelected"),
           onClick: () => actions?.reject?.(state?.selected ?? [])
         }, t2("parse.rejectSelected")),
-        h33("button", {
+        h36("button", {
           key: "undo",
           type: "button",
           className: "mv-parse-icon-btn",
@@ -24849,7 +26237,7 @@ function renderQueue(t2, state, actions) {
           "aria-label": t2("parse.undo"),
           onClick: () => actions?.undo?.()
         }, "↶"),
-        h33("button", {
+        h36("button", {
           key: "redo",
           type: "button",
           className: "mv-parse-icon-btn",
@@ -24861,7 +26249,7 @@ function renderQueue(t2, state, actions) {
         }, "↷")
       ])
     ]),
-    h33("div", { key: "rows", className: "mv-parse-rows", role: "list", "aria-label": t2("parse.queueLabel") }, rows.length > 0 ? rows.map((candidate) => renderRow(t2, state, actions, candidate)) : h33("div", { role: "listitem", className: "mv-parse-empty" }, t2("parse.queueEmpty")))
+    h36("div", { key: "rows", className: "mv-parse-rows", role: "list", "aria-label": t2("parse.queueLabel") }, rows.length > 0 ? rows.map((candidate) => renderRow(t2, state, actions, candidate)) : h36("div", { role: "listitem", className: "mv-parse-empty" }, t2("parse.queueEmpty")))
   ]);
 }
 function renderExport(t2, state, actions, ui) {
@@ -24869,9 +26257,9 @@ function renderExport(t2, state, actions, ui) {
   const scope = ui.exportScope === "all" ? "all" : "accepted";
   const count = exportCount(state, scope);
   const disabled = busy || count === 0;
-  return h33("div", { className: "mv-parse-export", "data-row": "export" }, [
-    h33("div", { key: "scope", className: "mv-parse-export-row", role: "group", "aria-label": t2("parse.exportScopeLabel") }, [
-      h33("button", {
+  return h36("div", { className: "mv-parse-export", "data-row": "export" }, [
+    h36("div", { key: "scope", className: "mv-parse-export-row", role: "group", "aria-label": t2("parse.exportScopeLabel") }, [
+      h36("button", {
         key: "accepted",
         type: "button",
         "data-export-scope": "accepted",
@@ -24881,7 +26269,7 @@ function renderExport(t2, state, actions, ui) {
         title: t2("parse.filterAccepted"),
         onClick: () => ui.setExportScope("accepted")
       }, t2("parse.filterAccepted")),
-      h33("button", {
+      h36("button", {
         key: "all",
         type: "button",
         "data-export-scope": "all",
@@ -24892,8 +26280,8 @@ function renderExport(t2, state, actions, ui) {
         onClick: () => ui.setExportScope("all")
       }, t2("parse.filterAllQueue"))
     ]),
-    count === 0 && Number(state?.counts?.total) > 0 ? h33("div", { key: "need", className: "mv-parse-note" }, t2("parse.exportNeedAccept")) : null,
-    h33("div", { key: "do", className: "mv-parse-export-row" }, h33("button", {
+    count === 0 && Number(state?.counts?.total) > 0 ? h36("div", { key: "need", className: "mv-parse-note" }, t2("parse.exportNeedAccept")) : null,
+    h36("div", { key: "do", className: "mv-parse-export-row" }, h36("button", {
       key: "export",
       type: "button",
       className: "mv-cta primary mv-parse-export-do",
@@ -24907,11 +26295,11 @@ function renderExport(t2, state, actions, ui) {
   ]);
 }
 function useWorkbenchUi(t2, state, actions) {
-  const [settingsOpen, setSettingsOpen] = import_react37.default.useState(false);
-  const [customOpen, setCustomOpen] = import_react37.default.useState(false);
-  const [customDraft, setCustomDraft] = import_react37.default.useState("");
-  const [customError, setCustomError] = import_react37.default.useState(false);
-  const [exportScope, setExportScope] = import_react37.default.useState("accepted");
+  const [settingsOpen, setSettingsOpen] = import_react42.default.useState(false);
+  const [customOpen, setCustomOpen] = import_react42.default.useState(false);
+  const [customDraft, setCustomDraft] = import_react42.default.useState("");
+  const [customError, setCustomError] = import_react42.default.useState(false);
+  const [exportScope, setExportScope] = import_react42.default.useState("accepted");
   const toggleSettings = () => setSettingsOpen((open) => !open);
   const openCustom = () => {
     setCustomOpen(true);
@@ -24950,7 +26338,7 @@ function useWorkbenchUi(t2, state, actions) {
 function ParseWorkbench({ t: t2, state, actions }) {
   const translate2 = typeof t2 === "function" ? t2 : (key) => key;
   const ui = useWorkbenchUi(translate2, state, actions);
-  return h33("div", { className: "mv-parse mv-parse-workbench" }, [
+  return h36("div", { className: "mv-parse mv-parse-workbench" }, [
     renderHeader(translate2, state, ui),
     ui.settingsOpen ? renderSettings(translate2, state, actions) : null,
     renderScope(translate2, state, actions),
@@ -25002,7 +26390,7 @@ function decimalsOf(value, fallback) {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.min(15, Math.max(0, Math.trunc(value)));
 }
-function roundTo(value, decimals) {
+function roundTo2(value, decimals) {
   const factor = 10 ** decimals;
   return Math.round(value * factor) / factor;
 }
@@ -25043,7 +26431,7 @@ function buildRing(ring, decimals) {
     const lon = finiteNumber2(position[0]);
     const lat = finiteNumber2(position[1]);
     if (lon === null || lat === null) return null;
-    out.push([roundTo(lon, decimals), roundTo(lat, decimals)]);
+    out.push([roundTo2(lon, decimals), roundTo2(lat, decimals)]);
   }
   const first = out[0];
   const last = out[out.length - 1];
@@ -26329,12 +27717,12 @@ try {
 }
 
 // src/client/ui/parse-panel.js
-var h34 = import_react38.default.createElement;
+var h37 = import_react43.default.createElement;
 var consumedAoiRequest = null;
 function ParsePanel(props) {
   const controller = parseSession(props);
-  const [, force] = import_react38.default.useState(0);
-  import_react38.default.useEffect(() => {
+  const [, force] = import_react43.default.useState(0);
+  import_react43.default.useEffect(() => {
     const unsubscribe2 = controller.subscribe(() => force((tick) => tick + 1));
     controller.refresh();
     return () => {
@@ -26342,7 +27730,7 @@ function ParsePanel(props) {
       controller.actions.deactivate?.();
     };
   }, [controller]);
-  import_react38.default.useEffect(() => {
+  import_react43.default.useEffect(() => {
     controller?.refresh();
     const request = props.openRequest;
     if (request?.aoiSeq && request !== consumedAoiRequest) {
@@ -26350,7 +27738,7 @@ function ParsePanel(props) {
       controller?.actions?.setScope?.("aoi");
     }
   }, [controller, props.openRequest?.id, props.openRequest?.aoiSeq]);
-  return h34(ParseWorkbench, {
+  return h37(ParseWorkbench, {
     t: props.t,
     state: controller.getState(),
     actions: controller.actions,
@@ -26359,167 +27747,7 @@ function ParsePanel(props) {
 }
 
 // src/client/ui/compare-panel.js
-var import_react39 = __toESM(require("react"), 1);
-
-// src/client/scene/camera-pose.js
-var RAD_TO_DEG2 = 180 / Math.PI;
-var DEG_TO_RAD = Math.PI / 180;
-var MIN_HEIGHT_M = -1e3;
-var MAX_HEIGHT_M = 4e7;
-var MIN_FOV_DEG = 5;
-var MAX_FOV_DEG = 175;
-var finite3 = (value) => typeof value === "number" && Number.isFinite(value);
-var cleanZero = (value) => Object.is(value, -0) || Math.abs(value) < 1e-12 ? 0 : value;
-var roundTo2 = (value, decimals) => {
-  const factor = 10 ** decimals;
-  return cleanZero(Math.round(value * factor) / factor);
-};
-function normalizeHeading2(deg) {
-  const wrapped = (deg % 360 + 360) % 360;
-  return roundTo2(wrapped === 360 ? 0 : wrapped, 4);
-}
-function normalizeRoll(deg) {
-  let wrapped = ((deg + 180) % 360 + 360) % 360 - 180;
-  if (wrapped <= -180) wrapped += 360;
-  return roundTo2(wrapped, 4);
-}
-function toDegrees2(Cesium, radians) {
-  if (!finite3(radians)) return null;
-  if (typeof Cesium?.Math?.toDegrees === "function") return Cesium.Math.toDegrees(radians);
-  return radians * RAD_TO_DEG2;
-}
-function toRadians(Cesium, degrees2) {
-  if (typeof Cesium?.Math?.toRadians === "function") return Cesium.Math.toRadians(degrees2);
-  return degrees2 * DEG_TO_RAD;
-}
-function captureCameraPose(viewer, Cesium) {
-  const camera = viewer?.camera;
-  if (!camera) return null;
-  let carto = null;
-  try {
-    const pos = camera.positionWC ?? camera.position;
-    if (pos && typeof Cesium?.Cartographic?.fromCartesian === "function") {
-      carto = Cesium.Cartographic.fromCartesian(pos);
-    }
-    if (!carto && camera.positionCartographic) {
-      carto = camera.positionCartographic;
-    }
-  } catch {
-    return null;
-  }
-  const lonDeg = toDegrees2(Cesium, carto?.longitude);
-  const latDeg = toDegrees2(Cesium, carto?.latitude);
-  const height = finite3(carto?.height) ? carto.height : null;
-  if (lonDeg === null || latDeg === null || height === null) return null;
-  const headingDeg = toDegrees2(Cesium, camera.heading ?? 0) ?? 0;
-  const pitchDeg = toDegrees2(Cesium, camera.pitch ?? -Math.PI / 4) ?? -45;
-  const rollDeg = toDegrees2(Cesium, camera.roll ?? 0) ?? 0;
-  const frustum = camera.frustum ?? {};
-  const orthoWidth = finite3(frustum.width) && frustum.width > 0 ? frustum.width : null;
-  const rawFovDeg = orthoWidth === null ? toDegrees2(Cesium, frustum.fov) : null;
-  const fov = rawFovDeg !== null && rawFovDeg >= MIN_FOV_DEG && rawFovDeg <= MAX_FOV_DEG ? roundTo2(rawFovDeg, 4) : null;
-  const pose = {
-    version: 1,
-    lon: roundTo2(lonDeg, 7),
-    lat: roundTo2(latDeg, 7),
-    height: roundTo2(height, 3),
-    heading: normalizeHeading2(headingDeg),
-    pitch: roundTo2(Math.max(-90, Math.min(90, pitchDeg)), 4),
-    roll: normalizeRoll(rollDeg),
-    fov,
-    projection: orthoWidth !== null ? "orthographic" : "perspective"
-  };
-  if (orthoWidth !== null) pose.orthoWidth = roundTo2(orthoWidth, 3);
-  return pose;
-}
-function normalizeCameraPose(raw) {
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const src = raw.camera && typeof raw.camera === "object" && !Array.isArray(raw.camera) ? raw.camera : raw.view && typeof raw.view === "object" && !Array.isArray(raw.view) ? raw.view : raw;
-  const lon = Number(src.lon);
-  const lat = Number(src.lat);
-  const height = Number(src.height);
-  if (!finite3(lon) || !finite3(lat) || !finite3(height)) return null;
-  if (lon < -180 || lon > 180 || lat < -90 || lat > 90) return null;
-  if (height < MIN_HEIGHT_M || height > MAX_HEIGHT_M) return null;
-  const rawHeading = src.heading === void 0 || src.heading === null ? 0 : Number(src.heading);
-  const rawPitch = src.pitch === void 0 || src.pitch === null ? -45 : Number(src.pitch);
-  const rawRoll = src.roll === void 0 || src.roll === null ? 0 : Number(src.roll);
-  if (!finite3(rawHeading) || !finite3(rawPitch) || !finite3(rawRoll)) return null;
-  if (rawPitch < -90 || rawPitch > 90) return null;
-  let fov = null;
-  if (src.fov !== void 0 && src.fov !== null && src.fov !== "") {
-    const parsedFov = Number(src.fov);
-    if (!finite3(parsedFov) || parsedFov < MIN_FOV_DEG || parsedFov > MAX_FOV_DEG) return null;
-    fov = roundTo2(parsedFov, 4);
-  }
-  const isOrtho = src.projection === "orthographic";
-  let orthoWidth = null;
-  if (isOrtho && src.orthoWidth !== void 0 && src.orthoWidth !== null) {
-    const parsedWidth = Number(src.orthoWidth);
-    if (!finite3(parsedWidth) || parsedWidth <= 0) return null;
-    orthoWidth = roundTo2(parsedWidth, 3);
-  }
-  const pose = {
-    version: 1,
-    lon: roundTo2(lon, 7),
-    lat: roundTo2(lat, 7),
-    height: roundTo2(height, 3),
-    heading: normalizeHeading2(rawHeading),
-    pitch: roundTo2(rawPitch, 4),
-    roll: normalizeRoll(rawRoll),
-    fov,
-    projection: isOrtho && orthoWidth !== null ? "orthographic" : "perspective"
-  };
-  if (orthoWidth !== null) pose.orthoWidth = orthoWidth;
-  return pose;
-}
-function parseCameraPoseJson(text) {
-  if (typeof text !== "string" || text.trim() === "") {
-    return { ok: false, reason: "empty", pose: null };
-  }
-  let parsed;
-  try {
-    parsed = JSON.parse(text.trim());
-  } catch {
-    return { ok: false, reason: "invalid_json", pose: null };
-  }
-  const pose = normalizeCameraPose(parsed);
-  if (!pose) return { ok: false, reason: "invalid_pose", pose: null };
-  return { ok: true, pose };
-}
-function serializeCameraPose(rawPose) {
-  const pose = normalizeCameraPose(rawPose);
-  if (!pose) return "";
-  return JSON.stringify(pose, null, 2);
-}
-function applyCameraPoseInstant(viewer, Cesium, rawPose) {
-  const pose = normalizeCameraPose(rawPose);
-  if (!pose) return { ok: false, reason: "invalid_pose", pose: null };
-  if (!viewer?.camera || typeof viewer.camera.setView !== "function" || typeof Cesium?.Cartesian3?.fromDegrees !== "function") {
-    return { ok: false, reason: "unavailable", pose: null };
-  }
-  try {
-    viewer.camera.cancelFlight?.();
-    const frustum = viewer.camera.frustum;
-    if (pose.projection === "perspective" && pose.fov !== null && frustum && "fov" in frustum) {
-      frustum.fov = toRadians(Cesium, pose.fov);
-    } else if (pose.projection === "orthographic" && finite3(pose.orthoWidth) && frustum && "width" in frustum) {
-      frustum.width = pose.orthoWidth;
-    }
-    viewer.camera.setView({
-      destination: Cesium.Cartesian3.fromDegrees(pose.lon, pose.lat, pose.height),
-      orientation: {
-        heading: toRadians(Cesium, pose.heading),
-        pitch: toRadians(Cesium, pose.pitch),
-        roll: toRadians(Cesium, pose.roll)
-      }
-    });
-    viewer.scene?.requestRender?.();
-    return { ok: true, pose };
-  } catch {
-    return { ok: false, reason: "unavailable", pose: null };
-  }
-}
+var import_react44 = __toESM(require("react"), 1);
 
 // src/client/scene/compare-session.js
 function splitDirectionValues(Cesium) {
@@ -26863,7 +28091,7 @@ async function exportComparisonBundle({ getViewer, getCesium, getLayers, getMeta
       rightLayer.tileset.splitDirection = dirs.RIGHT;
     }
     viewer.scene.splitPosition = ratio;
-    const overlay = includeDivider || includeLabels ? (ctx, w, h52) => drawSplitFigureOverlay(ctx, w, h52, {
+    const overlay = includeDivider || includeLabels ? (ctx, w, h54) => drawSplitFigureOverlay(ctx, w, h54, {
       ratio,
       includeDivider,
       includeLabels,
@@ -26920,11 +28148,11 @@ async function exportComparisonBundle({ getViewer, getCesium, getLayers, getMeta
     camera,
     left: leftMeta,
     right: rightMeta,
-    files: shots.map(({ role, filename, width: w, height: h52, format: fmt }) => ({
+    files: shots.map(({ role, filename, width: w, height: h54, format: fmt }) => ({
       role,
       filename,
       width: w,
-      height: h52,
+      height: h54,
       format: fmt
     }))
   };
@@ -26965,7 +28193,7 @@ async function downloadComparisonBundle(bundle, { delayMs = 120 } = {}) {
 }
 
 // src/client/ui/compare-panel.js
-var h35 = import_react39.default.createElement;
+var h38 = import_react44.default.createElement;
 var SSE_PRESETS = [1, 4, 16, 32];
 var EXPORT_WIDTHS = [1280, 1920, 2560];
 function legacyCopyText(text) {
@@ -27016,36 +28244,36 @@ function ComparePanel({
   const list = Array.isArray(layers2) ? layers2 : [];
   const swipeState = swipe?.state ?? null;
   const isActive = Boolean(swipeState && swipeState.kind !== "raster");
-  const [leftId, setLeftId] = import_react39.default.useState(() => {
+  const [leftId, setLeftId] = import_react44.default.useState(() => {
     if (swipeState?.kind === "pair") return swipeState.leftId;
     if (swipeState?.kind === "split" || swipeState?.kind === "3d") return swipeState.id;
     return (list.find((item) => item.visible !== false) ?? list[0])?.id ?? "";
   });
-  const [rightId, setRightId] = import_react39.default.useState(() => {
+  const [rightId, setRightId] = import_react44.default.useState(() => {
     if (swipeState?.kind === "pair") return swipeState.rightId;
     const initLeft = (list.find((item) => item.visible !== false) ?? list[0])?.id ?? "";
     return initLeft ? pickInitialRight(list, initLeft) : "";
   });
-  const [inspectId, setInspectId] = import_react39.default.useState(() => {
+  const [inspectId, setInspectId] = import_react44.default.useState(() => {
     const preferred2 = list.find((item) => item.visible !== false && item.kind !== "3dgs") ?? list[0];
     return preferred2?.id ?? "";
   });
-  const [draftRatio, setDraftRatio] = import_react39.default.useState(0.5);
-  const [diagRev, setDiagRev] = import_react39.default.useState(0);
-  const [poseOpen, setPoseOpen] = import_react39.default.useState(false);
-  const [poseText, setPoseText] = import_react39.default.useState("");
-  const [statusMsg, setStatusMsg] = import_react39.default.useState("");
-  const lastStatusRef = import_react39.default.useRef("");
-  const [exportDivider, setExportDivider] = import_react39.default.useState(true);
-  const [exportLabels, setExportLabels] = import_react39.default.useState(false);
-  const [exportWidth, setExportWidth] = import_react39.default.useState(1920);
-  const [exporting, setExporting] = import_react39.default.useState(false);
-  const announce = import_react39.default.useCallback((message2) => {
+  const [draftRatio, setDraftRatio] = import_react44.default.useState(0.5);
+  const [diagRev, setDiagRev] = import_react44.default.useState(0);
+  const [poseOpen, setPoseOpen] = import_react44.default.useState(false);
+  const [poseText, setPoseText] = import_react44.default.useState("");
+  const [statusMsg, setStatusMsg] = import_react44.default.useState("");
+  const lastStatusRef = import_react44.default.useRef("");
+  const [exportDivider, setExportDivider] = import_react44.default.useState(true);
+  const [exportLabels, setExportLabels] = import_react44.default.useState(false);
+  const [exportWidth, setExportWidth] = import_react44.default.useState(1920);
+  const [exporting, setExporting] = import_react44.default.useState(false);
+  const announce = import_react44.default.useCallback((message2) => {
     const next = message2 === lastStatusRef.current ? `${message2} ` : message2;
     lastStatusRef.current = message2;
     setStatusMsg(next);
   }, []);
-  import_react39.default.useEffect(() => {
+  import_react44.default.useEffect(() => {
     if (swipeState?.kind === "pair") {
       setLeftId(swipeState.leftId);
       setRightId(swipeState.rightId);
@@ -27070,7 +28298,7 @@ function ComparePanel({
       setRightId(pickInitialRight(list, nextLeft));
     }
   }, [list, swipeState, leftId, rightId]);
-  import_react39.default.useEffect(() => {
+  import_react44.default.useEffect(() => {
     if (list.length === 0) {
       if (inspectId !== "") setInspectId("");
       return;
@@ -27080,14 +28308,14 @@ function ComparePanel({
       setInspectId(preferred2?.id ?? "");
     }
   }, [list, inspectId]);
-  import_react39.default.useEffect(() => {
+  import_react44.default.useEffect(() => {
     if (list.length === 0) return void 0;
     const timer = setInterval(() => setDiagRev((n) => n + 1), 1e3);
     return () => clearInterval(timer);
   }, [list.length]);
   const runtimeLayers = typeof getLayers === "function" ? getLayers() : [];
   const inspectLayer = runtimeLayers.find((item) => item.id === inspectId) ?? null;
-  const diag = import_react39.default.useMemo(() => {
+  const diag = import_react44.default.useMemo(() => {
     void diagRev;
     return inspectLayer ? readTilesetDiagnostics(inspectLayer) : null;
   }, [inspectLayer, diagRev, swipeState]);
@@ -27229,54 +28457,54 @@ function ComparePanel({
     }
   };
   const is3dgsInspect = diag ? !diag.supportsWireframe : inspectLayer?.kind === "3dgs";
-  return h35(
+  return h38(
     "div",
     { className: "mv-compare" },
     // ---- Section 1: Dual-layer split comparison ----
-    h35(
+    h38(
       "section",
       { className: "mv-compare-sec" },
-      h35(
+      h38(
         "div",
         { className: "mv-compare-sec-head" },
-        h35("span", { className: "mv-compare-sec-title" }, t2("compare.sectionSplit"))
+        h38("span", { className: "mv-compare-sec-title" }, t2("compare.sectionSplit"))
       ),
-      list.length === 0 ? h35("p", { className: "mv-none" }, t2("compare.noLayers")) : h35(
-        import_react39.default.Fragment,
+      list.length === 0 ? h38("p", { className: "mv-none" }, t2("compare.noLayers")) : h38(
+        import_react44.default.Fragment,
         null,
-        h35(
+        h38(
           "label",
           { className: "mv-compare-field" },
-          h35("span", null, t2("compare.leftLayer")),
-          h35(
+          h38("span", null, t2("compare.leftLayer")),
+          h38(
             "select",
             {
               value: leftId,
               "aria-label": t2("compare.leftLayer"),
               onChange: (event) => handleLeftChange(event.target.value)
             },
-            ...list.map((layer) => h35("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
+            ...list.map((layer) => h38("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
           )
         ),
-        h35(
+        h38(
           "label",
           { className: "mv-compare-field" },
-          h35("span", null, t2("compare.rightLayer")),
-          h35(
+          h38("span", null, t2("compare.rightLayer")),
+          h38(
             "select",
             {
               value: rightId,
               "aria-label": t2("compare.rightLayer"),
               onChange: (event) => handleRightChange(event.target.value)
             },
-            h35("option", { value: "" }, t2("compare.rightNone")),
-            ...list.filter((layer) => layer.id !== leftId).map((layer) => h35("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
+            h38("option", { value: "" }, t2("compare.rightNone")),
+            ...list.filter((layer) => layer.id !== leftId).map((layer) => h38("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
           )
         ),
-        h35(
+        h38(
           "div",
           { className: "mv-compare-row" },
-          h35(
+          h38(
             "button",
             {
               type: "button",
@@ -27287,7 +28515,7 @@ function ComparePanel({
             },
             isActive ? t2("compare.stop") : t2("compare.start")
           ),
-          h35(
+          h38(
             "button",
             {
               type: "button",
@@ -27297,7 +28525,7 @@ function ComparePanel({
             },
             t2("compare.swap")
           ),
-          h35(
+          h38(
             "button",
             {
               type: "button",
@@ -27307,11 +28535,11 @@ function ComparePanel({
             t2("compare.center")
           )
         ),
-        h35(
+        h38(
           "label",
           { className: "mv-compare-slider-row" },
-          h35("span", null, t2("compare.ratio")),
-          h35("input", {
+          h38("span", null, t2("compare.ratio")),
+          h38("input", {
             type: "range",
             min: 5,
             max: 95,
@@ -27319,42 +28547,42 @@ function ComparePanel({
             "aria-label": t2("compare.ratio"),
             onChange: (event) => handleRatio(Number(event.target.value) / 100)
           }),
-          h35("b", null, `${pct}%`)
+          h38("b", null, `${pct}%`)
         )
       )
     ),
     // ---- Section 2: Mesh topology & LOD inspection ----
-    list.length > 0 ? h35(
+    list.length > 0 ? h38(
       "section",
       { className: "mv-compare-sec" },
-      h35(
+      h38(
         "div",
         { className: "mv-compare-sec-head" },
-        h35("span", { className: "mv-compare-sec-title" }, t2("compare.sectionInspect")),
-        h35(
+        h38("span", { className: "mv-compare-sec-title" }, t2("compare.sectionInspect")),
+        h38(
           "button",
           { type: "button", className: "mv-compare-sse-pill", disabled: !diag, onClick: handleResetInspect },
           t2("compare.resetInspect")
         )
       ),
-      h35(
+      h38(
         "label",
         { className: "mv-compare-field" },
-        h35("span", null, t2("compare.inspectTarget")),
-        h35(
+        h38("span", null, t2("compare.inspectTarget")),
+        h38(
           "select",
           {
             value: inspectId,
             "aria-label": t2("compare.inspectTarget"),
             onChange: (event) => setInspectId(event.target.value)
           },
-          ...list.map((layer) => h35("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
+          ...list.map((layer) => h38("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
         )
       ),
-      h35(
+      h38(
         "div",
         { className: "mv-compare-toggles" },
-        h35(
+        h38(
           "button",
           {
             type: "button",
@@ -27366,7 +28594,7 @@ function ComparePanel({
           },
           `${diag?.wireframe ? "☑" : "☐"} ${t2("compare.wireframe")}`
         ),
-        h35(
+        h38(
           "button",
           {
             type: "button",
@@ -27379,13 +28607,13 @@ function ComparePanel({
           `${diag?.clay ? "☑" : "☐"} ${t2("compare.clay")}`
         )
       ),
-      is3dgsInspect ? h35("p", { className: "mv-compare-warn" }, t2("compare.wireframe3dgsHint")) : null,
-      h35(
+      is3dgsInspect ? h38("p", { className: "mv-compare-warn" }, t2("compare.wireframe3dgsHint")) : null,
+      h38(
         "div",
         { className: "mv-compare-sse-row", title: t2("compare.sseHint") },
-        h35("span", { className: "mv-compare-sec-title" }, t2("compare.sse")),
+        h38("span", { className: "mv-compare-sec-title" }, t2("compare.sse")),
         ...SSE_PRESETS.map(
-          (preset) => h35(
+          (preset) => h38(
             "button",
             {
               key: preset,
@@ -27397,7 +28625,7 @@ function ComparePanel({
             String(preset)
           )
         ),
-        h35("input", {
+        h38("input", {
           type: "number",
           className: "mv-compare-sse-input",
           min: 0.25,
@@ -27412,29 +28640,29 @@ function ComparePanel({
           }
         })
       ),
-      diag ? h35(
+      diag ? h38(
         "div",
         { className: "mv-compare-stats" },
-        h35("span", null, t2("compare.statTiles"), h35("b", null, String(diag.statistics.selectedTiles))),
-        h35("span", null, t2("compare.statTriangles"), h35("b", null, formatCount2(diag.statistics.triangles))),
-        h35("span", null, t2("compare.statMemory"), h35("b", null, formatDiagnosticBytes(diag.statistics.totalMemoryBytes))),
-        h35("span", null, t2("compare.statPending"), h35("b", null, String(diag.statistics.pendingRequests)))
+        h38("span", null, t2("compare.statTiles"), h38("b", null, String(diag.statistics.selectedTiles))),
+        h38("span", null, t2("compare.statTriangles"), h38("b", null, formatCount2(diag.statistics.triangles))),
+        h38("span", null, t2("compare.statMemory"), h38("b", null, formatDiagnosticBytes(diag.statistics.totalMemoryBytes))),
+        h38("span", null, t2("compare.statPending"), h38("b", null, String(diag.statistics.pendingRequests)))
       ) : null
     ) : null,
     // ---- Section 3: Exact camera pose & multi-frame figure export ----
-    h35(
+    h38(
       "section",
       { className: "mv-compare-sec" },
-      h35(
+      h38(
         "div",
         { className: "mv-compare-sec-head" },
-        h35("span", { className: "mv-compare-sec-title" }, t2("compare.sectionPoseExport"))
+        h38("span", { className: "mv-compare-sec-title" }, t2("compare.sectionPoseExport"))
       ),
-      h35(
+      h38(
         "div",
         { className: "mv-compare-row" },
-        h35("button", { type: "button", className: "mv-cta", onClick: handleCopyPose }, t2("compare.copyPose")),
-        h35(
+        h38("button", { type: "button", className: "mv-cta", onClick: handleCopyPose }, t2("compare.copyPose")),
+        h38(
           "button",
           {
             type: "button",
@@ -27445,64 +28673,64 @@ function ComparePanel({
           poseOpen ? t2("compare.cancelPose") : t2("compare.pastePose")
         )
       ),
-      poseOpen ? h35(
+      poseOpen ? h38(
         "div",
         { className: "mv-compare-pose-box" },
-        h35("textarea", {
+        h38("textarea", {
           value: poseText,
           placeholder: t2("compare.posePlaceholder"),
           "aria-label": t2("compare.pastePose"),
           onChange: (event) => setPoseText(event.target.value)
         }),
-        h35(
+        h38(
           "div",
           { className: "mv-compare-row" },
-          h35("button", { type: "button", className: "mv-cta primary", onClick: handleApplyPose }, t2("compare.applyPose")),
-          h35("button", { type: "button", className: "mv-cta", onClick: () => setPoseOpen(false) }, t2("compare.cancelPose"))
+          h38("button", { type: "button", className: "mv-cta primary", onClick: handleApplyPose }, t2("compare.applyPose")),
+          h38("button", { type: "button", className: "mv-cta", onClick: () => setPoseOpen(false) }, t2("compare.cancelPose"))
         )
       ) : null,
-      list.length > 0 ? h35(
-        import_react39.default.Fragment,
+      list.length > 0 ? h38(
+        import_react44.default.Fragment,
         null,
-        h35(
+        h38(
           "div",
           { className: "mv-compare-checks" },
-          h35(
+          h38(
             "label",
             { className: "mv-compare-check" },
-            h35("input", {
+            h38("input", {
               type: "checkbox",
               checked: exportDivider,
               onChange: (event) => setExportDivider(event.target.checked)
             }),
-            h35("span", null, t2("compare.exportDivider"))
+            h38("span", null, t2("compare.exportDivider"))
           ),
-          h35(
+          h38(
             "label",
             { className: "mv-compare-check" },
-            h35("input", {
+            h38("input", {
               type: "checkbox",
               checked: exportLabels,
               onChange: (event) => setExportLabels(event.target.checked)
             }),
-            h35("span", null, t2("compare.exportLabels"))
+            h38("span", null, t2("compare.exportLabels"))
           )
         ),
-        h35(
+        h38(
           "label",
           { className: "mv-compare-field" },
-          h35("span", null, t2("compare.exportWidth")),
-          h35(
+          h38("span", null, t2("compare.exportWidth")),
+          h38(
             "select",
             {
               value: String(exportWidth),
               "aria-label": t2("compare.exportWidth"),
               onChange: (event) => setExportWidth(Number(event.target.value) || 1920)
             },
-            ...EXPORT_WIDTHS.map((w) => h35("option", { key: w, value: String(w) }, `${w} px`))
+            ...EXPORT_WIDTHS.map((w) => h38("option", { key: w, value: String(w) }, `${w} px`))
           )
         ),
-        h35(
+        h38(
           "button",
           {
             type: "button",
@@ -27512,29 +28740,29 @@ function ComparePanel({
           },
           exporting ? t2("compare.exporting") : t2("compare.exportBtn")
         ),
-        h35("p", { className: "mv-none" }, t2("compare.exportHint"))
+        h38("p", { className: "mv-none" }, t2("compare.exportHint"))
       ) : null,
-      h35("div", { className: "mv-compare-status", role: "status" }, statusMsg)
+      h38("div", { className: "mv-compare-status", role: "status" }, statusMsg)
     )
   );
 }
 
 // src/client/ui/tool-windows.js
-var h36 = import_react40.default.createElement;
+var h39 = import_react45.default.createElement;
 var MEASURE_TOOLS = [
   ["distance", "tool.distance"],
   ["area", "tool.area"],
   ["height", "tool.height"]
 ];
 function MeasureBody({ t: t2, tool, onStartTool, onClearMeasure, onStartProfile }) {
-  return h36(
-    import_react40.default.Fragment,
+  return h39(
+    import_react45.default.Fragment,
     null,
-    h36(
+    h39(
       "div",
       { className: "mv-tool-grid" },
       ...MEASURE_TOOLS.map(
-        ([mode, labelKey]) => h36(
+        ([mode, labelKey]) => h39(
           "button",
           {
             key: mode,
@@ -27546,7 +28774,7 @@ function MeasureBody({ t: t2, tool, onStartTool, onClearMeasure, onStartProfile 
           t2(labelKey)
         )
       ),
-      typeof onStartProfile === "function" ? h36(
+      typeof onStartProfile === "function" ? h39(
         "button",
         {
           key: "profile-shortcut",
@@ -27558,8 +28786,8 @@ function MeasureBody({ t: t2, tool, onStartTool, onClearMeasure, onStartProfile 
         t2("profile.draw")
       ) : null
     ),
-    h36("button", { type: "button", className: "mv-cta", onClick: onClearMeasure }, t2("tool.clear")),
-    h36("p", { className: "mv-none" }, t2("tools.measureHint"))
+    h39("button", { type: "button", className: "mv-cta", onClick: onClearMeasure }, t2("tool.clear")),
+    h39("p", { className: "mv-none" }, t2("tools.measureHint"))
   );
 }
 function SelectBody({
@@ -27575,51 +28803,51 @@ function SelectBody({
   onAskSelection,
   onParseSelection
 }) {
-  return h36(
-    import_react40.default.Fragment,
+  return h39(
+    import_react45.default.Fragment,
     null,
-    h36(SelectionTool, { t: t2, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, onParseSelection }),
+    h39(SelectionTool, { t: t2, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, onParseSelection }),
     // Ask Agent lives in the top toolbar only: one entry point for "hand the view
     // to the conversation", instead of a second one hiding inside the toolbox.
-    h36("p", { className: "mv-none" }, t2("tools.selectHint"))
+    h39("p", { className: "mv-none" }, t2("tools.selectHint"))
   );
 }
 function AnalysisBody({ t: t2, analysis, onStartProfile, onClearAnalysis, getCesium, getViewer, getLayers, showToast }) {
-  const [source, setSource] = import_react40.default.useState("tiles");
-  const [samples, setSamples] = import_react40.default.useState("auto");
+  const [source, setSource] = import_react45.default.useState("tiles");
+  const [samples, setSamples] = import_react45.default.useState("auto");
   const handleSunEnable = () => {
     if (analysis?.operation !== "sunlight") return;
     onClearAnalysis();
     if (typeof showToast === "function") showToast(t2("toast.sunReplacesAnalysis"));
   };
-  return h36(
-    import_react40.default.Fragment,
+  return h39(
+    import_react45.default.Fragment,
     null,
-    h36("button", { type: "button", className: "mv-cta primary", onClick: () => onStartProfile({ source, samples: samples === "auto" ? void 0 : samples }) }, t2("profile.draw")),
-    h36("p", { className: "mv-none" }, t2("profile.subtitle")),
-    h36(
+    h39("button", { type: "button", className: "mv-cta primary", onClick: () => onStartProfile({ source, samples: samples === "auto" ? void 0 : samples }) }, t2("profile.draw")),
+    h39("p", { className: "mv-none" }, t2("profile.subtitle")),
+    h39(
       "div",
       { className: "mv-profile-opts" },
-      h36(
+      h39(
         "label",
         { className: "mv-profile-opt" },
-        h36("span", null, t2("profile.sourceLabel")),
-        h36(
+        h39("span", null, t2("profile.sourceLabel")),
+        h39(
           "select",
           {
             value: source,
             "aria-label": t2("profile.sourceLabel"),
             onChange: (event) => setSource(event.target.value)
           },
-          h36("option", { value: "tiles" }, t2("profile.sourceTiles")),
-          h36("option", { value: "terrain" }, t2("profile.sourceTerrain"))
+          h39("option", { value: "tiles" }, t2("profile.sourceTiles")),
+          h39("option", { value: "terrain" }, t2("profile.sourceTerrain"))
         )
       ),
-      h36(
+      h39(
         "label",
         { className: "mv-profile-opt" },
-        h36("span", null, t2("profile.samplesLabel")),
-        h36(
+        h39("span", null, t2("profile.samplesLabel")),
+        h39(
           "select",
           {
             value: String(samples),
@@ -27629,27 +28857,27 @@ function AnalysisBody({ t: t2, analysis, onStartProfile, onClearAnalysis, getCes
               setSamples(value === "auto" ? "auto" : Number(value) || "auto");
             }
           },
-          h36("option", { value: "auto" }, t2("profile.samplesAuto")),
-          h36("option", { value: "64" }, t2("profile.samplesOption", { n: 64 })),
-          h36("option", { value: "128" }, t2("profile.samplesOption", { n: 128 })),
-          h36("option", { value: "256" }, t2("profile.samplesOption", { n: 256 })),
-          h36("option", { value: "512" }, t2("profile.samplesOption", { n: 512 }))
+          h39("option", { value: "auto" }, t2("profile.samplesAuto")),
+          h39("option", { value: "64" }, t2("profile.samplesOption", { n: 64 })),
+          h39("option", { value: "128" }, t2("profile.samplesOption", { n: 128 })),
+          h39("option", { value: "256" }, t2("profile.samplesOption", { n: 256 })),
+          h39("option", { value: "512" }, t2("profile.samplesOption", { n: 512 }))
         )
       )
     ),
-    analysis ? h36(
+    analysis ? h39(
       "div",
       { className: "mv-layer" },
-      h36(
+      h39(
         "span",
         { className: "name" },
         `${typeof analysis.operation === "string" && analysis.operation !== "" ? t2(`analysis.title.${analysis.operation}`) : t2("layers.analysis")}${typeof analysis.layerName === "string" && analysis.layerName !== "" ? ` · ${analysis.layerName}` : ""}`
       ),
-      h36("button", { type: "button", className: "mv-icon-btn", title: t2("layers.analysisClear"), "aria-label": t2("layers.analysisClear"), onClick: onClearAnalysis }, "✕")
+      h39("button", { type: "button", className: "mv-icon-btn", title: t2("layers.analysisClear"), "aria-label": t2("layers.analysisClear"), onClick: onClearAnalysis }, "✕")
     ) : null,
-    h36("p", { className: "mv-none" }, t2("tools.analysisHint")),
-    h36("div", { className: "mv-group-title" }, t2("tools.sun")),
-    h36(SunTimeline, { t: t2, getCesium, getViewer, getLayers, onBeforeEnable: handleSunEnable, active: true })
+    h39("p", { className: "mv-none" }, t2("tools.analysisHint")),
+    h39("div", { className: "mv-group-title" }, t2("tools.sun")),
+    h39(SunTimeline, { t: t2, getCesium, getViewer, getLayers, onBeforeEnable: handleSunEnable, active: true })
   );
 }
 function EffectsBody({ t: t2, shaderActive, onOpenShader, onResetAllShaders }) {
@@ -27664,43 +28892,43 @@ function EffectsBody({ t: t2, shaderActive, onOpenShader, onResetAllShaders }) {
       return translated && translated !== key ? translated : String(item);
     }).join(" + ");
   };
-  return h36(
-    import_react40.default.Fragment,
+  return h39(
+    import_react45.default.Fragment,
     null,
-    list.length > 0 && typeof onResetAllShaders === "function" ? h36(
+    list.length > 0 && typeof onResetAllShaders === "function" ? h39(
       "div",
       { className: "mv-tool-grid" },
-      h36("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
-      h36("button", { type: "button", className: "mv-cta", onClick: onResetAllShaders }, t2("shader.resetAll"))
-    ) : h36("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
-    list.length > 0 ? h36(
+      h39("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
+      h39("button", { type: "button", className: "mv-cta", onClick: onResetAllShaders }, t2("shader.resetAll"))
+    ) : h39("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
+    list.length > 0 ? h39(
       "div",
       { className: "mv-tool-effects-list" },
       ...list.slice(0, 6).map(
-        (entry2) => h36(
+        (entry2) => h39(
           "div",
           { key: entry2.layerId ?? entry2.layer, className: "mv-layer has-shader" },
-          h36("span", { className: "name", title: entry2.layer }, entry2.layer),
-          h36("span", { className: "mv-tools-active-pill" }, formatEffect(entry2))
+          h39("span", { className: "name", title: entry2.layer }, entry2.layer),
+          h39("span", { className: "mv-tools-active-pill" }, formatEffect(entry2))
         )
       )
     ) : null,
-    h36("p", { className: "mv-none" }, list.length > 0 ? t2("tools.effectsActive", { n: list.length }) : t2("tools.effectsEmpty"))
+    h39("p", { className: "mv-none" }, list.length > 0 ? t2("tools.effectsActive", { n: list.length }) : t2("tools.effectsEmpty"))
   );
 }
 function ViewBody({ t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast }) {
-  return h36(ToolsBookmarks, { t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast });
+  return h39(ToolsBookmarks, { t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast });
 }
 function AnnotationBody({ t: t2, onStartAnnotation }) {
-  const [style, setStyle] = import_react40.default.useState("accent");
-  return h36(
-    import_react40.default.Fragment,
+  const [style, setStyle] = import_react45.default.useState("accent");
+  return h39(
+    import_react45.default.Fragment,
     null,
-    h36(
+    h39(
       "div",
       { className: "mv-tool-grid" },
       ...["point", "line", "area", "note"].map(
-        (kind) => h36(
+        (kind) => h39(
           "button",
           {
             key: kind,
@@ -27712,15 +28940,15 @@ function AnnotationBody({ t: t2, onStartAnnotation }) {
         )
       )
     ),
-    h36(
+    h39(
       "div",
       { className: "mv-anno-palette", role: "radiogroup", "aria-label": t2("annotation.styleLabel") },
-      h36("span", { className: "mv-anno-palette-label" }, t2("annotation.styleLabel")),
-      h36(
+      h39("span", { className: "mv-anno-palette-label" }, t2("annotation.styleLabel")),
+      h39(
         "div",
         { className: "mv-swatch-row" },
         ...ANNOTATION_STYLES.map(
-          (preset) => h36("button", {
+          (preset) => h39("button", {
             key: preset,
             type: "button",
             className: `mv-swatch${style === preset ? " on" : ""}`,
@@ -27734,26 +28962,26 @@ function AnnotationBody({ t: t2, onStartAnnotation }) {
         )
       )
     ),
-    h36("p", { className: "mv-none" }, t2("annotation.drawHint"))
+    h39("p", { className: "mv-none" }, t2("annotation.drawHint"))
   );
 }
 function ToolBody({ entryId, ...rest }) {
-  if (entryId === "measure") return h36(MeasureBody, rest);
-  if (entryId === "select") return h36(SelectBody, rest);
-  if (entryId === "annotation") return h36(AnnotationBody, rest);
-  if (entryId === "parse") return h36(ParsePanel, rest);
-  if (entryId === "analysis") return h36(AnalysisBody, rest);
-  if (entryId === "compare") return h36(ComparePanel, rest);
-  if (entryId === "effects") return h36(EffectsBody, rest);
-  if (entryId === "view") return h36(ViewBody, rest);
+  if (entryId === "measure") return h39(MeasureBody, rest);
+  if (entryId === "select") return h39(SelectBody, rest);
+  if (entryId === "annotation") return h39(AnnotationBody, rest);
+  if (entryId === "parse") return h39(ParsePanel, rest);
+  if (entryId === "analysis") return h39(AnalysisBody, rest);
+  if (entryId === "compare") return h39(ComparePanel, rest);
+  if (entryId === "effects") return h39(EffectsBody, rest);
+  if (entryId === "view") return h39(ViewBody, rest);
   return null;
 }
 
 // src/client/ui/panel-rail.js
-var import_react42 = __toESM(require("react"), 1);
+var import_react47 = __toESM(require("react"), 1);
 
 // src/client/ui/escape-stack.js
-var import_react41 = __toESM(require("react"), 1);
+var import_react46 = __toESM(require("react"), 1);
 var layers = [];
 var listening = false;
 function isEscape(event) {
@@ -27789,16 +29017,16 @@ function registerEscapeLayer(handler) {
   };
 }
 function useEscapeLayer(handler, active = true) {
-  const handlerRef = import_react41.default.useRef(handler);
+  const handlerRef = import_react46.default.useRef(handler);
   handlerRef.current = handler;
-  import_react41.default.useEffect(() => {
+  import_react46.default.useEffect(() => {
     if (!active) return void 0;
     return registerEscapeLayer((event) => handlerRef.current?.(event));
   }, [active]);
 }
 
 // src/client/ui/panel-rail.js
-var h37 = import_react42.default.createElement;
+var h40 = import_react47.default.createElement;
 function tabLabel(t2, tabId) {
   if (tabId === "layers") return t2("panel.tab.layers");
   if (tabId === "tools") return t2("panel.tab.tools");
@@ -27825,9 +29053,9 @@ function PanelRail({
     minWidth: 280,
     maxWidth: 720
   });
-  const railRef = import_react42.default.useRef(null);
-  const lastReportedWidth = import_react42.default.useRef(null);
-  import_react42.default.useEffect(() => {
+  const railRef = import_react47.default.useRef(null);
+  const lastReportedWidth = import_react47.default.useRef(null);
+  import_react47.default.useEffect(() => {
     const next = resize.size.width;
     if (Number.isFinite(next) && next !== lastReportedWidth.current) {
       lastReportedWidth.current = next;
@@ -27840,7 +29068,7 @@ function PanelRail({
     if (!isCollapsed && Number.isFinite(value)) chrome.style.setProperty("--mv-console-width", `${Math.round(value) + 1}px`);
     else chrome.style.removeProperty("--mv-console-width");
   };
-  import_react42.default.useEffect(() => {
+  import_react47.default.useEffect(() => {
     syncConsoleWidth(railRef.current, resize.size.width, collapsed);
   }, [resize.size.width, collapsed]);
   const railRefCallback = (node) => {
@@ -27857,7 +29085,7 @@ function PanelRail({
     return true;
   }, !collapsed);
   if (!tabs.length) return null;
-  return h37(
+  return h40(
     "div",
     {
       className: `mv-right mv-dock${collapsed ? " is-collapsed" : ""}`,
@@ -27868,7 +29096,7 @@ function PanelRail({
       style: collapsed ? void 0 : { width: "100%" },
       "aria-label": ariaLabel ?? void 0
     },
-    collapsed ? null : h37(ResizeHandle, {
+    collapsed ? null : h40(ResizeHandle, {
       axis: "width",
       edge: "left",
       label: t2("resize.width"),
@@ -27878,11 +29106,11 @@ function PanelRail({
       min: resize.minWidth,
       max: resize.maxWidth
     }),
-    h37(
+    h40(
       "div",
       { className: "mv-dock-body" },
       ...panels.map(
-        (panel) => h37(
+        (panel) => h40(
           "div",
           {
             key: panel.id,
@@ -27900,19 +29128,19 @@ function PanelRail({
 }
 
 // src/client/ui/report-preview.js
-var import_react43 = __toESM(require("react"), 1);
-var h38 = import_react43.default.createElement;
+var import_react48 = __toESM(require("react"), 1);
+var h41 = import_react48.default.createElement;
 function ReportPreview({ t: t2, report, onClose }) {
   if (!report?.html) return null;
   const title = typeof report.title === "string" && report.title ? report.title : t2("menu.report");
-  return h38(
+  return h41(
     "div",
     { className: "mv-report-preview" },
-    h38(
+    h41(
       "header",
       { className: "mv-report-preview-head" },
-      h38("span", { className: "mv-report-preview-title", title }, title),
-      h38(
+      h41("span", { className: "mv-report-preview-title", title }, title),
+      h41(
         "button",
         {
           type: "button",
@@ -27924,7 +29152,7 @@ function ReportPreview({ t: t2, report, onClose }) {
         "✕"
       )
     ),
-    h38("iframe", {
+    h41("iframe", {
       className: "mv-report-preview-frame",
       title,
       srcDoc: report.html,
@@ -28127,13 +29355,13 @@ function writePanelState(state, storage2 = globalThis.localStorage) {
 }
 
 // src/client/ui/right-stack.js
-var h39 = import_react44.default.createElement;
+var h42 = import_react49.default.createElement;
 function ResultEmpty({ t: t2 }) {
-  return h39(
+  return h42(
     "div",
     { className: "mv-panel-empty" },
-    h39("h3", null, t2("panel.result.emptyTitle")),
-    h39("p", null, t2("panel.result.emptyBody"))
+    h42("h3", null, t2("panel.result.emptyTitle")),
+    h42("p", null, t2("panel.result.emptyBody"))
   );
 }
 function RightStack({
@@ -28148,6 +29376,9 @@ function RightStack({
   showLayers,
   toolsPanel,
   showTools,
+  surfaceId = null,
+  sessionId = null,
+  docked = false,
   placesPanel = null,
   openWindows = [],
   onSelectTool,
@@ -28175,52 +29406,52 @@ function RightStack({
     return true;
   });
   const availableSignature = available.join("|");
-  const [state, setState] = import_react44.default.useState(
+  const [state, setState] = import_react49.default.useState(
     () => panelReducer(readPanelState(), { type: "prune", available })
   );
-  const dispatch = import_react44.default.useCallback((action) => setState((current2) => panelReducer(current2, action)), []);
-  import_react44.default.useEffect(() => {
+  const dispatch = import_react49.default.useCallback((action) => setState((current2) => panelReducer(current2, action)), []);
+  import_react49.default.useEffect(() => {
     dispatch({ type: "prune", available });
   }, [availableSignature]);
-  import_react44.default.useEffect(() => {
+  import_react49.default.useEffect(() => {
     writePanelState(state);
   }, [state]);
-  import_react44.default.useEffect(() => {
+  import_react49.default.useEffect(() => {
     onActiveTab?.(state.collapsed ? null : state.activeTab);
   }, [state.activeTab, state.collapsed, onActiveTab]);
-  import_react44.default.useEffect(() => {
+  import_react49.default.useEffect(() => {
     onUnread?.(state.unread);
   }, [state.unread.result, state.unread.object, onUnread]);
-  const prevResultRef = import_react44.default.useRef(analysis?.result);
+  const prevResultRef = import_react49.default.useRef(analysis?.result);
   const detailToolId = !showToolIndex ? activeToolId : null;
   const lockedByTool = Boolean(detailToolId) && state.activeTab === "tools";
   const analysisInitiator = detailToolId === "measure" || detailToolId === "analysis";
-  import_react44.default.useEffect(() => {
+  import_react49.default.useEffect(() => {
     const result = analysis?.result;
     if (result && result !== prevResultRef.current) {
       dispatch({ type: "resultArrived", busy: busy || lockedByTool && !analysisInitiator });
     }
     prevResultRef.current = result;
   }, [analysis?.result, busy, lockedByTool, analysisInitiator]);
-  const prevObjectRef = import_react44.default.useRef(objectPanel?.key);
-  import_react44.default.useEffect(() => {
+  const prevObjectRef = import_react49.default.useRef(objectPanel?.key);
+  import_react49.default.useEffect(() => {
     const key = objectPanel?.key;
     if (key && key !== prevObjectRef.current) dispatch({ type: "objectArrived", busy: busy || lockedByTool });
     else if (!key) dispatch({ type: "objectCleared" });
     prevObjectRef.current = key;
   }, [objectPanel?.key, busy, lockedByTool]);
-  const prevReportRef = import_react44.default.useRef(null);
-  import_react44.default.useEffect(() => {
+  const prevReportRef = import_react49.default.useRef(null);
+  import_react49.default.useEffect(() => {
     const key = reportPreview?.key;
     if (key && key !== prevReportRef.current) dispatch({ type: "activate", tabId: "result" });
     prevReportRef.current = key;
   }, [reportPreview?.key, dispatch]);
-  const pendingRequestRef = import_react44.default.useRef(null);
-  import_react44.default.useEffect(() => {
+  const pendingRequestRef = import_react49.default.useRef(null);
+  import_react49.default.useEffect(() => {
     if (!dockRequest?.kind) return;
     pendingRequestRef.current = ["layers", "tools", "places", "result", "object"].includes(dockRequest.kind) ? { tabId: dockRequest.kind, mode: dockRequest.mode === "activate" ? "activate" : "toggle" } : null;
   }, [dockRequest?.seq, dockRequest?.kind, dockRequest?.mode]);
-  import_react44.default.useEffect(() => {
+  import_react49.default.useEffect(() => {
     const req = pendingRequestRef.current;
     if (!req) return;
     if (!available.includes(req.tabId)) return;
@@ -28232,7 +29463,7 @@ function RightStack({
   if (showLayers) {
     panels.push({
       id: "layers",
-      node: h39(LayersPanel, { key: "layers", t: t2, ...layersPanel ?? {}, embedded: true })
+      node: h42(LayersPanel, { key: "layers", t: t2, ...layersPanel ?? {}, embedded: true })
     });
   }
   if (showTools || activeToolId) {
@@ -28240,10 +29471,10 @@ function RightStack({
     const detail = activeToolId && entry2 && !showToolIndex;
     panels.push({
       id: "tools",
-      node: detail ? h39(
+      node: detail ? h42(
         "div",
         { key: "tools", className: "mv-panel-detail" },
-        h39(
+        h42(
           ToolWindow,
           {
             t: t2,
@@ -28254,16 +29485,19 @@ function RightStack({
               onCloseToolWindow?.(activeToolId);
             }
           },
-          h39(ToolBody, {
+          h42(ToolBody, {
             t: t2,
             ...toolsPanel ?? {},
             entryId: activeToolId,
             openRequest: toolsPanel?.openRequest?.id === activeToolId ? toolsPanel.openRequest : null
           })
         )
-      ) : h39(ToolsPanel, {
+      ) : h42(ToolsPanel, {
         key: "tools",
         t: t2,
+        surfaceId,
+        sessionId,
+        docked,
         ...toolsPanel ?? {},
         embedded: true,
         onSelectTool: (toolId) => {
@@ -28275,17 +29509,17 @@ function RightStack({
     });
   }
   if (placesPanel) {
-    panels.push({ id: "places", node: h39(PlaceSearchPanel, { key: "places", t: t2, ...placesPanel }) });
+    panels.push({ id: "places", node: h42(PlaceSearchPanel, { key: "places", t: t2, ...placesPanel }) });
   }
   if (reportPreview?.html) {
     panels.push({
       id: "result",
-      node: h39(ReportPreview, { key: "report-preview", t: t2, report: reportPreview, onClose: onCloseReport })
+      node: h42(ReportPreview, { key: "report-preview", t: t2, report: reportPreview, onClose: onCloseReport })
     });
   } else if (hasResult) {
     panels.push({
       id: "result",
-      node: h39(AnalysisCard, {
+      node: h42(AnalysisCard, {
         key: "result",
         state: analysis,
         t: t2,
@@ -28297,12 +29531,12 @@ function RightStack({
       })
     });
   } else {
-    panels.push({ id: "result", node: h39(ResultEmpty, { key: "result", t: t2 }) });
+    panels.push({ id: "result", node: h42(ResultEmpty, { key: "result", t: t2 }) });
   }
   if (hasObject) {
-    panels.push({ id: "object", node: h39("div", { key: "object", className: "mv-panel-object" }, objectPanel.node) });
+    panels.push({ id: "object", node: h42("div", { key: "object", className: "mv-panel-object" }, objectPanel.node) });
   }
-  return h39(PanelRail, {
+  return h42(PanelRail, {
     t: t2,
     tabs: available.map((id) => ({ id })),
     activeTab: state.activeTab,
@@ -28317,11 +29551,11 @@ function RightStack({
 }
 
 // src/client/ui/chrome-visibility.js
-var import_react45 = __toESM(require("react"), 1);
-var h40 = import_react45.default.createElement;
+var import_react50 = __toESM(require("react"), 1);
+var h43 = import_react50.default.createElement;
 var CHROME_HIDDEN_KEY = "chrome.hidden";
 function ChromeShell({ hidden, children }) {
-  return h40(
+  return h43(
     "div",
     {
       className: `mv-chrome${hidden ? " is-hidden" : ""}`,
@@ -28338,11 +29572,11 @@ function ChromeA11y({ t: t2, status, hidden, onShow }) {
       if (typeof document !== "undefined") document.querySelector(".mv-chrome-hide")?.focus?.();
     }, 0);
   };
-  return h40(
-    import_react45.default.Fragment,
+  return h43(
+    import_react50.default.Fragment,
     null,
-    h40("span", { className: "mv-sr-only", role: "status", "aria-live": "polite" }, status),
-    hidden ? h40(
+    h43("span", { className: "mv-sr-only", role: "status", "aria-live": "polite" }, status),
+    hidden ? h43(
       "button",
       {
         type: "button",
@@ -28354,7 +29588,7 @@ function ChromeA11y({ t: t2, status, hidden, onShow }) {
         autoFocus: true,
         onClick: show
       },
-      h40(GlyphIcon, { name: "view" })
+      h43(GlyphIcon, { name: "view" })
     ) : null
   );
 }
@@ -28369,12 +29603,12 @@ function isChromeShortcut(event, target, dialogOpen = false) {
   return !dialogOpen;
 }
 function useChromeVisibility() {
-  const [hidden, setHidden] = import_react45.default.useState(() => readPanelFlag(CHROME_HIDDEN_KEY, false));
-  const toggle = import_react45.default.useCallback(() => setHidden((value) => !value), []);
-  import_react45.default.useEffect(() => {
+  const [hidden, setHidden] = import_react50.default.useState(() => readPanelFlag(CHROME_HIDDEN_KEY, false));
+  const toggle = import_react50.default.useCallback(() => setHidden((value) => !value), []);
+  import_react50.default.useEffect(() => {
     writePanelFlag(CHROME_HIDDEN_KEY, hidden);
   }, [hidden]);
-  import_react45.default.useEffect(() => {
+  import_react50.default.useEffect(() => {
     const onKeyDown2 = (event) => {
       const dialogOpen = typeof document !== "undefined" && typeof document.querySelector === "function" && Boolean(document.querySelector('[role="dialog"]'));
       if (!isChromeShortcut(event, event.target, dialogOpen)) return;
@@ -28388,7 +29622,7 @@ function useChromeVisibility() {
 }
 
 // src/client/ui/tool-workspace.js
-var import_react46 = __toESM(require("react"), 1);
+var import_react51 = __toESM(require("react"), 1);
 function openWorkspaceTool(windows, id, { toggleIfOpen = false } = {}) {
   const list = Array.isArray(windows) ? windows : [];
   if (!toolEntry(id)) return list;
@@ -28415,16 +29649,16 @@ function toggleExpandWorkspaceTool(windows, id) {
   );
 }
 function useToolWorkspace(openRequest) {
-  const [windows, setWindows] = import_react46.default.useState([]);
-  const lastSeqRef = import_react46.default.useRef(0);
-  import_react46.default.useEffect(() => {
+  const [windows, setWindows] = import_react51.default.useState([]);
+  const lastSeqRef = import_react51.default.useRef(0);
+  import_react51.default.useEffect(() => {
     const seq = openRequest?.seq ?? 0;
     if (!openRequest?.id || seq <= lastSeqRef.current) return;
     lastSeqRef.current = seq;
     setWindows((prev) => openWorkspaceTool(prev, openRequest.id, { toggleIfOpen: false }));
     focusFloatingWindow(`toolwin.${openRequest.id}`);
   }, [openRequest?.id, openRequest?.seq]);
-  const selectTool = import_react46.default.useCallback((id) => {
+  const selectTool = import_react51.default.useCallback((id) => {
     setWindows((prev) => {
       const active = prev.length === 1 && prev[0].id === id;
       if (active) return [];
@@ -28433,17 +29667,17 @@ function useToolWorkspace(openRequest) {
     });
     focusFloatingWindow(`toolwin.${id}`);
   }, []);
-  const openTool = import_react46.default.useCallback((id) => {
+  const openTool = import_react51.default.useCallback((id) => {
     setWindows((prev) => openWorkspaceTool(prev, id, { toggleIfOpen: false }));
     focusFloatingWindow(`toolwin.${id}`);
   }, []);
-  const closeTool = import_react46.default.useCallback((id) => {
+  const closeTool = import_react51.default.useCallback((id) => {
     setWindows((prev) => closeWorkspaceTool(prev, id));
   }, []);
-  const toggleMinimize = import_react46.default.useCallback((id) => {
+  const toggleMinimize = import_react51.default.useCallback((id) => {
     setWindows((prev) => toggleMinimizeWorkspaceTool(prev, id));
   }, []);
-  const toggleExpand = import_react46.default.useCallback((id) => {
+  const toggleExpand = import_react51.default.useCallback((id) => {
     setWindows((prev) => toggleExpandWorkspaceTool(prev, id));
     focusFloatingWindow(`toolwin.${id}`);
   }, []);
@@ -28497,8 +29731,8 @@ function consoleCloseAction({
 }
 
 // src/client/ui/profile-bar.js
-var import_react47 = __toESM(require("react"), 1);
-var h41 = import_react47.default.createElement;
+var import_react52 = __toESM(require("react"), 1);
+var h44 = import_react52.default.createElement;
 function ProfileBar({ t: t2, analysis, hidden = false, resultOpen = false, onOpenResult, onRedraw, onClear }) {
   if (hidden || analysis?.operation !== "profile" || !analysis?.result) return null;
   const result = analysis.result;
@@ -28506,22 +29740,22 @@ function ProfileBar({ t: t2, analysis, hidden = false, resultOpen = false, onOpe
     length: formatDistance(result.length_m ?? 0),
     relief: formatHeight(result.stats?.relief_m ?? 0)
   });
-  return h41(
+  return h44(
     "div",
     { className: "mv-measure mv-profile-bar mv-glass", role: "region", "aria-label": t2("analysis.title.profile") },
-    h41("span", { className: "text" }, summary),
-    h41(
+    h44("span", { className: "text" }, summary),
+    h44(
       "div",
       { className: "mv-measure-actions" },
-      !resultOpen && typeof onOpenResult === "function" ? h41("button", { type: "button", className: "mv-measure-end", onClick: onOpenResult }, t2("profile.viewChart")) : null,
-      typeof onRedraw === "function" ? h41("button", { type: "button", className: "mv-measure-end", onClick: onRedraw }, t2("analysis.redrawProfile")) : null,
-      typeof onClear === "function" ? h41("button", { type: "button", className: "mv-measure-end danger", onClick: onClear }, t2("profile.clear")) : null
+      !resultOpen && typeof onOpenResult === "function" ? h44("button", { type: "button", className: "mv-measure-end", onClick: onOpenResult }, t2("profile.viewChart")) : null,
+      typeof onRedraw === "function" ? h44("button", { type: "button", className: "mv-measure-end", onClick: onRedraw }, t2("analysis.redrawProfile")) : null,
+      typeof onClear === "function" ? h44("button", { type: "button", className: "mv-measure-end danger", onClick: onClear }, t2("profile.clear")) : null
     )
   );
 }
 
 // src/client/ui/loading-globe.js
-var import_react48 = __toESM(require("react"), 1);
+var import_react53 = __toESM(require("react"), 1);
 
 // src/client/ui/earth-mask.js
 var EARTH_MASK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAEACAYAAADFkM5nAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAABUQSURBVHhe7dmLjuW2siDR8/8/PQPbt+zqSD1I8U1GAAuNm5uiKO2qds+c//3vf//7f5Ik6ThhIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBluYprJEnTCQMpWU68dga94v14DkkaIAykJCnxmhZWjc8hSZ2FgfSv3/+xuovXtNAr3leSNhYG0r/e4voWWsZ7SdJBwkD6w+//UI76j+dTXPu2/ne8TpIOEgbSEp7+A87/wF/937xGkg4TBtJ2+A8ASVIcSEv7+Q89/1/8/gNAqustrtd0wkBa2lNcK+mb0rifhggDaQtXcY10ulHxHBoiDJTJH+j53MV10qlGxDNouDBQhre4Xn0xfi6dYrZ4Pg0RBsrw1NVaztQW4+fSF6v8LO0Qn+nu+fiZkoSBMqX88L3F9Tl7t/IU185s1XNLX50c34UehYE6SonX9JASr5kZ4+fSSIyf362z+/juUuXG6xcTBuooJ17b2l1ctwLGz6VR7kpdZ8/xPf68y17vlPf+ff8JhEFTJXGvWXw925e4x8xmOu+q7/AUT3Htbu5KWWNrx5+FAcKgup7x3iUYP+cafpbi7vqnuEeq0utzMX7e21Vco7ZqxD1Xd1fKGtsv/nw0FgbVWIzvqBfGz+/krqe7uK4Xxs9VX894756+9HRdjf3Nnmr6D4C/WIzv6M3X6672YFx3dw0/y3EX17VyFdeojZHxLF+MbKaz2J49/lTxB7DU7u34nPwOSzB+XttdXKf6Zopno5mb/Xy2dv/+/wA8xV+Yr3Zut2fl89TUev8fd3Gd6pkxnnH285r1qsn/BGBr9fOd8Xus4SmubeEurlO53Equ/YlnuGNmsSb/APiLrRG/t9re4voWruKakZ7i2lnlVnr977gXmdl1zf4BQDZn/J5auoprWmL8fCTGz2f1pRp7mFl+/N3zHwCHxu+nF8bPexl57x18rdY+ZpYff/+a/wPA5orfj5TrSzX2MLPv8Xfw/4RBNTZP/G6kXF/jPiV7mVl6/L27EAbV2Dzxu2lp1H3VRmnc7+ueJdeazRR/H6gk7vUiDKqqEfdMYf/Fd9PKW1yv+dWIe37d/8s1ZrPF34E7ufH6RGHQxJe4R4mT47toITVep7mVxv2emO0ef+YnEAZNpcbrajoxvoPacuK1mldp3O+J2ezxZ3YDYdAV4+etnRSfvabceL3mVRL3umM2a/xZ3UwYHOek+Ow11Yx7a05vcf0Vsxnjz2lLV3FNI2FwpJPis9dSO+6vb1q/07u4LuUasxniz2sLb3F9I2FwtJPis5dqEe+hPFdxTam7uC7lGrOR8ee0lZR4TSNhoMQvaLf4DnK1ivdRuqu45ounuPaK2WzxZ7Slt7i+oTBQwhd0Qnwnd3rEeyrdVVyT4ymuvWI2Y/w5bekprm0sDPR/7L/4bka8J95Xf2Jvn/8V17xJ6cs1ZqPjz21LT3FtY2GgX+y/+G5meD88z6mu+rLmjtkp8We/hau4ppMwENh/zfZueJ5TXfX2+U/cK+UasxP6/bvA348SV/cYJAx0wf5ptvfC85zs6b28xfUp15jtHn8X+DtSovZ+H4WBbth88TvStbdy1pqdEn8n+Hu1gTDQAxsbvw+lu+pubmb+A0AXrH58x+rLzP7s6veDvzcbCAMlsLrx/b4puVZ/MrPY1e8If3c2EAbKYPXiu71zFdcoMrO07n53ON9AGCjDDvGZRj4Xz3HlKq5RZGZp8XdnY2GgDKvH5xn5bLy/2jCz+/j7srkwUIYd4jONfD7eX/WZ2X38fdlcGCjDrvE5Rzwv7616Vu7p/E+fpcZ3tcM7s/T4vW8uDJThhEY9M++relrUat+/4vmvnuNunhP3L93P1orf+wHCQBlOqeUz852qvdr12jvHl7jH131snfh9U87aBYWBMuzW3TPVfGa+Q/X3padra+x/F/fOkROv/bKHrRW/6yuMny8uDJRht1o/F9+f6qoR9+I9+PnvuOZuXWrc66vUeF3u9TZ/P98nv+M7jJ8vLgyUwdLju1N9pXG/N4yf361LjfuUSInX5F5vc8bvMlfNvSYTBspgafG9qb4acc8UjJ8/rU2Je3yVGq/7sofNEb8/BWGgDPYe35naKIl7ffW235dy9uDalGuu4vVf97Fx8bvTpTBQBnuO70vtfIl71PC0/1Upa3rHM810NnuP35tuhYEy2H18V2rrS9yjhqf9GT+/W9c7nmems50Yv4O374Nrvqi518TCQBnsOr4ntfcl7tFD6v1HxrPMcq7T4ru/w/j5F7X3m1QYKJP9Gd+P+vgS9+gl5Qwj41lmONOp8Tu4chXX5GD8fCNhoA/sn/he1E9OvLa3lHOMjGeZ4Uz2T/xOnr4brklVY49FhIE+sH/ie1Ffb3F9rlr7pBrdTGexf+LPyNN3xM+fXMU1GwoDfWRH/MIsI+U7KYl7jWLnxO+eGD+/cxfXbSgMVODk+C40v9K43yi2f/zO7+RecxfXbSoMVOjE+A40Xut4v9Fs3/hdl3iL6zcXBqrgpPjsGq9HvOdotnf8vr+4i+sOEgaqaOf4rBqvd7z/KHZG/N5VLAxU2Y7xGTXe6HienuyM+L2rWBiogZ3is2kOs8RzEePnueys+P2rSBiokR3iM2keM8Wz5Z6R192x8+LPgIqEgTqYrdQz8Tk0B7NT4s++ioSBOpkhnulK7nr1Z3Xync4ff/ZVJAzUSY94z69a7Kk6rF6+27nj96NiYaAOesR7lmi1r8pY3fh+fcdzxe9GxcJAHfAHukW8Z6mWeyuftfn94Xuuvb99i9+JqggDDVA77l9D6/2Vxv6r1XvhO29xD8uL34WqCAMNVCvuW0vr/fXM/qzl++HeT6xtfN+qJgw0WI24p/ZgsZbvh+//jbWJ71nVhIEmUBr30/rsupbviXvXZu/xnamqMNAkSuJeWp/d1/Jdce/f+3Oey+7ju1ITYaCJfIl7aH32HN/XiHfG+6eyGN+RmgkDTSY3Xq+1WVp8byPeHe+fyv6L70ZNhYEmlBOvbaHnvU5n6Y1+d7x/qhGNvv9PfBfqKgw0oZx4bQu973cqy2v0++P9c/SK9219/7u9eX8NEQaaVE689g7j5ymu4hp9Z+nx3fV8f7xvqRbxHlS7q/0501BhoEnlxGuvXMU1KUqu1TvLi++vxzvk/WqoHfe/UyvuqymFgSaWE69924PrariKa/TM8uL7a/0Oea9aasV939SIe2paYaDJ5ZRzLdfWcBXX6Jnlx3fY6j3yHrWVxv1S1Yh7akphoIXUjHtrDvYtvsfa75J7t1AS98pRK+5bqsWehwsDLaZW3FdzsG/xPdZ6l9yzpa9xn1y14r6lWux5uDDQgmrFfTWWlVXzfXKvXnLitV9xz5K491ct9lQcaGE1497qz8qq9T65T28p8ZpS3LMk7v1F7f30tzDQxnLj9erLyit5p7x2lJR4TQslca8vau6lv4WBNpcbr1c/Vqecd8rvYAZvcX0rJXGvL2rto3+FgQ70FNeqH6vb03vlu5/JW1zfSkncS1MIAx3sLq5TH1a3q/fKdz6jt7i+Fd4zJ+6lKYSBDnYV16gvqx/f8Qqe4tpWru6XGvfSFMJAh7uKa3LV2udEVj++4xU8xbWt3N0vJV6jKYSBxN/d8PmT1Hidnln/+B2MdhfXjXAX12kqYSD97csvca24r/5h/eN3MNJVXDMS4+c1td7/EGEg/SHnF6123P901je+/xkwfn6K05+/kjCQLr39srWM9zqV9Y3vfxYjzzfqvvQ7fqZkYSBl6RnvfSLrE9/7zFY8c6lVv6vJhIGUpXe8/4msfXznM1vxzLWc+tyVhIGUZUQ8w4msXXzXsxtx7t73UxNhIGUbFc9xmpq12nfF+J4V+b62EAZStpni2U7xJe5Rut8O8T2c7u6dtHhnjJ+rujCQss0Wz6dvTovPr/v/eYHx8xx3cZ2qCwMp24zxjKpj5/is+sfd+6nx7p7iWlUXBlK2GeMZVc+O8Rn1n7v3dDdP9RbXq7owkLLMHM+qOnaLz6foLa5/kxKvUXVhICWbPZ5XdewSn0vPnuLaOznxWlUXBlKSVeK5VW6X+Fx69hTXXsmN16u6MJBerRTPrjI7xGdSuru4jr7EPVRdGEivVovn13czVHIWPo/yXcU1V3Lj9aouDKRHu8TnUpoZ+noWPou+u4prKCdeqybCQHq0U3w2vZuhr2fhs+i7p7g29bqfnq7hZ1/c7VPzHosIA+nRjvEZ9WzV+Bwq8xTXpl73V2/r+Xku7vEUr91MGEiPTorPrv+sEs+tuu7iujuMn6euyfE17rOBMJAenRafX/+ZPZ5XbVzFNSUYP//ia9xncWEgPTo5vovTzR7PqzYYP6+l1f5f4h6LCgPp0enxfZxu5nhWtbPDe8+N1y8oDKRXp8f3cbKZ41nVx6rvPzdev6AwkF6dHt/H6WaN51Q/q34HX+M+iwgDKcnJ8V2cbtZ4To3H+PlIpXG/BYSBlOzU+B5ON2s8p8Zi/HwGbz2t414LCAMp2cnxXZxu1nhOKRXj57/XcL6IMJCynBjfgeb9OeA5Jf0rDKQsp8Xn1z9mjmeV9LcwkLKdEJ9Zf5o5nlXS38JA+mT3+Lz608zxrJL+FgbSZ7vG51Q0czyrznMX113JWbuYMJA+2zU+p/40ezyvzvIU11LO2gWFgfTZrvE59afZ43nvMH6u9bzF9cT4+eLCQCqyW3w+RbPH8165ims0r6vvLTXudbfv29oFhYFUbKf4bPrTCvHMdBfXaU6lcb+3vblmYWEgVbFDfCZFK8Qzp5yf6zSfmnHvp3twzcLCQGpixfgMimaP5009O9dqPi1KvQfXLSoMpGZWi+dXNGs8Jz3FtZpPy1LvwTMtKAykZlaL51c0Wzzflbe4XnOZJZ5rQWEgNbNaPL+uzRLPdectrtc8ZopnW1AYSE2tFM+uazPEMz15i+s1hxnjGRcTBlJTq8Rz697oeJ43b3G9xlohnnkRYSA1tUI8s96NjGd58xTXqr9V43MsIAykplaIZ9a7kfEsb57iWvWzenyeBYSB1MwK8cxKNyqe481TXKs+donPNbkwkJqZMZ5R342K53jzFNeqvd3i800sDKRmZopnUx0j4hne3MV16mPH+IyTCgOpmVniuVTPiHiGN3dxnfrYNT7nhMJAamaGeCbV1TveP1WNPVTHrvE5JxQGUjOj43nURq94X61p5/iskwkDqZmR8Sxqp0e8p9a1e3zeiYSB1MToeB610zreT2vbPT7vRMJAamJkPIvaah3vp7XtHp93ImEgNTEynkXttYz30vp2js86kTCQmhgVz6F+WsR7aA87x2edSBhI1Y2MZ1E/LeI9tIed47NOJAyk6kbFc6i/mnFv7WXX+JwTCQOpuhHxDBqnNO6nPe0Yn3EyYSBV1zveX2OVxL20r5q12PNLfMbJhIFUXc94b41XEvfSvr7GfVL0iPecUBhI1fWK99UcvsZ9tLfceH2u1vF+EwoDqbpe8b6aj9+V7jzFtbW0iveZVBhIVbWO95O0LsbPW6oV951YGEhVtYr3kaRSNeKeEwsDqZqW8V6SVENp3G9iYSBV0zLeS5JqKIl7TS4MpGpaxntJUi1f4h6zeDhfGEjVtIj3kKRW+HfPan8PMXweL5BqqRX3lSS9Y/g8XiDVUhr3kySle/m7NAykakriXpKkqsJAquZL3EOSZjPz31kZ5woDqZrceL0kzYjx8xE+nCcMpGpy4/WSNKPZ/t76eJ4wkKrJjddL0qxm+XuL8fMHYSBVkxOvlSTdu4prXoSBVE1OvFaSdI/x8wRhIFWRGq+TJL2r8PdoGEhVpMRrJElpKvw9GgZSsZx4rSSpizCQiuXEayVJXYSBVCw1XidJ6iYMpGKp8TpJUjdhIFXxFtdLkroKA6mKt7hektRVGEjV3MV1kqTuwkCq5i6ukyR1FwZSNXdxnSSpuzCQqmL8XJI0RBhIkqT9hYEkSdpfGEjN+T8HSNJwYSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSbrwO362o7e4fjZvcf2BwkAaxl9MzeYprl1Ny3ivmmrFfVOVXDuZMJCGqfHLKaXqFe/byqzxnDzzzGd/is+yoDCQhmD8XKplVDxHDSu18tlz47NOKgyk7q7iGqnEDPFMNazWquduEb/LAcJA6uourpNyzBbPd3VOfka2Z/yeOwoDqZmceK3qK437tbJ6fJ6dns3qxZ+NDsJAaiI3Xq97P+9rtfgcKz7DU3y2HLZGP9/V7z9TfIl7VBAGUnVf4h6KbM74PX1lc8fvK0dp3O+jMNBiKv4wNJMbr9efbI5+fx/8jmqxM+PPQSNhoIXkxGt/X895TbnxeuW/Q+sTv6fa7Lz4M9BYGGghreJ9SrXce1c2V/x+WusV75tjlXjuWc/OM3YQBscpiXv1Nks8l76zNeL3VkvPeO8aZoxnnPGsPFsnYXCUGeMZn/To7T48k8r0jPfOdXp8HyVGxDPUNDKe5U5qP2t//1lTiz0ThcFydo/Pe6VFvMfd/fiZyvH9tor3zWX943fA74Gf/f6c89Zqxr0pZ+3ddYxrW+l9v1/CYHq94n1bSI3Xpfh9XWrco5Yv97iKa05n/8V3QzOWej4+yypqxD1n8hbX32H8vKEwmFLLeK+eUuN1d77GfWr7cp+f9W/xutOcHt/Hk1Xjc6yiRtxzJm9x/RPGzxsJA00g5wegRtxT6zg5vosUV93NW8ZzrWpkPMspKj57GChTSdzri5K4l9YzMp5FZxkdz7O7Bs8eBpI28tTP51/+lEbH8+zqKq75KAwkLaTBXwpSsp+fu95/nuYqrvkgDCRJ0v7CQJIk7S8MtJDSuJ8knaI07regMNBCSuN+u2L8XNJ5avWzV86fkwgDLaQ07reTlHjNinZ5DumLleOzDBAGuvHzhU3yxf2tNO63gxH93Lf3n+yvuXSSnfp5Hj5jMzxAbmHDBf08B5/n9/wu7pXrhPjMNVlZfJ/q7+d7yP2zFu6b+ucMrKyl3+BMPwA/Z8n902z1+DPd88/V1epnr9w/a8V9e/1pZfkWzczMDsx/AJiZmR2Y/wAwMzM7MP8BYGZmdmD/H2qz0FAxQljGAAAAAElFTkSuQmCC";
@@ -28575,8 +29809,8 @@ function renderGlobePixels(projection, texture, elapsed = 0) {
 
 // src/client/ui/loading-globe.js
 function LoadingGlobe() {
-  const canvasRef = import_react48.default.useRef(null);
-  import_react48.default.useEffect(() => {
+  const canvasRef = import_react53.default.useRef(null);
+  import_react53.default.useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!context) return;
@@ -28627,16 +29861,16 @@ function LoadingGlobe() {
       document.removeEventListener("visibilitychange", resume);
     };
   }, []);
-  return import_react48.default.createElement(
+  return import_react53.default.createElement(
     "div",
     { className: "mv-spinner", "aria-hidden": true },
-    import_react48.default.createElement("canvas", { ref: canvasRef, className: "mv-loading-globe" })
+    import_react53.default.createElement("canvas", { ref: canvasRef, className: "mv-loading-globe" })
   );
 }
 
 // src/client/ui/selection-overlay.js
-var import_react49 = __toESM(require("react"), 1);
-var h42 = import_react49.default.createElement;
+var import_react54 = __toESM(require("react"), 1);
+var h45 = import_react54.default.createElement;
 var CONFIDENCE_TIER = {
   measured: { key: "selection.confidence.high", tone: "high" },
   estimated: { key: "selection.confidence.medium", tone: "medium" },
@@ -28659,17 +29893,17 @@ function numberText(value, suffix = " m", digits = 0) {
   return `${rounded}${suffix}`;
 }
 function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, showToast, onMeasure, onSelectArea }) {
-  const [card, setCard] = import_react49.default.useState(null);
-  const [busy, setBusy] = import_react49.default.useState(false);
-  const [errorLine, setErrorLine] = import_react49.default.useState("");
-  const [exporting, setExporting] = import_react49.default.useState(false);
-  const [showAllProps, setShowAllProps] = import_react49.default.useState(false);
-  const anchorRef = import_react49.default.useRef(null);
-  const bracketRef = import_react49.default.useRef(null);
-  const chipRef = import_react49.default.useRef(null);
-  const requestRef = import_react49.default.useRef(null);
-  const validityRef = import_react49.default.useRef(null);
-  const dismiss = import_react49.default.useCallback(() => {
+  const [card, setCard] = import_react54.default.useState(null);
+  const [busy, setBusy] = import_react54.default.useState(false);
+  const [errorLine, setErrorLine] = import_react54.default.useState("");
+  const [exporting, setExporting] = import_react54.default.useState(false);
+  const [showAllProps, setShowAllProps] = import_react54.default.useState(false);
+  const anchorRef = import_react54.default.useRef(null);
+  const bracketRef = import_react54.default.useRef(null);
+  const chipRef = import_react54.default.useRef(null);
+  const requestRef = import_react54.default.useRef(null);
+  const validityRef = import_react54.default.useRef(null);
+  const dismiss = import_react54.default.useCallback(() => {
     requestRef.current?.abort();
     requestRef.current = null;
     validityRef.current = null;
@@ -28680,7 +29914,7 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
     setErrorLine("");
     setShowAllProps(false);
   }, []);
-  const identify = import_react49.default.useCallback(
+  const identify = import_react54.default.useCallback(
     async (position) => {
       if (!controller) return;
       requestRef.current?.abort();
@@ -28717,7 +29951,7 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
     },
     [controller, t2, dismiss]
   );
-  import_react49.default.useEffect(() => {
+  import_react54.default.useEffect(() => {
     if (!apiRef) return void 0;
     identify.cancel = dismiss;
     apiRef.current = active ? identify : null;
@@ -28725,15 +29959,15 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
       if (apiRef) apiRef.current = null;
     };
   }, [apiRef, active, identify, dismiss]);
-  import_react49.default.useEffect(() => {
+  import_react54.default.useEffect(() => {
     if (active) return;
     dismiss();
   }, [active, dismiss]);
-  import_react49.default.useEffect(() => () => {
+  import_react54.default.useEffect(() => () => {
     requestRef.current?.abort();
     if (bracketRef.current) bracketRef.current.style.display = "none";
   }, []);
-  import_react49.default.useEffect(() => {
+  import_react54.default.useEffect(() => {
     if (!active || !card) return void 0;
     const viewer = controller?.getViewer?.();
     const Cesium = controller?.getCesium?.();
@@ -28770,7 +30004,7 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
       }
     };
   }, [active, card, controller, dismiss]);
-  import_react49.default.useEffect(() => {
+  import_react54.default.useEffect(() => {
     if (!active) return void 0;
     const onKey = (event) => {
       if (event.key === "Escape") {
@@ -28827,7 +30061,7 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
   const groundSourceFact = factOf(card, "ground_source");
   const confidenceChip = (basis) => {
     const tier = CONFIDENCE_TIER[basis] ?? CONFIDENCE_TIER.inferred;
-    return h42("span", { className: `mv-sel-conf ${tier.tone}`, title: t2(tier.key) }, t2(tier.key));
+    return h45("span", { className: `mv-sel-conf ${tier.tone}`, title: t2(tier.key) }, t2(tier.key));
   };
   const limitations = Array.isArray(card?.limitations) ? card.limitations : [];
   const radii = card?.sampling?.radii_m ?? [30, 60, 120];
@@ -28854,80 +30088,80 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
     showToast(t2("selection.copyFailed"));
   };
   const showFootnote = limitations.includes("no_building_identity") || limitations.includes("tile_feature_only");
-  return h42(
-    import_react49.default.Fragment,
+  return h45(
+    import_react54.default.Fragment,
     null,
-    h42(
+    h45(
       "div",
       { ref: bracketRef, className: "mv-sel-anchor", style: { display: "none" }, "aria-hidden": true },
-      h42("i", { className: "c tl" }),
-      h42("i", { className: "c tr" }),
-      h42("i", { className: "c bl" }),
-      h42("i", { className: "c br" }),
-      h42("span", { className: "leader" }),
-      h42("b", { ref: chipRef, className: "chip" }, object && object.value !== null ? `≈ ${numberText(object.value, " m")}` : t2("selection.noHeight"))
+      h45("i", { className: "c tl" }),
+      h45("i", { className: "c tr" }),
+      h45("i", { className: "c bl" }),
+      h45("i", { className: "c br" }),
+      h45("span", { className: "leader" }),
+      h45("b", { ref: chipRef, className: "chip" }, object && object.value !== null ? `≈ ${numberText(object.value, " m")}` : t2("selection.noHeight"))
     ),
-    busy ? h42("div", { className: "mv-select mv-select-loading mv-glass", role: "status" }, h42("div", { className: "mv-spinner" }), h42("span", null, t2("selection.reading"))) : null,
-    errorLine !== "" ? h42(
+    busy ? h45("div", { className: "mv-select mv-select-loading mv-glass", role: "status" }, h45("div", { className: "mv-spinner" }), h45("span", null, t2("selection.reading"))) : null,
+    errorLine !== "" ? h45(
       "div",
       { className: "mv-select mv-glass" },
-      h42("div", { className: "mv-select-error" }, h42("span", null, errorLine))
+      h45("div", { className: "mv-select-error" }, h45("span", null, errorLine))
     ) : null,
-    card ? h42(
+    card ? h45(
       "div",
       { className: "mv-select mv-glass" },
-      h42(
+      h45(
         "header",
         null,
-        h42("span", { className: "kind" }, t2("selection.resultLabel")),
-        h42(
+        h45("span", { className: "kind" }, t2("selection.resultLabel")),
+        h45(
           "button",
           { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: dismiss },
           "✕"
         )
       ),
-      h42("h3", null, card.identity?.name ?? t2(TITLE_KEY[card.identity?.kind] ?? TITLE_KEY.tile_feature)),
-      h42("p", { className: "layer" }, card.layer?.name ?? t2("selection.unknownLayer")),
-      h42(
+      h45("h3", null, card.identity?.name ?? t2(TITLE_KEY[card.identity?.kind] ?? TITLE_KEY.tile_feature)),
+      h45("p", { className: "layer" }, card.layer?.name ?? t2("selection.unknownLayer")),
+      h45(
         "div",
         { className: "mv-sel-meta" },
-        h42("span", { className: "mv-sel-meta-chip" }, t2(hitKindKey)),
-        groundSourceFact ? h42("span", { className: "mv-sel-meta-chip" }, t2(groundSourceLabelKey(groundSourceFact.value))) : null,
-        featureId != null ? h42("span", { className: "mv-sel-meta-chip" }, t2("selection.featureId", { id: featureId })) : null
+        h45("span", { className: "mv-sel-meta-chip" }, t2(hitKindKey)),
+        groundSourceFact ? h45("span", { className: "mv-sel-meta-chip" }, t2(groundSourceLabelKey(groundSourceFact.value))) : null,
+        featureId != null ? h45("span", { className: "mv-sel-meta-chip" }, t2("selection.featureId", { id: featureId })) : null
       ),
-      lonLat !== "" ? h42(
+      lonLat !== "" ? h45(
         "div",
         { className: "coords" },
-        h42("span", { className: "key" }, t2("selection.coordinates")),
-        h42("code", { title: t2("selection.copyCoords") }, lonLat),
-        h42(
+        h45("span", { className: "key" }, t2("selection.coordinates")),
+        h45("code", { title: t2("selection.copyCoords") }, lonLat),
+        h45(
           "button",
           { type: "button", className: "mv-icon-btn", title: t2("selection.copyCoords"), "aria-label": t2("selection.copyCoords"), onClick: copyCoordinates },
           "⧉"
         )
       ) : null,
-      h42(
+      h45(
         "div",
         { className: "facts" },
-        surface ? h42(
+        surface ? h45(
           "div",
           { className: "fact" },
-          h42("span", { className: "key" }, t2("selection.surfaceHeight")),
-          h42("b", null, numberText(surface.value)),
+          h45("span", { className: "key" }, t2("selection.surfaceHeight")),
+          h45("b", null, numberText(surface.value)),
           confidenceChip("measured")
         ) : null,
-        object ? h42(
+        object ? h45(
           "div",
           { className: "fact" },
-          h42("span", { className: "key" }, t2("selection.objectHeight")),
-          h42("b", null, numberText(object.value)),
+          h45("span", { className: "key" }, t2("selection.objectHeight")),
+          h45("b", null, numberText(object.value)),
           confidenceChip(object.basis)
         ) : null,
-        above ? h42(
+        above ? h45(
           "div",
           { className: "fact" },
-          h42("span", { className: "key", title: t2("selection.aboveMedianHint") }, t2("selection.aboveMedian")),
-          h42(
+          h45("span", { className: "key", title: t2("selection.aboveMedianHint") }, t2("selection.aboveMedian")),
+          h45(
             "b",
             null,
             typeof above.value === "number" ? `${Math.round(above.value) > 0 ? "+" : ""}${Math.round(above.value)} m` : "—"
@@ -28935,26 +30169,26 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
           confidenceChip(above.basis)
         ) : null
       ),
-      properties.length > 0 ? h42(
+      properties.length > 0 ? h45(
         "div",
         { className: "props" },
-        h42(
+        h45(
           "span",
           { className: "props-title" },
           propertyInfo.hidden > 0 ? t2("selection.propertiesCount", { shown: properties.length, total: propertyInfo.total }) : t2("selection.properties")
         ),
         ...properties.map(
-          (property, index) => h42(
+          (property, index) => h45(
             "div",
             { key: `${property.name}-${index}`, className: "prop" },
-            h42("span", { title: property.name }, property.name),
-            h42("b", { title: property.value }, property.value)
+            h45("span", { title: property.name }, property.name),
+            h45("b", { title: property.value }, property.value)
           )
         ),
-        propertyInfo.hidden > 0 ? h42(
-          import_react49.default.Fragment,
+        propertyInfo.hidden > 0 ? h45(
+          import_react54.default.Fragment,
           null,
-          h42(
+          h45(
             "button",
             {
               type: "button",
@@ -28967,7 +30201,7 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
           )
         ) : null
       ) : null,
-      samplingMin != null && samplingMax != null ? h42(
+      samplingMin != null && samplingMax != null ? h45(
         "p",
         { className: "sampling" },
         t2("selection.neighborBand", {
@@ -28976,27 +30210,27 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
           spread: Math.round(samplingSpread ?? 0)
         })
       ) : null,
-      h42(
+      h45(
         "p",
         { className: "sampling", title: t2("selection.samplingHint") },
         t2("selection.sampling", { count: card.sampling?.count ?? 0, radii: radii.join("/") })
       ),
-      showFootnote ? h42("p", { className: "footnote" }, t2("selection.footnote")) : null,
-      h42(
+      showFootnote ? h45("p", { className: "footnote" }, t2("selection.footnote")) : null,
+      h45(
         "div",
         { className: "actions" },
-        h42("button", { type: "button", className: "mv-cta", title: t2("selection.flyHint"), onClick: flyNear }, t2("selection.fly")),
-        h42("button", { type: "button", className: "mv-cta", title: t2("selection.measureHint"), onClick: measure }, t2("selection.measure")),
-        h42(
+        h45("button", { type: "button", className: "mv-cta", title: t2("selection.flyHint"), onClick: flyNear }, t2("selection.fly")),
+        h45("button", { type: "button", className: "mv-cta", title: t2("selection.measureHint"), onClick: measure }, t2("selection.measure")),
+        h45(
           "button",
           { type: "button", className: "mv-cta primary", title: t2("selection.exportHint"), disabled: exporting, onClick: takeAway },
           exporting ? t2("selection.exporting") : t2("selection.takeAway")
         )
       ),
-      typeof onSelectArea === "function" ? h42(
+      typeof onSelectArea === "function" ? h45(
         "div",
         { className: "actions secondary" },
-        h42(
+        h45(
           "button",
           { type: "button", className: "mv-cta", title: t2("selection.approximate"), onClick: selectAround },
           t2("selection.areaAction")
@@ -29007,8 +30241,8 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
 }
 
 // src/client/ui/vector-card.js
-var import_react50 = __toESM(require("react"), 1);
-var h43 = import_react50.default.createElement;
+var import_react55 = __toESM(require("react"), 1);
+var h46 = import_react55.default.createElement;
 function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendToChat, t: t2, embedded = false }) {
   const feature = selection?.feature ?? null;
   const command = selection?.command ?? null;
@@ -29026,26 +30260,26 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
   const savedKind = annotationKindOf(feature);
   const savedStyle = annotationStyleOf(feature, command?.style ?? "accent");
   const savedExtrusion = annotationExtrusionOf(feature);
-  const savedAttrs = import_react50.default.useMemo(() => extractCustomAttributes(feature), [feature]);
-  const [name, setName] = import_react50.default.useState("");
-  const [note, setNote] = import_react50.default.useState("");
-  const [kind, setKind] = import_react50.default.useState("point");
-  const [style, setStyle] = import_react50.default.useState("accent");
-  const [extruded, setExtruded] = import_react50.default.useState(false);
-  const [heightInput, setHeightInput] = import_react50.default.useState("15");
-  const [lonInput, setLonInput] = import_react50.default.useState("");
-  const [latInput, setLatInput] = import_react50.default.useState("");
-  const nextAttrId = import_react50.default.useRef(1);
-  const [attrs, setAttrs] = import_react50.default.useState([]);
-  const [attrsOpen, setAttrsOpen] = import_react50.default.useState(false);
-  const [busy, setBusy] = import_react50.default.useState(false);
+  const savedAttrs = import_react55.default.useMemo(() => extractCustomAttributes(feature), [feature]);
+  const [name, setName] = import_react55.default.useState("");
+  const [note, setNote] = import_react55.default.useState("");
+  const [kind, setKind] = import_react55.default.useState("point");
+  const [style, setStyle] = import_react55.default.useState("accent");
+  const [extruded, setExtruded] = import_react55.default.useState(false);
+  const [heightInput, setHeightInput] = import_react55.default.useState("15");
+  const [lonInput, setLonInput] = import_react55.default.useState("");
+  const [latInput, setLatInput] = import_react55.default.useState("");
+  const nextAttrId = import_react55.default.useRef(1);
+  const [attrs, setAttrs] = import_react55.default.useState([]);
+  const [attrsOpen, setAttrsOpen] = import_react55.default.useState(false);
+  const [busy, setBusy] = import_react55.default.useState(false);
   const floating = useFloatingWindow({
     storageKey: "vector-card",
     title: selection?.title || t2("vector.selection"),
     t: t2,
     restoreSaved: false
   });
-  import_react50.default.useEffect(() => {
+  import_react55.default.useEffect(() => {
     setName(savedName);
     setNote(savedNote);
     setKind(savedKind);
@@ -29145,7 +30379,7 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
   const removeAttrRow = (id) => {
     setAttrs((prev) => prev.filter((item) => item.id !== id));
   };
-  return h43(
+  return h46(
     "section",
     {
       className: `mv-vector-card${embedded ? " in-dock" : ""} ${embedded ? "" : floating.className}`,
@@ -29154,18 +30388,18 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
       "aria-label": t2("vector.selection"),
       ...embedded ? {} : floating.panelProps
     },
-    h43(
+    h46(
       "header",
       embedded ? { className: "mv-dock-card-head" } : floating.headerProps,
       embedded ? null : floating.dragHandle,
-      h43(
+      h46(
         "div",
         null,
-        h43("span", { className: "eyebrow" }, selection.kind),
-        h43("h3", null, selection.title)
+        h46("span", { className: "eyebrow" }, selection.kind),
+        h46("h3", null, selection.title)
       ),
       embedded ? null : floating.resetButton,
-      h43(
+      h46(
         "button",
         {
           type: "button",
@@ -29178,47 +30412,47 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
       )
     ),
     embedded ? null : floating.liveRegion,
-    selection.summary ? h43("p", { className: "summary" }, selection.summary) : null,
-    editable ? h43(
+    selection.summary ? h46("p", { className: "summary" }, selection.summary) : null,
+    editable ? h46(
       "div",
       { className: "mv-vector-edit" },
-      h43(
+      h46(
         "label",
         null,
-        h43("span", null, t2("annotation.name")),
-        h43("input", {
+        h46("span", null, t2("annotation.name")),
+        h46("input", {
           value: name,
           maxLength: 80,
           placeholder: t2("annotation.namePlaceholder"),
           onChange: (event) => setName(event.target.value)
         })
       ),
-      h43(
+      h46(
         "div",
         { className: "mv-vector-row-2" },
-        h43(
+        h46(
           "label",
           null,
-          h43("span", null, t2("annotation.kindLabel")),
-          h43(
+          h46("span", null, t2("annotation.kindLabel")),
+          h46(
             "select",
             {
               value: kind,
               "aria-label": t2("annotation.kindLabel"),
               onChange: (event) => setKind(event.target.value)
             },
-            ...ANNOTATION_KINDS.map((item) => h43("option", { key: item, value: item }, t2(`annotation.kind.${item}`)))
+            ...ANNOTATION_KINDS.map((item) => h46("option", { key: item, value: item }, t2(`annotation.kind.${item}`)))
           )
         ),
-        h43(
+        h46(
           "div",
           { className: "mv-vector-field" },
-          h43("span", { className: "mv-vector-field-label" }, t2("annotation.styleLabel")),
-          h43(
+          h46("span", { className: "mv-vector-field-label" }, t2("annotation.styleLabel")),
+          h46(
             "div",
             { className: "mv-swatch-row", role: "radiogroup", "aria-label": t2("annotation.styleLabel") },
             ...ANNOTATION_STYLES.map(
-              (preset) => h43("button", {
+              (preset) => h46("button", {
                 key: preset,
                 type: "button",
                 className: `mv-swatch${style === preset ? " on" : ""}`,
@@ -29233,24 +30467,24 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
           )
         )
       ),
-      isPolygon ? h43(
+      isPolygon ? h46(
         "div",
         { className: "mv-extrude-box" },
-        h43(
+        h46(
           "label",
           { className: "mv-extrude-toggle" },
-          h43("input", {
+          h46("input", {
             type: "checkbox",
             checked: extruded,
             onChange: (event) => setExtruded(Boolean(event.target.checked))
           }),
-          h43("span", null, t2("annotation.extrude3d"))
+          h46("span", null, t2("annotation.extrude3d"))
         ),
-        extruded ? h43(
+        extruded ? h46(
           "label",
           { className: "mv-extrude-height" },
-          h43("span", null, t2("annotation.extrudeHeight")),
-          h43("input", {
+          h46("span", null, t2("annotation.extrudeHeight")),
+          h46("input", {
             type: "number",
             min: 0.5,
             max: ANNOTATION_MAX_HEIGHT_M,
@@ -29259,20 +30493,20 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
             "aria-label": t2("annotation.extrudeHeight"),
             onChange: (event) => setHeightInput(event.target.value)
           })
-        ) : h43("span", { className: "mv-extrude-hint" }, t2("annotation.extrudeHint"))
+        ) : h46("span", { className: "mv-extrude-hint" }, t2("annotation.extrudeHint"))
       ) : null,
-      isPoint ? h43(
+      isPoint ? h46(
         "div",
         { className: "mv-vector-field" },
-        h43("span", { className: "mv-vector-field-label" }, t2("annotation.pointCoords")),
-        h43(
+        h46("span", { className: "mv-vector-field-label" }, t2("annotation.pointCoords")),
+        h46(
           "div",
           { className: "mv-point-coords" },
-          h43(
+          h46(
             "label",
             null,
-            h43("span", null, t2("annotation.lon")),
-            h43("input", {
+            h46("span", null, t2("annotation.lon")),
+            h46("input", {
               type: "number",
               step: "0.000001",
               min: -180,
@@ -29282,11 +30516,11 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
               onChange: (event) => setLonInput(event.target.value)
             })
           ),
-          h43(
+          h46(
             "label",
             null,
-            h43("span", null, t2("annotation.lat")),
-            h43("input", {
+            h46("span", null, t2("annotation.lat")),
+            h46("input", {
               type: "number",
               step: "0.000001",
               min: -90,
@@ -29298,11 +30532,11 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
           )
         )
       ) : null,
-      h43(
+      h46(
         "label",
         null,
-        h43("span", null, t2("annotation.note")),
-        h43("textarea", {
+        h46("span", null, t2("annotation.note")),
+        h46("textarea", {
           value: note,
           maxLength: 280,
           rows: 2,
@@ -29310,13 +30544,13 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
           onChange: (event) => setNote(event.target.value)
         })
       ),
-      h43(
+      h46(
         "div",
         { className: "mv-attr-box" },
-        h43(
+        h46(
           "div",
           { className: "mv-attr-head" },
-          h43(
+          h46(
             "button",
             {
               type: "button",
@@ -29325,23 +30559,23 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
               "aria-label": t2(attrsOpen ? "annotation.attributesCollapse" : "annotation.attributesExpand"),
               onClick: () => setAttrsOpen((open) => !open)
             },
-            h43("span", { "aria-hidden": true }, attrsOpen ? "▾" : "▸"),
-            h43("span", null, `${t2("annotation.attributes")}${attrs.length ? ` (${attrs.length})` : ""}`)
+            h46("span", { "aria-hidden": true }, attrsOpen ? "▾" : "▸"),
+            h46("span", null, `${t2("annotation.attributes")}${attrs.length ? ` (${attrs.length})` : ""}`)
           ),
-          h43(
+          h46(
             "button",
             { type: "button", className: "mv-attr-add", onClick: addAttrRow },
             t2("annotation.addAttribute")
           )
         ),
-        attrsOpen && attrs.length > 0 ? h43(
+        attrsOpen && attrs.length > 0 ? h46(
           "div",
           { className: "mv-attr-list" },
           ...attrs.map(
-            (item) => h43(
+            (item) => h46(
               "div",
               { key: item.id, className: "mv-attr-row" },
-              h43("input", {
+              h46("input", {
                 type: "text",
                 maxLength: ANNOTATION_MAX_ATTR_KEY,
                 value: item.key,
@@ -29350,7 +30584,7 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
                 "aria-label": t2("annotation.attrKeyPlaceholder"),
                 onChange: (event) => updateAttrRow(item.id, "key", event.target.value)
               }),
-              item.preserveObject ? h43("span", { className: "mv-attr-json", title: item.value }, item.value) : h43("input", {
+              item.preserveObject ? h46("span", { className: "mv-attr-json", title: item.value }, item.value) : h46("input", {
                 type: "text",
                 maxLength: ANNOTATION_MAX_ATTR_VALUE,
                 value: item.value,
@@ -29358,7 +30592,7 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
                 "aria-label": item.key || t2("annotation.attrValuePlaceholder"),
                 onChange: (event) => updateAttrRow(item.id, "value", event.target.value)
               }),
-              h43(
+              h46(
                 "button",
                 {
                   type: "button",
@@ -29372,21 +30606,21 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
             )
           )
         ) : null,
-        attrsOpen && complexAttrCount > 0 ? h43("span", { className: "mv-attr-hint" }, t2("annotation.attrsComplexHint", { n: complexAttrCount })) : null
+        attrsOpen && complexAttrCount > 0 ? h46("span", { className: "mv-attr-hint" }, t2("annotation.attrsComplexHint", { n: complexAttrCount })) : null
       )
     ) : null,
-    rows.length ? h43(
+    rows.length ? h46(
       "dl",
       null,
       rows.map(
-        ([itemName, value], index) => h43("div", { key: index }, h43("dt", null, itemName), h43("dd", null, value))
+        ([itemName, value], index) => h46("div", { key: index }, h46("dt", null, itemName), h46("dd", null, value))
       )
     ) : null,
-    shapeEditable ? h43("p", { className: "mv-vector-shortcuts" }, t2("annotation.shortcutHint")) : null,
-    editable ? h43(
+    shapeEditable ? h46("p", { className: "mv-vector-shortcuts" }, t2("annotation.shortcutHint")) : null,
+    editable ? h46(
       "footer",
       { className: "mv-vector-actions" },
-      h43(
+      h46(
         "button",
         {
           type: "button",
@@ -29396,7 +30630,7 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
         },
         t2("annotation.save")
       ),
-      h43(
+      h46(
         "button",
         {
           type: "button",
@@ -29406,7 +30640,7 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
         },
         t2("annotation.export")
       ),
-      typeof onSendToChat === "function" ? h43(
+      typeof onSendToChat === "function" ? h46(
         "button",
         {
           type: "button",
@@ -29417,7 +30651,7 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
         },
         t2("annotation.sendToChat")
       ) : null,
-      h43(
+      h46(
         "button",
         {
           type: "button",
@@ -29428,12 +30662,12 @@ function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendTo
         t2("annotation.delete")
       )
     ) : null,
-    h43("footer", null, editable ? t2("annotation.editHint") : t2("vector.selectedHint"))
+    h46("footer", null, editable ? t2("annotation.editHint") : t2("vector.selectedHint"))
   );
 }
 
 // src/client/ui/tour-bar.js
-var import_react51 = __toESM(require("react"), 1);
+var import_react56 = __toESM(require("react"), 1);
 
 // src/client/scene/tour.js
 var TOUR_MIN_DURATION = 1.6;
@@ -29479,16 +30713,16 @@ function tourDuration(fromView, toView) {
 }
 
 // src/client/ui/tour-bar.js
-var h44 = import_react51.default.createElement;
+var h47 = import_react56.default.createElement;
 function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
-  const [state, setState] = import_react51.default.useState(null);
-  const barRef = import_react51.default.useRef(null);
-  const apiRef = import_react51.default.useRef({});
+  const [state, setState] = import_react56.default.useState(null);
+  const barRef = import_react56.default.useRef(null);
+  const apiRef = import_react56.default.useRef({});
   apiRef.current = { t: t2, showToast, getCurrentView, onFlyView, onFinish };
-  const stop = import_react51.default.useCallback(() => {
+  const stop = import_react56.default.useCallback(() => {
     setState(null);
   }, []);
-  const start = import_react51.default.useCallback(
+  const start = import_react56.default.useCallback(
     (bookmarks) => {
       const stops = buildTour(bookmarks);
       if (stops.length < TOUR_MIN_STOPS) {
@@ -29500,7 +30734,7 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
     },
     [showToast, t2]
   );
-  import_react51.default.useEffect(() => {
+  import_react56.default.useEffect(() => {
     if (!state || !state.playing) return void 0;
     const api = apiRef.current;
     const current3 = state.stops[state.index];
@@ -29520,7 +30754,7 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
     }, Math.round(duration * 1e3) + TOUR_DWELL_MS);
     return () => clearTimeout(timer);
   }, [state]);
-  import_react51.default.useEffect(() => {
+  import_react56.default.useEffect(() => {
     if (!state || !state.playing) return void 0;
     const onPointerDown = (event) => {
       const bar = barRef.current;
@@ -29535,28 +30769,28 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
     return true;
   }, Boolean(state));
   const current2 = state ? state.stops[state.index] : null;
-  const element = state ? h44(
+  const element = state ? h47(
     "div",
     { ref: barRef, className: "mv-tour mv-glass", role: "region", "aria-label": t2("tour.title") },
-    h44(
+    h47(
       "div",
       { className: "mv-tour-head" },
-      h44("b", null, t2("tour.title")),
-      current2?.name ? h44("span", { className: "mv-tour-stop-name" }, current2.name) : null,
-      h44("span", { className: "mv-tour-progress" }, t2("tour.progress", { index: state.index + 1, total: state.stops.length })),
-      h44("button", { type: "button", className: "mv-icon-btn", title: t2("tour.exit"), "aria-label": t2("tour.exit"), onClick: stop }, "✕")
+      h47("b", null, t2("tour.title")),
+      current2?.name ? h47("span", { className: "mv-tour-stop-name" }, current2.name) : null,
+      h47("span", { className: "mv-tour-progress" }, t2("tour.progress", { index: state.index + 1, total: state.stops.length })),
+      h47("button", { type: "button", className: "mv-icon-btn", title: t2("tour.exit"), "aria-label": t2("tour.exit"), onClick: stop }, "✕")
     ),
-    h44(
+    h47(
       "div",
       { className: "mv-tour-body" },
-      current2?.thumb ? h44("img", { className: "mv-tour-thumb", src: current2.thumb, alt: current2.name || t2("tour.title") }) : null,
-      h44("p", { className: "mv-tour-caption" }, stopCaption(current2, state.index, t2))
+      current2?.thumb ? h47("img", { className: "mv-tour-thumb", src: current2.thumb, alt: current2.name || t2("tour.title") }) : null,
+      h47("p", { className: "mv-tour-caption" }, stopCaption(current2, state.index, t2))
     ),
-    h44(
+    h47(
       "div",
       { className: "mv-tour-actions" },
-      h44("button", { type: "button", className: "mv-icon-btn", title: t2("tour.prev"), "aria-label": t2("tour.prev"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, -1, previous.stops.length), playing: true } : null) }, "⏮"),
-      h44(
+      h47("button", { type: "button", className: "mv-icon-btn", title: t2("tour.prev"), "aria-label": t2("tour.prev"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, -1, previous.stops.length), playing: true } : null) }, "⏮"),
+      h47(
         "button",
         {
           type: "button",
@@ -29565,15 +30799,15 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
         },
         state.playing ? t2("tour.pause") : t2("tour.play")
       ),
-      h44("button", { type: "button", className: "mv-icon-btn", title: t2("tour.next"), "aria-label": t2("tour.next"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, 1, previous.stops.length), playing: true } : null) }, "⏭")
+      h47("button", { type: "button", className: "mv-icon-btn", title: t2("tour.next"), "aria-label": t2("tour.next"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, 1, previous.stops.length), playing: true } : null) }, "⏭")
     ),
-    h44("p", { className: "mv-tour-hint" }, t2("tour.hint"))
+    h47("p", { className: "mv-tour-hint" }, t2("tour.hint"))
   ) : null;
   return { start, stop, element };
 }
 
 // src/client/ui/swipe-bar.js
-var import_react52 = __toESM(require("react"), 1);
+var import_react57 = __toESM(require("react"), 1);
 
 // src/client/scene/swipe.js
 var clampSwipeRatio = (value) => {
@@ -29958,7 +31192,7 @@ function createSwipeSession({ getCesium, getViewer, getLayers, getOverlayLayers 
 }
 
 // src/client/ui/swipe-bar.js
-var h45 = import_react52.default.createElement;
+var h48 = import_react57.default.createElement;
 function engineLayersOf(deps) {
   const full = deps?.getLayers?.();
   if (Array.isArray(full)) return full;
@@ -29969,12 +31203,12 @@ function toastForReason(api, reason) {
   api.showToast?.(api.t?.(msgKey) ?? msgKey);
 }
 function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getViewer, getOverlayLayers, getLayers }) {
-  const [state, setState] = import_react52.default.useState(null);
-  const containerRef = import_react52.default.useRef(null);
-  const draggingRef = import_react52.default.useRef(false);
-  const depsRef = import_react52.default.useRef({});
+  const [state, setState] = import_react57.default.useState(null);
+  const containerRef = import_react57.default.useRef(null);
+  const draggingRef = import_react57.default.useRef(false);
+  const depsRef = import_react57.default.useRef({});
   depsRef.current = { t: t2, showToast, layers: layers2, overlays, getCesium, getViewer, getOverlayLayers, getLayers };
-  const sessionRef = import_react52.default.useRef(null);
+  const sessionRef = import_react57.default.useRef(null);
   if (!sessionRef.current) {
     sessionRef.current = createSwipeSession({
       getCesium: () => depsRef.current.getCesium?.(),
@@ -29983,11 +31217,11 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
       getOverlayLayers: () => depsRef.current.getOverlayLayers?.()
     });
   }
-  const stop = import_react52.default.useCallback(() => {
+  const stop = import_react57.default.useCallback(() => {
     sessionRef.current?.stop();
     setState(null);
   }, []);
-  const runAction = import_react52.default.useCallback((fn, { silent = false } = {}) => {
+  const runAction = import_react57.default.useCallback((fn, { silent = false } = {}) => {
     let res;
     try {
       res = fn(sessionRef.current);
@@ -30001,29 +31235,29 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
     setState(res.state);
     return res;
   }, []);
-  const startSplit = import_react52.default.useCallback(
+  const startSplit = import_react57.default.useCallback(
     (layerId, options) => runAction((session) => session.startSplit(layerId, options)),
     [runAction]
   );
-  const startPair = import_react52.default.useCallback(
+  const startPair = import_react57.default.useCallback(
     (leftLayerId, rightLayerId, options) => runAction((session) => session.startPair(leftLayerId, rightLayerId, options)),
     [runAction]
   );
-  const swapSides = import_react52.default.useCallback(() => runAction((session) => session.swapSides(), { silent: true }), [runAction]);
-  const setLeftLayer = import_react52.default.useCallback(
+  const swapSides = import_react57.default.useCallback(() => runAction((session) => session.swapSides(), { silent: true }), [runAction]);
+  const setLeftLayer = import_react57.default.useCallback(
     (leftLayerId) => runAction((session) => session.setLeftLayer(leftLayerId)),
     [runAction]
   );
-  const setRightLayer = import_react52.default.useCallback(
+  const setRightLayer = import_react57.default.useCallback(
     (rightLayerId) => runAction((session) => session.setRightLayer(rightLayerId)),
     [runAction]
   );
-  const setRatio = import_react52.default.useCallback((nextRatio) => {
+  const setRatio = import_react57.default.useCallback((nextRatio) => {
     const next = sessionRef.current?.setRatio(clampSwipeRatio(nextRatio));
     if (next) setState(next);
     return next;
   }, []);
-  const toggle3d = import_react52.default.useCallback(
+  const toggle3d = import_react57.default.useCallback(
     (layerId) => {
       const current2 = sessionRef.current?.getState();
       if (current2 && (current2.kind === "3d" || current2.kind === "split") && current2.id === layerId) {
@@ -30035,7 +31269,7 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
     },
     [stop, startSplit]
   );
-  const toggleRaster = import_react52.default.useCallback(
+  const toggleRaster = import_react57.default.useCallback(
     (overlayId) => {
       const current2 = sessionRef.current?.getState();
       if (current2 && current2.kind === "raster" && current2.id === overlayId) {
@@ -30047,13 +31281,13 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
     },
     [stop, runAction]
   );
-  import_react52.default.useEffect(() => {
+  import_react57.default.useEffect(() => {
     if (!state) return;
     if (sessionRef.current?.reconcile({ layers: engineLayersOf(depsRef.current), overlays: overlays ?? [] })) {
       setState(null);
     }
   }, [state, layers2, overlays]);
-  import_react52.default.useEffect(() => {
+  import_react57.default.useEffect(() => {
     if (!state || typeof document === "undefined") return void 0;
     const onKeyDown2 = (event) => {
       if (event.key !== "Escape") return;
@@ -30063,7 +31297,7 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
     document.addEventListener("keydown", onKeyDown2, true);
     return () => document.removeEventListener("keydown", onKeyDown2, true);
   }, [state, stop]);
-  import_react52.default.useEffect(() => () => sessionRef.current?.stop(), []);
+  import_react57.default.useEffect(() => () => sessionRef.current?.stop(), []);
   const updateRatioFromClient = (clientX, clientY) => {
     const current2 = sessionRef.current?.getState();
     if (!current2) return;
@@ -30117,21 +31351,21 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
   const rightCandidates = is3dLike ? visible3d.filter((item) => item.id !== activeLeftId) : [];
   const axisDisabled = !state || state.kind === "raster" || isPair || isSplit && state.layerKind === "3dgs";
   const axisTitle = state?.kind === "raster" ? t2("swipe.rasterVerticalOnly") : isPair || isSplit && state?.layerKind === "3dgs" ? t2("swipe.horizontalUnsupported3dgs") : t2("swipe.switchAxis");
-  const element = state ? h45(
+  const element = state ? h48(
     "div",
     {
       key: "swipe",
       ref: containerRef,
       className: `mv-swipe ${horiz ? "horiz" : "vert"}`
     },
-    h45(
+    h48(
       "div",
       {
         className: "mv-swipe-line",
         style: horiz ? { top: pct } : { left: pct }
       },
-      h45("span", { className: "mv-swipe-badge with" }, leftBadgeText),
-      h45(
+      h48("span", { className: "mv-swipe-badge with" }, leftBadgeText),
+      h48(
         "div",
         {
           className: "mv-swipe-handle",
@@ -30150,18 +31384,18 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
         },
         horiz ? "═" : "║"
       ),
-      h45("span", { className: "mv-swipe-badge without" }, rightBadgeText)
+      h48("span", { className: "mv-swipe-badge without" }, rightBadgeText)
     ),
-    h45(
+    h48(
       "div",
       { className: "mv-swipe-bar mv-glass" },
-      h45(
+      h48(
         "span",
         { className: "mv-swipe-title" },
         isPair ? `${state.leftName} ↔ ${state.rightName}` : `${t2("swipe.title")} · ${state.name}`
       ),
-      h45("span", { className: "mv-swipe-pct" }, pctInt),
-      rightCandidates.length > 0 ? h45(
+      h48("span", { className: "mv-swipe-pct" }, pctInt),
+      rightCandidates.length > 0 ? h48(
         "select",
         {
           className: "mv-swipe-select",
@@ -30170,10 +31404,10 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
           "aria-label": t2("swipe.rightPicker"),
           onChange: (event) => setRightLayer(event.target.value || null)
         },
-        h45("option", { value: "" }, t2("swipe.rightNone")),
-        ...rightCandidates.map((item) => h45("option", { key: item.id, value: item.id }, item.name))
+        h48("option", { value: "" }, t2("swipe.rightNone")),
+        ...rightCandidates.map((item) => h48("option", { key: item.id, value: item.id }, item.name))
       ) : null,
-      isPair || isSplit ? h45(
+      isPair || isSplit ? h48(
         "button",
         {
           type: "button",
@@ -30184,7 +31418,7 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
         },
         "⇄"
       ) : null,
-      !isPair ? h45(
+      !isPair ? h48(
         "button",
         {
           type: "button",
@@ -30195,7 +31429,7 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
         },
         horiz ? t2("swipe.vertical") : t2("swipe.horizontal")
       ) : null,
-      h45(
+      h48(
         "button",
         {
           type: "button",
@@ -30222,12 +31456,12 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
 }
 
 // src/client/ui/scene-details.js
-var import_react53 = __toESM(require("react"), 1);
-var h46 = import_react53.default.createElement;
+var import_react58 = __toESM(require("react"), 1);
+var h49 = import_react58.default.createElement;
 function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shaderActive, embedded = false }) {
-  const [focus, setFocus] = import_react53.default.useState(null);
-  const open = import_react53.default.useCallback((layerId) => setFocus({ layerId: typeof layerId === "string" ? layerId : null }), []);
-  const close = import_react53.default.useCallback(() => setFocus(null), []);
+  const [focus, setFocus] = import_react58.default.useState(null);
+  const open = import_react58.default.useCallback((layerId) => setFocus({ layerId: typeof layerId === "string" ? layerId : null }), []);
+  const close = import_react58.default.useCallback(() => setFocus(null), []);
   useEscapeLayer(() => {
     setFocus(null);
     return true;
@@ -30240,11 +31474,11 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
     restoreSaved: false
   });
   const sourceName = (list, id) => (Array.isArray(list) ? list.find((source) => source.id === id)?.name : null) ?? t2("sceneDetails.none");
-  const row2 = (label, value) => h46("div", { className: "mv-sd-row" }, h46("span", null, label), h46("b", null, value));
+  const row2 = (label, value) => h49("div", { className: "mv-sd-row" }, h49("span", null, label), h49("b", null, value));
   const layerRows = (stats?.layers ?? (layers2 ?? []).map((layer) => ({ id: layer.id, name: layer.name }))).filter(
     (layer) => focusedLayer === null || layer.id === focusedLayer.id
   );
-  const element = focus ? h46(
+  const element = focus ? h49(
     "div",
     {
       className: `mv-scene-details${embedded ? " in-dock" : ""} mv-glass ${embedded ? "" : floating.className}`,
@@ -30254,19 +31488,19 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
       "aria-label": focusedLayer ? t2("sceneDetails.layerTitle") : t2("sceneDetails.title"),
       ...embedded ? {} : floating.panelProps
     },
-    h46(
+    h49(
       "header",
       embedded ? { className: "mv-dock-card-head" } : floating.headerProps,
       embedded ? null : floating.dragHandle,
-      h46("b", { className: "title" }, focusedLayer ? t2("sceneDetails.layerTitle") : t2("sceneDetails.title")),
+      h49("b", { className: "title" }, focusedLayer ? t2("sceneDetails.layerTitle") : t2("sceneDetails.title")),
       embedded ? null : floating.resetButton,
-      h46("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: close }, "✕")
+      h49("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: close }, "✕")
     ),
     embedded ? null : floating.liveRegion,
-    h46(
+    h49(
       "div",
       { className: "mv-sd-section" },
-      h46("div", { className: "mv-sd-title" }, t2("sceneDetails.scene")),
+      h49("div", { className: "mv-sd-title" }, t2("sceneDetails.scene")),
       row2(t2("hud.camera"), stats?.height ?? "—"),
       row2(t2("hud.heading"), `${stats?.heading ?? "—"} / ${stats?.pitch ?? "—"}`),
       row2(t2("layers.imagery"), sourceName(config?.imagery, config?.settings?.imagery)),
@@ -30277,17 +31511,17 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
       ),
       row2(t2("sceneDetails.shader"), shaderActive?.length ? String(shaderActive.length) : t2("sceneDetails.none"))
     ),
-    focusedLayer?.georefIssue ? h46("p", { className: "mv-sd-warn" }, `⚠ ${t2("layers.georefWarning")}`) : null,
-    h46(
+    focusedLayer?.georefIssue ? h49("p", { className: "mv-sd-warn" }, `⚠ ${t2("layers.georefWarning")}`) : null,
+    h49(
       "div",
       { className: "mv-sd-section" },
-      h46("div", { className: "mv-sd-title" }, focusedLayer ? t2("sceneDetails.layer") : t2("sceneDetails.layers")),
-      layerRows.length === 0 ? h46("div", { className: "mv-sd-empty" }, t2("sceneDetails.none")) : layerRows.map(
-        (layer) => h46(
+      h49("div", { className: "mv-sd-title" }, focusedLayer ? t2("sceneDetails.layer") : t2("sceneDetails.layers")),
+      layerRows.length === 0 ? h49("div", { className: "mv-sd-empty" }, t2("sceneDetails.none")) : layerRows.map(
+        (layer) => h49(
           "div",
           { key: layer.id, className: "mv-sd-layer" },
-          h46("b", null, layer.name ?? "—"),
-          h46(
+          h49("b", null, layer.name ?? "—"),
+          h49(
             "span",
             null,
             `${t2("hud.tiles")} ${formatCount(layer.tiles)} · ${t2("hud.pending")} ${formatCount(layer.pending)} · ${t2("hud.triangles")} ${formatCount(layer.triangles)} · ${t2("hud.cache")} ${formatBytes(layer.memory)}`
@@ -30300,13 +31534,13 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
 }
 
 // src/client/ui/use-workbench.js
-var import_react54 = __toESM(require("react"), 1);
+var import_react59 = __toESM(require("react"), 1);
 function useWorkbenchWiring(deps) {
-  const latest = import_react54.default.useRef(deps);
+  const latest = import_react59.default.useRef(deps);
   latest.current = deps;
-  const service2 = import_react54.default.useRef(null);
+  const service2 = import_react59.default.useRef(null);
   if (!service2.current) service2.current = createWorkbenchWiring(Object.fromEntries(Object.keys(deps).map((key) => [key, (...args) => latest.current[key]?.(...args)])));
-  import_react54.default.useEffect(() => {
+  import_react59.default.useEffect(() => {
     service2.current.activate();
     return () => service2.current.dispose();
   }, []);
@@ -30314,8 +31548,8 @@ function useWorkbenchWiring(deps) {
 }
 
 // src/client/ui/confirm-dialog.js
-var import_react55 = __toESM(require("react"), 1);
-var h47 = import_react55.default.createElement;
+var import_react60 = __toESM(require("react"), 1);
+var h50 = import_react60.default.createElement;
 function ConfirmDialog({
   open,
   title,
@@ -30329,18 +31563,18 @@ function ConfirmDialog({
   onCancel,
   onSecondary
 }) {
-  const cancelRef = import_react55.default.useRef(null);
-  const handlersRef = import_react55.default.useRef({ onCancel });
+  const cancelRef = import_react60.default.useRef(null);
+  const handlersRef = import_react60.default.useRef({ onCancel });
   handlersRef.current = { onCancel };
   const dialogRef = useDialogA11y({ open, onEscape: () => handlersRef.current.onCancel?.() });
-  import_react55.default.useEffect(() => {
+  import_react60.default.useEffect(() => {
     if (!open) return void 0;
     const timer = window.setTimeout(() => cancelRef.current?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, [open]);
   if (!open) return null;
   const titleId = "mv-confirm-title";
-  return h47(
+  return h50(
     "div",
     {
       className: "mv-modal mv-confirm-modal",
@@ -30348,7 +31582,7 @@ function ConfirmDialog({
         if (event.target === event.currentTarget) onCancel?.();
       }
     },
-    h47(
+    h50(
       "div",
       {
         ref: dialogRef,
@@ -30358,23 +31592,23 @@ function ConfirmDialog({
         "aria-labelledby": titleId,
         ...detail !== "" ? { "aria-describedby": "mv-confirm-detail" } : {}
       },
-      h47("header", null, h47("b", { id: titleId }, title)),
-      h47(
+      h50("header", null, h50("b", { id: titleId }, title)),
+      h50(
         "div",
         { className: "body" },
-        message2 !== "" ? h47("p", { className: "mv-confirm-message" }, message2) : null,
-        detail !== "" ? h47("p", { id: "mv-confirm-detail", className: "mv-note" }, detail) : null
+        message2 !== "" ? h50("p", { className: "mv-confirm-message" }, message2) : null,
+        detail !== "" ? h50("p", { id: "mv-confirm-detail", className: "mv-note" }, detail) : null
       ),
-      h47(
+      h50(
         "div",
         { className: "footer" },
-        h47("div", null),
-        h47(
+        h50("div", null),
+        h50(
           "div",
           { className: "right" },
-          secondaryLabel !== "" && typeof onSecondary === "function" ? h47("button", { type: "button", className: "mv-cta", onClick: onSecondary }, secondaryLabel) : null,
-          h47("button", { ref: cancelRef, type: "button", className: "mv-cta", onClick: onCancel }, cancelLabel),
-          h47(
+          secondaryLabel !== "" && typeof onSecondary === "function" ? h50("button", { type: "button", className: "mv-cta", onClick: onSecondary }, secondaryLabel) : null,
+          h50("button", { ref: cancelRef, type: "button", className: "mv-cta", onClick: onCancel }, cancelLabel),
+          h50(
             "button",
             { type: "button", className: `mv-cta${danger ? " danger" : " primary"}`, onClick: onConfirm },
             confirmLabel
@@ -30385,8 +31619,8 @@ function ConfirmDialog({
   );
 }
 function useConfirm() {
-  const [request, setRequest] = import_react55.default.useState(null);
-  const resolveRef = import_react55.default.useRef(null);
+  const [request, setRequest] = import_react60.default.useState(null);
+  const resolveRef = import_react60.default.useRef(null);
   const settle = (value) => {
     const resolve = resolveRef.current;
     resolveRef.current = null;
@@ -30398,7 +31632,7 @@ function useConfirm() {
     resolveRef.current = resolve;
     setRequest({ ...options, open: true });
   });
-  const dialog = request ? h47(ConfirmDialog, {
+  const dialog = request ? h50(ConfirmDialog, {
     ...request,
     onConfirm: () => settle(true),
     onCancel: () => settle(false),
@@ -32652,7 +33886,7 @@ function createProfileEdit({ getCesium, getViewer, getRoot, pickSurface, onRecom
 }
 
 // src/client/viewer/ViewerSurface.js
-var h48 = import_react56.default.createElement;
+var h51 = import_react61.default.createElement;
 var TOOL_WINDOW_OF_MODE = {
   distance: "measure",
   area: "measure",
@@ -32665,85 +33899,85 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   const t2 = typeof injectedT === "function" ? injectedT : fallbackT;
   const net = createNetwork({ t: t2 });
   const environmentDark = useEnvironmentDark();
-  const rootRef = import_react56.default.useRef(null);
-  const globeRef = import_react56.default.useRef(null);
-  const creditRef = import_react56.default.useRef(null);
-  const menuRef = import_react56.default.useRef(null);
-  const viewerRef = import_react56.default.useRef(null);
-  const cesiumRef = import_react56.default.useRef(null);
-  const metaRef = import_react56.default.useRef(null);
-  const layersRef = import_react56.default.useRef([]);
-  const toolRef = import_react56.default.useRef("identify");
-  const profileToolRef = import_react56.default.useRef(null);
-  const measureRef = import_react56.default.useRef({ points: [], entities: [] });
-  const measurePreviewRef = import_react56.default.useRef(null);
-  const vectorRef = import_react56.default.useRef(null);
-  const handlerRef = import_react56.default.useRef(null);
-  const imageryRef = import_react56.default.useRef(null);
-  const overlayLayersRef = import_react56.default.useRef(null);
-  const sourcesRef = import_react56.default.useRef(null);
-  const toastTimer = import_react56.default.useRef(0);
-  const captureReadoutRef = import_react56.default.useRef(null);
-  const commandChainRef = import_react56.default.useRef(Promise.resolve());
-  const commandRef = import_react56.default.useRef(null);
-  const selectionApiRef = import_react56.default.useRef(null);
-  const accessRef = import_react56.default.useRef(null);
-  const analysisRef = import_react56.default.useRef({ operation: null, layerId: null, layerName: null, entities: [], restore: null });
-  const analysisCommandRef = import_react56.default.useRef(null);
-  const shaderEntriesRef = import_react56.default.useRef(/* @__PURE__ */ new Map());
-  const shaderTickRef = import_react56.default.useRef(null);
-  const readyGateRef = import_react56.default.useRef({ ready: false, error: null, waiters: [] });
-  const healthSeqRef = import_react56.default.useRef(0);
-  const sessionRef = import_react56.default.useRef(sessionId);
+  const rootRef = import_react61.default.useRef(null);
+  const globeRef = import_react61.default.useRef(null);
+  const creditRef = import_react61.default.useRef(null);
+  const menuRef = import_react61.default.useRef(null);
+  const viewerRef = import_react61.default.useRef(null);
+  const cesiumRef = import_react61.default.useRef(null);
+  const metaRef = import_react61.default.useRef(null);
+  const layersRef = import_react61.default.useRef([]);
+  const toolRef = import_react61.default.useRef("identify");
+  const profileToolRef = import_react61.default.useRef(null);
+  const measureRef = import_react61.default.useRef({ points: [], entities: [] });
+  const measurePreviewRef = import_react61.default.useRef(null);
+  const vectorRef = import_react61.default.useRef(null);
+  const handlerRef = import_react61.default.useRef(null);
+  const imageryRef = import_react61.default.useRef(null);
+  const overlayLayersRef = import_react61.default.useRef(null);
+  const sourcesRef = import_react61.default.useRef(null);
+  const toastTimer = import_react61.default.useRef(0);
+  const captureReadoutRef = import_react61.default.useRef(null);
+  const commandChainRef = import_react61.default.useRef(Promise.resolve());
+  const commandRef = import_react61.default.useRef(null);
+  const selectionApiRef = import_react61.default.useRef(null);
+  const accessRef = import_react61.default.useRef(null);
+  const analysisRef = import_react61.default.useRef({ operation: null, layerId: null, layerName: null, entities: [], restore: null });
+  const analysisCommandRef = import_react61.default.useRef(null);
+  const shaderEntriesRef = import_react61.default.useRef(/* @__PURE__ */ new Map());
+  const shaderTickRef = import_react61.default.useRef(null);
+  const readyGateRef = import_react61.default.useRef({ ready: false, error: null, waiters: [] });
+  const healthSeqRef = import_react61.default.useRef(0);
+  const sessionRef = import_react61.default.useRef(sessionId);
   sessionRef.current = sessionId;
-  const initialScenePropRef = import_react56.default.useRef(initialScene);
+  const initialScenePropRef = import_react61.default.useRef(initialScene);
   initialScenePropRef.current = initialScene;
-  const baseCatalogRef = import_react56.default.useRef(null);
-  const appliedInitSigRef = import_react56.default.useRef("");
-  const [phase, setPhase] = import_react56.default.useState("loading");
-  const [error, setError] = import_react56.default.useState("");
-  const [layers2, setLayers] = import_react56.default.useState([]);
-  const [sources, setSources] = import_react56.default.useState(null);
-  const [defaults, setDefaults] = import_react56.default.useState(null);
-  const [tool, setTool] = import_react56.default.useState("identify");
-  const [fps, setFps] = import_react56.default.useState(null);
-  const fpsRef = import_react56.default.useRef(null);
-  const [fullscreen, setFullscreen] = import_react56.default.useState(false);
-  const [stats, setStats] = import_react56.default.useState(null);
-  const [measureInfo, setMeasureInfo] = import_react56.default.useState(null);
-  const [vectorSelection, setVectorSelection] = import_react56.default.useState(null);
-  const [scan, setScan] = import_react56.default.useState(null);
-  const [emptyDismissed, setEmptyDismissed] = import_react56.default.useState(false);
-  const [restoringScene, setRestoringScene] = import_react56.default.useState(false);
-  const [urlBar, setUrlBar] = import_react56.default.useState(false);
-  const [urlInput, setUrlInput] = import_react56.default.useState("");
-  const [busy, setBusy] = import_react56.default.useState("");
-  const [toast, setToast] = import_react56.default.useState("");
-  const [openMenu, setOpenMenu] = import_react56.default.useState(null);
-  const [recentDirs, setRecentDirs] = import_react56.default.useState([]);
-  const [recentUrls, setRecentUrls] = import_react56.default.useState(() => readRecentUrls());
-  const recentUrlsRef = import_react56.default.useRef(recentUrls);
-  const [accessRequest, setAccessRequest] = import_react56.default.useState(null);
-  const [accessBusy, setAccessBusy] = import_react56.default.useState(false);
-  const [analysis, setAnalysis] = import_react56.default.useState(null);
-  const [profileHover, setProfileHover] = import_react56.default.useState(null);
-  const [shaderOpen, setShaderOpen] = import_react56.default.useState(false);
-  const [showTools, setShowTools] = import_react56.default.useState(true);
-  const [activePanelTab, setActivePanelTab] = import_react56.default.useState("layers");
-  const lastPanelTabRef = import_react56.default.useRef("layers");
-  const [dockUnread, setDockUnread] = import_react56.default.useState({ result: false, object: false });
-  const [toolIndexShown, setToolIndexShown] = import_react56.default.useState(false);
-  const [reportPreview, setReportPreview] = import_react56.default.useState(null);
-  const [dockRequest, setDockRequest] = import_react56.default.useState(null);
+  const baseCatalogRef = import_react61.default.useRef(null);
+  const appliedInitSigRef = import_react61.default.useRef("");
+  const [phase, setPhase] = import_react61.default.useState("loading");
+  const [error, setError] = import_react61.default.useState("");
+  const [layers2, setLayers] = import_react61.default.useState([]);
+  const [sources, setSources] = import_react61.default.useState(null);
+  const [defaults, setDefaults] = import_react61.default.useState(null);
+  const [tool, setTool] = import_react61.default.useState("identify");
+  const [fps, setFps] = import_react61.default.useState(null);
+  const fpsRef = import_react61.default.useRef(null);
+  const [fullscreen, setFullscreen] = import_react61.default.useState(false);
+  const [stats, setStats] = import_react61.default.useState(null);
+  const [measureInfo, setMeasureInfo] = import_react61.default.useState(null);
+  const [vectorSelection, setVectorSelection] = import_react61.default.useState(null);
+  const [scan, setScan] = import_react61.default.useState(null);
+  const [emptyDismissed, setEmptyDismissed] = import_react61.default.useState(false);
+  const [restoringScene, setRestoringScene] = import_react61.default.useState(false);
+  const [urlBar, setUrlBar] = import_react61.default.useState(false);
+  const [urlInput, setUrlInput] = import_react61.default.useState("");
+  const [busy, setBusy] = import_react61.default.useState("");
+  const [toast, setToast] = import_react61.default.useState("");
+  const [openMenu, setOpenMenu] = import_react61.default.useState(null);
+  const [recentDirs, setRecentDirs] = import_react61.default.useState([]);
+  const [recentUrls, setRecentUrls] = import_react61.default.useState(() => readRecentUrls());
+  const recentUrlsRef = import_react61.default.useRef(recentUrls);
+  const [accessRequest, setAccessRequest] = import_react61.default.useState(null);
+  const [accessBusy, setAccessBusy] = import_react61.default.useState(false);
+  const [analysis, setAnalysis] = import_react61.default.useState(null);
+  const [profileHover, setProfileHover] = import_react61.default.useState(null);
+  const [shaderOpen, setShaderOpen] = import_react61.default.useState(false);
+  const [showTools, setShowTools] = import_react61.default.useState(true);
+  const [activePanelTab, setActivePanelTab] = import_react61.default.useState("layers");
+  const lastPanelTabRef = import_react61.default.useRef("layers");
+  const [dockUnread, setDockUnread] = import_react61.default.useState({ result: false, object: false });
+  const [toolIndexShown, setToolIndexShown] = import_react61.default.useState(false);
+  const [reportPreview, setReportPreview] = import_react61.default.useState(null);
+  const [dockRequest, setDockRequest] = import_react61.default.useState(null);
   const requestDock = (kind, mode = "toggle") => setDockRequest((prev) => ({ kind, mode, seq: (prev?.seq ?? 0) + 1 }));
-  const [toolRequest, setToolRequest] = import_react56.default.useState(null);
+  const [toolRequest, setToolRequest] = import_react61.default.useState(null);
   const requestToolWindow = (id, extra = {}) => {
     setToolIndexShown(false);
     setToolRequest((prev) => ({ id, ...extra, seq: (prev?.seq ?? 0) + 1 }));
   };
   const workspace = useToolWorkspace(toolRequest);
-  const prevWindowsRef = import_react56.default.useRef(workspace.windows);
-  import_react56.default.useEffect(() => {
+  const prevWindowsRef = import_react61.default.useRef(workspace.windows);
+  import_react61.default.useEffect(() => {
     const prev = prevWindowsRef.current;
     prevWindowsRef.current = workspace.windows;
     const owner = TOOL_WINDOW_OF_MODE[tool];
@@ -32753,9 +33987,9 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     if (!prev.some((item) => item.id === owner || tool === "profile" && item.id === "measure")) return;
     setToolMode(null);
   }, [tool, workspace.windows]);
-  const [, setOverlayRev] = import_react56.default.useState(0);
-  const [shaderActive, setShaderActive] = import_react56.default.useState([]);
-  const [shaderForm, setShaderForm] = import_react56.default.useState({
+  const [, setOverlayRev] = import_react61.default.useState(0);
+  const [shaderActive, setShaderActive] = import_react61.default.useState([]);
+  const [shaderForm, setShaderForm] = import_react61.default.useState({
     layerId: "",
     preset: "height-false-color",
     minHeight: "",
@@ -32767,17 +34001,17 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     waterHeight: "",
     depthMax: ""
   });
-  const [settingsOpen, setSettingsOpen] = import_react56.default.useState(false);
-  const [health, setHealth] = import_react56.default.useState(null);
-  const [terrainBusy, setTerrainBusy] = import_react56.default.useState(false);
-  const [terrainError, setTerrainError] = import_react56.default.useState("");
-  const [imageryBusy, setImageryBusy] = import_react56.default.useState(false);
-  const [rasterFrames, setRasterFrames] = import_react56.default.useState({});
-  const rasterFramesRef = import_react56.default.useRef({});
-  const [meta, setMeta] = import_react56.default.useState(null);
-  const [bridgeOn, setBridgeOn] = import_react56.default.useState(false);
-  const [bridgeReload, setBridgeReload] = import_react56.default.useState(false);
-  const [bridgeEpoch, setBridgeEpoch] = import_react56.default.useState(0);
+  const [settingsOpen, setSettingsOpen] = import_react61.default.useState(false);
+  const [health, setHealth] = import_react61.default.useState(null);
+  const [terrainBusy, setTerrainBusy] = import_react61.default.useState(false);
+  const [terrainError, setTerrainError] = import_react61.default.useState("");
+  const [imageryBusy, setImageryBusy] = import_react61.default.useState(false);
+  const [rasterFrames, setRasterFrames] = import_react61.default.useState({});
+  const rasterFramesRef = import_react61.default.useRef({});
+  const [meta, setMeta] = import_react61.default.useState(null);
+  const [bridgeOn, setBridgeOn] = import_react61.default.useState(false);
+  const [bridgeReload, setBridgeReload] = import_react61.default.useState(false);
+  const [bridgeEpoch, setBridgeEpoch] = import_react61.default.useState(0);
   const { confirm, dialog: confirmDialog } = useConfirm();
   const themeMode = sources?.settings?.theme ?? "auto";
   const resolvedDark = themeMode === "auto" ? environmentDark : themeMode === "dark";
@@ -32835,8 +34069,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     setLayers(layersRef.current.map((layer) => ({ id: layer.id, name: layer.name, visible: layer.visible, kind: layer.kind, georefIssue: layer.georefIssue })));
     markSceneDirty();
   };
-  const saveChainRef = import_react56.default.useRef(Promise.resolve());
-  const saveSeqRef = import_react56.default.useRef(0);
+  const saveChainRef = import_react61.default.useRef(Promise.resolve());
+  const saveSeqRef = import_react61.default.useRef(0);
   const commitSources = (next, notify) => {
     const previous = sourcesRef.current;
     sourcesRef.current = next;
@@ -32913,7 +34147,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   const proxyUrlFor = (url) => {
     const meta2 = metaRef.current;
     const parsed = new URL(url);
-    const path = parsed.pathname.replace(/^\//, "").split("/").map((part) => encodeURIComponent(part)).join("/");
+    const path = parsed.pathname.replace(/^\//, "").split("/").map((part2) => encodeURIComponent(part2)).join("/");
     return `${meta2.remoteBase}${b64url(parsed.origin)}/${path}${parsed.search}`;
   };
   const localPathToUrl = async (filePath) => {
@@ -32970,11 +34204,11 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       syncLayers();
       setScan(null);
       void hydrateLayerKind(layer).then(() => syncLayers());
+      layer.framing = options.fly === false ? "preserved" : "unreferenced";
       if (georefIssue !== null) {
         if (options.fly !== false) showToast(t2("toast.notGeoreferenced"));
       } else if (options.fly !== false) {
-        void viewer.flyTo(tileset, { duration: 1.2 }).catch(() => {
-        });
+        layer.framing = frameLoadedTileset(viewer, Cesium, tileset) ? "framed" : "unavailable";
       }
       return layer;
     } finally {
@@ -33022,9 +34256,9 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       showToast(t2("toast.reportFailed", { message: message(error2) }));
     }
   }
-  const imagerySeqRef = import_react56.default.useRef(0);
-  const terrainSeqRef = import_react56.default.useRef(0);
-  const imageryErrorUnsubRef = import_react56.default.useRef(null);
+  const imagerySeqRef = import_react61.default.useRef(0);
+  const terrainSeqRef = import_react61.default.useRef(0);
+  const imageryErrorUnsubRef = import_react61.default.useRef(null);
   async function applyImagery(id, notify, frameIndex) {
     const Cesium = cesiumRef.current;
     const viewer = viewerRef.current;
@@ -33252,7 +34486,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     });
     if (toolRef.current === mode) measurePreviewRef.current?.sync(mode);
   }
-  const agentOverlayRef = import_react56.default.useRef({
+  const agentOverlayRef = import_react61.default.useRef({
     draw: [],
     measure: [],
     drawnFeatures: 0,
@@ -33263,7 +34497,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     // Entities per command (WeakMap keeps snapshots JSON-clean).
     entityGroups: /* @__PURE__ */ new WeakMap()
   });
-  const [agentOverlayCount, setAgentOverlayCount] = import_react56.default.useState(0);
+  const [agentOverlayCount, setAgentOverlayCount] = import_react61.default.useState(0);
   const syncAgentOverlayCount = () => {
     const state = agentOverlayRef.current;
     setAgentOverlayCount(state.draw.length + state.measure.length);
@@ -33318,7 +34552,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     t: t2,
     onFinish: annotations.add
   });
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     if (tool !== "annotate") annotationTool.abort();
   }, [tool]);
   const annotationEditor = createAnnotationEditor({
@@ -33330,10 +34564,10 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     showToast,
     t: t2
   });
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     annotationEditor.focus(vectorSelection);
   }, [vectorSelection]);
-  import_react56.default.useEffect(() => () => annotationEditor.dispose(), []);
+  import_react61.default.useEffect(() => () => annotationEditor.dispose(), []);
   const vectorExport = createVectorExport({ stateRef: agentOverlayRef, getMeta: () => metaRef.current, getSession: () => sessionId, showToast, t: t2 });
   const vectorRenderer = createVectorRenderer({
     getState: () => agentOverlayRef.current,
@@ -33344,7 +34578,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   });
   const drawAgentOverlay = (Cesium, viewer, geojson, style, caption, origin) => vectorRenderer.drawAgentOverlay(Cesium, viewer, geojson, style, caption, origin);
   const measureAgentOverlay = (Cesium, viewer, args) => vectorRenderer.measureAgentOverlay(Cesium, viewer, args);
-  const parseOverlayRef = import_react56.default.useRef(null), parseOverlay = parseOverlayRef.current ??= createParseOverlaySync({
+  const parseOverlayRef = import_react61.default.useRef(null), parseOverlay = parseOverlayRef.current ??= createParseOverlaySync({
     getState: () => agentOverlayRef.current,
     getViewer: () => viewerRef.current,
     draw: (geojson, style, caption, origin) => drawAgentOverlay(cesiumRef.current, viewerRef.current, geojson, style, caption, origin),
@@ -33395,7 +34629,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       ...source === "terrain" ? { source: "terrain" } : {}
     }).catch((error2) => showToast(t2("profile.recomputeFailed", { message: error2?.message ?? String(error2) })))
   });
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     profileEdit.sync(analysis);
     return () => profileEdit.clear();
   }, [analysis]);
@@ -33415,9 +34649,9 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   const shaderActiveList = () => shaderEngine.activeList();
   const detachShaderForLayer = (id, restore) => shaderEngine.detachForLayer(id, restore);
   const releaseShaderTick = () => shaderEngine.releaseTick();
-  const sceneDirtyRef = import_react56.default.useRef(false);
-  const restoringRef = import_react56.default.useRef(false);
-  const sceneRestoredRef = import_react56.default.useRef(false);
+  const sceneDirtyRef = import_react61.default.useRef(false);
+  const restoringRef = import_react61.default.useRef(false);
+  const sceneRestoredRef = import_react61.default.useRef(false);
   const hostSceneStore = createHostSceneStore({
     getMeta: () => metaRef.current,
     loadMeta,
@@ -33726,7 +34960,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     drawVectorLabels: (context, width, height) => vectorRef.current?.drawLabels(context, width, height)
   });
   const { renderSnapshot, screenshot, captureScene } = capture;
-  const selectionController = import_react56.default.useMemo(() => createSelectionController({
+  const selectionController = import_react61.default.useMemo(() => createSelectionController({
     getViewer: () => viewerRef.current,
     getCesium: () => cesiumRef.current,
     getLayers: () => layersRef.current,
@@ -33801,10 +35035,15 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     const layer = layersRef.current.find((item) => item.id === id);
     const viewer = viewerRef.current;
     const Cesium = cesiumRef.current;
-    if (!layer || !viewer) return;
+    if (!layer || !viewer) return false;
     const center = layer.tileset?.boundingSphere?.center;
     const distance = Cesium && center ? Cesium.Cartesian3.distance(viewer.camera.positionWC, center) : 0;
-    viewer.flyTo(layer.tileset, { duration: flightDuration(distance) });
+    try {
+      viewer.flyTo(layer.tileset, { duration: flightDuration(distance) });
+    } catch {
+      return false;
+    }
+    return true;
   }
   function persistOverlays(next) {
     const current2 = sourcesRef.current;
@@ -33950,6 +35189,20 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   function collectSceneStatus() {
     return sceneStatus.collectSceneStatus();
   }
+  const peekLiveSelection = () => peekSelection(viewerRef.current);
+  const surfaceId = useViewerSurfaceExtension({
+    sessionId,
+    docked,
+    viewerRef,
+    cesiumRef,
+    layersRef,
+    getSelection: peekLiveSelection,
+    flyToLayer,
+    flyToView: (view) => flyToBookmark(viewerRef.current, cesiumRef.current, view),
+    setLayerVisible,
+    loadTileset,
+    subscribeViewerReady: (callback) => onViewerReady(viewerRef, callback)
+  });
   const commandBridge = createCommandBridge({
     getSession: () => sessionRef.current,
     getCesium: () => cesiumRef.current,
@@ -33958,6 +35211,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     getLayers: () => layersRef.current,
     getMeta: () => metaRef.current,
     getAgentOverlays: () => agentOverlayRef.current,
+    getSelection: peekLiveSelection,
     t: t2,
     findLayer,
     normalizeAccessRequest,
@@ -33989,7 +35243,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   });
   const runCommand = (action, args = {}, session = null) => commandBridge.runCommand(action, args, session);
   commandRef.current = runCommand;
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     if (!sessionId || !meta?.bridgeUrl) return void 0;
     const bridgeSession = sessionId;
     const endpoint = `${meta.bridgeUrl}?token=${encodeURIComponent(meta.token)}&session=${encodeURIComponent(bridgeSession)}`;
@@ -34098,7 +35352,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       }
     };
   }, [sessionId, meta, bridgeEpoch]);
-  import_react56.default.useEffect(
+  import_react61.default.useEffect(
     () => () => {
       const current2 = accessRef.current;
       if (!current2) return;
@@ -34108,7 +35362,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     },
     []
   );
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
@@ -34154,6 +35408,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
           contextOptions: { webgl: { preserveDrawingBuffer: false } }
         });
         viewerRef.current = viewer;
+        announceViewerReady(viewerRef, viewer);
         vectorRef.current = createVectorInteraction({
           Cesium,
           viewer,
@@ -34253,7 +35508,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       layersRef.current = [];
     };
   }, []);
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     return initialSceneCoordinator.registerViewer({
       getSessionId: () => sessionRef.current,
@@ -34261,7 +35516,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       apply: (normalized) => applyInitialScene(normalized)
     });
   }, [phase]);
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     if (phase !== "ready" || initialScene === null || initialScene === void 0) return void 0;
     const normalized = normalizeInitialScene(initialScene, sessionRef.current);
     if (!normalized.active) return void 0;
@@ -34271,7 +35526,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     });
     return void 0;
   }, [phase, initialScene]);
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     if (phase !== "ready" || sceneRestoredRef.current) return void 0;
     if (typeof sessionId !== "string" || sessionId === "") return void 0;
     sceneRestoredRef.current = true;
@@ -34293,7 +35548,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       cancelled = true;
     };
   }, [phase, sessionId]);
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     const timer = setInterval(() => {
       if (sceneDirtyRef.current) saveSceneSnapshot();
     }, 3e3);
@@ -34311,7 +35566,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     if (!openMenu) return void 0;
     const close = (event) => {
       if (!menuRef.current?.contains(event.target)) setOpenMenu(null);
@@ -34319,10 +35574,10 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     document.addEventListener("pointerdown", close, true);
     return () => document.removeEventListener("pointerdown", close, true);
   }, [openMenu]);
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     if (openMenu === "data" || showLayers) refreshRecentDirs();
   }, [openMenu, showLayers, meta?.directoriesUrl]);
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     const element = globeRef.current;
     if (!element || typeof ResizeObserver === "undefined") return void 0;
@@ -34335,7 +35590,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     observer.observe(element);
     return () => observer.disconnect();
   }, [phase]);
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     const onChange = () => {
       setFullscreen(document.fullscreenElement === rootRef.current);
       try {
@@ -34346,7 +35601,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     const viewer = viewerRef.current;
     if (!viewer) return void 0;
@@ -34411,7 +35666,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     finishMeasure();
     return true;
   }, measureMode);
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     let lastKey = "";
     const timer = setInterval(() => {
@@ -34424,7 +35679,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }, 1e3);
     return () => clearInterval(timer);
   }, [phase]);
-  import_react56.default.useEffect(() => {
+  import_react61.default.useEffect(() => {
     const viewer = viewerRef.current;
     const Cesium = cesiumRef.current;
     if (phase !== "ready" || !viewer || !Cesium) return;
@@ -34474,7 +35729,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   });
   const objectPanel = vectorSelection ? {
     key: `vector:${vectorSelection.id ?? vectorSelection.feature?.id ?? vectorSelection.title ?? "selection"}`,
-    node: h48(VectorCard, {
+    node: h51(VectorCard, {
       embedded: true,
       selection: vectorSelection,
       onClose: () => vectorRef.current?.clearSelection(),
@@ -34498,8 +35753,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       saveSceneSnapshot(true);
     }
   });
-  const [addLayerRequest, setAddLayerRequest] = import_react56.default.useState(null);
-  const [layerProps, setLayerProps] = import_react56.default.useState(null);
+  const [addLayerRequest, setAddLayerRequest] = import_react61.default.useState(null);
+  const [layerProps, setLayerProps] = import_react61.default.useState(null);
   const [chromeHidden, toggleChrome] = useChromeVisibility();
   const openAddLayer = (kind) => setAddLayerRequest({ kind: kind ?? null, token: Date.now() });
   const openLayerShader = (layer, entry2) => {
@@ -34534,7 +35789,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     onCloseReport: () => setReportPreview(null),
     onCloseObject: () => vectorSelection ? vectorRef.current?.clearSelection() : sceneDetails.close()
   });
-  return h48(
+  return h51(
     "div",
     {
       ref: rootRef,
@@ -34559,15 +35814,16 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         );
       }
     },
-    h48("style", { key: "css" }, CSS),
-    h48("div", { key: "globe", ref: globeRef, className: "mv-globe" }),
-    activeImagery?.credit ? h48("div", { key: "attr", className: "mv-attr" }, `${t2("credit.imagery")} © ${activeImagery.credit}`) : null,
-    h48("div", { key: "credits", ref: creditRef, className: "mv-credits" }),
-    h48(Compass, { key: "compass", getViewer: () => viewerRef.current, t: t2 }),
-    h48(
+    h51("style", { key: "css" }, CSS),
+    h51("div", { key: "globe", ref: globeRef, className: "mv-globe" }),
+    h51(CanvasOverlayHost, { key: "ext-overlay", surfaceId, sessionId, docked, t: t2 }),
+    activeImagery?.credit ? h51("div", { key: "attr", className: "mv-attr" }, `${t2("credit.imagery")} © ${activeImagery.credit}`) : null,
+    h51("div", { key: "credits", ref: creditRef, className: "mv-credits" }),
+    h51(Compass, { key: "compass", getViewer: () => viewerRef.current, t: t2 }),
+    h51(
       ChromeShell,
       { key: "chrome", hidden: chromeHidden },
-      h48(TopBar, {
+      h51(TopBar, {
         key: "top",
         t: t2,
         panelLabel: header.panelLabel,
@@ -34639,8 +35895,11 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         },
         onOpenSettings: () => setSettingsOpen(true)
       }),
-      h48(RightStack, {
+      h51(RightStack, {
         t: t2,
+        surfaceId,
+        sessionId,
+        docked,
         busy: Boolean(measureMode || tool === "annotation"),
         dockRequest,
         objectPanel,
@@ -34796,7 +36055,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         }
       })
     ),
-    urlBar ? h48(UrlBar, {
+    urlBar ? h51(UrlBar, {
       key: "urlbar",
       value: urlInput,
       placeholder: t2("urlbar.placeholder"),
@@ -34806,7 +36065,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       onSubmit: submitUrl,
       onClose: () => setUrlBar(false)
     }) : null,
-    shaderOpen ? h48(ShaderWorkbench, {
+    shaderOpen ? h51(ShaderWorkbench, {
       key: "shader",
       t: t2,
       layers: layers2,
@@ -34833,7 +36092,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       onResetEntry: workbench.resetLayerFor
     }) : null,
     // v1.7 P0: 指认 card + corner brackets (panel-only) and the tour bar.
-    h48(SelectionOverlay, {
+    h51(SelectionOverlay, {
       key: "selection",
       active: tool === "identify",
       apiRef: selectionApiRef,
@@ -34854,14 +36113,14 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }),
     tour.element,
     swipe.element,
-    h48(ChromeA11y, { key: "chrome-a11y", t: t2, status, hidden: chromeHidden, onShow: toggleChrome }),
-    phase === "ready" && layers2.length === 0 && !emptyDismissed && openMenu !== "view" && !restoringScene ? h48(
+    h51(ChromeA11y, { key: "chrome-a11y", t: t2, status, hidden: chromeHidden, onShow: toggleChrome }),
+    phase === "ready" && layers2.length === 0 && !emptyDismissed && openMenu !== "view" && !restoringScene ? h51(
       "div",
       { key: "empty", className: "mv-overlay" },
-      h48(
+      h51(
         "div",
         { className: "mv-empty" },
-        h48(
+        h51(
           "button",
           {
             type: "button",
@@ -34872,35 +36131,35 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
           },
           "✕"
         ),
-        h48(ViewerIcon, { size: 30 }),
-        h48("h2", null, t2("panel.empty.title")),
-        h48("p", null, t2("panel.empty.body")),
-        h48(
+        h51(ViewerIcon, { size: 30 }),
+        h51("h2", null, t2("panel.empty.title")),
+        h51("p", null, t2("panel.empty.body")),
+        h51(
           "div",
           { className: "buttons" },
-          h48("button", { type: "button", className: "mv-cta primary", onClick: pickLocal }, t2("panel.empty.local")),
-          h48("button", { type: "button", className: "mv-cta", onClick: () => setUrlBar(true) }, t2("panel.empty.url"))
+          h51("button", { type: "button", className: "mv-cta primary", onClick: pickLocal }, t2("panel.empty.local")),
+          h51("button", { type: "button", className: "mv-cta", onClick: () => setUrlBar(true) }, t2("panel.empty.url"))
         )
       )
     ) : null,
-    phase === "loading" ? h48("div", { key: "loading", className: "mv-overlay dim", role: "status" }, h48("div", { className: "mv-empty" }, h48(LoadingGlobe), h48("p", null, t2("panel.status.loading")))) : null,
-    phase === "error" ? h48(
+    phase === "loading" ? h51("div", { key: "loading", className: "mv-overlay dim", role: "status" }, h51("div", { className: "mv-empty" }, h51(LoadingGlobe), h51("p", null, t2("panel.status.loading")))) : null,
+    phase === "error" ? h51(
       "div",
       { key: "error", className: "mv-overlay dim" },
-      h48(
+      h51(
         "div",
         { className: "mv-empty" },
-        h48("h2", null, "⚠"),
-        h48("p", null, error),
-        h48("div", { className: "buttons" }, h48("button", { type: "button", className: "mv-cta", onClick: () => location.reload() }, t2("btn.retry")))
+        h51("h2", null, "⚠"),
+        h51("p", null, error),
+        h51("div", { className: "buttons" }, h51("button", { type: "button", className: "mv-cta", onClick: () => location.reload() }, t2("btn.retry")))
       )
     ) : null,
-    stats && showHud ? h48(StatusHud, { key: "hud", fps, stats, viewerRef, cesiumRef, labels: hudLabels, readoutRef: captureReadoutRef, detailed: hudDetailed }) : null,
-    measureInfo ? h48(
+    stats && showHud ? h51(StatusHud, { key: "hud", fps, stats, viewerRef, cesiumRef, labels: hudLabels, readoutRef: captureReadoutRef, detailed: hudDetailed }) : null,
+    measureInfo ? h51(
       "div",
       { key: "measure", className: "mv-measure mv-glass" },
-      h48("span", { className: "text" }, measureInfo.text),
-      h48(
+      h51("span", { className: "text" }, measureInfo.text),
+      h51(
         "button",
         {
           type: "button",
@@ -34912,7 +36171,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         measureMode ? t2("measure.end") : t2("tool.clear")
       )
     ) : null,
-    h48(ProfileBar, {
+    h51(ProfileBar, {
       key: "profile-bar",
       t: t2,
       analysis,
@@ -34923,9 +36182,9 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       onClear: () => clearAnalysis()
     }),
     // aria-live: screen readers announce scene feedback without stealing focus.
-    toast ? h48("div", { key: "toast", className: "mv-toast", role: "status", "aria-live": "polite" }, toast) : null,
+    toast ? h51("div", { key: "toast", className: "mv-toast", role: "status", "aria-live": "polite" }, toast) : null,
     // v1.8: one surface for adding data, one for per-layer properties.
-    h48(SceneDialogs, {
+    h51(SceneDialogs, {
       key: "scene-dialogs",
       t: t2,
       request: addLayerRequest,
@@ -34954,264 +36213,54 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }),
     // Shared destructive-action confirmation (focus trap, Esc = cancel).
     confirmDialog,
-    scan ? h48(ScanDialog, {
-      key: "scan",
-      scan,
+    h51(ViewerDialogs, {
+      key: "viewer-dialogs",
       t: t2,
-      onClose: () => setScan(null),
-      onSelect: (item) => addTileset(item.url, item.name.split(/[\\/]/).filter(Boolean).slice(-2).join("/"), {
+      scan,
+      onCloseScan: () => setScan(null),
+      onSelectScanItem: (item) => addTileset(item.url, item.name.split(/[\\/]/).filter(Boolean).slice(-2).join("/"), {
         kind: "local",
         path: net.joinLocalPath(scan.dir, item.name)
-      })
-    }) : null,
-    health ? h48(HealthDialog, {
-      key: "health",
-      state: health,
-      messages: t2,
-      onClose: closeHealth,
-      onCopy: async () => {
-        const path = health.reportPath ?? health.report?.reportPath;
-        if (!path) return;
-        try {
-          await navigator.clipboard.writeText(path);
-          showToast(t2("health.copied"));
-        } catch {
-          showToast(t2("health.copyFailed"));
-        }
-      }
-    }) : null,
-    settingsOpen && sources && defaults ? h48(SourcesDialog, {
-      key: "settings",
-      config: sources,
+      }),
+      health,
+      onCloseHealth: closeHealth,
+      notify: showToast,
+      settingsOpen,
+      sources,
       defaults,
       environmentDark,
       themeMode,
-      messages: t2,
       meta,
       bridgeOn,
       bridgeReload,
-      onPickLocal: pickLocalTiles,
-      onSave: saveSources,
-      onClose: () => setSettingsOpen(false),
+      onPickLocalTiles: pickLocalTiles,
+      onSaveSources: saveSources,
+      onCloseSettings: () => setSettingsOpen(false),
       askConfirm: confirm,
-      notify: showToast
-    }) : null,
-    accessRequest ? h48(PathAccessDialog, {
-      key: "access",
-      request: accessRequest,
-      busy: accessBusy,
-      t: t2,
-      onAllow: allowPathAccess,
-      onDeny: () => settleAccess({ allowed: false, message: t2("access.denied") })
-    }) : null,
-    imageryBusy || terrainBusy ? h48("div", { key: "busy", className: "mv-measure mv-glass", style: { bottom: "44px" } }, t2("toast.loadingData")) : null
+      accessRequest,
+      accessBusy,
+      onAllowAccess: allowPathAccess,
+      onDenyAccess: () => settleAccess({ allowed: false, message: t2("access.denied") })
+    }),
+    imageryBusy || terrainBusy ? h51("div", { key: "busy", className: "mv-measure mv-glass", style: { bottom: "44px" } }, t2("toast.loadingData")) : null
   );
 }
 
 // src/client/ui/layout.js
-var h49 = import_react57.default.createElement;
+var h52 = import_react62.default.createElement;
 function ViewerPanel(props) {
   const initialScene = extractInitialSceneParam(props);
-  return h49(ViewerSurface, { t: props.t, sessionId: null, docked: false, initialScene });
+  return h52(ViewerSurface, { t: props.t, sessionId: null, docked: false, initialScene });
 }
 function EarthTabBody(props) {
   const info = typeof props.useTabInfo === "function" ? props.useTabInfo() : null;
   const sessionId = props.sessionId ?? info?.tab?.sessionId ?? info?.sessionId ?? null;
   const initialScene = extractInitialSceneParam(props, info);
-  return h49(ViewerSurface, { t: props.t, sessionId, docked: true, initialScene });
-}
-
-// src/client/ui/tool-row.js
-var import_react58 = __toESM(require("react"), 1);
-var h50 = import_react58.default.createElement;
-function HeaderButton(props) {
-  const fallbackT = useTranslation();
-  const t2 = typeof props.t === "function" ? props.t : fallbackT;
-  const [hover, setHover] = import_react58.default.useState(false);
-  return h50(
-    "button",
-    {
-      type: "button",
-      title: t2("header.open"),
-      "aria-label": t2("header.open"),
-      style: {
-        appearance: "none",
-        border: 0,
-        padding: 0,
-        margin: 0,
-        flex: "none",
-        width: 26,
-        height: 26,
-        borderRadius: 7,
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        cursor: "pointer",
-        color: "inherit",
-        background: hover ? "rgba(127,127,127,.16)" : "transparent",
-        opacity: hover ? 1 : 0.82
-      },
-      onClick: () => props.onOpen?.(props.sessionId),
-      onMouseEnter: () => setHover(true),
-      onMouseLeave: () => setHover(false)
-    },
-    h50(ViewerIcon, { size: 16 })
-  );
-}
-var ensureToolCss = () => {
-  if (typeof document === "undefined") return;
-  const id = "@cveo/dsh-digital-earth/tool-row.css";
-  if (document.querySelector(`style[data-plugin-css="${id}"]`)) return;
-  const tag = document.createElement("style");
-  tag.dataset.plugin = "@cveo/dsh-digital-earth";
-  tag.dataset.pluginCss = id;
-  tag.textContent = TOOL_CSS;
-  document.head.appendChild(tag);
-};
-var focusEarthPanelTab = (normalized = null) => {
-  try {
-    const rightbar = service("sidebarRight");
-    if (rightbar && typeof rightbar.openTab === "function") {
-      rightbar.openTab("digital-earth");
-      return true;
-    }
-  } catch {
-  }
-  try {
-    const better = service("betterSidebar");
-    if (better && typeof better.openTab === "function") {
-      const openArgs = normalized?.active ? {
-        params: {
-          initialScene: {
-            ...normalized.view ? { view: normalized.view } : {},
-            ...normalized.layers ? { layers: normalized.layers } : {},
-            replaceScene: normalized.replaceScene
-          }
-        }
-      } : void 0;
-      better.openTab("dsh-digital-earth", openArgs);
-      return true;
-    }
-  } catch {
-  }
-  const layout = service("layout");
-  if (layout && typeof layout.selectPanel === "function") {
-    layout.selectPanel("digital-earth");
-    return true;
-  }
-  return false;
-};
-var openEarthPanelWithScene = (options = {}) => initialSceneCoordinator.dispatch(options, focusEarthPanelTab);
-var openEarthPanel = (options) => {
-  if (isSceneOpenOptions(options)) {
-    return openEarthPanelWithScene(options);
-  }
-  initialSceneCoordinator.clearPending(typeof options === "string" && options !== "" ? options : null);
-  focusEarthPanelTab(null);
-  return void 0;
-};
-var resultFirstLine = (block) => {
-  const content = Array.isArray(block?.content) ? block.content : [];
-  for (const part of content) {
-    if (part?.type !== "text" || typeof part.text !== "string") continue;
-    const line = part.text.split("\n").find((item) => item.trim() !== "");
-    if (line !== void 0) return line.trim();
-  }
-  return "";
-};
-var SCENE_ACTION_KEYS = {
-  status: "tool.action.status",
-  list: "tool.action.list",
-  load: "tool.action.load",
-  remove: "tool.action.remove",
-  visible: "tool.action.visible",
-  basemap: "tool.action.basemap",
-  terrain: "tool.action.terrain",
-  fly: "tool.action.fly",
-  reset: "tool.action.reset",
-  pick: "tool.action.pick",
-  inspect: "tool.action.inspect",
-  report: "tool.action.report",
-  frame: "tool.action.frame"
-};
-var TOOL_SUMMARY_KEYS = {
-  earth_capture: "tool.action.capture",
-  earth_draw: "tool.action.draw",
-  earth_measure: "tool.action.measure",
-  earth_analyze: "tool.action.analyze",
-  earth_shader: "tool.action.shader",
-  earth_extract: "tool.action.extract"
-};
-var AUTO_OPENED_CALLS = /* @__PURE__ */ new Set();
-function EarthToolRow({ toolName, phase, block, callId }) {
-  const t2 = useTranslation();
-  const openedRef = import_react58.default.useRef(false);
-  import_react58.default.useEffect(() => {
-    if (phase === "result" || openedRef.current) return;
-    if (typeof callId === "string" && AUTO_OPENED_CALLS.has(callId)) return;
-    if (!readAutoOpen()) return;
-    const rightbar = service("sidebarRight");
-    if (!rightbar || typeof rightbar.openTab !== "function") return;
-    openedRef.current = true;
-    try {
-      const alreadyOpen = rightbar.isExpanded?.() === true && rightbar.active?.()?.kind === "digital-earth";
-      if (!alreadyOpen) rightbar.openTab("digital-earth");
-      if (typeof callId === "string") AUTO_OPENED_CALLS.add(callId);
-    } catch {
-    }
-  }, [phase, callId]);
-  const [thumbUrl, setThumbUrl] = import_react58.default.useState("");
-  import_react58.default.useEffect(() => {
-    if (toolName !== "earth_capture" || phase !== "result" || block?.isError === true) return void 0;
-    const content = Array.isArray(block?.content) ? block.content : [];
-    const text = content.filter((part) => part?.type === "text" && typeof part.text === "string").map((part) => part.text).join("\n");
-    const match = /Captured image:\s*(.+)/.exec(text);
-    const file = match === null ? "" : String(match[1]).trim().split(/[\\/]/).pop();
-    if (file === "") return void 0;
-    let cancelled = false;
-    loadMeta().then((meta) => {
-      if (cancelled) return;
-      if (typeof meta?.filesUrl !== "string" || meta.filesUrl === "") return;
-      setThumbUrl(`${meta.filesUrl}${encodeURIComponent(file)}`);
-    }).catch(() => {
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [toolName, phase, block]);
-  const action = toolName === "earth_scene" ? toolArg(block, "action") : "";
-  const state = phase === "result" ? block?.isError === true ? "error" : "ok" : "live";
-  const failure = state === "error" ? resultFirstLine(block) : "";
-  const summaryKey = toolName === "earth_scene" ? SCENE_ACTION_KEYS[action] ?? "tool.action.generic" : TOOL_SUMMARY_KEYS[toolName] ?? "tool.action.generic";
-  const summary = failure !== "" ? failure : t2(summaryKey);
-  return h50(
-    "div",
-    { className: "mv-toolrow", "data-state": state, "data-tool": toolName },
-    h50("span", { className: "glyph", "aria-hidden": true }, h50(ViewerIcon, { size: 14 })),
-    h50("span", { className: "title" }, t2("panel.title")),
-    h50("span", { className: "sep", "aria-hidden": true }),
-    h50("span", { className: "summary", title: failure !== "" ? failure : void 0 }, summary),
-    thumbUrl === "" ? null : h50(
-      "a",
-      {
-        className: "thumb",
-        href: thumbUrl,
-        target: "_blank",
-        rel: "noopener noreferrer",
-        title: t2("tool.thumbOpen")
-      },
-      h50("img", { src: thumbUrl, alt: "", loading: "lazy" })
-    ),
-    h50(
-      "button",
-      { type: "button", className: "open", title: t2("tool.openTip"), onClick: openEarthPanel },
-      t2("tool.open")
-    )
-  );
+  return h52(ViewerSurface, { t: props.t, sessionId, docked: true, initialScene });
 }
 
 // src/client/plugin.js
-var h51 = import_react59.default.createElement;
+var h53 = import_react63.default.createElement;
 var plugin = {
   inject: ["slots", "uiWorkspace", "locale", "theme"],
   apply(ctx) {
@@ -35275,7 +36324,7 @@ var plugin = {
       "conversation.session.header.utilities",
       () => ctx.slots.register(
         { name: "conversation.session.header.utilities", id: "digital-earth-open", order: -1, locale: NS },
-        (props) => h51(HeaderButton, { ...props, onOpen: openEarthPanel })
+        (props) => h53(HeaderButton, { ...props, onOpen: openEarthPanel })
       )
     );
     ctx.inject(["betterSidebar"], (betterScope) => {
@@ -35286,7 +36335,7 @@ var plugin = {
           id: "dsh-digital-earth",
           title: () => translate2("panel.title"),
           description: () => translate2("panel.description"),
-          icon: (size) => h51(ViewerIcon, { size }),
+          icon: (size) => h53(ViewerIcon, { size }),
           order: 15,
           // One Digital Earth pane per session: clicking the start-page card
           // again should focus the existing tab, never stack duplicates.
@@ -35294,7 +36343,7 @@ var plugin = {
           component: (tabProps = {}) => {
             const tabScope = tabProps?.scope;
             const initialScene = extractInitialSceneParam(tabProps, tabScope);
-            return h51(EarthTabBody, { t: translate2, sessionId: tabScope?.sessionId ?? null, initialScene });
+            return h53(EarthTabBody, { t: translate2, sessionId: tabScope?.sessionId ?? null, initialScene });
           }
         }),
         "dsh-digital-earth: better-sidebar tab"
@@ -35309,6 +36358,9 @@ var plugin = {
       yield ctx.slots.register({ name: "tool.call.toolview", key: "earth_shader", locale: NS }, EarthToolRow);
       yield ctx.slots.register({ name: "tool.call.toolview", key: "earth_extract", locale: NS }, EarthToolRow);
     });
+    if (typeof ctx.provide === "function") {
+      ctx.effect(() => ctx.provide("digitalEarthClient", digitalEarthClientApi), "digital-earth: client extension service");
+    }
   }
 };
 var inject = plugin.inject;
