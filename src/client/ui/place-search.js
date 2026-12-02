@@ -18,40 +18,38 @@ function remember(id) {
  *
  * The provider list lives on the host (`/places/<token>`), so every client sees
  * the same configuration and no key is ever mirrored into browser storage. Only
- * enabled providers are offered; the list is editable in 设置 → 地名检索
+ * enabled providers are offered; the list is editable in 设置 → 服务与密钥
  * (each provider carries its own service URL and may be a custom instance). The
  * panel keeps the last selection for first paint only.
  */
-export function PlaceSearchPanel({ t, url, onFly }) {
+export function PlaceSearchPanel({ t, url, onFly, onConfigure, settingsOpen }) {
   const [config, setConfig] = React.useState(null)
   const [provider, setProvider] = React.useState(preferred)
   const [query, setQuery] = React.useState('')
-  const [key, setKey] = React.useState('')
-  const [editing, setEditing] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState('')
   const [results, setResults] = React.useState(null)
   const active = React.useRef(null)
-  const enabled = (config?.providers ?? []).filter((entry) => entry.enabled)
+  const enabled = (config?.providers ?? []).filter((entry) => entry.enabled && placeTypeMeta(entry.type).kinds.includes('geocode'))
   const usable = enabled.some((entry) => entry.id === provider) ? provider : (enabled[0]?.id ?? '')
   const entry = placeProvider(config, usable)
   const meta = placeTypeMeta(entry?.type)
-  const configured = entry?.configured === true
-  const managed = entry?.managed === true
-  const keyField = Boolean(usable) && meta.needsKey && !managed && (editing || !configured)
+  const needsSetup = Boolean(usable) && (entry.needsKey ?? meta.needsKey) && (!entry.configured || error === 'key')
   const link = (href, text) => h('a', { href, target: '_blank', rel: 'noreferrer' }, text)
 
   React.useEffect(() => () => active.current?.abort(), [])
   React.useEffect(() => {
+    if (settingsOpen) return
     const controller = new AbortController()
     placeRequest(url, 'GET', null, controller.signal).then((data) => {
       if (controller.signal.aborted) return
+      setError('')
       setConfig(data)
       const next = data.selected || data.provider
       if (next) { setProvider(next); remember(next) }
     }).catch(() => { if (!controller.signal.aborted) setError('provider') })
     return () => controller.abort()
-  }, [url])
+  }, [url, settingsOpen])
 
   // The Settings tab can switch a provider off while this panel is open.
   React.useEffect(() => {
@@ -69,8 +67,6 @@ export function PlaceSearchPanel({ t, url, onFly }) {
     reset()
     const next = event.target.value
     setProvider(next)
-    setEditing(false)
-    setKey('')
     remember(next)
     // Persist the choice host-side so the Settings tab and other clients agree.
     void placeRequest(url, 'PUT', { selected: next }).then(setConfig).catch(() => {})
@@ -82,18 +78,11 @@ export function PlaceSearchPanel({ t, url, onFly }) {
     active.current = controller
     setBusy(true)
     try {
-      if (keyField && key.trim()) {
-        setConfig(await placeRequest(url, 'PUT', { keys: { [usable]: key.trim() } }, controller.signal))
-        if (controller.signal.aborted) return
-        setEditing(false)
-        setKey('')
-      }
       const data = await placeRequest(url, 'POST', { provider: usable, query, region, language: isChinese() ? 'zh' : 'en' }, controller.signal)
       if (!controller.signal.aborted) setResults(data.results)
     } catch (err) {
       if (!controller.signal.aborted) {
         setError(err.message)
-        if (err.message === 'key') setEditing(true)
       }
     } finally {
       if (!controller.signal.aborted) setBusy(false)
@@ -109,24 +98,15 @@ export function PlaceSearchPanel({ t, url, onFly }) {
           : ''
 
   return h('div', { className: 'mv-places', 'aria-label': t('places.title') },
-    h('form', { onSubmit: (event) => { event.preventDefault(); if (!busy && usable && query.trim()) void search() } },
+    h('form', { onSubmit: (event) => { event.preventDefault(); if (!busy && !needsSetup && usable && query.trim()) void search() } },
       h('div', { className: 'mv-places-query' },
         h('input', { type: 'search', maxLength: 160, value: query, placeholder: t('places.placeholder'), 'aria-label': t('places.title'), disabled: !usable, onChange: (event) => { reset(); setQuery(event.target.value) } }),
-        h('button', { type: 'submit', className: 'mv-places-submit', disabled: busy || !usable || !query.trim() || (keyField && !key.trim()) }, keyField ? t('places.saveSearch') : t('places.search'))),
+        h('button', { type: 'submit', className: 'mv-places-submit', disabled: busy || !usable || !query.trim() || needsSetup }, t('places.search'))),
       usable
         ? h('div', { className: 'mv-places-source' },
             h('label', null, t('places.source'), h('select', { value: usable, onChange: changeProvider }, enabled.map((item) => h('option', { key: item.id, value: item.id }, providerLabel(t, item))))),
-            keyField ? null : configured && !managed && meta.needsKey
-              ? h('button', { type: 'button', className: 'mv-place-link', onClick: () => { reset(); setEditing(!editing); setKey('') } }, editing ? t('btn.cancel') : t('places.changeKey'))
-              : null)
-        : null,
-      keyField
-        ? h('label', { className: 'mv-places-key' },
-            h('span', { className: 'mv-places-key-head' },
-              h('strong', null, `${providerLabel(t, entry)} · ${t('settings.places.keyLabel')}`),
-              meta.help ? link(meta.help, `${t('settings.places.getKey')} ↗`) : null),
-            h('input', { type: 'password', autoComplete: 'off', maxLength: 128, value: key, placeholder: managed ? t('settings.places.managed') : t('settings.places.keyLabel'), 'aria-label': `${providerLabel(t, entry)} · ${t('settings.places.keyLabel')}`, onChange: (event) => setKey(event.target.value) }))
-        : null),
+            needsSetup || error === 'denied' ? h('button', { type: 'button', className: 'mv-place-link', onClick: () => onConfigure?.(usable) }, t('places.configure', { name: providerLabel(t, entry) })) : null)
+        : h('button', { type: 'button', className: 'mv-place-link', onClick: () => onConfigure?.('') }, t('settings.tab.places'))),
     h('div', { role: 'status', 'aria-live': 'polite', className: `mv-places-status${error ? ' is-error' : ''}` }, status),
     results?.length
       ? h('ul', null, results.map((row, i) => h('li', { key: i },

@@ -4,11 +4,13 @@
  * v1.5 host split: implementation moved verbatim from the index.js monolith.
  */
 import { promises as fs } from 'node:fs'
-import { IMAGERY_TYPES, MAX_IMAGERY_SOURCES, MAX_SOURCES_BODY, MAX_TERRAIN_SOURCES, SOURCES_FILE, TERRAIN_TYPES, THEME_MODES } from './constants.js'
+import { getMapCatalog, listMapConnections, saveMapCatalog } from './place-search.js'
+import { linkLegacyMapSources } from '../shared/provider-presets.js'
+import { DEFAULT_SOURCES, cloneDefaults, WORLD_IMAGERY_ID, WORLD_IMAGERY_URL, MAP_SOURCE_TYPES } from '../shared/map-sources.js'
+import { MAX_IMAGERY_SOURCES, MAX_SOURCES_BODY, MAX_TERRAIN_SOURCES, SOURCES_FILE, THEME_MODES } from './constants.js'
 import { cleanId, cleanLevel, cleanText, cleanUrl } from './sanitize.js'
 import { normalizeTemporalImagery } from './raster-time.js'
 import { sendJson, sendText } from './http.js'
-import { writeJsonAtomic } from './fs-util.js'
 
 /**
  * Render-quality tiers accepted from the catalog. Kept in sync with
@@ -18,81 +20,24 @@ const QUALITY_MODES = new Set(['balanced', 'high'])
 
 /** Maximum number of L3 raster overlays the catalog accepts (each is a GPU layer). */
 const MAX_RASTER_OVERLAYS = 8
-const WORLD_IMAGERY_ID = 'esri-world-imagery'
-const WORLD_IMAGERY_URL = 'https://wi.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 const LEGACY_WORLD_IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-
-/**
- * Built-in catalogs, used for a first run and for the "restore defaults"
- * action. Names are brand names rather than translated UI copy, so the same
- * value reads correctly in both locales.
- */
-const DEFAULT_SOURCES = {
-  imagery: [
-    {
-      id: WORLD_IMAGERY_ID,
-      name: 'Esri World Imagery',
-      type: 'xyz',
-      url: WORLD_IMAGERY_URL,
-      // wi.maptiles.arcgis.com serves WGS84 (EPSG:4326, 2x1 level-0 grid), not
-      // Web Mercator; omitting this causes Cesium to request ocean tiles.
-      tilingScheme: 'geographic',
-      maximumLevel: 19,
-      credit: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community',
-    },
-    {
-      id: 'esri-world-topo',
-      name: 'Esri World Topographic',
-      type: 'arcgis',
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer',
-      credit: 'Esri, HERE, Garmin, FAO, NOAA, USGS, and the GIS User Community',
-    },
-    {
-      id: 'esri-world-street',
-      name: 'Esri World Street Map',
-      type: 'arcgis',
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer',
-      credit: 'Esri, HERE, Garmin, USGS, NGA, and the GIS User Community',
-    },
-  ],
-  terrain: [
-    {
-      id: 'arcgis-world-elevation',
-      name: 'ArcGIS WorldElevation3D',
-      type: 'arcgis',
-      url: 'https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer',
-      credit: 'Esri, CGIAR, USGS',
-    },
-  ],
-  // L3 raster overlays: extra imagery layers above the basemap (business rasters,
-  // WMS results, classification maps). Each entry is an imagery source plus an
-  // opacity/visibility pair, so it reuses the same provider mapping.
-  rasterOverlays: [],
-  settings: {
-    theme: 'auto',
-    imagery: WORLD_IMAGERY_ID,
-    terrain: null,
-    screenshotHud: false,
-    showLayers: true,
-    showHud: true,
-    // Render quality tier: 'balanced' trades a little sharpness for smoothness,
-    // 'high' uses full resolution and Cesium's default LOD. See
-    // src/client/scene/quality.js for the knob table.
-    quality: 'balanced',
-    // Off by default: underground pipes and buried models stay visible.
-    terrainDepthTest: false,
-    // HUD detail mode: off keeps the instrument at five numbers (FPS, cursor,
-    // camera height); on restores heading/pitch and per-layer counters there.
-    hudDetailed: false,
-  },
-}
-
-const cloneDefaults = () => JSON.parse(JSON.stringify(DEFAULT_SOURCES))
 
 function normalizeSource(kind, raw, index) {
   if (raw === null || typeof raw !== 'object') return null
   const type = cleanText(raw.type, 16).toLowerCase()
-  if (!(kind === 'imagery' ? IMAGERY_TYPES : TERRAIN_TYPES).has(type)) return null
+  if (!MAP_SOURCE_TYPES[kind].includes(type)) return null
+  const connectionId = typeof raw.connectionId === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(raw.connectionId) ? raw.connectionId : ''
+  if (type === 'ion') {
+    const assetId = Number(raw.assetId)
+    if (!connectionId || !Number.isSafeInteger(assetId) || assetId < 1) return null
+    return {
+      id: cleanId(raw.id, `${kind}-${index + 1}`),
+      name: cleanText(raw.name, 60) || `${kind} ${index + 1}`,
+      type, connectionId, assetId,
+      ...(kind === 'terrain' && raw.requestVertexNormals === true && { requestVertexNormals: true }),
+      ...(kind === 'terrain' && raw.requestWaterMask === true && { requestWaterMask: true }),
+    }
+  }
   let url = ''
   let temporal = null
   if (kind === 'imagery') {
@@ -108,6 +53,7 @@ function normalizeSource(kind, raw, index) {
     name: cleanText(raw.name, 60) || `${kind} ${index + 1}`,
     type,
     url,
+    ...(typeof raw.connectionId === 'string' && { connectionId }),
   }
   const credit = cleanText(raw.credit, 200)
   if (credit !== '') source.credit = credit
@@ -270,22 +216,27 @@ export function normalizeConfig(raw) {
 }
 
 
+/** Link legacy map rows after the credential store has imported their endpoints. */
+export function migrateMapCatalog(legacy, connections) {
+  return normalizeConfig(linkLegacyMapSources(legacy, connections))
+}
+
 async function readSources() {
-  let text
+  const current = await getMapCatalog()
+  if (current) return normalizeConfig(current)
+  let legacy
   try {
-    text = await fs.readFile(SOURCES_FILE, 'utf8')
-  } catch {
-    return cloneDefaults()
+    legacy = JSON.parse(await fs.readFile(SOURCES_FILE, 'utf8'))
+  } catch (err) {
+    if (err.code === 'ENOENT') return cloneDefaults()
+    throw err
   }
-  try {
-    return normalizeConfig(JSON.parse(text))
-  } catch {
-    return cloneDefaults()
-  }
+  return migrateMapCatalog(legacy, await listMapConnections())
 }
 
 export async function sourcesHandler(req, res) {
-  sendJson(res, 200, { config: await readSources(), defaults: cloneDefaults() })
+  try { sendJson(res, 200, { config: await readSources(), defaults: cloneDefaults() }) }
+  catch { sendText(res, 500, 'could not read map sources') }
 }
 
 /** PUT: replace the catalog, normalised so a malformed entry cannot reach Cesium. */
@@ -310,14 +261,9 @@ export async function saveSourcesHandler(req, res) {
   }
   const config = normalizeConfig(parsed)
   try {
-    await writeSources(config)
+    await saveMapCatalog(config)
   } catch (error) {
     return sendText(res, 500, `save failed: ${error instanceof Error ? error.message : String(error)}`)
   }
   sendJson(res, 200, { config })
-}
-
-/** Replace the catalog atomically; see writeJsonAtomic for the rename rule. */
-async function writeSources(config) {
-  await writeJsonAtomic(SOURCES_FILE, config)
 }

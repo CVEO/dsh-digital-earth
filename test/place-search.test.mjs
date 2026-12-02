@@ -1,10 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { connect } from 'node:net'
+import { once } from 'node:events'
 import { Readable } from 'node:stream'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { DEFAULT_ENABLED, amapResults, createPlaceHandler, normalizePlaceConfig, osmResults, photonResults, tiandituResults, validateProviders } from '../src/host/place-search.js'
+import { DEFAULT_ENABLED, fetchConnection, resolveConnection, listMapConnections, getMapCatalog, saveMapCatalog, amapResults, createPlaceHandler, normalizePlaceConfig, osmResults, photonResults, tiandituResults, validateProviders } from '../src/host/place-search.js'
 import { placeBounds } from '../src/client/scene/fly-target.js'
 
 const ok = { status: { infocode: 1000 } }
@@ -14,12 +17,13 @@ const amap = { status: '1', pois: [{ name: '武汉大学', pname: '湖北省', c
 const photon = { type: 'FeatureCollection', features: [{ properties: { name: '武汉市', state: '湖北省', country: '中国', extent: [113.696, 31.362, 115.076, 29.972] }, geometry: { coordinates: [114.292, 30.578] } }] }
 
 const URLS = {
+  ion: 'https://api.cesium.com/',
   tianditu: 'https://api.tianditu.gov.cn/v2/search',
   amap: 'https://restapi.amap.com/v3/place/text',
   photon: 'https://photon.komoot.io/api/',
   nominatim: 'https://nominatim.openstreetmap.org/search',
 }
-const TYPES = ['tianditu', 'amap', 'photon', 'nominatim']
+const TYPES = ['tianditu', 'amap', 'photon', 'nominatim', 'ion']
 
 /** The shipped list, optionally patched per provider, as the settings tab would send it. */
 const providers = (patch = {}) => TYPES.map(type => ({
@@ -46,11 +50,12 @@ test('place search fits every provider extent and skips invalid POIs', () => {
   assert.deepEqual(c.bbox, { west: 113.696, south: 29.972, east: 115.076, north: 31.362 })
   assert.equal(d.name, '武汉大学')
   assert.equal(d.detail, '湖北省 · 武汉市 · 武昌区 · 八一路 299 号')
+  assert.ok(Math.abs(d.lon - 114.355483) < 1e-6 && Math.abs(d.lat - 30.539337) < 1e-6)
   const dBox = placeBounds(d)
-  assert.equal(dBox.west, 114.361 - 0.005)
-  assert.equal(dBox.south, 30.537 - 0.005)
-  assert.equal(dBox.east, 114.361 + 0.005)
-  assert.equal(dBox.north, 30.537 + 0.005)
+  assert.equal(dBox.west, d.lon - 0.005)
+  assert.equal(dBox.south, d.lat - 0.005)
+  assert.equal(dBox.east, d.lon + 0.005)
+  assert.equal(dBox.north, d.lat + 0.005)
   assert.deepEqual(osmResults([{ ...osm, lon: '181' }, { ...osm, lat: null }]), [])
   assert.deepEqual(photonResults({ features: [null, { properties: {}, geometry: { coordinates: [1, 2] } }] }), [])
   assert.deepEqual(tiandituResults({ status: { infocode: 3001 } }), [])
@@ -70,7 +75,7 @@ test('stored config normalizes providers and migrates every older file shape', (
   const fresh = normalizePlaceConfig(null)
   assert.equal(fresh.version, 4)
   assert.deepEqual(fresh.providers.map(p => [p.id, p.type, p.enabled]), [
-    ['tianditu', 'tianditu', true], ['amap', 'amap', true], ['photon', 'photon', false], ['nominatim', 'nominatim', false],
+    ['tianditu', 'tianditu', true], ['amap', 'amap', true], ['photon', 'photon', false], ['nominatim', 'nominatim', false], ['ion', 'ion', true],
   ])
   // A provider carries its own service URL, so a custom instance is just data.
   assert.deepEqual(fresh.providers.map(p => p.url), TYPES.map(type => URLS[type]))
@@ -84,7 +89,7 @@ test('stored config normalizes providers and migrates every older file shape', (
   assert.equal(normalizePlaceConfig({ provider: 'photon' }).selected, 'photon')
 
   // v3 `{enabled}` map keeps its non-default flags.
-  assert.deepEqual(normalizePlaceConfig({ enabled: { photon: true, nominatim: 'yes', tianditu: false } }).providers.map(p => p.enabled), [false, true, true, false])
+  assert.deepEqual(normalizePlaceConfig({ enabled: { photon: true, nominatim: 'yes', tianditu: false } }).providers.map(p => p.enabled), [false, true, true, false, true])
 
   // v4 keeps custom instances, drops junk, and env only seeds the legacy URLs.
   const saved = normalizePlaceConfig({
@@ -99,8 +104,8 @@ test('stored config normalizes providers and migrates every older file shape', (
 })
 
 test('the settings list is validated before anything is stored', () => {
-  assert.equal(validateProviders(providers()).length, 4)
-  assert.deepEqual(validateProviders([...providers(), custom()]).at(-1), { id: 'photon-lan', name: '内网 Photon', type: 'photon', url: 'https://geo.lan/photon/', enabled: true })
+  assert.equal(validateProviders(providers()).length, 5)
+  assert.deepEqual(validateProviders([...providers(), custom()]).at(-1), { id: 'photon-lan', name: '内网 Photon', type: 'photon', url: 'https://geo.lan/photon/', enabled: true, proxy: 'system' })
   assert.throws(() => validateProviders([]), /input/)
   assert.throws(() => validateProviders(providers().slice(0, 3)), /input/, 'built-in providers may not be removed')
   assert.throws(() => validateProviders([...providers(), custom({ type: 'osm' })]), /input/)
@@ -127,9 +132,9 @@ test('host config round trip: default provider, key write, restart and region co
   assert.equal(initial.provider, 'tianditu')
   assert.equal(initial.selected, '')
   assert.deepEqual(initial.providers.map(p => [p.id, p.enabled, p.builtin, p.configured]), [
-    ['tianditu', true, true, false], ['amap', true, true, false], ['photon', false, true, false], ['nominatim', false, true, false],
+    ['tianditu', true, true, false], ['amap', true, true, false], ['photon', false, true, false], ['nominatim', false, true, false], ['ion', true, true, false],
   ])
-  assert.deepEqual(initial.providers.map(p => p.needsKey), [true, true, false, false])
+  assert.deepEqual(initial.providers.map(p => p.needsKey), [true, true, false, false, true])
   assert.equal((await call(handler, 'POST', { provider: 'tianditu', query: '武汉' })).body.error, 'key')
   assert.equal(calls.length, 0)
 
@@ -148,8 +153,8 @@ test('host config round trip: default provider, key write, restart and region co
   assert.equal((await call(restarted, 'POST', { provider: 'photon', query: '武汉' })).body.error, 'disabled')
   // The file keeps the key inside the provider entry (0600), not in a side map.
   const stored = JSON.parse(await readFile(keyFile, 'utf8'))
-  assert.equal(stored.version, 4)
-  assert.equal(stored.providers.find(p => p.id === 'tianditu').key, 'example-token')
+  assert.equal(stored.version, 1)
+  assert.equal(stored.secrets.tianditu, 'example-token')
 })
 
 test('a host-managed Tianditu token cannot be overwritten from the panel', async t => {
@@ -239,7 +244,7 @@ test('custom providers are added, renamed, re-pointed and removed without touchi
   const added = (await call(handler, 'PUT', { providers: [...providers(), custom()] })).body
   assert.deepEqual(added.providers.at(-1), {
     id: 'photon-lan', name: '内网 Photon', type: 'photon', url: 'https://geo.lan/photon/',
-    enabled: true, builtin: false, needsKey: false, configured: false, managed: false,
+    kinds: ['geocode'], proxy: 'system', enabled: true, builtin: false, needsKey: false, configured: false, managed: false,
   })
   assert.equal(added.providers[0].configured, true, 'a list save keeps the stored key')
   const hit = await call(handler, 'POST', { provider: 'photon-lan', query: '武汉' })
@@ -252,7 +257,7 @@ test('custom providers are added, renamed, re-pointed and removed without touchi
   assert.equal(urls[1].origin, 'https://geo2.lan')
   // Removing it drops the selection and makes the id unknown to the host.
   const removed = (await call(handler, 'PUT', { providers: providers() })).body
-  assert.equal(removed.providers.length, 4)
+  assert.equal(removed.providers.length, 5)
   assert.equal(removed.selected, '')
   assert.equal((await call(handler, 'POST', { provider: 'photon-lan', query: '武汉' })).status, 400)
   // Clearing a key needs an explicit empty string; the file is 0600 either way.
@@ -316,4 +321,192 @@ test('only enabled providers answer, and turning them all off leaves none', asyn
   assert.equal(none.provider, '')
   assert.equal(none.selected, '')
   assert.equal((await call(restarted, 'POST', { query: '武汉' })).body.error, 'disabled')
+})
+
+test('unified connections migrate both catalogs once, retaining role bindings and write-only keys', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-connections-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const keyFile = join(dir, 'providers.json')
+  const legacyFile = join(dir, 'place-search.json')
+  const sourceFile = join(dir, 'sources.json')
+  const legacy = JSON.stringify({ selected: 'amap', keys: { amap: 'legacy-key' } })
+  await writeFile(legacyFile, legacy)
+  await writeFile(sourceFile, JSON.stringify({
+    imagery: [{ id: 'city', name: 'City', type: 'xyz', url: 'https://tiles.example/{z}/{x}/{y}?tk=tile-token' }],
+    settings: { imagery: 'city' },
+  }))
+  const handler = createPlaceHandler({ keyFile, legacyFile, sourceFile, env: {} })
+  const desc = (await call(handler, 'GET')).body
+  assert.equal(desc.provider, 'amap')
+  assert.doesNotMatch(JSON.stringify(desc), /legacy-key|tile-token/)
+  assert.deepEqual(desc.providers.find(item => item.id === 'ion').kinds, ['imagery', 'terrain', 'tiles3d'])
+  const map = desc.providers.find(item => item.type === 'map')
+  assert.equal(map.configured, true)
+  assert.equal(map.url, 'https://tiles.example/')
+  assert.equal(map.proxy, 'system')
+  assert.equal((await resolveConnection(map.id, keyFile)).key, 'tile-token')
+  assert.doesNotMatch(JSON.stringify(await listMapConnections(keyFile)), /tile-token/)
+  const token = 'abc.' + 'X'.repeat(620) + '.def'
+  assert.equal((await call(handler, 'PUT', { keys: { ion: token } })).status, 200)
+  assert.equal((await resolveConnection('ion', keyFile)).key, token)
+  const data = JSON.parse(await readFile(keyFile, 'utf8'))
+  assert.deepEqual(data.bindings, { imagery: map.id, geocode: 'amap' })
+  assert.equal(data.secrets[map.id], 'tile-token')
+  assert.match((await getMapCatalog(keyFile)).imagery[0].url, /tk=\{key\}/)
+  const catalog = { imagery: [{ id: 'asset', type: 'ion', connectionId: 'ion', assetId: 3 }], terrain: [], settings: { imagery: 'asset' } }
+  await Promise.all([saveMapCatalog(catalog, keyFile), call(handler, 'PUT', { selected: 'photon' })])
+  assert.deepEqual(await getMapCatalog(keyFile), catalog)
+  assert.deepEqual(JSON.parse(await readFile(keyFile)).bindings, { imagery: 'ion', geocode: 'photon' })
+  assert.equal(await readFile(legacyFile, 'utf8'), legacy)
+  if (process.platform !== 'win32') assert.equal((await stat(keyFile)).mode & 0o777, 0o600)
+  assert.equal((await call(handler, 'POST', { provider: 'ion', query: 'Paris' })).body.error, 'disabled')
+})
+
+test('custom HTTP geocoder maps nested data and uses its own proxy and write-only credential', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-http-geocoder-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const seen = []
+  const handler = createPlaceHandler({ env: {}, keyFile: join(dir, 'providers.json'), fetchImpl: async (url, init) => {
+    seen.push({ url, init })
+    return Response.json({ response: [{ title: '武汉', xy: [114.3, 30.6] }, { title: 'Invalid', xy: [999, 12] }] })
+  } })
+  const catalog = (await call(handler, 'GET')).body.providers
+  const entry = { id: 'custom-http', name: 'Local index', type: 'http', enabled: true, url: 'https://index.example/geocode',
+    proxy: 'https://proxy.example:8443', key: 'my-secret',
+    template: { params: { term: '{query}', key: '{key}', lang: '{language}' }, results: 'response', name: 'title', longitude: 'xy.0', latitude: 'xy.1' } }
+  const saved = await call(handler, 'PUT', { providers: [...catalog, entry] })
+  assert.equal(saved.status, 200)
+  assert.doesNotMatch(JSON.stringify(saved.body), /my-secret/)
+  const hit = await call(handler, 'POST', { provider: entry.id, query: '武汉 & A', language: 'zh' })
+  assert.deepEqual(hit.body.results, [{ name: '武汉', lon: 114.3, lat: 30.6, detail: '' }])
+  assert.equal(seen[0].url.searchParams.get('term'), '武汉 & A')
+  assert.equal(seen[0].url.searchParams.get('key'), entry.key)
+  assert.equal(seen[0].init.dispatcher.constructor.name, 'ProxyAgent')
+  const moved = { ...saved.body.providers.at(-1), url: 'https://new.example/geocode' }
+  assert.equal((await call(handler, 'PUT', { providers: [...catalog, moved] })).body.providers.at(-1).configured, false)
+  assert.equal((await call(handler, 'POST', { provider: entry.id, query: '武汉' })).body.error, 'key')
+  assert.equal((await call(handler, 'PUT', { providers: [...catalog, { ...entry, proxy: 'file:///local' }] })).status, 400)
+  assert.equal((await call(handler, 'PUT', { providers: [...catalog, { ...entry, template: { ...entry.template, params: { term: '{unknown}' } } }] })).status, 400)
+})
+
+test('per-connection transport can tunnel a request through an HTTP proxy or contact its origin directly', async t => {
+  const upstream = createServer((_req, res) => res.end('online'))
+  const proxy = createServer()
+  const sockets = new Set()
+  let tunnels = 0
+  for (const server of [upstream, proxy]) {
+    server.on('connection', socket => { sockets.add(socket); socket.on('close', () => sockets.delete(socket)) })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+  }
+  t.after(() => {
+    for (const socket of sockets) socket.destroy()
+    upstream.close()
+    proxy.close()
+  })
+  proxy.on('connect', (_req, client, head) => {
+    tunnels++
+    const server = connect(upstream.address().port, '127.0.0.1', () => {
+      client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
+      if (head.length) server.write(head)
+      client.pipe(server).pipe(client)
+    })
+    client.on('close', () => server.destroy())
+  })
+  const url = `http://127.0.0.1:${upstream.address().port}/search`
+  const init = { signal: AbortSignal.timeout(4000) }
+  assert.equal(await (await fetchConnection({ proxy: `http://127.0.0.1:${proxy.address().port}` }, url, init)).text(), 'online')
+  assert.equal(tunnels, 1)
+  assert.equal(await (await fetchConnection({ proxy: 'direct' }, url, init)).text(), 'online')
+  assert.equal(tunnels, 1)
+})
+
+test('migration keeps frame-specific origins and keys separate and scrubs the stored map catalog', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-frame-connections-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const keyFile = join(dir, 'providers.json')
+  const sourceFile = join(dir, 'sources.json')
+  const imagery = [{ id: 'frames', name: 'Frames', type: 'xyz', frames: [
+    { url: 'https://a.example/{z}/{x}/{y}?api_key=first-secret', label: 'first' },
+    { url: 'https://b.example/{z}/{x}/{y}?key=other-secret', label: 'other' },
+  ] }]
+  await writeFile(sourceFile, JSON.stringify({ imagery, settings: { imagery: 'frames' } }))
+  const handler = createPlaceHandler({ keyFile, sourceFile, env: {} })
+  assert.equal((await call(handler, 'GET')).status, 200)
+  const { mapCatalog, bindings } = JSON.parse(await readFile(keyFile, 'utf8'))
+  assert.doesNotMatch(JSON.stringify(mapCatalog), /first-secret|other-secret/)
+  const source = mapCatalog.imagery[0]
+  assert.equal(source.connectionId, bindings.imagery)
+  assert.equal(source.connectionId, source.frames[0].connectionId)
+  assert.notEqual(source.connectionId, source.frames[1].connectionId)
+  assert.equal((await resolveConnection(source.connectionId, keyFile)).key, 'first-secret')
+  assert.equal((await resolveConnection(source.frames[1].connectionId, keyFile)).key, 'other-secret')
+})
+
+test('custom POST geocoders encode JSON or form requests and convert points and bounds to WGS84', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-post-geocoder-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const calls = []
+  const data = [{ name: 'Wuhan', lon: 114.361, lat: 30.537, extent: [30.50, 30.55, 114.30, 114.40] }]
+  const handler = createPlaceHandler({ keyFile: join(dir, 'providers.json'), fetchImpl: async (url, init) => {
+    calls.push({ url, init })
+    return Response.json(data)
+  } })
+  const catalog = (await call(handler, 'GET')).body.providers
+  for (const encoding of ['json', 'form']) {
+    const entry = { id: 'post-geocode', name: 'Test', type: 'http', url: 'https://geocode.example/index',
+      template: { method: 'POST', encoding, crs: 'GCJ02', params: { text: '{query}' }, results: '', name: 'name',
+        longitude: 'lon', latitude: 'lat', bbox: 'extent', bboxOrder: 'snwe' } }
+    assert.equal((await call(handler, 'PUT', { providers: [...catalog, entry] })).status, 200)
+    const [row] = (await call(handler, 'POST', { provider: entry.id, query: 'A & B' })).body.results
+    const { url, init } = calls.at(-1)
+    assert.equal(url.search, '')
+    assert.equal(init.method, 'POST')
+    assert.equal(encoding === 'json' ? JSON.parse(init.body).text : init.body.get('text'), 'A & B')
+    assert.ok(Math.abs(row.lon - 114.355483) < 1e-6 && Math.abs(row.lat - 30.539337) < 1e-6)
+    assert.ok(row.bbox.west < row.lon && row.lon < row.bbox.east && row.bbox.south < row.lat && row.lat < row.bbox.north)
+    assert.ok(row.bbox.west < 114.297 && row.bbox.south > 30.501)
+  }
+})
+
+test('Nominatim public endpoint shares an application limit across handlers, protocols and connection IDs', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-nominatim-limit-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  let time = Date.now() + 2000
+  let requests = 0
+  const options = { keyFile: join(dir, 'providers.json'), now: () => time, fetchImpl: async () => { requests++; return Response.json([osm]) } }
+  const first = createPlaceHandler(options)
+  const second = createPlaceHandler(options)
+  const rows = (await call(first, 'GET')).body.providers.map(row => row.id === 'nominatim' ? { ...row, enabled: true } : row)
+  rows.push({ id: 'alias', name: 'Alias', type: 'http', url: 'https://nominatim.openstreetmap.org/search',
+    template: { params: { q: '{query}' }, results: '', name: 'name', longitude: 'lon', latitude: 'lat' } })
+  assert.equal((await call(first, 'PUT', { providers: rows })).status, 200)
+  assert.equal((await call(first, 'POST', { provider: 'nominatim', query: 'First' })).status, 200)
+  assert.equal((await call(second, 'POST', { provider: 'alias', query: 'Second' })).status, 429)
+  assert.equal(requests, 1)
+  time += 1100
+  assert.equal((await call(second, 'POST', { provider: 'alias', query: 'Second' })).status, 200)
+  assert.equal(requests, 2)
+})
+
+test('connection tests probe bound Esri tiles and separate ion listing from asset authorization', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-provider-probe-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const sourceFile = join(dir, 'sources.json')
+  await writeFile(sourceFile, JSON.stringify({ imagery: [{ id: 'esri', type: 'xyz', url: 'https://maps.example/tile/{z}/{y}/{x}' }] }))
+  const requests = []
+  let status = 404
+  const handler = createPlaceHandler({ sourceFile, keyFile: join(dir, 'providers.json'), env: {},
+    fetchImpl: async (url, init) => {
+      requests.push([url.href, init.method])
+      return new Response('', { status: url.hostname === 'maps.example' ? 200 : status })
+    } })
+  const map = (await call(handler, 'GET')).body.providers.find(row => row.type === 'map')
+  const probe = provider => call(handler, 'POST', { provider, probe: true })
+  assert.equal((await probe(map.id)).body.connected, true)
+  assert.deepEqual(requests[0], ['https://maps.example/tile/0/0/0', 'GET'])
+  await call(handler, 'PUT', { keys: { ion: 'test-token' } })
+  assert.deepEqual((await probe('ion')).body, { catalogUnavailable: true })
+  status = 401
+  assert.equal((await probe('ion')).status, 403)
 })

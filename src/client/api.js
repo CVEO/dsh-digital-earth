@@ -4,7 +4,9 @@
  * Motion-move target of the v1.x client.js monolith: the artifact is rebuilt with
  * `npm run build:client` and client.js is never edited by hand.
  */
-import { clone } from './format.js'
+import { connectionRevision } from './scene/connection-changes.js'
+import { t } from './i18n.js'
+import { cloneDefaults } from '../shared/map-sources.js'
 
     // Per-call caches: the Host meta and the vendored Cesium build load once.
     let metaPromise = null
@@ -62,30 +64,7 @@ import { clone } from './format.js'
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         return await response.json()
       } catch {
-        const config = {
-          imagery: [
-            {
-              id: 'esri-world-imagery',
-              name: 'Esri World Imagery',
-              type: 'xyz',
-              url: 'https://wi.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-              tilingScheme: 'geographic',
-              maximumLevel: 19,
-              credit: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community',
-            },
-          ],
-          terrain: [
-            {
-              id: 'arcgis-world-elevation',
-              name: 'ArcGIS WorldElevation3D',
-              type: 'arcgis',
-              url: 'https://elevation3d.arcgis.com/arcgis/rest/services/WorldElevation3D/Terrain3D/ImageServer',
-              credit: 'Esri, CGIAR, USGS',
-            },
-          ],
-          settings: { theme: 'auto', imagery: 'esri-world-imagery', terrain: null },
-        }
-        return { config, defaults: clone(config) }
+        return { config: cloneDefaults(), defaults: cloneDefaults() }
       }
     }
 
@@ -135,15 +114,74 @@ import { clone } from './format.js'
      */
     const ACCESS_TIMEOUT_MS = 28000
 
+    async function loadIon(operation) {
+      try { return await operation() }
+      catch (error) {
+        let code
+        try { code = JSON.parse(error.response).error } catch {}
+        const key = { ion_token_missing: 'ion.noKey', ion_token_invalid: 'ion.invalidKey', ion_asset_forbidden: 'ion.scope', ion_external_proxy: 'ion.externalProxy', ion_asset_type: 'ion.wrongType' }[code]
+        if (key) throw new Error(t(key))
+        throw error
+      }
+    }
+
+    async function ionOptions(source) {
+      const meta = await loadMeta()
+      const revision = connectionRevision(source.connectionId)
+      const server = `${meta.providerResourceBase}/${encodeURIComponent(source.connectionId)}/${revision ? '?revision=' + revision : ''}`
+      // An explicit empty token keeps Cesium from substituting its default account token.
+      return { server, accessToken: '' }
+    }
+
+    export function ionAssetLink(source) {
+      return `https://ion.cesium.com/assets/${source.assetId}#dsh-connection=${source.connectionId}`
+    }
+
+    export async function tilesetResource(Cesium, url) {
+      const match = /^https:\/\/ion\.cesium\.com\/assets\/([1-9]\d*)#dsh-connection=([A-Za-z0-9_-]{1,40})$/.exec(url)
+      if (!match) return url
+      return loadIon(async () => {
+        const options = await ionOptions({ connectionId: match[2] })
+        const resource = await Cesium.IonResource.fromAssetId(Number(match[1]), { ...options, queryParameters: { expected: '3DTILES' } })
+        const base = resource._ionEndpoint?.dshProxyBase
+        if (base) {
+          const origin = new URL(resource.url).origin
+          resource.proxy = { getURL(url) {
+            const target = new URL(url, origin)
+            if (target.origin !== origin) throw new Error('Unexpected external tileset origin')
+            return base + target.pathname + target.search
+          } }
+        }
+        return resource
+      })
+    }
+
+    async function sourceResource(Cesium, source, url) {
+      if (!source.connectionId) return url
+      const meta = await loadMeta()
+      const base = `${meta.providerResourceBase}/${encodeURIComponent(source.connectionId)}`
+      const policy = await fetch(base + '/policy', { credentials: 'same-origin' })
+      if (!policy.ok) throw new Error(`HTTP ${policy.status} · ${source.connectionId}`)
+      if (!(await policy.json()).proxied) return url
+      return new Cesium.Resource({
+        url,
+        proxy: { getURL(target) {
+          const parsed = new URL(target, url)
+          return base + '/map' + parsed.pathname + parsed.search
+        } },
+      })
+    }
+
     async function imageryProvider(Cesium, source) {
       const options = {}
       if (source.credit) options.credit = source.credit
-      if (source.type === 'arcgis') return Cesium.ArcGisMapServerImageryProvider.fromUrl(source.url, options)
+      if (source.type === 'ion') return loadIon(async () => Cesium.IonImageryProvider.fromAssetId(source.assetId, await ionOptions(source)))
+      if (source.type === 'arcgis') return Cesium.ArcGisMapServerImageryProvider.fromUrl(await sourceResource(Cesium, source, source.url), options)
       if (source.type === 'wms') {
         const parameters = { service: 'WMS', version: '1.1.1', transparent: true, format: 'image/png' }
         if (typeof source.wmsTime === 'string' && source.wmsTime !== '') parameters.TIME = source.wmsTime
         return new Cesium.WebMapServiceImageryProvider({
-          url: source.url,
+          url: await sourceResource(Cesium, source, source.url),
           layers: source.layers ?? '',
           parameters,
           ...options,
@@ -156,20 +194,25 @@ import { clone } from './format.js'
       // Cesium reads south-origin tile rows from `{reverseY}`, so rewrite the template
       // instead of asking users to remember which placeholder their tileset needs.
       const template = source.reverseY ? source.url.replace(/\{y\}/g, '{reverseY}') : source.url
-      return new Cesium.UrlTemplateImageryProvider({ url: template, ...options })
+      return new Cesium.UrlTemplateImageryProvider({ url: await sourceResource(Cesium, source, template), ...options })
     }
 
     const prefetchedTerrain = new Map()
     const terrainPrefetchKey = (source) =>
-      source ? `${source.type ?? ''}|${source.url ?? ''}|${source.requestVertexNormals ? 1 : 0}|${source.requestWaterMask ? 1 : 0}` : ''
+      source ? `${source.type ?? ''}|${source.url ?? ''}|${source.connectionId ?? ''}|${connectionRevision(source.connectionId)}|${source.assetId ?? ''}|${source.requestVertexNormals ? 1 : 0}|${source.requestWaterMask ? 1 : 0}` : ''
 
-    function createTerrainProviderPromise(Cesium, source) {
+    async function createTerrainProviderPromise(Cesium, source) {
       const options = {}
       if (source.credit) options.credit = source.credit
       if (source.requestVertexNormals) options.requestVertexNormals = true
       if (source.requestWaterMask) options.requestWaterMask = true
-      if (source.type === 'cesium') return Cesium.CesiumTerrainProvider.fromUrl(source.url, options)
-      return Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(source.url, options)
+      if (source.type === 'ion') return loadIon(async () => {
+        // CesiumTerrainProvider.fromIonAssetId uses Ion.defaultServer internally.
+        const resource = await Cesium.IonResource.fromAssetId(source.assetId, await ionOptions(source))
+        return Cesium.CesiumTerrainProvider.fromUrl(resource, options)
+      })
+      if (source.type === 'cesium') return Cesium.CesiumTerrainProvider.fromUrl(await sourceResource(Cesium, source, source.url), options)
+      return Cesium.ArcGISTiledElevationTerrainProvider.fromUrl(await sourceResource(Cesium, source, source.url), options)
     }
 
     /** Kick off terrain metadata prefetch during boot so first-frame tiles do not wipe mid-load. */

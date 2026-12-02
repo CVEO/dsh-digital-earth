@@ -141,6 +141,7 @@ export function normalizeTemporalImagery(raw, type) {
       frames.push({
         label,
         url: frameUrl,
+        ...(typeof entry.connectionId === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(entry.connectionId) && { connectionId: entry.connectionId }),
         ...(entryTime !== '' ? { time: entryTime } : {}),
       })
     }

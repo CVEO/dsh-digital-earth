@@ -61,6 +61,7 @@ export const MAX_SCAN_DEPTH = 4
 // The source catalog is small JSON owned by this plugin; keep it outside the
 // browser so it survives port changes (localStorage is per-origin) and restarts.
 const STATE_DIR = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'digital-earth')
+export const PROVIDERS_FILE = join(STATE_DIR, 'providers.json')
 export const PLACE_KEY_FILE = join(STATE_DIR, 'place-search.json')
 export const SOURCES_FILE = join(STATE_DIR, 'sources.json')
 export const VISION_CONFIG_FILE = join(STATE_DIR, 'vision.json')
@@ -136,8 +137,6 @@ export const PANEL_ATTACH_GRACE_MS = 8000
 export const MAX_IMAGERY_SOURCES = 20
 export const MAX_TERRAIN_SOURCES = 10
 export const MAX_RASTER_FRAMES = 60
-export const IMAGERY_TYPES = new Set(['xyz', 'arcgis', 'wms'])
-export const TERRAIN_TYPES = new Set(['arcgis', 'cesium'])
 export const THEME_MODES = new Set(['auto', 'light', 'dark'])
 
 export const MIME = {

@@ -1,29 +1,12 @@
-/**
- * ui/place-providers.js — Settings → 地名检索: the place-search provider catalog
- * and its management tab.
- *
- * A provider is one configured instance of one adapter type, mirroring the
- * imagery/terrain source rows: name, service URL, optional key, an 启用 switch and
- * a detail form with 取消/保存. The four built-ins exist in every list; the user
- * can add further instances (a self-hosted Photon, a Nominatim mirror, a proxy)
- * and delete those. The host validates and stores the list in
- * `place-search.json` (0600); keys are written once and never read back, so the
- * tab keeps them out of the draft it sends.
- */
+import { PROVIDER_PRESETS, HTTP_TEMPLATE } from '../../shared/provider-presets.js'
 import React from 'react'
+import { connectionChanged } from '../scene/connection-changes.js'
 import { isChinese } from '../i18n.js'
 
 const h = React.createElement
 
-/** Adapter types the host implements; a provider entry is one instance of one. */
-export const PLACE_TYPES = Object.freeze(['tianditu', 'amap', 'photon', 'nominatim'])
-
-export const PLACE_TYPE_META = Object.freeze({
-  tianditu: { needsKey: true, help: 'https://cloudcenter.tianditu.gov.cn/', url: 'https://api.tianditu.gov.cn/v2/search' },
-  amap: { needsKey: true, help: 'https://console.amap.com/dev/key/app', url: 'https://restapi.amap.com/v3/place/text' },
-  photon: { needsKey: false, osm: true, url: 'https://photon.komoot.io/api/' },
-  nominatim: { needsKey: false, osm: true, policy: 'https://operations.osmfoundation.org/policies/nominatim/', url: 'https://nominatim.openstreetmap.org/search' },
-})
+export const PLACE_TYPES = Object.keys(PROVIDER_PRESETS)
+export const PLACE_TYPE_META = PROVIDER_PRESETS
 
 export const placeTypeMeta = (type) => PLACE_TYPE_META[type] ?? PLACE_TYPE_META.photon
 
@@ -70,7 +53,7 @@ export function placeErrorMessage(t, code, entry) {
   return t(key, { name })
 }
 
-export function PlaceProvidersPanel({ t, url, askConfirm }) {
+export function PlaceProvidersPanel({ t, url, askConfirm, initialProvider }) {
   const [config, setConfig] = React.useState(null)
   const [loadError, setLoadError] = React.useState('')
   // `editing` is { mode: 'edit' | 'add', builtin }; `form` holds the draft fields.
@@ -80,14 +63,21 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
   const [status, setStatus] = React.useState(null)
   const language = isChinese() ? 'zh' : 'en'
   const list = config?.providers ?? []
+  const [kind, setKind] = React.useState('all')
+  const visible = list.filter(entry => kind === 'all' || placeTypeMeta(entry.type).kinds.includes(kind))
 
   React.useEffect(() => {
     const controller = new AbortController()
     placeRequest(url, 'GET', null, controller.signal)
-      .then((data) => { if (!controller.signal.aborted) setConfig(data) })
+      .then((data) => {
+        if (controller.signal.aborted) return
+        setConfig(data)
+        const selected = placeProvider(data, initialProvider)
+        if (selected) startEdit(selected)
+      })
       .catch((err) => { if (!controller.signal.aborted) setLoadError(err.message) })
     return () => controller.abort()
-  }, [url])
+  }, [url, initialProvider])
 
   /** Send the whole list; the host keeps stored keys for entries without a key field. */
   async function commit(nextList, id) {
@@ -95,6 +85,8 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
     setStatus(null)
     try {
       setConfig(await placeRequest(url, 'PUT', { providers: nextList }))
+      const changed = list.find(p => p.id === id) || nextList.find(p => p.id === id)
+      if (changed && placeTypeMeta(changed.type).kinds.some(k => k !== 'geocode')) connectionChanged(id)
       if (id) setStatus({ kind: 'ok', text: t('settings.places.saved') })
       return true
     } catch (err) {
@@ -109,14 +101,14 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
   function startEdit(entry) {
     setStatus(null)
     setEditing({ mode: 'edit', builtin: entry.builtin === true })
-    setForm({ id: entry.id, name: entry.name, type: entry.type, url: entry.url, key: '', clearKey: false })
+    setForm({ id: entry.id, name: entry.name, type: entry.type, url: entry.url, proxy: entry.proxy || placeTypeMeta(entry.type).proxy || 'direct', template: JSON.stringify(entry.template ?? HTTP_TEMPLATE, null, 2), key: '', clearKey: false })
   }
 
   function startAdd() {
-    const type = 'photon'
+    const type = ({ terrain: 'map', imagery: 'map', tiles3d: 'ion' })[kind] || 'photon'
     setStatus(null)
     setEditing({ mode: 'add', builtin: false })
-    setForm({ id: `place-${Date.now().toString(36)}`, name: '', type, url: placeTypeMeta(type).url, key: '', clearKey: false })
+    setForm({ id: `place-${Date.now().toString(36)}`, name: '', type, url: placeTypeMeta(type).url, proxy: placeTypeMeta(type).proxy || 'direct', template: JSON.stringify(HTTP_TEMPLATE, null, 2), key: '', clearKey: false })
   }
 
   function cancelForm() {
@@ -135,10 +127,15 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
       name,
       type: form.type,
       url: form.url.trim(),
+      proxy: form.proxy,
       enabled: previous?.enabled ?? true,
     }
-    if (meta.needsKey && form.key.trim()) entry.key = form.key.trim()
-    else if (meta.needsKey && form.clearKey) entry.key = ''
+    if (form.type === 'http') {
+      try { entry.template = JSON.parse(form.template) }
+      catch { setStatus({ kind: 'fail', text: t('connections.badTemplate') }); return }
+    }
+    if ((meta.needsKey || meta.optionalKey) && form.key.trim()) entry.key = form.key.trim()
+    else if ((meta.needsKey || meta.optionalKey) && form.clearKey) entry.key = ''
     const exists = list.some((item) => item.id === form.id)
     const nextList = exists
       ? list.map((item) => (item.id === form.id ? { ...item, ...entry } : item))
@@ -154,7 +151,7 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
       cancelLabel: t('btn.cancel'),
       danger: true,
     })
-    if (accepted) await commit(list.filter((item) => item.id !== entry.id), '')
+    if (accepted) await commit(list.filter((item) => item.id !== entry.id), entry.id)
   }
 
   async function runTest(entry) {
@@ -162,9 +159,9 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
     setBusy(entry.id)
     setStatus({ kind: 'busy', text: t('settings.places.testing') })
     try {
-      const data = await placeRequest(url, 'POST', { provider: entry.id, query: isChinese() ? '武汉' : 'Paris', language })
+      const data = await placeRequest(url, 'POST', { probe: !placeTypeMeta(entry.type).kinds.includes('geocode'), provider: entry.id, query: isChinese() ? '武汉' : 'Paris', language })
       const ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - started)
-      setStatus({ kind: 'ok', text: t('settings.places.testOk', { n: data?.results?.length ?? 0, ms }) })
+      setStatus({ kind: 'ok', text: data.catalogUnavailable ? t('ion.listError') : data.connected ? t('connections.connected', { ms }) : t('settings.places.testOk', { n: data?.results?.length ?? 0, ms }) })
     } catch (err) {
       setStatus({ kind: 'fail', text: t('settings.places.testFail', { reason: placeErrorMessage(t, err.message, entry) }) })
     } finally { setBusy('') }
@@ -173,8 +170,7 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
   const link = (href, text) => h('a', { className: 'mv-place-link', href, target: '_blank', rel: 'noreferrer' }, text)
   const field = (label, input, hint) =>
     h('div', { className: 'mv-field' },
-      h('label', null, label),
-      input,
+      h('label', null, label, input),
       hint ? h('small', { className: 'mv-field-hint' }, hint) : null)
   const change = (patch) => setForm((current) => ({ ...current, ...patch }))
 
@@ -202,7 +198,7 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
           onChange: (event) => {
             const type = event.target.value
             // Switching the adapter resets the URL to that adapter's documented endpoint.
-            change({ type, url: placeTypeMeta(type).url, key: '', clearKey: false })
+            change({ type, url: placeTypeMeta(type).url, proxy: placeTypeMeta(type).proxy || 'direct', template: JSON.stringify(HTTP_TEMPLATE, null, 2), key: '', clearKey: false })
           },
         }, PLACE_TYPES.map((type) => h('option', { key: type, value: type }, t(`places.provider.${type}`)))),
         t(`settings.places.note.${form.type}`)),
@@ -210,19 +206,29 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
         h('input', {
           type: 'text',
           maxLength: 400,
+          readOnly: editing.builtin,
           spellCheck: false,
           value: form.url,
           placeholder: meta.url,
           onChange: (event) => change({ url: event.target.value }),
         }),
-        t('settings.places.urlHint')),
-      meta.needsKey && !managed
+        editing.builtin ? null : t('settings.places.urlHint')),
+      field(t('connections.proxy'),
+        h('select', { value: ['system', 'direct'].includes(form.proxy) ? form.proxy : 'custom',
+          onChange: event => change({ proxy: event.target.value === 'custom' ? '' : event.target.value }) },
+          ['direct', 'system', 'custom'].map(value => h('option', { key: value, value }, t(`connections.proxy.${value}`))))),
+      !['direct', 'system'].includes(form.proxy) && field(t('connections.proxyUrl'),
+        h('input', { type: 'url', value: form.proxy, placeholder: 'http://proxy.example:8080', onChange: event => change({ proxy: event.target.value }) })),
+      form.type === 'http' && field(t('connections.template'),
+        h('textarea', { rows: 10, value: form.template, spellCheck: false, onChange: event => change({ template: event.target.value }) }),
+        t('connections.templateHint')),
+      (meta.needsKey || meta.optionalKey) && !managed
         ? h('div', { className: 'mv-field' },
-            h('label', null, `${t('settings.places.keyLabel')} · ${keyState}`),
+            h('label', { htmlFor: 'mv-connection-secret' }, `${t('settings.places.keyLabel')} · ${keyState}`),
             h('input', {
-              type: 'password',
+              id: 'mv-connection-secret', type: 'password',
               autoComplete: 'off',
-              maxLength: 128,
+              maxLength: form.type === 'ion' || meta.optionalKey ? 4096 : 128,
               value: form.key,
               placeholder: previous?.configured ? '••••••••' : t('settings.places.keyLabel'),
               onChange: (event) => change({ key: event.target.value, clearKey: false }),
@@ -237,7 +243,7 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
       h('div', { className: 'mv-provider-foot' },
         meta.help ? link(meta.help, `${t('settings.places.getKey')} ↗`) : null,
         meta.policy ? link(meta.policy, t('places.policy')) : null,
-        form.url.trim() !== meta.url
+        !editing.builtin && meta.url && form.url.trim() !== meta.url
           ? h('button', { type: 'button', className: 'mv-place-link', onClick: () => change({ url: meta.url }) }, t('settings.places.restoreUrl'))
           : null),
       h('div', { className: 'mv-provider-actions' },
@@ -250,7 +256,7 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
     const on = entry.enabled === true
     const keyState = entry.managed
       ? t('settings.places.managed')
-      : entry.needsKey ? (entry.configured ? t('settings.places.configured') : t('settings.places.notConfigured')) : t('settings.places.noKey')
+      : entry.configured ? t('settings.places.configured') : entry.needsKey ? t('settings.places.notConfigured') : t('settings.places.noKey')
     const testable = on && (!entry.needsKey || entry.configured)
     return h('div', { key: entry.id, className: `mv-src mv-provider${on ? ' on' : ''}` },
       h('input', {
@@ -265,7 +271,7 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
       h('div', { className: 'meta' },
         h('b', null, providerLabel(t, entry)),
         h('span', { title: entry.url }, entry.url),
-        h('span', null, `${t(`places.provider.${entry.type}`)} · ${keyState}`)),
+        h('span', null, `${meta.kinds.map(kind => t(`connections.kind.${kind}`)).join(' / ')} · ${keyState}`)),
       h('span', { className: 'badge' }, entry.builtin ? t('settings.places.builtin') : t('settings.places.custom')),
       h('button', {
         type: 'button',
@@ -301,11 +307,16 @@ export function PlaceProvidersPanel({ t, url, askConfirm }) {
     : null
   return h('div', { className: 'mv-providers' },
     h('p', { className: 'mv-note' }, t('settings.places.hint')),
-    list.map((entry) => (editing?.mode === 'edit' && form && entry.id === form.id ? formView() : row(entry))),
+    h('div', { className: 'mv-provider-actions', role: 'group', 'aria-label': t('connections.filter') },
+      ['all', 'geocode', 'imagery', 'terrain', 'tiles3d'].map(value => h('button', {
+        key: value, type: 'button', className: 'mv-cta' + (kind === value ? ' primary' : ''), 'aria-pressed': kind === value,
+        onClick: () => { cancelForm(); setKind(value) },
+      }, t(`connections.kind.${value}`)))),
+    visible.map((entry) => (editing?.mode === 'edit' && form && entry.id === form.id ? formView() : row(entry))),
     editing?.mode === 'add' && form
       ? formView()
       : h('button', { type: 'button', className: 'mv-cta mv-providers-add', onClick: startAdd, disabled: busy !== '' }, `+ ${t('settings.places.add')}`),
     statusLine,
-    h('p', { className: 'mv-note' }, t('settings.places.defaultNote')),
+
     h('p', { className: 'mv-note mv-disclaimer' }, t('settings.places.thirdParty')))
 }

@@ -190,7 +190,7 @@ test('设置 → 地名检索：每行带服务地址与启用开关，内置与
   } finally { host.restore() }
 })
 
-test('地名检索详情表单：编辑内置服务商的服务地址，密钥不随列表回传', async () => {
+test('地名检索详情表单：内置服务地址只读，密钥不随列表回传', async () => {
   const host = fakeHost({ keys: { tianditu: 'secret-token' } })
   try {
     const view = await mount(PlaceProvidersPanel, { t, url: '/places', askConfirm: async () => true })
@@ -200,15 +200,15 @@ test('地名检索详情表单：编辑内置服务商的服务地址，密钥�
     assert.equal(byClass(tree, 'mv-provider-form').length, 1, '编辑时该行展开为表单')
     const urlInput = findOne(tree, (node) => node.type === 'input' && node.props?.maxLength === 400)
     assert.equal(urlInput.props.value, URLS.tianditu)
-    tree = await view.act(() => urlInput.props.onChange({ target: { value: 'https://proxy.lan/tdt/v2/search' } }))
-    const save = findOne(tree, (node) => node.type === 'button' && String(node.props?.className ?? '').includes('primary'))
+    assert.equal(urlInput.props.readOnly, true)
+    const save = button(tree, 'btn.save')
     tree = await view.act(() => save.props.onClick())
     const put = host.calls.filter((call) => call.method === 'PUT').at(-1)
-    assert.equal(put.body.providers[0].url, 'https://proxy.lan/tdt/v2/search')
+    assert.equal(put.body.providers[0].url, URLS.tianditu)
     assert.equal('key' in put.body.providers[0], false, '设置页从不接收或回传密钥')
     assert.equal(host.state.providers[0].key, 'secret-token', '宿主保留已存密钥')
     assert.equal(byClass(tree, 'mv-provider-form').length, 0, '保存后收起表单')
-    assert.match(textOf(tree), /https:\/\/proxy\.lan\/tdt\/v2\/search/)
+    assert.ok(textOf(tree).includes(URLS.tianditu))
     // 内置行的类型不可改，避免把内置服务商改成别的适配器。
     assert.equal(findAll(view.tree, (node) => node.type === 'select').length, 0)
     const reopen = findAll(view.tree, (node) => node.type === 'button' && node.props?.title === 'settings.places.edit')[0]
@@ -226,13 +226,13 @@ test('添加自定义服务商：选择适配器类型、填写地址与名称�
     // A new entry starts as a Photon instance pointed at the documented endpoint.
     const typeSelect = findOne(tree, (node) => node.type === 'select')
     assert.equal(typeSelect.props.value, 'photon')
-    assert.deepEqual(findAll(typeSelect, (node) => node.type === 'option').map((node) => node.props.value), TYPES)
+    assert.deepEqual(findAll(typeSelect, (node) => node.type === 'option').map((node) => node.props.value), [...TYPES, 'ion', 'map', 'http'])
     const urlInput = findOne(tree, (node) => node.type === 'input' && node.props?.maxLength === 400)
     assert.equal(urlInput.props.value, URLS.photon)
     tree = await view.act(() => urlInput.props.onChange({ target: { value: 'https://geo.lan/photon/' } }))
     const nameInput = findOne(tree, (node) => node.type === 'input' && node.props?.maxLength === 120)
     tree = await view.act(() => nameInput.props.onChange({ target: { value: '内网 Photon' } }))
-    const save = findOne(tree, (node) => node.type === 'button' && String(node.props?.className ?? '').includes('primary'))
+    const save = button(tree, 'btn.save')
     tree = await view.act(() => save.props.onClick())
     const put = host.calls.filter((call) => call.method === 'PUT').at(-1)
     const added = put.body.providers.at(-1)
@@ -246,7 +246,7 @@ test('添加自定义服务商：选择适配器类型、填写地址与名称�
     // A custom entry without a name is refused before any request.
     const before = host.calls.length
     tree = await view.act(() => button(view.tree, '+ settings.places.add').props.onClick())
-    const emptySave = findOne(tree, (node) => node.type === 'button' && String(node.props?.className ?? '').includes('primary'))
+    const emptySave = button(tree, 'btn.save')
     tree = await view.act(() => emptySave.props.onClick())
     assert.equal(host.calls.length, before, '缺名称时不会发请求')
     assert.match(textOf(tree), /settings\.places\.customNeedsName/)
@@ -269,7 +269,7 @@ test('删除自定义服务商需要确认，取消则不发送列表', async ()
     // Add one so there is something deletable.
     let tree = await view.act(() => button(view.tree, '+ settings.places.add').props.onClick())
     tree = await view.act(() => findOne(tree, (node) => node.type === 'input' && node.props?.maxLength === 120).props.onChange({ target: { value: '内网 Photon' } }))
-    tree = await view.act(() => findOne(tree, (node) => String(node.props?.className ?? '').includes('primary')).props.onClick())
+    tree = await view.act(() => button(tree, 'btn.save').props.onClick())
     const puts = host.calls.filter((call) => call.method === 'PUT').length
     const remove = findAll(tree, (node) => node.type === 'button' && node.props?.title === 'settings.places.delete')[0]
     await view.act(() => remove.props.onClick())
@@ -297,6 +297,24 @@ test('地名检索面板：只列出已启用的服务，按 id 提供服务与�
   } finally { host.restore() }
 })
 
+test('缺少密钥时从检索草稿跳到目标服务商的设置', async () => {
+  const host = fakeHost({ provider: 'amap' })
+  try {
+    let configured
+    const view = await mount(PlaceSearchPanel, { t, url: '/places', onConfigure: id => { configured = id } })
+    const input = () => findOne(view.tree, node => node.props?.type === 'search')
+    await view.act(() => input().props.onChange({ target: { value: '武汉大学' } }))
+    assert.equal(findAll(view.tree, node => node.props?.type === 'password').length, 0)
+    const configure = findOne(view.tree, node => node.type === 'button' && textOf(node).includes('places.configure'))
+    await view.act(() => configure.props.onClick())
+    assert.equal(configured, 'amap')
+    assert.equal(input().props.value, '武汉大学')
+    assert.equal(host.calls.filter(call => call.method !== 'GET').length, 0)
+    const settings = await mount(PlaceProvidersPanel, { t, url: '/places', initialProvider: configured })
+    assert.ok(findOne(settings.tree, node => node.type === 'input' && node.props?.value === URLS.amap))
+  } finally { host.restore() }
+})
+
 test('地名检索面板：没有任何服务商启用时给出提示而不是发请求', async () => {
   const host = fakeHost({ enabled: { tianditu: false, amap: false, photon: false, nominatim: false } })
   try {
@@ -313,11 +331,11 @@ test('设置三个 tab 都提供「启用」开关，地名检索 tab 支持增�
   const dialogs = readRepoFile('src/client/ui/dialogs.js')
   assert.equal((dialogs.match(/role: 'switch'/g) ?? []).length, 1, '影像底图/地形共用一行开关模板')
   assert.match(dialogs, /settings\.sourceEnable/, '开关必须有可读的无障碍名称')
-  assert.match(dialogs, /h\(PlaceProvidersPanel, \{ t, url: meta\?\.placesUrl, askConfirm \}\)/, '地名检索 tab 复用服务商管理面板并传入删除确认')
+  assert.match(dialogs, /h\(PlaceProvidersPanel, \{ t, url: meta\?\.placesUrl, askConfirm, initialProvider \}\)/, '地名检索 tab 复用服务商管理面板并传入删除确认')
   assert.match(dialogs, /'settings\.tab\.imagery'\], \['terrain', 'settings\.tab\.terrain'\], \['places'/, '三个 tab 顺序：影像底图、地形、地名检索')
   assert.equal(/className: `radio/.test(dialogs), false, '来源行不再使用单选圆点')
   const catalog = readRepoFile('src/client/ui/place-providers.js')
-  assert.match(catalog, /export const PLACE_TYPES = Object\.freeze\(\['tianditu', 'amap', 'photon', 'nominatim'\]\)/)
+  assert.match(catalog, /Object.keys\(PROVIDER_PRESETS\)/)
   assert.match(catalog, /settings\.places\.urlLabel/, '每行详情表单都有服务地址字段')
   assert.match(catalog, /settings\.places\.add/, '可以添加自定义服务商')
 })

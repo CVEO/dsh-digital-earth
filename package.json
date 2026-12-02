@@ -64,6 +64,8 @@
       "platform": "web",
       "immediately": true,
       "inject": [
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-sidebar",
         "@deepseek-ai/dsh-client-ui-sidebar-right",
@@ -83,6 +85,11 @@
     "url": "https://github.com/CVEO/dsh-digital-earth/issues"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "geographiclib-geodesic": "2.2.0"
+  },
+  "dependencies": {
+    "gcoord": "1.0.7",
+    "undici": "^6.29.1"
   }
 }
