@@ -4,7 +4,7 @@ import { open, realpath } from 'node:fs/promises'
 import { isAbsolute } from 'node:path'
 import { queryVector, vectorFeatures } from '../../shared/vector-query.js'
 import { SCENE_TIMEOUT_MS } from '../constants.js'
-import { isUncPath, isWithinDirectory } from '../paths.js'
+import { isUncPath, isWithinDirectory, realPathOr } from '../paths.js'
 import { PANEL_CLOSED_MESSAGE, resolveSessionTarget, scrubToken } from '../session.js'
 
 const MAX_GEOJSON_BYTES = 8 * 1024 * 1024
@@ -70,10 +70,12 @@ async function readVectorFile(path, allowedDirs, signal) {
   }
   const denied = () => error('access_denied', 'The GeoJSON is outside approved folders or unavailable.', 'Open its folder in Digital Earth, then try again.')
   // Check the lexical path before touching disk, and check the resolved target afterward.
-  const allowed = (target) => [...allowedDirs].some((root) => isWithinDirectory(target, root))
-  if (!allowed(path)) throw denied()
+  const roots = [...allowedDirs]
+  const allowed = (target, candidates) => candidates.some((root) => isWithinDirectory(target, root))
+  if (!allowed(path, roots)) throw denied()
   const target = await realpath(path).catch(() => null)
-  if (!target || !allowed(target) || !/\.geojson$/i.test(target)) throw denied()
+  const resolvedRoots = await Promise.all(roots.map((root) => realPathOr(root)))
+  if (!target || !allowed(target, resolvedRoots) || !/\.geojson$/i.test(target)) throw denied()
   const handle = await open(target, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0)).catch(() => null)
   if (!handle) throw denied()
   try {
