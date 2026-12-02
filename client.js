@@ -9768,90 +9768,353 @@ function createAskAgent(deps) {
   return { askAgent, askSelection: (options) => askSelectionQuestion(deps, options) };
 }
 
-// src/client/scene/pick-surface.js
-function pickSurfaceAt(viewer, position) {
-  if (!viewer) return null;
-  if (viewer.scene.pickPositionSupported) {
-    try {
-      const picked = viewer.scene.pickPosition(position);
-      if (picked) return picked;
-    } catch {
-    }
-  }
-  const ray = viewer.camera.getPickRay(position);
-  return ray ? viewer.scene.globe.pick(ray, viewer.scene) ?? null : null;
-}
-
-// src/client/scene/capture.js
+// src/client/scene/screen-coords.js
 var RAD_TO_DEG = 180 / Math.PI;
-var roundCoordinate = (value) => Math.round(value * 1e6) / 1e6;
+var MIN_HEIGHT_M = -11e3;
+var MAX_HEIGHT_M = 1e7;
+var roundCoord = (value) => Math.round(value * 1e7) / 1e7;
+var roundHeight = (value) => Math.round(value * 100) / 100;
+var roundGsd = (value) => Math.round(value * 1e4) / 1e4;
 var finiteNumber = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
-var positiveNumber = (value) => {
-  const number = finiteNumber(value);
-  return number === null || number < 2 ? null : number;
-};
-function cameraMetadata(viewer) {
-  const camera = viewer?.camera;
-  const carto = camera?.positionCartographic;
-  if (!carto) return null;
-  const lon = finiteNumber(carto.longitude);
-  const lat = finiteNumber(carto.latitude);
-  const height = finiteNumber(carto.height);
-  if (lon === null || lat === null || height === null) return null;
-  const heading = finiteNumber(camera.heading);
-  const pitch = finiteNumber(camera.pitch);
-  return {
-    lon: roundCoordinate(lon * RAD_TO_DEG),
-    lat: roundCoordinate(lat * RAD_TO_DEG),
-    height: Math.round(height),
-    heading: heading === null ? null : Math.round(heading * RAD_TO_DEG),
-    pitch: pitch === null ? null : Math.round(pitch * RAD_TO_DEG)
-  };
-}
-function centerMetadata(viewer, Cesium) {
-  if (!viewer || !Cesium || typeof Cesium.Cartesian2 !== "function") return null;
-  const canvas = viewer.canvas;
-  if (!canvas || !viewer.camera || !viewer.scene) return null;
-  const width = positiveNumber(canvas.clientWidth) ?? positiveNumber(canvas.width);
-  const height = positiveNumber(canvas.clientHeight) ?? positiveNumber(canvas.height);
-  if (width === null || height === null) return null;
-  const position = new Cesium.Cartesian2(Math.round(width / 2), Math.round(height / 2));
-  let cartesian = null;
-  try {
-    cartesian = pickSurfaceAt(viewer, position) ?? viewer.camera.pickEllipsoid(position, viewer.scene.globe?.ellipsoid) ?? null;
-  } catch {
-    cartesian = null;
+function canvasCssSize(viewer, { requireLayout = false } = {}) {
+  const canvas = viewer?.canvas;
+  if (!canvas) return null;
+  const cw = finiteNumber(canvas.clientWidth);
+  const ch = finiteNumber(canvas.clientHeight);
+  if (cw !== null && ch !== null && cw >= 2 && ch >= 2) {
+    return { width: cw, height: ch };
   }
+  if (requireLayout) return null;
+  const scale = finiteNumber(viewer?.resolutionScale);
+  const div = scale !== null && scale > 0 ? scale : 1;
+  const pw = finiteNumber(canvas.width);
+  const ph = finiteNumber(canvas.height);
+  if (pw !== null && ph !== null && pw >= 2 && ph >= 2) {
+    const width = pw / div;
+    const height = ph / div;
+    if (width >= 2 && height >= 2) return { width, height };
+  }
+  return null;
+}
+function normalizedToCssPosition(Cesium, size, u, v) {
+  const cu = Math.min(1, Math.max(0, Number(u)));
+  const cv = Math.min(1, Math.max(0, Number(v)));
+  const x = cu * Math.max(0, size.width - 1);
+  const y = cv * Math.max(0, size.height - 1);
+  return new Cesium.Cartesian2(x, y);
+}
+function cartesianToWgs84(viewer, Cesium, cartesian) {
   if (!cartesian) return null;
+  const cx = finiteNumber(cartesian.x);
+  const cy = finiteNumber(cartesian.y);
+  const cz = finiteNumber(cartesian.z);
+  if (cx === null || cy === null || cz === null) return null;
+  if (cx === 0 && cy === 0 && cz === 0) return null;
   let carto = null;
   try {
-    if (typeof Cesium.Cartographic?.fromCartesian === "function") {
+    if (typeof Cesium?.Cartographic?.fromCartesian === "function") {
       carto = Cesium.Cartographic.fromCartesian(cartesian);
-    } else if (typeof viewer.scene.globe?.ellipsoid?.cartesianToCartographic === "function") {
+    } else if (typeof viewer?.scene?.globe?.ellipsoid?.cartesianToCartographic === "function") {
       carto = viewer.scene.globe.ellipsoid.cartesianToCartographic(cartesian);
     }
   } catch {
     carto = null;
   }
-  const lon = finiteNumber(carto?.longitude);
-  const lat = finiteNumber(carto?.latitude);
-  if (lon === null || lat === null) return null;
-  const elevation = finiteNumber(carto.height);
+  const lonRad = finiteNumber(carto?.longitude);
+  const latRad = finiteNumber(carto?.latitude);
+  if (lonRad === null || latRad === null) return null;
+  const heightRaw = finiteNumber(carto?.height);
+  if (heightRaw !== null && (heightRaw < MIN_HEIGHT_M || heightRaw > MAX_HEIGHT_M)) return null;
   return {
-    lon: roundCoordinate(lon * RAD_TO_DEG),
-    lat: roundCoordinate(lat * RAD_TO_DEG),
-    height: elevation === null ? null : Math.round(elevation)
+    lon: roundCoord(lonRad * RAD_TO_DEG),
+    lat: roundCoord(latRad * RAD_TO_DEG),
+    height: heightRaw === null ? null : roundHeight(heightRaw)
   };
 }
-function captureMetadata({ viewer, Cesium, meta, config, layers: layers2 }) {
+function horizontalDistanceMeters(a, b) {
+  if (!a || !b) return null;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dz = b.z - a.z;
+  const distSq = dx * dx + dy * dy + dz * dz;
+  if (!Number.isFinite(distSq) || distSq <= 0) return null;
+  const mx = (a.x + b.x) * 0.5;
+  const my = (a.y + b.y) * 0.5;
+  const mz = (a.z + b.z) * 0.5;
+  const mLen = Math.hypot(mx, my, mz);
+  if (!Number.isFinite(mLen) || mLen === 0) return finiteNumber(Math.sqrt(distSq));
+  const radial = (dx * mx + dy * my + dz * mz) / mLen;
+  const horizSq = Math.max(0, distSq - radial * radial);
+  return finiteNumber(Math.sqrt(horizSq));
+}
+function sampleCssPosition(viewer, Cesium, position) {
+  if (!viewer || !Cesium || !position) {
+    return { cartesian: null, point: null, hit_source: "none" };
+  }
+  const scene = viewer.scene;
+  const camera = viewer.camera;
+  if (!scene || !camera) {
+    return { cartesian: null, point: null, hit_source: "none" };
+  }
+  if (scene.pickPositionSupported) {
+    try {
+      const picked = scene.pickPosition(position);
+      const wgs = cartesianToWgs84(viewer, Cesium, picked);
+      if (wgs !== null) return { cartesian: picked, point: wgs, hit_source: "surface" };
+    } catch {
+    }
+  }
+  try {
+    const ray = typeof camera.getPickRay === "function" ? camera.getPickRay(position) : null;
+    const terrainHit = ray && typeof scene.globe?.pick === "function" ? scene.globe.pick(ray, scene) : null;
+    const wgs = cartesianToWgs84(viewer, Cesium, terrainHit);
+    if (wgs !== null) return { cartesian: terrainHit, point: wgs, hit_source: "terrain" };
+  } catch {
+  }
+  try {
+    const ellipHit = typeof camera.pickEllipsoid === "function" ? camera.pickEllipsoid(position, scene.globe?.ellipsoid) : null;
+    const wgs = cartesianToWgs84(viewer, Cesium, ellipHit);
+    if (wgs !== null) return { cartesian: ellipHit, point: wgs, hit_source: "ellipsoid" };
+  } catch {
+  }
+  return { cartesian: null, point: null, hit_source: "none" };
+}
+function sampleNormalizedScreenPoint(viewer, Cesium, u, v) {
+  const size = canvasCssSize(viewer);
+  if (!size || !Cesium || typeof Cesium.Cartesian2 !== "function") {
+    return { position: null, cartesian: null, point: null, hit_source: "none" };
+  }
+  const position = normalizedToCssPosition(Cesium, size, u, v);
+  const sampled = sampleCssPosition(viewer, Cesium, position);
+  return { position, ...sampled };
+}
+function viewportGeoMetadata(viewer, Cesium, outputWidth, outputHeight) {
+  const size = canvasCssSize(viewer);
+  if (!size || !Cesium || typeof Cesium.Cartesian2 !== "function") {
+    return {
+      center: null,
+      corners_wgs84: null,
+      view_rectangle: null,
+      ground_resolution_m_per_px: null
+    };
+  }
+  const centerSample = sampleNormalizedScreenPoint(viewer, Cesium, 0.5, 0.5);
+  const center = centerSample.point ? { ...centerSample.point } : null;
+  const cornerSpec = [
+    ["nw", 0, 0],
+    ["ne", 1, 0],
+    ["se", 1, 1],
+    ["sw", 0, 1]
+  ];
+  const corners = {};
+  const validCorners = [];
+  for (const [key, u, v] of cornerSpec) {
+    const sample = sampleNormalizedScreenPoint(viewer, Cesium, u, v);
+    if (sample.point) {
+      corners[key] = { ...sample.point, hit_source: sample.hit_source };
+      validCorners.push(sample.point);
+    } else {
+      corners[key] = null;
+    }
+  }
+  const cornersWgs84 = validCorners.length > 0 ? corners : null;
+  let viewRectangle = null;
+  if (validCorners.length === 4) {
+    const lons = validCorners.map((p) => p.lon);
+    const lats = validCorners.map((p) => p.lat);
+    const west = Math.min(...lons);
+    const east = Math.max(...lons);
+    const south = Math.min(...lats);
+    const north = Math.max(...lats);
+    if (east - west <= 180 && east > west && north > south) {
+      viewRectangle = { west, south, east, north };
+    }
+  }
+  if (viewRectangle === null && typeof viewer?.camera?.computeViewRectangle === "function") {
+    try {
+      const rect = viewer.camera.computeViewRectangle(viewer.scene?.globe?.ellipsoid);
+      const w = finiteNumber(rect?.west);
+      const s = finiteNumber(rect?.south);
+      const e = finiteNumber(rect?.east);
+      const n = finiteNumber(rect?.north);
+      if (w !== null && s !== null && e !== null && n !== null) {
+        const west = roundCoord(w * RAD_TO_DEG);
+        const south = roundCoord(s * RAD_TO_DEG);
+        const east = roundCoord(e * RAD_TO_DEG);
+        const north = roundCoord(n * RAD_TO_DEG);
+        if (east > west && north > south && east - west <= 180) {
+          viewRectangle = { west, south, east, north };
+        }
+      }
+    } catch {
+      viewRectangle = null;
+    }
+  }
+  const outW = finiteNumber(outputWidth) && outputWidth >= 2 ? outputWidth : size.width;
+  const outH = finiteNumber(outputHeight) && outputHeight >= 2 ? outputHeight : size.height;
+  const du = Math.min(0.05, Math.max(4 / size.width, 5e-3));
+  const dv = Math.min(0.05, Math.max(4 / size.height, 5e-3));
+  const left = sampleNormalizedScreenPoint(viewer, Cesium, 0.5 - du, 0.5);
+  const right = sampleNormalizedScreenPoint(viewer, Cesium, 0.5 + du, 0.5);
+  const top = sampleNormalizedScreenPoint(viewer, Cesium, 0.5, 0.5 - dv);
+  const bottom = sampleNormalizedScreenPoint(viewer, Cesium, 0.5, 0.5 + dv);
+  const gsdSamples = [];
+  if (left.cartesian && right.cartesian) {
+    const distX = horizontalDistanceMeters(left.cartesian, right.cartesian);
+    const spanPxX = 2 * du * (outW - 1);
+    if (distX !== null && distX > 0 && spanPxX > 0) gsdSamples.push(distX / spanPxX);
+  }
+  if (top.cartesian && bottom.cartesian) {
+    const distY = horizontalDistanceMeters(top.cartesian, bottom.cartesian);
+    const spanPxY = 2 * dv * (outH - 1);
+    if (distY !== null && distY > 0 && spanPxY > 0) gsdSamples.push(distY / spanPxY);
+  }
+  let gsd = null;
+  if (gsdSamples.length === 2) {
+    gsd = roundGsd(Math.sqrt(gsdSamples[0] * gsdSamples[1]));
+  } else if (gsdSamples.length === 1) {
+    gsd = roundGsd(gsdSamples[0]);
+  }
+  return {
+    center,
+    corners_wgs84: cornersWgs84,
+    view_rectangle: viewRectangle,
+    ground_resolution_m_per_px: gsd
+  };
+}
+function isBlankCanvasFrame(context, width, height) {
+  if (!context || typeof context.getImageData !== "function") return false;
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width < 8 || height < 8) return false;
+  const cols = 8;
+  const rows = 8;
+  try {
+    for (let r = 0; r < rows; r += 1) {
+      const y = Math.min(height - 1, Math.floor((r + 0.5) / rows * height));
+      for (let c = 0; c < cols; c += 1) {
+        const x = Math.min(width - 1, Math.floor((c + 0.5) / cols * width));
+        const data = context.getImageData(x, y, 1, 1)?.data;
+        if (!data || data.length < 3) return false;
+        if (data[0] > 0 || data[1] > 0 || data[2] > 0) return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// src/client/scene/capture-view.js
+var capturedViews = /* @__PURE__ */ new WeakMap();
+function matrixValues(matrix) {
+  return matrix ? Array.from({ length: 16 }, (_, index) => matrix[index]) : null;
+}
+function collectionState(collection, properties, values) {
+  for (let index = 0; index < (collection?.length ?? 0); index += 1) {
+    const item = collection.get(index);
+    values.push(item);
+    for (const key of properties) values.push(item[key]);
+    if (item.modelMatrix) values.push(...matrixValues(item.modelMatrix));
+  }
+}
+function sceneSignature(viewer) {
+  const { scene, camera, canvas } = viewer;
+  const size = canvasCssSize(viewer, { requireLayout: true });
+  const view = matrixValues(camera?.viewMatrix);
+  const projection = matrixValues(camera?.frustum?.projectionMatrix);
+  if (!size || !view?.every(Number.isFinite) || !projection?.every(Number.isFinite)) return null;
+  const values = [
+    size.width,
+    size.height,
+    canvas.width,
+    canvas.height,
+    scene?.mode,
+    scene?.globe?.show,
+    scene?.globe?.depthTestAgainstTerrain,
+    viewer.terrainProvider,
+    ...view,
+    ...projection
+  ];
+  collectionState(scene?.primitives, ["show"], values);
+  collectionState(viewer.imageryLayers, ["show", "alpha"], values);
+  for (const entity of viewer.entities?.values ?? []) values.push(entity, entity.show);
+  return values;
+}
+function rememberCaptureView(viewer, session) {
+  const signature = sceneSignature(viewer);
+  if (!signature || !session) return null;
+  const id = Array.from(
+    globalThis.crypto.getRandomValues(new Uint8Array(16)),
+    (byte) => byte.toString(16).padStart(2, "0")
+  ).join("");
+  capturedViews.set(viewer, { id, session, signature, resolutionScale: viewer.resolutionScale });
+  return id;
+}
+function pickFromCaptureView(viewer, session, id, pick) {
+  const frame = capturedViews.get(viewer);
+  const stale = () => new Error(
+    "[stale_capture] The screenshot view is no longer available or the scene changed. next: Run earth_capture again and use its capture_id without moving the view."
+  );
+  if (!frame || frame.id !== id || frame.session !== session) throw stale();
+  const previousScale = viewer.resolutionScale;
+  const resized = previousScale !== frame.resolutionScale;
+  try {
+    if (resized) {
+      viewer.resolutionScale = frame.resolutionScale;
+      viewer.resize();
+    }
+    const check = () => {
+      const current2 = sceneSignature(viewer);
+      if (!current2 || current2.length !== frame.signature.length || current2.some((value, index) => !Object.is(value, frame.signature[index]))) throw stale();
+    };
+    check();
+    const result = pick();
+    check();
+    return result;
+  } finally {
+    if (resized) {
+      viewer.resolutionScale = previousScale;
+      viewer.resize();
+    }
+  }
+}
+
+// src/client/scene/capture.js
+var RAD_TO_DEG2 = 180 / Math.PI;
+var roundCoordinate = (value) => Math.round(value * 1e7) / 1e7;
+var roundElevation = (value) => Math.round(value * 100) / 100;
+var finiteNumber2 = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
+function cameraMetadata(viewer) {
+  const camera = viewer?.camera;
+  const carto = camera?.positionCartographic;
+  if (!carto) return null;
+  const lon = finiteNumber2(carto.longitude);
+  const lat = finiteNumber2(carto.latitude);
+  const height = finiteNumber2(carto.height);
+  if (lon === null || lat === null || height === null) return null;
+  const heading = finiteNumber2(camera.heading);
+  const pitch = finiteNumber2(camera.pitch);
+  return {
+    lon: roundCoordinate(lon * RAD_TO_DEG2),
+    lat: roundCoordinate(lat * RAD_TO_DEG2),
+    height: roundElevation(height),
+    heading: heading === null ? null : Math.round(heading * RAD_TO_DEG2 * 10) / 10,
+    pitch: pitch === null ? null : Math.round(pitch * RAD_TO_DEG2 * 10) / 10
+  };
+}
+function captureMetadata({ viewer, Cesium, meta, config, layers: layers2, geo = null, outputWidth = null, outputHeight = null }) {
   const imageryId = config?.settings?.imagery;
   const terrainId = config?.settings?.terrain;
   const imagery = Array.isArray(config?.imagery) ? config.imagery.find((item) => item?.id === imageryId) : null;
   const terrain = Array.isArray(config?.terrain) ? config.terrain.find((item) => item?.id === terrainId) : null;
+  const resolvedGeo = geo ?? viewportGeoMetadata(viewer, Cesium, outputWidth, outputHeight);
   return {
     captured_at: (/* @__PURE__ */ new Date()).toISOString(),
     camera: cameraMetadata(viewer),
-    center: centerMetadata(viewer, Cesium),
+    center: resolvedGeo.center,
+    corners_wgs84: resolvedGeo.corners_wgs84,
+    view_rectangle: resolvedGeo.view_rectangle,
+    ground_resolution_m_per_px: resolvedGeo.ground_resolution_m_per_px,
+    height_reference: "ellipsoid",
     layers: (Array.isArray(layers2) ? layers2 : []).filter((layer) => typeof layer?.name === "string" && layer.name !== "").slice(0, 200).map((layer) => ({ name: layer.name, visible: layer.visible === true, kind: typeof layer.kind === "string" ? layer.kind : null })),
     imagery: typeof imagery?.name === "string" ? imagery.name : null,
     terrain: typeof terrain?.name === "string" ? terrain.name : null,
@@ -9864,7 +10127,7 @@ function createCaptureService({ getViewer, getRoot, getSettings, getMeta, getSes
     const root = getRoot();
     return !root || root.offsetWidth < 32 || root.offsetHeight < 32 || typeof document !== "undefined" && document.visibilityState === "hidden";
   };
-  async function renderSnapshot(options = {}) {
+  async function renderSnapshot(options = {}, captureSession = null) {
     const viewer = getViewer();
     if (!viewer) throw new Error(t2("agent.noViewer"));
     let hidden = panelIsHidden();
@@ -9873,7 +10136,9 @@ function createCaptureService({ getViewer, getRoot, getSettings, getMeta, getSes
         revealPanel2();
       } catch {
       }
-      await new Promise((resolve) => setTimeout(resolve, 180));
+      for (let attempt = 0; attempt < 6 && panelIsHidden(); attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      }
     }
     const width = Math.round(Math.min(Math.max(Number(options.width) || 1280, 480), 2560));
     const format = options.format === "png" ? "png" : "jpeg";
@@ -9887,7 +10152,9 @@ function createCaptureService({ getViewer, getRoot, getSettings, getMeta, getSes
       const canvas = viewer.canvas;
       const sourceWidth = canvas?.width ?? 0;
       const sourceHeight = canvas?.height ?? 0;
-      if (sourceWidth < 32 || sourceHeight < 32) throw new Error(t2("agent.hiddenPanel"));
+      if (sourceWidth < 32 || sourceHeight < 32) {
+        throw new Error(`${t2("agent.hiddenPanel")} [panel_hidden] next: Bring the Digital Earth panel to the foreground and retry earth_capture.`);
+      }
       let scale = 1;
       let quality = 0.9;
       let targetWidth = 0;
@@ -9902,6 +10169,11 @@ function createCaptureService({ getViewer, getRoot, getSettings, getMeta, getSes
         target.height = targetHeight;
         const context = target.getContext("2d");
         context.drawImage(canvas, 0, 0, targetWidth, targetHeight);
+        if (attempt === 0 && isBlankCanvasFrame(context, targetWidth, targetHeight)) {
+          throw new Error(
+            "[blank_capture] Captured frame is completely black (WebGL was throttled or not painted while hidden). next: Bring the Digital Earth window and panel to the foreground, wait a moment, and retry earth_capture."
+          );
+        }
         drawVectorLabels?.(context, targetWidth, targetHeight);
         if (typeof options.drawOverlay === "function") options.drawOverlay(context, targetWidth, targetHeight);
         if (includeHud) drawCaptureOverlay(context, targetWidth, targetHeight);
@@ -9911,7 +10183,10 @@ function createCaptureService({ getViewer, getRoot, getSettings, getMeta, getSes
         else scale *= 0.75;
       }
       if (dataUrl.length > MAX_CAPTURE_DATAURL) throw new Error(t2("agent.captureTooLarge"));
-      return { dataUrl, width: targetWidth, height: targetHeight, includeHud, format };
+      const Cesium = typeof getCesium === "function" ? getCesium() : null;
+      const geo = viewportGeoMetadata(viewer, Cesium, targetWidth, targetHeight);
+      const captureId = captureSession ? rememberCaptureView(viewer, captureSession) : null;
+      return { dataUrl, width: targetWidth, height: targetHeight, includeHud, format, geo, captureId };
     } finally {
       viewer.resolutionScale = previousResolutionScale;
       viewer.resize();
@@ -9932,20 +10207,25 @@ function createCaptureService({ getViewer, getRoot, getSettings, getMeta, getSes
   async function captureScene(options = {}, session = null) {
     const meta = getMeta();
     if (!meta?.captureUrl) throw new Error(t2("agent.notReady"));
-    const shot = await renderSnapshot(options);
+    const captureSession = session ?? getSession() ?? "";
+    const shot = await renderSnapshot(options, captureSession);
     const metadata = captureMetadata({
       viewer: getViewer(),
       Cesium: typeof getCesium === "function" ? getCesium() : null,
       meta,
       config: typeof getSettings === "function" ? getSettings() : null,
-      layers: typeof getLayers === "function" ? getLayers() : []
+      layers: typeof getLayers === "function" ? getLayers() : [],
+      geo: shot.geo,
+      outputWidth: shot.width,
+      outputHeight: shot.height
     });
+    if (shot.captureId) metadata.capture_id = shot.captureId;
     const response = await fetch(`${meta.captureUrl}?token=${encodeURIComponent(meta.token)}`, {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        session: session ?? getSession() ?? "",
+        session: captureSession,
         dataUrl: shot.dataUrl,
         width: shot.width,
         height: shot.height,
@@ -10080,12 +10360,16 @@ function createPointerTools(deps) {
   const formatValue2 = deps.formatValue;
   const layerLabel = deps.layerLabel;
   const t2 = deps.t;
-  function pickResult(position) {
-    const Cesium = cesiumRef.current;
+  function pickResult(position, rawHit) {
+    if (rawHit !== void 0) return describePick(rawHit);
     const viewer = viewerRef.current;
-    if (!Cesium || !viewer) return { picked: false, type: "none", properties: [] };
+    if (!cesiumRef.current || !viewer) return describePick(null);
     const picked = viewer.scene.pick(position);
-    if (!Cesium.defined(picked)) return { picked: false, type: "none", properties: [] };
+    return describePick(picked);
+  }
+  function describePick(picked) {
+    const Cesium = cesiumRef.current;
+    if (!Cesium || !Cesium.defined(picked)) return { picked: false, type: "none", properties: [] };
     if (picked instanceof Cesium.Cesium3DTileFeature) {
       const properties = [];
       for (const id of picked.getPropertyIds()) {
@@ -10628,6 +10912,20 @@ function commitMeasurementToOverlay({ Cesium, state, overlay }) {
   state.result = null;
   state.mode = null;
   return command;
+}
+
+// src/client/scene/pick-surface.js
+function pickSurfaceAt(viewer, position) {
+  if (!viewer) return null;
+  if (viewer.scene.pickPositionSupported) {
+    try {
+      const picked = viewer.scene.pickPosition(position);
+      if (picked) return picked;
+    } catch {
+    }
+  }
+  const ray = viewer.camera.getPickRay(position);
+  return ray ? viewer.scene.globe.pick(ray, viewer.scene) ?? null : null;
 }
 
 // src/client/scene/profile-tool.js
@@ -15150,6 +15448,58 @@ async function runAgentExtraction({
   };
 }
 
+// src/client/scene/screen-pick.js
+function agentOverlayEntities(state) {
+  const entities = /* @__PURE__ */ new Set();
+  for (const commands of [state?.drawCommands, state?.measureCommands]) {
+    for (const command of commands ?? []) {
+      if (overlayOriginOf(command) !== "agent") continue;
+      for (const entity of state.entityGroups?.get(command) ?? []) entities.add(entity);
+    }
+  }
+  return entities;
+}
+function pickViewportPoints({ viewer, Cesium, size, points, overlays, pickResult }) {
+  const agentEntities = agentOverlayEntities(overlays);
+  const deferred = [];
+  function resultAt(position, hit, u, v, agent = null) {
+    const object = pickResult(position, hit ?? null);
+    const sample = sampleCssPosition(viewer, Cesium, position);
+    return {
+      u,
+      v,
+      ...object,
+      ...agent ? { overlay_hit: true, overlay_name: String(agent.name ?? agent.id) } : {},
+      lon: sample.point?.lon ?? null,
+      lat: sample.point?.lat ?? null,
+      height: sample.point?.height ?? null,
+      hit_source: sample.hit_source,
+      height_reference: "ellipsoid"
+    };
+  }
+  viewer.render?.();
+  const results = points.map(({ u, v }, index) => {
+    const position = normalizedToCssPosition(Cesium, size, u, v);
+    const hit = viewer.scene.pick(position, 1, 1);
+    if (!agentEntities.has(hit?.id)) return resultAt(position, hit, u, v);
+    deferred.push({ position, u, v, index, agent: hit.id });
+    return null;
+  });
+  if (deferred.length === 0) return results;
+  const visibleAgentEntities = [...agentEntities].filter((entity) => entity.show);
+  try {
+    for (const entity of visibleAgentEntities) entity.show = false;
+    viewer.render();
+    for (const { position, u, v, index, agent } of deferred) {
+      results[index] = resultAt(position, viewer.scene.pick(position, 1, 1), u, v, agent);
+    }
+  } finally {
+    for (const entity of visibleAgentEntities) entity.show = true;
+    viewer.render();
+  }
+  return results;
+}
+
 // src/client/scene/command-bridge.js
 function createCommandBridge(deps) {
   const cesiumRef = { get current() {
@@ -15233,6 +15583,8 @@ function createCommandBridge(deps) {
       const metadata = saved.metadata !== null && typeof saved.metadata === "object" && !Array.isArray(saved.metadata) ? saved.metadata : null;
       const metadataCamera = metadata?.camera !== null && typeof metadata?.camera === "object" && !Array.isArray(metadata.camera) ? metadata.camera : null;
       const metadataCenter = metadata?.center !== null && typeof metadata?.center === "object" && !Array.isArray(metadata.center) ? metadata.center : null;
+      const metadataCorners = metadata?.corners_wgs84 !== null && typeof metadata?.corners_wgs84 === "object" && !Array.isArray(metadata.corners_wgs84) ? metadata.corners_wgs84 : null;
+      const metadataRect = metadata?.view_rectangle !== null && typeof metadata?.view_rectangle === "object" && !Array.isArray(metadata.view_rectangle) ? metadata.view_rectangle : null;
       return {
         path: saved.path,
         url: redactUrl2(saved.url),
@@ -15242,9 +15594,14 @@ function createCommandBridge(deps) {
         hud_hidden: saved.hud !== true,
         layers_visible: layersRef.current.filter((layer) => layer.visible).length,
         view: status.view,
+        ...typeof metadata?.capture_id === "string" ? { capture_id: metadata.capture_id } : {},
         captured_at: typeof metadata?.captured_at === "string" ? metadata.captured_at : null,
         camera: metadataCamera ?? status.view,
         center: metadataCenter,
+        corners_wgs84: metadataCorners,
+        view_rectangle: metadataRect,
+        ground_resolution_m_per_px: typeof metadata?.ground_resolution_m_per_px === "number" && Number.isFinite(metadata.ground_resolution_m_per_px) ? metadata.ground_resolution_m_per_px : null,
+        height_reference: typeof metadata?.height_reference === "string" ? metadata.height_reference : "ellipsoid",
         layers: Array.isArray(metadata?.layers) ? metadata.layers : [],
         metadata_path: typeof saved.metadata_path === "string" ? saved.metadata_path : null
       };
@@ -15378,16 +15735,48 @@ function createCommandBridge(deps) {
       const heading = clampNumber(args.heading, 0, -360, 360);
       const pitch = clampNumber(args.pitch, -45, -90, 90);
       const duration = clampNumber(args.duration, 1.2, 0, 5);
-      viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(args.lon, args.lat, height),
-        orientation: {
-          heading: Cesium.Math.toRadians(heading),
-          pitch: Cesium.Math.toRadians(pitch),
-          roll: 0
-        },
-        duration
-      });
-      await delay(duration * 1e3 + 200);
+      const destination = Cesium.Cartesian3.fromDegrees(args.lon, args.lat, height);
+      const orientation = {
+        heading: Cesium.Math.toRadians(heading),
+        pitch: Cesium.Math.toRadians(pitch),
+        roll: 0
+      };
+      const hidden = typeof document !== "undefined" && document.visibilityState === "hidden" || canvasCssSize(viewer) === null;
+      if (hidden || duration === 0) {
+        viewer.camera.setView({ destination, orientation });
+        try {
+          viewer.render?.();
+        } catch {
+        }
+      } else {
+        await new Promise((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve();
+          };
+          const timer = setTimeout(() => {
+            try {
+              viewer.camera.setView({ destination, orientation });
+            } catch {
+            }
+            finish();
+          }, Math.round(duration * 1e3) + 800);
+          viewer.camera.flyTo({
+            destination,
+            orientation,
+            duration,
+            complete: finish,
+            cancel: finish
+          });
+        });
+        try {
+          viewer.render?.();
+        } catch {
+        }
+      }
       return { view: (await collectSceneStatus()).view };
     }
     if (action === "reset") {
@@ -15426,11 +15815,27 @@ function createCommandBridge(deps) {
       }
     }
     if (action === "pick") {
-      const position = new Cesium.Cartesian2(
-        Math.round(viewer.canvas.clientWidth / 2),
-        Math.round(viewer.canvas.clientHeight / 2)
-      );
-      return pickResult(position);
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        throw new Error(
+          "[panel_hidden] Digital Earth window or tab is hidden in the background; depth buffer picking is unavailable. next: Bring the Digital Earth window or tab to the foreground and retry earth_scene action=pick."
+        );
+      }
+      const size = canvasCssSize(viewer, { requireLayout: true });
+      if (!size) {
+        throw new Error(
+          "[panel_hidden] Digital Earth panel is not visible. next: Switch to the Digital Earth panel and retry earth_scene action=pick."
+        );
+      }
+      const normalized = ({ u, v }) => ({
+        u: clampNumber(u, 0.5, 0, 1),
+        v: clampNumber(v, 0.5, 0, 1)
+      });
+      const batch = Array.isArray(args.points) && args.points.length > 0;
+      const points = batch ? args.points.map(normalized) : [normalized(args)];
+      const pick = () => pickViewportPoints({ viewer, Cesium, size, points, overlays: agentOverlayRef.current, pickResult });
+      const results = args.capture_id ? pickFromCaptureView(viewer, session ?? deps.getSession?.(), args.capture_id, pick) : pick();
+      const provenance = args.capture_id ? { capture_id: args.capture_id } : {};
+      return batch ? { ...provenance, count: results.length, height_reference: "ellipsoid", viewport_css: size, results } : { ...provenance, ...results[0] };
     }
     if (action === "draw") {
       if (args.clear === true) clearAgentOverlays2("draw", { origin: "agent" });
@@ -15555,7 +15960,7 @@ function normalizeSelection(sel) {
 var MIN_PITCH_DEG = -89;
 var MAX_PITCH_DEG = -1;
 var DEFAULT_FOV_DEG = 60;
-var RAD_TO_DEG2 = 180 / Math.PI;
+var RAD_TO_DEG3 = 180 / Math.PI;
 var DEG_TO_RAD = Math.PI / 180;
 var DEFAULT_CAMERA_POSE = Object.freeze({
   headingDeg: 0,
@@ -15572,7 +15977,7 @@ function isTriple2(value) {
   return true;
 }
 var clamp3 = (value, min, max) => Math.min(max, Math.max(min, value));
-var toDegrees2 = (radians) => radians * RAD_TO_DEG2;
+var toDegrees2 = (radians) => radians * RAD_TO_DEG3;
 var toRadians = (degrees2) => degrees2 * DEG_TO_RAD;
 var normalizeHeading2 = (degrees2) => (degrees2 % 360 + 360) % 360;
 function verticalFovRadians(fov, aspectRatio) {
@@ -15659,8 +16064,8 @@ function applyCameraPose(Cesium, viewer, anchorWgs84, targetPose) {
   camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
   return readCameraPose(Cesium, viewer, anchorWgs84);
 }
-var MIN_HEIGHT_M = -1e3;
-var MAX_HEIGHT_M = 4e7;
+var MIN_HEIGHT_M2 = -1e3;
+var MAX_HEIGHT_M2 = 4e7;
 var MIN_FOV_DEG = 5;
 var MAX_FOV_DEG = 175;
 var cleanZero = (value) => Object.is(value, -0) || Math.abs(value) < 1e-12 ? 0 : value;
@@ -15680,7 +16085,7 @@ function normalizeRoll(deg) {
 function cesiumToDegrees(Cesium, radians) {
   if (!isFiniteNumber2(radians)) return null;
   if (typeof Cesium?.Math?.toDegrees === "function") return Cesium.Math.toDegrees(radians);
-  return radians * RAD_TO_DEG2;
+  return radians * RAD_TO_DEG3;
 }
 function cesiumToRadians(Cesium, degrees2) {
   if (typeof Cesium?.Math?.toRadians === "function") return Cesium.Math.toRadians(degrees2);
@@ -15734,7 +16139,7 @@ function normalizeCameraPose(raw) {
   const height = Number(src.height);
   if (!isFiniteNumber2(lon) || !isFiniteNumber2(lat) || !isFiniteNumber2(height)) return null;
   if (lon < -180 || lon > 180 || lat < -90 || lat > 90) return null;
-  if (height < MIN_HEIGHT_M || height > MAX_HEIGHT_M) return null;
+  if (height < MIN_HEIGHT_M2 || height > MAX_HEIGHT_M2) return null;
   const rawHeading = src.heading === void 0 || src.heading === null ? 0 : Number(src.heading);
   const rawPitch = src.pitch === void 0 || src.pitch === null ? -45 : Number(src.pitch);
   const rawRoll = src.roll === void 0 || src.roll === null ? 0 : Number(src.roll);
@@ -27801,7 +28206,7 @@ var STRING_KEYS = /* @__PURE__ */ new Set([
 ]);
 var NUMBER_KEYS = /* @__PURE__ */ new Set(["confidence", "area_m2", "rev"]);
 var isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-var finiteNumber2 = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
+var finiteNumber3 = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
 function decimalsOf(value, fallback) {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.min(15, Math.max(0, Math.trunc(value)));
@@ -27834,7 +28239,7 @@ function exportProperties(properties) {
   for (const key of EXPORT_PROPERTY_ORDER) {
     const value = source[key];
     if (STRING_KEYS.has(key)) out[key] = typeof value === "string" ? value : null;
-    else if (NUMBER_KEYS.has(key)) out[key] = finiteNumber2(value);
+    else if (NUMBER_KEYS.has(key)) out[key] = finiteNumber3(value);
     else out[key] = value === true ? true : null;
   }
   return out;
@@ -27844,8 +28249,8 @@ function buildRing(ring, decimals) {
   const out = [];
   for (const position of ring) {
     if (!Array.isArray(position) || position.length < 2) return null;
-    const lon = finiteNumber2(position[0]);
-    const lat = finiteNumber2(position[1]);
+    const lon = finiteNumber3(position[0]);
+    const lat = finiteNumber3(position[1]);
     if (lon === null || lat === null) return null;
     out.push([roundTo2(lon, decimals), roundTo2(lat, decimals)]);
   }
@@ -33807,19 +34212,19 @@ function addAgentElevatedLabel(Cesium, add, lon, lat, height, text) {
 }
 
 // src/client/scene/vector-renderer.js
-var finiteNumber3 = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
+var finiteNumber4 = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
 function polygonVolume(properties, rings) {
   const props = properties && typeof properties === "object" ? properties : {};
   if (props.extruded === false) return null;
-  const baseExplicit = finiteNumber3(props.base_height_m) ?? finiteNumber3(props.ground_height_m) ?? finiteNumber3(props.baseHeight);
-  const roofExplicit = finiteNumber3(props.extruded_height_m) ?? finiteNumber3(props.extrudedHeight);
-  const relHeight = finiteNumber3(props.height_m) ?? finiteNumber3(props.building_height_m) ?? finiteNumber3(props.height);
+  const baseExplicit = finiteNumber4(props.base_height_m) ?? finiteNumber4(props.ground_height_m) ?? finiteNumber4(props.baseHeight);
+  const roofExplicit = finiteNumber4(props.extruded_height_m) ?? finiteNumber4(props.extrudedHeight);
+  const relHeight = finiteNumber4(props.height_m) ?? finiteNumber4(props.building_height_m) ?? finiteNumber4(props.height);
   const baseHeight = baseExplicit ?? 0;
   if (roofExplicit !== null && roofExplicit > baseHeight) {
     return { mode: "extruded", baseHeight, extrudedHeight: roofExplicit };
   }
   if (relHeight !== null && relHeight > 0 && (roofExplicit === null || props.mode3d === true || props.extruded === true)) {
-    if (finiteNumber3(props.extruded_height_m) === null && finiteNumber3(props.extrudedHeight) === null) {
+    if (finiteNumber4(props.extruded_height_m) === null && finiteNumber4(props.extrudedHeight) === null) {
       if (props.extruded !== false && (baseExplicit !== null || props.height_m != null || props.building_height_m != null || props.mode3d === true)) {
         return { mode: "extruded", baseHeight, extrudedHeight: baseHeight + relHeight };
       }

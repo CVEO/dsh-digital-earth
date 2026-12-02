@@ -103,14 +103,53 @@ function metadataCamera(value) {
   }
 }
 
-/** View centre: a WGS84 point with an optional height above the ellipsoid. */
-function metadataCenter(value) {
+const METADATA_HIT_SOURCES = new Set(['surface', 'terrain', 'ellipsoid', 'none'])
+const METADATA_CORNER_KEYS = ['nw', 'ne', 'se', 'sw']
+
+/** A WGS84 point with optional ellipsoidal height and hit source. */
+function metadataGeoPoint(value) {
   const source = metadataObject(value)
   if (source === null) return null
   const lon = metadataNumber(source.lon, -180, 180)
   const lat = metadataNumber(source.lat, -90, 90)
   if (lon === null || lat === null) return null
-  return { lon, lat, height: metadataNumber(source.height, -11000, 100000000) }
+  const point = { lon, lat, height: metadataNumber(source.height, -11000, 100000000) }
+  if (typeof source.hit_source === 'string' && METADATA_HIT_SOURCES.has(source.hit_source)) {
+    point.hit_source = source.hit_source
+  }
+  return point
+}
+
+/** View centre: a WGS84 point with an optional height above the ellipsoid. */
+function metadataCenter(value) {
+  return metadataGeoPoint(value)
+}
+
+/** Four viewport corner intersections, or null when none are available. */
+function metadataCorners(value) {
+  const source = metadataObject(value)
+  if (source === null) return null
+  const corners = {}
+  let valid = 0
+  for (const key of METADATA_CORNER_KEYS) {
+    const point = metadataGeoPoint(source[key])
+    corners[key] = point
+    if (point !== null) valid += 1
+  }
+  return valid > 0 ? corners : null
+}
+
+/** Viewport WGS84 bounding rectangle { west, south, east, north }. */
+function metadataViewRectangle(value) {
+  const source = metadataObject(value)
+  if (source === null) return null
+  const west = metadataNumber(source.west, -180, 180)
+  const south = metadataNumber(source.south, -90, 90)
+  const east = metadataNumber(source.east, -180, 180)
+  const north = metadataNumber(source.north, -90, 90)
+  if (west === null || south === null || east === null || north === null) return null
+  if (!(east > west) || !(north > south)) return null
+  return { west, south, east, north }
 }
 
 /** Layer list: names only, bounded count; entries without a name are dropped. */
@@ -134,7 +173,7 @@ function metadataLayers(value) {
 /** Build the exact sidecar document: whitelisted fields plus the image size. */
 function buildCaptureMetadata(raw, size) {
   const metadata = metadataObject(raw) ?? {}
-  return {
+  const doc = {
     schema_version: CAPTURE_METADATA_SCHEMA_VERSION,
     captured_at: metadataTime(metadata.captured_at),
     camera: metadataCamera(metadata.camera),
@@ -145,6 +184,15 @@ function buildCaptureMetadata(raw, size) {
     plugin_version: metadataText(metadata.plugin_version, CAPTURE_METADATA_KIND_MAX),
     size,
   }
+  if (typeof metadata.capture_id === 'string' && /^[a-f0-9]{32}$/.test(metadata.capture_id)) doc.capture_id = metadata.capture_id
+  const corners = metadataCorners(metadata.corners_wgs84)
+  if (corners !== null) doc.corners_wgs84 = corners
+  const viewRect = metadataViewRectangle(metadata.view_rectangle)
+  if (viewRect !== null) doc.view_rectangle = viewRect
+  const gsd = metadataNumber(metadata.ground_resolution_m_per_px, 0.0001, 1000000)
+  if (gsd !== null) doc.ground_resolution_m_per_px = gsd
+  if (metadata.height_reference === 'ellipsoid') doc.height_reference = 'ellipsoid'
+  return doc
 }
 
 /**

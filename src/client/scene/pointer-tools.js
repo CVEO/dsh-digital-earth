@@ -23,12 +23,17 @@ export function createPointerTools(deps) {
   const layerLabel = deps.layerLabel
   const t = deps.t
 
-      function pickResult(position) {
-        const Cesium = cesiumRef.current
+      function pickResult(position, rawHit) {
+        if (rawHit !== undefined) return describePick(rawHit)
         const viewer = viewerRef.current
-        if (!Cesium || !viewer) return { picked: false, type: 'none', properties: [] }
+        if (!cesiumRef.current || !viewer) return describePick(null)
         const picked = viewer.scene.pick(position)
-        if (!Cesium.defined(picked)) return { picked: false, type: 'none', properties: [] }
+        return describePick(picked)
+      }
+
+      function describePick(picked) {
+        const Cesium = cesiumRef.current
+        if (!Cesium || !Cesium.defined(picked)) return { picked: false, type: 'none', properties: [] }
         if (picked instanceof Cesium.Cesium3DTileFeature) {
           const properties = []
           for (const id of picked.getPropertyIds()) {

@@ -163,6 +163,8 @@ dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.7.0.tgz
 | `earth_shader` | 应用 / 重置 / 列出白名单视觉特效预设，支持 1–3 个预设叠加 |
 | `earth_extract` | 正射 AI 实例分割：按给定范围/类别输出二维 WGS84 GeoJSON 并在地球上渲染；只做地面地物，不含高度/三维要素 |
 
+从截图取点时，把 `earth_capture` 返回的 `capture_id` 与归一化坐标 `u/v`（左上为 0/0）或最多 16 个 `points` 一起传给 `earth_scene(action="pick")`。仅最新截图可用，视图改变会返回 `stale_capture`。工具会在校验后的当前表面取样，地形或 3D Tiles 的异步细节可能变化。结果中的 `picked/type` 描述对象命中，`lon/lat/height` 和 `hit_source` 单独描述 WGS84 表面坐标与来源。
+
 除了工具，对话里也可以用 `/earth` 命令快速查看状态、截图、出报告或清除标注。
 
 ## 引用与论文

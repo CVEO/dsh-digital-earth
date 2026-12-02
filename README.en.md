@@ -163,6 +163,8 @@ Seven tools are registered by the Host; their names and parameters are a stable 
 | `earth_shader` | Apply / reset / list white-listed visual-effect presets; 1–3 presets can be composed |
 | `earth_extract` | Nadir AI instance segmentation: given an extent/classes, returns 2D WGS84 GeoJSON and renders it on the globe; ground features only, no heights or 3D outputs |
 
+To pick points from a screenshot, pass the latest `earth_capture` ID as `capture_id` to `earth_scene(action="pick")`, with normalized `u/v` (0/0 at top left) or up to 16 `points`. A changed view returns `stale_capture`. Sampling uses the current surface in the validated view, so streamed terrain or 3D Tiles detail can change. `picked/type` describe object hits. `lon/lat/height` and `hit_source` separately describe WGS84 surface coordinates and their source.
+
 Besides the tools, `/earth` commands in the conversation can read status, capture, write a report or clear annotations.
 
 ## Citation and papers
