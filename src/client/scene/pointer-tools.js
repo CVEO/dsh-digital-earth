@@ -10,6 +10,8 @@
  * the same attributes plus surface height, coordinates and export actions. The
  * raw pickResult() stays because the Agent bridge uses it as a data read.
  */
+import { selectedFeatureRef } from './select-layer.js'
+
 export function createPointerTools(deps) {
   const cesiumRef = { get current() { return deps.getCesium() } }
   const viewerRef = { get current() { return deps.getViewer() } }
@@ -52,7 +54,12 @@ export function createPointerTools(deps) {
           return { picked: true, type: 'tileset', layer: layerLabel(primitive), properties: [] }
         }
         if (picked?.id instanceof Cesium.Entity) {
-          return { picked: true, type: 'entity', name: String(picked.id.name ?? picked.id.id), properties: [] }
+          const descriptor = deps.getVectorDescriptor?.(picked.id)
+          return {
+            picked: true, type: 'entity', name: String(picked.id.name ?? picked.id.id),
+            properties: (descriptor?.rows ?? []).map(([name, value]) => ({ name, value })),
+            ...selectedFeatureRef(descriptor),
+          }
         }
         return { picked: true, type: 'scene', properties: [] }
       }

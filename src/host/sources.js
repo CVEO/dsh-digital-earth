@@ -84,6 +84,7 @@ const DEFAULT_SOURCES = {
     // HUD detail mode: off keeps the instrument at five numbers (FPS, cursor,
     // camera height); on restores heading/pitch and per-layer counters there.
     hudDetailed: false,
+    agentSelect: false,
   },
 }
 
@@ -265,12 +266,13 @@ export function normalizeConfig(raw) {
       quality,
       terrainDepthTest,
       hudDetailed,
+      agentSelect: input.settings?.agentSelect === true,
     },
   }
 }
 
 
-async function readSources() {
+export async function readSources() {
   let text
   try {
     text = await fs.readFile(SOURCES_FILE, 'utf8')
@@ -289,7 +291,7 @@ export async function sourcesHandler(req, res) {
 }
 
 /** PUT: replace the catalog, normalised so a malformed entry cannot reach Cesium. */
-export async function saveSourcesHandler(req, res) {
+export async function saveSourcesHandler(req, res, onSaved) {
   let body = ''
   try {
     for await (const chunk of req) {
@@ -314,6 +316,7 @@ export async function saveSourcesHandler(req, res) {
   } catch (error) {
     return sendText(res, 500, `save failed: ${error instanceof Error ? error.message : String(error)}`)
   }
+  onSaved?.(config)
   sendJson(res, 200, { config })
 }
 

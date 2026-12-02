@@ -6,6 +6,8 @@
  */
 export const DOCK_MESSAGES = {
   zh: {
+    'settings.agentSelect': '启用 Agent 要素查询',
+    'settings.agentSelectHint': '开启后，Agent 可使用 earth_select 查询场景矢量、已授权 GeoJSON 或已配置的地名服务。',
     'dock.title': '工作面板',
     'dock.unread': '有新的内容',
     'dock.back': '返回工具列表',
@@ -19,6 +21,8 @@ export const DOCK_MESSAGES = {
     'panel.result.emptyBody': '在「工具」里启动剖面、淹没、剖切、天际线或日照，结果会出现在这里。',
   },
   en: {
+    'settings.agentSelect': 'Enable Agent feature selection',
+    'settings.agentSelectHint': 'Adds earth_select for scene vectors, approved GeoJSON files, and configured place providers.',
     'dock.title': 'Work panels',
     'dock.unread': 'New content',
     'dock.back': 'Back to the tool list',

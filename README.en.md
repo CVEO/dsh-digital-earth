@@ -165,6 +165,8 @@ Seven tools are registered by the Host; their names and parameters are a stable 
 
 To pick points from a screenshot, pass the latest `earth_capture` ID as `capture_id` to `earth_scene(action="pick")`, with normalized `u/v` (0/0 at top left) or up to 16 `points`. A changed view returns `stale_capture`. Sampling uses the current surface in the validated view, so streamed terrain or 3D Tiles detail can change. `picked/type` describe object hits. `lon/lat/height` and `hit_source` separately describe WGS84 surface coordinates and their source.
 
+Enable **Agent feature selection** in Digital Earth Settings and save to register the optional `earth_select` tool (off by default). `source="scene"` lists loaded vector layers. Use `layer:<id>` or an approved absolute `.geojson` path to filter by name, exact attribute, ID, or intersection with a bounding box. A single ID can request its small geometry. `places` lists enabled place providers. `place` or `place:<alias>` searches by name using the existing Place Search providers and credentials. Amap candidates are labeled GCJ-02 and require conversion before WGS84 measurement. Queries return compact candidates and preserve your panel selection.
+
 Besides the tools, `/earth` commands in the conversation can read status, capture, write a report or clear annotations.
 
 ## Citation and papers

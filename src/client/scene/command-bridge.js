@@ -10,6 +10,7 @@ import { clearExtractionOverlay, runAgentExtraction } from './agent-extract.js'
 import { pickFromCaptureView } from './capture-view.js'
 import { canvasCssSize } from './screen-coords.js'
 import { pickViewportPoints } from './screen-pick.js'
+import { selectSceneLayer } from './select-layer.js'
 
 export function createCommandBridge(deps) {
   const cesiumRef = { get current() { return deps.getCesium() } }
@@ -431,6 +432,7 @@ export function createCommandBridge(deps) {
         // v1.8 Stage 1: the Host extension service asks for the committed
         // selection so a sibling plugin can act on it without touching the
         // Cesium viewer. Only a normalized, JSON-safe copy leaves the panel.
+        if (action === 'select_layer') return selectSceneLayer(agentOverlayRef.current, args)
         if (action === 'get_selection') {
           const sel = typeof getSelection === 'function' ? getSelection() : null
           return normalizeSelection(sel)
