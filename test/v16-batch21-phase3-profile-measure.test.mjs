@@ -17,7 +17,7 @@ const { PROFILE_MESSAGES } = await import('../src/client/messages-profile.js')
 const { profileMetrics, profileCsv, profileSvg } = await import('../src/client/analysis/profile-metrics.js')
 const { AnalysisProfileChart } = await import('../src/client/ui/profile-chart.js')
 const { AnalysisCard } = await import('../src/client/ui/cards.js')
-const { AnalysisBody } = await import('../src/client/ui/tool-windows.js')
+const { ProfileBody } = await import('../src/client/ui/tool-windows.js')
 const { createProfileTool } = await import('../src/client/scene/profile-tool.js')
 const { createMeasurePreview } = await import('../src/client/scene/measure-preview.js')
 const { installCanvasInput } = await import('../src/client/scene/canvas-input.js')
@@ -139,10 +139,10 @@ test('AnalysisCard & AnalysisProfileChart：展示高程纵断面核心统计且
   assert.equal(circles.length, 2, 'peak dot + hover marker dot')
 })
 
-test('AnalysisBody & createProfileTool：支持切换高程采样目标（三维表面/纯地形）与采样点数（自动/64/128/256/512）', async () => {
+test('ProfileBody & createProfileTool：支持切换高程采样目标（三维表面/纯地形）与采样点数（自动/64/128/256/512）', async () => {
   const started = []
   const translate = t(MESSAGES.zh)
-  const body = AnalysisBody({
+  const body = ProfileBody({
     t: translate,
     analysis: null,
     onStartProfile: (opts) => started.push(opts),

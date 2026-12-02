@@ -95,13 +95,12 @@ const sampleProfileEntries = async ({
   sampler,
   rounds = 3,
 }) => {
-  const initialFractions = []
-  const initialProbes = []
-  for (let index = 0; index < baseSamples; index += 1) {
-    const fraction = baseSamples === 1 ? 0 : index / (baseSamples - 1)
-    initialFractions.push(fraction)
-    initialProbes.push(geodesic.interpolateUsingFraction(fraction, new Cesium.Cartographic()))
-  }
+  const bends = geodesic.breaks ?? []
+  const count = Math.max(2, Math.min(baseSamples, maxPoints - bends.length))
+  const regular = Array.from({ length: count }, (_, i) => i / (count - 1))
+  const initialFractions = [...new Set([...regular, ...bends])].sort((a, b) => a - b)
+  const initialProbes = initialFractions.map(fraction =>
+    geodesic.interpolateUsingFraction(fraction, new Cesium.Cartographic()))
   const initialBatch = await sampler.sampleMany(initialProbes, { mode: heightMode })
   let entries = initialFractions.map((fraction, index) => ({
     fraction,

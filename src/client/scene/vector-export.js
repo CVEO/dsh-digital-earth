@@ -41,7 +41,8 @@ function measureCoordinates(points) {
     const lon = Array.isArray(point) ? point[0] : point.lon
     const lat = Array.isArray(point) ? point[1] : point.lat
     if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue
-    list.push([lon, lat])
+    const height = Array.isArray(point) ? point[2] : point.height
+    list.push(Number.isFinite(height) ? [lon, lat, height] : [lon, lat])
   }
   return list
 }
@@ -59,6 +60,7 @@ function measureFeature(command, index) {
       name: `measure-${index + 1}`,
       kind: mode === 'area' ? 'area' : 'line',
       source: 'measure',
+      measurement_basis: result.basis ?? command.basis ?? 'legacy',
       mode,
       ...(Number.isFinite(result.distance_m ?? result.total_m)
         ? { distance_m: result.distance_m ?? result.total_m }

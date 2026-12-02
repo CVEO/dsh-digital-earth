@@ -74,7 +74,7 @@ export function createAnnotationEditor({ getCesium, getViewer, getRoot, pickSurf
     if (!surface) return null
     try {
       const carto = Cesium.Cartographic.fromCartesian(surface)
-      return { lon: Cesium.Math.toDegrees(carto.longitude), lat: Cesium.Math.toDegrees(carto.latitude) }
+      return { lon: Cesium.Math.toDegrees(carto.longitude), lat: Cesium.Math.toDegrees(carto.latitude), height: carto.height }
     } catch {
       return null
     }
@@ -124,7 +124,7 @@ export function createAnnotationEditor({ getCesium, getViewer, getRoot, pickSurf
     const offsetX = canvasRect.left - rootRect.left
     const offsetY = canvasRect.top - rootRect.top
     for (const entry of state.entries) {
-      const point = entry.kind === 'center' ? state.centerPoint : { lon: entry.lon, lat: entry.lat }
+      const point = entry.kind === 'center' ? state.centerPoint : entry
       if (!point) {
         entry.el.style.display = 'none'
         continue
@@ -133,7 +133,10 @@ export function createAnnotationEditor({ getCesium, getViewer, getRoot, pickSurf
       try {
         const carto = Cesium.Cartographic.fromDegrees(point.lon, point.lat)
         const ground = scene.globe?.getHeight?.(carto)
-        const height = Number.isFinite(ground) ? ground + 2 : 0
+        const properties = state.feature?.properties ?? {}
+        let height = ground ?? 0
+        if (properties.height_mode === 'terrain_offset') height += properties.terrain_offset_m ?? 0
+        if ((properties.height_mode === 'absolute' || properties.mode3d) && Number.isFinite(point.height)) height = point.height
         windowPoint = scene.cartesianToCanvasCoordinates(
           Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, height),
         )
@@ -166,6 +169,9 @@ export function createAnnotationEditor({ getCesium, getViewer, getRoot, pickSurf
   const refreshFeature = (state) => {
     const handles = annotationHandlePoints(state.feature)
     state.centerPoint = annotationCenterPoint(handles)
+    for (const entry of state.entries) {
+      if (entry.kind === 'vertex' && handles[entry.vertexIndex]) Object.assign(entry, handles[entry.vertexIndex])
+    }
     return handles
   }
 
@@ -265,7 +271,7 @@ export function createAnnotationEditor({ getCesium, getViewer, getRoot, pickSurf
     drag.moved = true
     const next = drag.entry.kind === 'center'
       ? translateAnnotation(drag.snapshot, point.lon - drag.origin.lon, point.lat - drag.origin.lat)
-      : moveAnnotationVertex(drag.snapshot, 0, drag.entry.vertexIndex, point.lon, point.lat)
+      : moveAnnotationVertex(drag.snapshot, 0, drag.entry.vertexIndex, point.lon, point.lat, drag.snapshot.properties?.height_mode === 'absolute' ? point.height : undefined)
     if (!next.ok) return
     state.feature = next.feature
     refreshFeature(state)
@@ -299,7 +305,7 @@ export function createAnnotationEditor({ getCesium, getViewer, getRoot, pickSurf
       showToast(t('annotation.vertexFailed'))
       return false
     }
-    const next = insertAnnotationVertex(state.feature, 0, point.after, point.lon, point.lat)
+    const next = insertAnnotationVertex(state.feature, 0, point.after, point.lon, point.lat, point.height)
     if (!next.ok) {
       showToast(t('annotation.vertexFailed'))
       return false
@@ -350,7 +356,7 @@ export function createAnnotationEditor({ getCesium, getViewer, getRoot, pickSurf
     const handles = refreshFeature(state)
     if (handles.length === 0 || handles.length > HANDLE_LIMIT) return
     for (const handle of handles) {
-      const entry = { kind: 'vertex', ringIndex: handle.ringIndex, vertexIndex: handle.vertexIndex, lon: handle.lon, lat: handle.lat }
+      const entry = { kind: 'vertex', ringIndex: handle.ringIndex, vertexIndex: handle.vertexIndex, lon: handle.lon, lat: handle.lat, height: handle.height }
       const el = document.createElement('div')
       el.className = 'mv-vertex'
       el.setAttribute('role', 'button')

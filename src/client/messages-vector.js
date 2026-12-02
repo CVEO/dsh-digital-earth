@@ -14,7 +14,6 @@ export const VECTOR_MESSAGES = {
     'vector.warning.flattened': 'Z/M 已忽略，按二维坐标贴合场景显示',
     'vector.warning.deleted': '已跳过 DBF 删除记录对应的几何',
     'vector.warning.assumedWgs84': '缺少 .prj，暂按 WGS84 经纬度解释；请核对位置',
-    'toast.askAgentTextOnly': '仅场景摘要已发送，截图未成功；请继续输入问题，AI 无法据此查看当前画面。',
   },
   en: {
     'vector.error.size': 'The file exceeds 8 MB. Clip it and try again.',
@@ -31,6 +30,5 @@ export const VECTOR_MESSAGES = {
     'vector.warning.flattened': 'Z/M values were ignored; 2D coordinates are draped onto the scene',
     'vector.warning.deleted': 'Geometry for deleted DBF records was skipped',
     'vector.warning.assumedWgs84': 'No .prj supplied; assuming WGS84 longitude/latitude. Verify placement',
-    'toast.askAgentTextOnly': 'Only the scene summary was sent; capture failed. Type your question next. AI cannot inspect the current image from this summary.',
   },
 }

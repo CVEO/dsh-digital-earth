@@ -268,7 +268,7 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
     return null
   }
 
-  async function probeBatch(pending, heightMode, { detailed = true, signal = null } = {}) {
+  async function probeBatch(pending, heightMode, { detailed = true, signal = null, siteEstimate = false } = {}) {
     const resolved = new Map()
     if (pending.length === 0) return resolved
     if (heightMode === 'terrain') {
@@ -280,7 +280,7 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
       let sampled = null
       if (detailed && typeof Cesium?.sampleTerrainMostDetailed === 'function' && typeof Cesium?.Cartographic === 'function') {
         try {
-          const copies = pending.map((item) => new Cesium.Cartographic(item.carto.longitude, item.carto.latitude, 0))
+          const copies = pending.map((item) => new Cesium.Cartographic(item.carto.longitude, item.carto.latitude, NaN))
           await withTimeout(Cesium.sampleTerrainMostDetailed(provider, copies), PROBE_TIMEOUT_MS, signal)
           sampled = copies
         } catch {
@@ -293,7 +293,8 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
         const height =
           typeof sampledHeight === 'number' && Number.isFinite(sampledHeight)
             ? sampledHeight
-            : fromTerrain(item.carto)
+            : siteEstimate && sampled ? null : fromTerrain(item.carto)
+        if (siteEstimate && !sampled && height !== null) warnings.add('rendered_terrain_resolution')
         resolved.set(item.key, height !== null ? { height, source: 'terrain' } : null)
       }
       return resolved
@@ -376,7 +377,7 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
    * Sample many positions in parallel GPU pick batches (`tiles`) or via
    * `sampleTerrainMostDetailed` (`terrain`) with deduplication and a hard budget.
    */
-  async function sampleMany(cartos, { mode = 'tiles', budget = DEFAULT_SAMPLE_BUDGET, detailed = true, signal = null } = {}) {
+  async function sampleMany(cartos, { mode = 'tiles', budget = DEFAULT_SAMPLE_BUDGET, detailed = true, signal = null, siteEstimate = false } = {}) {
     const list = Array.isArray(cartos) ? cartos : []
     const heightMode = mode === 'terrain' ? 'terrain' : 'tiles'
     const limit = Math.min(list.length, budget)
@@ -390,7 +391,7 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
         slots[index] = { kind: 'empty' }
         continue
       }
-      const key = cacheKey(carto, heightMode)
+      const key = siteEstimate ? `site|${carto.longitude}|${carto.latitude}` : cacheKey(carto, heightMode)
       if (cache.has(key)) {
         slots[index] = { kind: 'cached', result: cache.get(key) }
       } else {
@@ -402,7 +403,7 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
       }
     }
 
-    const resolved = await probeBatch(pending, heightMode, { detailed, signal })
+    const resolved = await probeBatch(pending, heightMode, { detailed, signal, siteEstimate })
     const values = new Array(limit)
     for (let index = 0; index < limit; index += 1) {
       const slot = slots[index]

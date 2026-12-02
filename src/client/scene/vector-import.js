@@ -103,7 +103,12 @@ export function normalizeVectorGeoJSON(text) {
     }
     validateVectorGeometry(geometry)
     geometryTypes.add(geometry.type)
-    const collected = collectLonLat(geometry)
+    const collected = collectLonLat(geometry, true)
+    const properties = feature.properties && typeof feature.properties === 'object' && !Array.isArray(feature.properties)
+      ? { ...feature.properties } : {}
+    if (properties.height_mode == null && collected.length && collected.every(p => Number.isFinite(p[2]))) {
+      properties.height_mode = 'absolute'
+    }
     for (const point of collected) {
       if (point[0] < west) west = point[0]
       if (point[0] > east) east = point[0]
@@ -115,7 +120,7 @@ export function normalizeVectorGeoJSON(text) {
       ...(typeof feature.id === 'string' || (typeof feature.id === 'number' && Number.isFinite(feature.id))
         ? { id: feature.id }
         : {}),
-      properties: feature.properties !== null && typeof feature.properties === 'object' ? feature.properties : {},
+      properties,
       geometry,
     })
   }
@@ -130,12 +135,12 @@ export function normalizeVectorGeoJSON(text) {
 }
 
 /** Flatten every [lon, lat] pair (GeometryCollection included) for the bbox. */
-export function collectLonLat(node) {
+export function collectLonLat(node, includeHeight = false) {
   const points = []
   const visit = (value) => {
     if (Array.isArray(value)) {
       if (value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number') {
-        points.push([value[0], value[1]])
+        points.push(includeHeight ? value : [value[0], value[1]])
         return
       }
       for (const item of value) visit(item)

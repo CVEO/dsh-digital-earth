@@ -4,7 +4,9 @@
  * Extracted from ViewerSurface.js so the viewer stays under its size budget and
  * the vector rendering logic can be unit-tested cleanly without a full React tree.
  */
-import { formatArea, formatDistance, formatValue, geodesicLength, planarArea } from '../format.js'
+import { drawMeasuredFace } from './measurement-geometry.js'
+import { measureResultOf } from './measure-commit.js'
+import { formatArea, formatDistance, formatValue } from '../format.js'
 import { ensureAnnotationFeatureId } from './annotation-model.js'
 import { addAgentElevatedLabel, addAgentGroundLabel, agentLabelText, agentOverlayColor, agentSurfaceHeight } from './overlay-helpers.js'
 import { VECTOR_COLORS, vectorLabel } from './vector-style.js'
@@ -17,6 +19,9 @@ const finiteNumber = (value) => (typeof value === 'number' && Number.isFinite(va
  */
 export function polygonVolume(properties, rings) {
   const props = properties && typeof properties === 'object' ? properties : {}
+  if (props.height_mode === 'absolute' && rings.every(ring => ring.every(p => Number.isFinite(p[2])))) {
+    if (!props.extruded) return { mode: '3d', perPositionHeight: true }
+  }
   if (props.extruded === false) return null
   const baseExplicit = finiteNumber(props.base_height_m) ?? finiteNumber(props.ground_height_m) ?? finiteNumber(props.baseHeight)
   const roofExplicit = finiteNumber(props.extruded_height_m) ?? finiteNumber(props.extrudedHeight)
@@ -42,9 +47,7 @@ export function polygonVolume(properties, rings) {
 
 export function createVectorRenderer({ getState, getVector, t, markSceneDirty, syncOverlayCount }) {
   /**
-   * Draw a host-validated GeoJSON FeatureCollection. Every annotation is
-   * ground-draped so it stays visible on terrain and imagery; optional
-   * GeoJSON heights are therefore ignored here (measurements keep them).
+   * Draw a GeoJSON FeatureCollection using each feature’s saved height mode.
    *
    * `origin` records who owns the command ('agent' by default, 'user' for the
    * annotation tool and 'import' for local files) so clearing one origin never
@@ -95,15 +98,42 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
       const name = properties?.name
       return typeof name === 'string' && name.trim() !== '' ? name.trim() : ''
     }
-    const drawLine = (coordinates, name, lineColor = color) => {
+    const drawLabel = (position, name, properties) => {
+      if (!name) return
+      const [lon, lat, z] = position
+      const mode = properties?.height_mode
+      if (mode === 'absolute' && Number.isFinite(z)) return addAgentElevatedLabel(Cesium, add, lon, lat, z, name)
+      if (mode === 'terrain' || mode === 'terrain_offset') {
+        const offset = mode === 'terrain_offset'
+        return add({
+          position: Cesium.Cartesian3.fromDegrees(lon, lat, offset ? properties.terrain_offset_m ?? 0 : 0),
+          label: vectorLabel(Cesium, name, { heightReference: offset ? Cesium.HeightReference.RELATIVE_TO_TERRAIN : Cesium.HeightReference.CLAMP_TO_TERRAIN }),
+        })
+      }
+      return addAgentGroundLabel(Cesium, add, lon, lat, name)
+    }
+    const offsetPositions = (ring, offset) => {
+      const positions = []
+      for (const [lon, lat] of ring) {
+        const height = viewer.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(lon, lat))
+        if (!Number.isFinite(height)) return []
+        positions.push(Cesium.Cartesian3.fromDegrees(lon, lat, height + offset))
+      }
+      return positions
+    }
+    const drawLine = (coordinates, name, lineColor, properties) => {
       if (!Array.isArray(coordinates) || coordinates.length < 2) return
+      const relative = properties?.height_mode === 'terrain_offset'
+      const fixed = properties?.height_mode === 'absolute' && coordinates.every(p => Number.isFinite(p[2]))
       add({
         polyline: {
-          positions: Cesium.Cartesian3.fromDegreesArray(flat2d(coordinates)),
+          positions: relative ? new Cesium.CallbackProperty(() => offsetPositions(coordinates, properties.terrain_offset_m ?? 0), false)
+            : fixed ? Cesium.Cartesian3.fromDegreesArrayHeights(flat3d(coordinates)) : Cesium.Cartesian3.fromDegreesArray(flat2d(coordinates)),
           width: 3,
           material: lineColor,
           depthFailMaterial: lineColor.withAlpha(0.55),
-          clampToGround: true,
+          clampToGround: !relative && !fixed,
+          ...(properties?.height_mode === 'terrain' ? { classificationType: Cesium.ClassificationType.TERRAIN } : {}),
         },
       })
       byType.lines += 1
@@ -111,7 +141,7 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
       track(coordinates)
       if (name !== '') {
         const middle = coordinates[Math.floor(coordinates.length / 2)]
-        addAgentGroundLabel(Cesium, add, middle[0], middle[1], name)
+        drawLabel(middle, name, properties)
       }
     }
     const flat3d = (positions, fallbackZ = 0) => {
@@ -126,8 +156,9 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
     const drawPolygon = (rings, name, properties, polyColor = color) => {
       if (!Array.isArray(rings) || rings.length === 0 || !Array.isArray(rings[0])) return
       const volume = polygonVolume(properties, rings)
-      const isPerPos3d = volume?.mode === '3d'
       const isExtruded = volume?.mode === 'extruded'
+      const relative = !isExtruded && properties?.height_mode === 'terrain_offset'
+      const isPerPos3d = relative || (volume?.mode === '3d' && properties?.height_mode !== 'terrain')
       const outer = isPerPos3d
         ? Cesium.Cartesian3.fromDegreesArrayHeights(flat3d(rings[0]))
         : Cesium.Cartesian3.fromDegreesArray(flat2d(rings[0]))
@@ -137,9 +168,12 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
           isPerPos3d ? Cesium.Cartesian3.fromDegreesArrayHeights(flat3d(ring)) : Cesium.Cartesian3.fromDegreesArray(flat2d(ring)),
         ),
       )
-      const classificationType = !isPerPos3d && !isExtruded ? Cesium?.ClassificationType?.BOTH : undefined
+      const classificationType = !isPerPos3d && !isExtruded ? (properties?.height_mode === 'terrain' ? Cesium?.ClassificationType?.TERRAIN : Cesium?.ClassificationType?.BOTH) : undefined
       const polygonSpec = {
-        hierarchy: new Cesium.PolygonHierarchy(outer, holes),
+        hierarchy: relative ? new Cesium.CallbackProperty(() => {
+          const positions = rings.map(ring => offsetPositions(ring, properties.terrain_offset_m ?? 0))
+          return new Cesium.PolygonHierarchy(positions[0], positions.slice(1).map(hole => new Cesium.PolygonHierarchy(hole)))
+        }, false) : new Cesium.PolygonHierarchy(outer, holes),
         material: polyColor.withAlpha(isExtruded || isPerPos3d ? 0.36 : 0.26),
         outline: isExtruded || isPerPos3d,
         ...(isExtruded || isPerPos3d ? { outlineColor: polyColor.withAlpha(0.95) } : {}),
@@ -162,7 +196,8 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
             : Cesium.Cartesian3.fromDegreesArray(flat2d(closed))
         add({
           polyline: {
-            positions: linePositions,
+            positions: relative ? new Cesium.CallbackProperty(() => offsetPositions(closed, properties.terrain_offset_m ?? 0), false) : linePositions,
+            classificationType,
             width: 2,
             material: polyColor,
             depthFailMaterial: polyColor.withAlpha(0.55),
@@ -183,7 +218,9 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
           if (typeof position[2] === 'number' && Number.isFinite(position[2])) zSum += position[2]
         }
         const count = rings[0].length
-        if (isExtruded) {
+        if (!isExtruded && (relative || properties?.height_mode === 'terrain')) {
+          drawLabel([lon / count, lat / count], name, properties)
+        } else if (isExtruded) {
           addAgentElevatedLabel(Cesium, add, lon / count, lat / count, volume.extrudedHeight + 1.5, name)
         } else if (isPerPos3d) {
           addAgentElevatedLabel(Cesium, add, lon / count, lat / count, zSum / count + 1.5, name)
@@ -192,23 +229,25 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
         }
       }
     }
-    const drawPoint = (coordinates, name, pointColor = color) => {
+    const drawPoint = (coordinates, name, pointColor, properties) => {
       if (!Array.isArray(coordinates) || coordinates.length < 2) return
       add({
-        position: Cesium.Cartesian3.fromDegrees(coordinates[0], coordinates[1]),
+        position: Cesium.Cartesian3.fromDegrees(coordinates[0], coordinates[1], properties?.height_mode === 'terrain_offset' ? properties.terrain_offset_m ?? 0 : coordinates[2]),
         point: {
           pixelSize: 11,
           color: pointColor,
           outlineColor: Cesium.Color.WHITE,
           outlineWidth: 2,
-          heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+          heightReference: properties?.height_mode === 'terrain_offset' ? Cesium.HeightReference.RELATIVE_TO_TERRAIN
+            : properties?.height_mode === 'terrain' ? Cesium.HeightReference.CLAMP_TO_TERRAIN
+            : properties?.height_mode === 'absolute' ? Cesium.HeightReference.NONE : Cesium.HeightReference.CLAMP_TO_GROUND,
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
       })
       byType.points += 1
       drawn += 1
       track(coordinates)
-      if (name !== '') addAgentGroundLabel(Cesium, add, coordinates[0], coordinates[1], name)
+      drawLabel(coordinates, name, properties)
     }
     const drawGeometry = (geometry, properties, feature) => {
       if (geometry === null || typeof geometry !== 'object') return
@@ -241,16 +280,16 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
           for (const child of geometry.geometries ?? []) drawGeometry(child, properties, feature)
           break
         case 'Point':
-          drawPoint(geometry.coordinates, label, featureColor)
+          drawPoint(geometry.coordinates, label, featureColor, properties)
           break
         case 'MultiPoint':
-          for (const position of geometry.coordinates ?? []) drawPoint(position, label, featureColor)
+          for (const position of geometry.coordinates ?? []) drawPoint(position, label, featureColor, properties)
           break
         case 'LineString':
-          drawLine(geometry.coordinates, label, featureColor)
+          drawLine(geometry.coordinates, label, featureColor, properties)
           break
         case 'MultiLineString':
-          for (const line of geometry.coordinates ?? []) drawLine(line, label, featureColor)
+          for (const line of geometry.coordinates ?? []) drawLine(line, label, featureColor, properties)
           break
         case 'Polygon':
           drawPolygon(geometry.coordinates, label, properties, featureColor)
@@ -317,15 +356,20 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
     const firstEntity = state.measure.length
     const mode = args.mode
     const points = Array.isArray(args.points) ? args.points : []
-    const round = (value, digits = 3) => Math.round(value * 10 ** digits) / 10 ** digits
+
     if (points.length < 2) throw new Error(t('agent.badMeasure', { message: 'need at least 2 points' }))
-    const located = points.map((position) => {
+    const located = points.map((position, index) => {
       const lon = position[0]
       const lat = position[1]
-      const height = Number.isFinite(position[2]) ? position[2] : agentSurfaceHeight(Cesium, viewer, lon, lat)
-      return { lon, lat, height }
+      const storedHeight = args.result && mode === 'height' ? [args.result.height_from_m, args.result.height_to_m][index] : undefined
+      const sampled = Number.isFinite(position[2]) ? position[2] : Number.isFinite(storedHeight) ? storedHeight : agentSurfaceHeight(Cesium, viewer, lon, lat)
+      if (sampled === null && !args.result && (mode === 'height' || ['spatial', 'face'].includes(args.basis))) {
+        throw new Error(t('measure.noHeight'))
+      }
+      return { lon, lat, height: sampled ?? 0, sampled }
+
     })
-    const ground = located.map((point) => Cesium.Cartesian3.fromDegrees(point.lon, point.lat, 0))
+    const positions = located.map((point) => Cesium.Cartesian3.fromDegrees(point.lon, point.lat, point.height))
     const draw = args.draw !== false
     const color = Cesium.Color.fromCssColorString(VECTOR_COLORS.accent)
     const descriptor = { group: {}, kind: t('layers.vectorMeasured'), title: t(`tool.${mode}`), summary: '' }
@@ -345,66 +389,55 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
       })
-    const result = { mode, points: points.length, drawn: draw }
+    const result = args.result ? { ...args.result, basis: args.result.basis ?? 'legacy', drawn: draw } : measureResultOf(Cesium, mode, positions, args.basis)
+    if (!result) throw new Error(t('agent.badMeasure', { message: 'incomplete measurement' }))
+    result.drawn = draw
     if (mode === 'distance') {
-      const distance = geodesicLength(Cesium, ground)
-      result.distance_m = round(distance)
-      result.distance_km = round(distance / 1000, 4)
+      const distance = result.distance_m
       if (draw) {
         for (const point of located) dot(point.lon, point.lat, point.height)
         add({
           polyline: {
-            positions: ground,
+            positions,
+            arcType: result.basis === 'spatial' ? Cesium.ArcType?.NONE : Cesium.ArcType?.GEODESIC,
             width: 3,
             material: color,
             depthFailMaterial: color.withAlpha(0.55),
-            clampToGround: true,
+            clampToGround: false,
           },
         })
         const last = located[located.length - 1]
-        addAgentGroundLabel(Cesium, add, last.lon, last.lat, t('measure.total', { value: formatDistance(distance) }))
+        addAgentElevatedLabel(Cesium, add, last.lon, last.lat, last.height, `${t(`measure.${result.basis}`)} · ${formatDistance(distance)}`)
       }
     } else if (mode === 'area') {
       if (points.length < 3) throw new Error(t('agent.badMeasure', { message: 'area needs at least 3 points' }))
-      const area = planarArea(Cesium, ground)
-      const perimeter = geodesicLength(Cesium, [...ground, ground[0]])
-      result.area_m2 = round(area)
-      result.area_km2 = round(area / 1e6, 6)
-      result.perimeter_m = round(perimeter)
+      const area = result.area_m2
       if (draw) {
-        add({ polygon: { hierarchy: new Cesium.PolygonHierarchy(ground), material: color.withAlpha(0.28), outline: false, perPositionHeight: false } })
+        if (result.basis === 'face') drawMeasuredFace(Cesium, positions, add, color)
+        else add({ polygon: { hierarchy: new Cesium.PolygonHierarchy(positions), material: color.withAlpha(0.28), outline: false, perPositionHeight: true } })
         add({
           polyline: {
-            positions: [...ground, ground[0]],
+            positions: [...positions, positions[0]],
             width: 3,
             material: color,
             depthFailMaterial: color.withAlpha(0.55),
-            clampToGround: true,
+            clampToGround: false,
           },
         })
         let lon = 0
         let lat = 0
         for (const point of located) {
-          lon += point.lon
+          lon += ((point.lon - located[0].lon + 540) % 360) - 180
           lat += point.lat
         }
-        addAgentGroundLabel(Cesium, add, lon / located.length, lat / located.length, t('measure.areaLabel', { value: formatArea(area) }))
+        addAgentElevatedLabel(Cesium, add, ((located[0].lon + lon / located.length + 540) % 360) - 180, lat / located.length, located.reduce((sum, p) => sum + p.height, 0) / located.length, `${t(`measure.${result.basis}`)} · ${formatArea(area)}`)
       }
     } else if (mode === 'height') {
       if (points.length !== 2) throw new Error(t('agent.badMeasure', { message: 'height needs exactly 2 points' }))
       const from = located[0]
       const to = located[1]
-      const delta = to.height - from.height
-      const horizontal = new Cesium.EllipsoidGeodesic(
-        Cesium.Cartographic.fromDegrees(from.lon, from.lat, from.height),
-        Cesium.Cartographic.fromDegrees(to.lon, to.lat, to.height),
-      ).surfaceDistance
-      const slope = horizontal > 0 ? (Math.atan2(delta, horizontal) * 180) / Math.PI : 0
-      result.height_m = round(delta)
-      result.height_from_m = round(from.height)
-      result.height_to_m = round(to.height)
-      result.horizontal_m = round(horizontal)
-      result.slope_deg = round(slope, 2)
+      const delta = result.height_m
+      const horizontal = result.horizontal_m
       if (draw) {
         for (const point of located) dot(point.lon, point.lat, point.height)
         add({
@@ -430,7 +463,8 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
     // count in `overlays`; a numeric-only measurement adds no overlay.
     if (draw) {
       state.measuredCount += points.length
-      const command = { mode, points, draw: true, result }
+      const savedPoints = located.map((p, index) => p.sampled === null ? points[index].slice() : [p.lon, p.lat, p.height])
+      const command = { mode, points: savedPoints, basis: result.basis, draw: true, result }
       // Batch A: user-drawn measurements are tagged so an Agent clear keeps them.
       if (args.origin === 'user') command.origin = 'user'
       state.entityGroups.set(command, state.measure.slice(firstEntity))

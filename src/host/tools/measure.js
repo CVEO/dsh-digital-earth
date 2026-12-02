@@ -18,6 +18,7 @@ const MEASURE_PARAMETERS = {
       enum: MEASURE_MODES,
       description: 'distance: geodesic length along the points; area: planar area of the polygon (perimeter included); height: height difference between the first and last point, with horizontal distance and slope.',
     },
+    basis: { type: 'string', enum: ['geodesic', 'spatial', 'horizontal', 'face', 'ellipsoid', 'ellipsoid_height'], description: 'Distance: geodesic (default) or spatial straight segments. Area: horizontal local ENU (default), triangulated face or ellipsoid. Height: ellipsoid_height.' },
     points: {
       type: 'array',
       description: 'Ordered points, each [lon, lat] or [lon, lat, height] (WGS84 degrees, meters). distance needs 2+, area needs 3+, height needs exactly 2. Up to 200 points.',
@@ -41,7 +42,7 @@ const MEASURE_PARAMETERS = {
 
 const MEASURE_DESCRIPTION = [
   'Measure on the digital earth panel and return the numeric result: geodesic distance along points, area of a polygon, or the height difference between two points.',
-  'Coordinates are WGS84 degrees. distance and area are measured on the ellipsoid surface; height mode uses each point\'s height when provided, otherwise the terrain/globe surface height the panel reports. Measure only where the user asked or where the scene shows a real feature.',
+  'Coordinates are WGS84 degrees. distance defaults to ellipsoid geodesics and area defaults to local horizontal projection; height mode uses each point\'s height when provided, otherwise the terrain/globe surface height the panel reports. Measure only where the user asked or where the scene shows a real feature.',
   'By default the measurement is also drawn on the globe (points, line/polygon and a label) so the user can see it; pass draw=false for a numeric-only answer, and clear=true to remove earlier Agent measurements first.',
   'Returns compact JSON with meters/degrees plus a rendered summary; call earth_capture to show it.',
 ].join('\n')
@@ -70,7 +71,7 @@ function normalizeMeasurePoint(position, index) {
 export function normalizeMeasureRequest(raw) {
   const input = raw === null || raw === undefined ? {} : raw
   if (typeof input !== 'object' || Array.isArray(input)) throw measureError('the arguments must be an object.')
-  const accepted = new Set(['mode', 'points', 'draw', 'clear'])
+  const accepted = new Set(['mode', 'basis', 'points', 'draw', 'clear'])
   for (const key of Object.keys(input)) {
     if (accepted.has(key)) continue
     throw measureError(`it does not accept "${key}"; accepted arguments: mode, points, draw, clear.`)
@@ -93,7 +94,10 @@ export function normalizeMeasureRequest(raw) {
   if (mode === 'height' && points.length !== 2) throw measureError('height needs exactly 2 points (the first and the last).')
   if (input.draw !== undefined && typeof input.draw !== 'boolean') throw measureError('"draw" must be true or false.')
   if (input.clear !== undefined && typeof input.clear !== 'boolean') throw measureError('"clear" must be true or false.')
-  return { args: { mode, points, draw: input.draw !== false, clear: input.clear === true } }
+  const basis = input.basis
+  const allowed = { distance: ['spatial', 'geodesic'], area: ['horizontal', 'face', 'ellipsoid'], height: ['ellipsoid_height'] }
+  if (basis !== undefined && !allowed[mode].includes(basis)) throw measureError('basis is invalid for this measurement mode.')
+  return { args: { mode, ...(basis === undefined ? {} : { basis }), points, draw: input.draw !== false, clear: input.clear === true } }
 }
 
 /** Compact host-side distance text for model-facing renderers. */
@@ -113,10 +117,10 @@ function renderMeasureResult(value) {
   const lines = []
   if (value.cleared === true) lines.push('Cleared the overlays the Agent drew earlier on the digital earth.')
   if (value.mode === 'distance' && Number.isFinite(value.distance_m)) {
-    lines.push(`Geodesic distance: ${formatMeasureDistance(value.distance_m)} across ${Number.isInteger(value.points) ? value.points : '?'} points.`)
+    lines.push(`${value.basis === 'spatial' ? 'Spatial distance' : 'Geodesic distance'}: ${formatMeasureDistance(value.distance_m)} across ${Number.isInteger(value.points) ? value.points : '?'} points.`)
   } else if (value.mode === 'area' && Number.isFinite(value.area_m2)) {
     const perimeter = Number.isFinite(value.perimeter_m) ? `, perimeter ${formatMeasureDistance(value.perimeter_m)}` : ''
-    lines.push(`Area: ${formatMeasureArea(value.area_m2)}${perimeter}.`)
+    lines.push(`Area (${value.basis ?? 'horizontal'}): ${formatMeasureArea(value.area_m2)}${perimeter}.`)
   } else if (value.mode === 'height' && Number.isFinite(value.height_m)) {
     const sign = value.height_m >= 0 ? '+' : ''
     const horizontal = Number.isFinite(value.horizontal_m) ? ` over ${formatMeasureDistance(value.horizontal_m)} horizontal distance` : ''

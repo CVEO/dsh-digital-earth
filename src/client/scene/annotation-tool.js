@@ -18,7 +18,7 @@ const MOVE_THROTTLE_MS = 32
 // canvas click route may belong to an older instance than the start button.
 const sessions = new WeakMap()
 
-export function createAnnotationTool({ getCesium, getViewer, pickSurface, setTool, showToast, t, onFinish }) {
+export function createAnnotationTool({ getCesium, getViewer, pickSurface, pickLocation, setTool, showToast, t, onFinish }) {
   const sessionFor = () => {
     const viewer = getViewer?.()
     if (!viewer) return null
@@ -77,7 +77,7 @@ export function createAnnotationTool({ getCesium, getViewer, pickSurface, setToo
 
   const positionsOf = (state, Cesium) => {
     const read = () => {
-      const list = state.points.map((point) => Cesium.Cartesian3.fromDegrees(point.lon, point.lat))
+      const list = state.points.map((point) => Cesium.Cartesian3.fromDegrees(point.lon, point.lat, point.height))
       if (state.cursor) list.push(state.cursor)
       return list
     }
@@ -90,7 +90,7 @@ export function createAnnotationTool({ getCesium, getViewer, pickSurface, setToo
     for (const [index, point] of state.points.entries()) {
       addEntity(state, {
         id: `annotation-draft-${index}-${Date.now()}`,
-        position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat),
+        position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat, point.height),
         point: {
           pixelSize: MARKER_PIXELS,
           color,
@@ -107,7 +107,7 @@ export function createAnnotationTool({ getCesium, getViewer, pickSurface, setToo
           positions: positionsOf(state, Cesium),
           width: DRAFT_WIDTH,
           material: color,
-          arcType: Cesium.ArcType?.GEODESIC,
+          arcType: Cesium.ArcType?.NONE,
           depthFailMaterial: typeof color.withAlpha === 'function' ? color.withAlpha(0.35) : undefined,
         },
       })
@@ -116,8 +116,9 @@ export function createAnnotationTool({ getCesium, getViewer, pickSurface, setToo
       addEntity(state, {
         id: `annotation-draft-fill-${Date.now()}`,
         polygon: {
+          perPositionHeight: true,
           hierarchy: new Cesium.CallbackProperty(() => {
-            const ring = state.points.map((point) => Cesium.Cartesian3.fromDegrees(point.lon, point.lat))
+            const ring = state.points.map((point) => Cesium.Cartesian3.fromDegrees(point.lon, point.lat, point.height))
             if (state.cursor) ring.push(state.cursor)
             return new Cesium.PolygonHierarchy(ring)
           }, false),
@@ -160,8 +161,8 @@ export function createAnnotationTool({ getCesium, getViewer, pickSurface, setToo
       showToast(t(kind === 'area' ? 'annotation.needArea' : 'annotation.needLine'))
       return
     }
-    const coordinates = points.map((point) => [point.lon, point.lat])
-    if (kind === 'area') coordinates.push([points[0].lon, points[0].lat])
+    const coordinates = points.map((point) => Number.isFinite(point.height) ? [point.lon, point.lat, point.height] : [point.lon, point.lat])
+    if (kind === 'area') coordinates.push(coordinates[0].slice())
     const geometry = singlePoint
       ? { type: 'Point', coordinates: coordinates[0] }
       : kind === 'area'
@@ -172,7 +173,7 @@ export function createAnnotationTool({ getCesium, getViewer, pickSurface, setToo
     if (typeof onFinish === 'function') {
       onFinish({
         type: 'Feature',
-        properties: { kind, source: 'manual', ...(style ? { style } : {}) },
+        properties: { kind, source: 'manual', ...(coordinates.every(p => p.length === 3) ? { height_mode: 'absolute', height_datum: 'WGS84_ellipsoid', height_source: points.every(p => p.source === points[0].source) ? points[0].source : 'mixed' } : {}), ...(style ? { style } : {}) },
         geometry,
       })
     }
@@ -188,7 +189,8 @@ export function createAnnotationTool({ getCesium, getViewer, pickSurface, setToo
     destroyHandler(state)
     const handler = new EventHandler(canvas)
     handler.setInputAction((event) => {
-      const surface = pickSurface?.(event?.position)
+      const hit = pickLocation?.(event?.position)
+      const surface = pickLocation ? hit?.position : pickSurface?.(event?.position)
       if (!surface) {
         showToast(t('toast.noSurface'))
         return
@@ -201,6 +203,8 @@ export function createAnnotationTool({ getCesium, getViewer, pickSurface, setToo
       current.points.push({
         lon: Cesium.Math.toDegrees(carto.longitude),
         lat: Cesium.Math.toDegrees(carto.latitude),
+        height: carto.height,
+        source: hit?.source ?? 'scene_pick',
       })
       current.cursor = surface
       if (current.kind === 'point' || current.kind === 'note') {

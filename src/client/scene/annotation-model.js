@@ -43,6 +43,7 @@ export const ANNOTATION_STANDARD_KEYS = new Set([
   'base_height_m',
   'ground_height_m',
   'baseHeight',
+  'height_mode', 'height_source', 'height_datum', 'terrain_offset_m',
 ])
 
 const isCustomAttributeKey = (key) => !ANNOTATION_RESERVED_KEYS.has(key) && !ANNOTATION_STANDARD_KEYS.has(key)
@@ -168,6 +169,18 @@ export function withAnnotationProperties(feature, patch = {}) {
     return { ok: false, error: 'invalid_feature' }
   }
   const next = { ...feature, properties: { ...(feature.properties ?? {}) } }
+  if (patch.height_source === 'terrain_sample' && patch.height_datum === 'WGS84_ellipsoid') {
+    next.properties.height_source = patch.height_source
+    next.properties.height_datum = patch.height_datum
+  }
+  if (patch.height_mode !== undefined) {
+    if (!['absolute', 'terrain', 'terrain_offset'].includes(patch.height_mode)) return { ok: false, error: 'invalid_height' }
+    next.properties.height_mode = patch.height_mode
+  }
+  if (patch.terrain_offset_m !== undefined) {
+    if (!Number.isFinite(patch.terrain_offset_m)) return { ok: false, error: 'invalid_height' }
+    next.properties.terrain_offset_m = patch.terrain_offset_m
+  }
   if (patch.name !== undefined) {
     const name = annotationText(patch.name, ANNOTATION_MAX_NAME)
     if (name === '') delete next.properties.name
@@ -414,7 +427,7 @@ export function annotationVertexAt(feature, ringIndex, vertexIndex) {
 }
 
 /** Move one vertex; the polygon ring stays closed (last == first stays true). */
-export function moveAnnotationVertex(feature, ringIndex, vertexIndex, lon, lat) {
+export function moveAnnotationVertex(feature, ringIndex, vertexIndex, lon, lat, height) {
   const editable = editableRings(feature)
   if (!editable) return { ok: false, error: 'unsupported_geometry' }
   const ring = editable.rings[ringIndex]
@@ -425,9 +438,11 @@ export function moveAnnotationVertex(feature, ringIndex, vertexIndex, lon, lat) 
   const rings = editable.rings.map((item) => item.slice())
   const closed = editable.kind === 'area' && rings[ringIndex].length > 1
   const wrapped = closed && vertexIndex === 0 ? rings[ringIndex].length - 1 : -1
-  rings[ringIndex][vertexIndex] = [lon, lat]
-  if (wrapped >= 0) rings[ringIndex][wrapped] = [lon, lat]
-  if (closed && vertexIndex === rings[ringIndex].length - 1) rings[ringIndex][0] = [lon, lat]
+  const z = Number.isFinite(height) ? height : ring[vertexIndex][2]
+  const position = Number.isFinite(z) ? [lon, lat, z] : [lon, lat]
+  rings[ringIndex][vertexIndex] = position
+  if (wrapped >= 0) rings[ringIndex][wrapped] = position.slice()
+  if (closed && vertexIndex === rings[ringIndex].length - 1) rings[ringIndex][0] = position.slice()
   return { ok: true, feature: withRings(feature, rings, editable.kind) }
 }
 
@@ -441,7 +456,7 @@ function ringCorners(ring, closed) {
 }
 
 /** Insert a vertex after `vertexIndex` (the ring is re-closed for polygons). */
-export function insertAnnotationVertex(feature, ringIndex, vertexIndex, lon, lat) {
+export function insertAnnotationVertex(feature, ringIndex, vertexIndex, lon, lat, height) {
   const editable = editableRings(feature)
   if (!editable || editable.kind === 'point') return { ok: false, error: 'unsupported_geometry' }
   const ring = editable.rings[ringIndex]
@@ -453,11 +468,11 @@ export function insertAnnotationVertex(feature, ringIndex, vertexIndex, lon, lat
   }
   const rings = editable.rings.map((item) => item.slice())
   const at = vertexIndex + 1
-  rings[ringIndex].splice(at, 0, [lon, lat])
+  rings[ringIndex].splice(at, 0, Number.isFinite(height) ? [lon, lat, height] : [lon, lat])
   if (editable.kind === 'area') {
     // A closed ring must keep last == first after any insert.
     const next = rings[ringIndex]
-    next[next.length - 1] = [next[0][0], next[0][1]]
+    next[next.length - 1] = next[0].slice()
   }
   return { ok: true, feature: withRings(feature, rings, editable.kind) }
 }
@@ -477,7 +492,7 @@ export function deleteAnnotationVertex(feature, ringIndex, vertexIndex) {
   const rings = editable.rings.map((item) => item.slice())
   if (closed && vertexIndex === 0) {
     rings[ringIndex].splice(0, 1)
-    rings[ringIndex][rings[ringIndex].length - 1] = [rings[ringIndex][0][0], rings[ringIndex][0][1]]
+    rings[ringIndex][rings[ringIndex].length - 1] = rings[ringIndex][0].slice()
   } else {
     rings[ringIndex].splice(vertexIndex, 1)
   }
@@ -491,7 +506,7 @@ export function translateAnnotation(feature, dLon, dLat) {
   if (!Number.isFinite(dLon) || !Number.isFinite(dLat)) return { ok: false, error: 'vertex_out_of_range' }
   const rings = editable.rings.map((ring) => ring.map((vertex) => {
     if (!Array.isArray(vertex) || vertex.length < 2) return vertex
-    return [Math.max(-180, Math.min(180, vertex[0] + dLon)), Math.max(-90, Math.min(90, vertex[1] + dLat))]
+    return [Math.max(-180, Math.min(180, vertex[0] + dLon)), Math.max(-90, Math.min(90, vertex[1] + dLat)), ...vertex.slice(2)]
   }))
   return { ok: true, feature: withRings(feature, rings, editable.kind) }
 }

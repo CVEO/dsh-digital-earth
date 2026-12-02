@@ -8,6 +8,8 @@
  */
 import { VECTOR_COLORS, vectorLabel } from './vector-style.js'
 
+import { measureLength, measureArea } from './measurement-geometry.js'
+
 const isMeasureTool = (mode) => mode === 'distance' || mode === 'area' || mode === 'height'
 
 const isPreviewActive = (mode, points) => {
@@ -162,6 +164,7 @@ export function createMeasurePreview({
       add({
         polyline: {
           positions: prop(Cesium, positionsGetter, [anchor, anchor]),
+          arcType: ['spatial', 'face'].includes(measureRef.current.basis) ? Cesium.ArcType?.NONE : Cesium.ArcType?.GEODESIC,
           width,
           material: dashMaterial(Cesium, color, dashLength),
           ...(depthColor ? { depthFailMaterial: dashMaterial(Cesium, depthColor, dashLength) } : {}),
@@ -179,9 +182,9 @@ export function createMeasurePreview({
           () => {
             if (!state.cursor) return ''
             try {
-              const seg = geodesicLength(Cesium, [anchor, state.cursor])
+              const seg = (measureRef.current.basis ? measureLength(Cesium, [anchor, state.cursor], measureRef.current.basis) : geodesicLength(Cesium, [anchor, state.cursor]))
               if (points.length === 1) return `+${formatDistance(seg)}`
-              const total = geodesicLength(Cesium, [...points, state.cursor])
+              const total = (measureRef.current.basis ? measureLength(Cesium, [...points, state.cursor], measureRef.current.basis) : geodesicLength(Cesium, [...points, state.cursor]))
               return t('measure.previewSegment', { seg: formatDistance(seg), total: formatDistance(total) })
             } catch {
               return ''
@@ -203,7 +206,7 @@ export function createMeasurePreview({
             () => {
               if (!state.cursor) return ''
               try {
-                return formatDistance(geodesicLength(Cesium, [anchor, state.cursor]))
+                return formatDistance((measureRef.current.basis ? measureLength(Cesium, [anchor, state.cursor], measureRef.current.basis) : geodesicLength(Cesium, [anchor, state.cursor])))
               } catch {
                 return ''
               }
@@ -236,7 +239,7 @@ export function createMeasurePreview({
           () => {
             if (!state.cursor) return ''
             try {
-              const area = planarArea(Cesium, [...points, state.cursor])
+              const area = (measureRef.current.basis ? measureArea(Cesium, [...points, state.cursor], measureRef.current.basis) : planarArea(Cesium, [...points, state.cursor]))
               return t('measure.previewArea', { area: formatArea(area) })
             } catch {
               return ''

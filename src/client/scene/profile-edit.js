@@ -13,6 +13,7 @@
  * Nothing here invents heights: the readout always comes from the engine points.
  */
 
+import { profileRoute } from '../analysis/profile-route.js'
 import { PROFILE_SURFACE_OFFSET_M } from '../analysis/math.js'
 
 /** Endpoints of an active profile analysis, or null when it is not a profile. */
@@ -136,10 +137,9 @@ export function createProfileEdit({ getCesium, getViewer, getRoot, pickSurface, 
     const endpoints = state.endpoints
     const points = analysis?.result?.points
     if (!Cesium || !endpoints || !Array.isArray(points) || points.length === 0) return []
-    const geodesic = new Cesium.EllipsoidGeodesic(
-      Cesium.Cartographic.fromDegrees(endpoints.from[0], endpoints.from[1]),
-      Cesium.Cartographic.fromDegrees(endpoints.to[0], endpoints.to[1]),
-    )
+    const path = analysis.result.path
+    const geodesic = path ? profileRoute(Cesium, path) : new Cesium.EllipsoidGeodesic(
+      Cesium.Cartographic.fromDegrees(...endpoints.from), Cesium.Cartographic.fromDegrees(...endpoints.to))
     const lastDistance = Number(points[points.length - 1]?.distance_m)
     const lengthM = Number(analysis?.result?.length_m)
     const totalDistance =
@@ -293,7 +293,7 @@ export function createProfileEdit({ getCesium, getViewer, getRoot, pickSurface, 
       showToast(t('profile.recomputing'))
       try {
         void Promise.resolve(
-          onRecompute?.({ from: next.from, to: next.to, source: profileHeightSource(state.analysis) }),
+          onRecompute?.({ from: next.from, to: next.to, ...(state.analysis.result.path ? { path: [next.from, ...state.analysis.result.path.slice(1, -1), next.to] } : {}), source: profileHeightSource(state.analysis) }),
         ).catch((error) => showToast(t('profile.recomputeFailed', { message: error?.message ?? String(error) })))
       } catch (error) {
         showToast(t('profile.recomputeFailed', { message: error?.message ?? String(error) }))

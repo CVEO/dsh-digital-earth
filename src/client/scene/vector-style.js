@@ -76,7 +76,7 @@ export function styleVectorOptions(Cesium, options, extraction = false) {
       ...line,
       width: extraction ? 2 : 4.5,
       ...(color instanceof Cesium.Color ? { material: vectorLineMaterial(Cesium, color, extraction ? 0.45 : 1.25) } : {}),
-      ...(line.clampToGround ? { classificationType: Cesium.ClassificationType.BOTH } : { arcType: Cesium.ArcType.NONE }),
+      ...(line.clampToGround ? { classificationType: line.classificationType ?? Cesium.ClassificationType.BOTH } : { arcType: line.arcType ?? Cesium.ArcType.NONE }),
     }
     if (line.depthFailMaterial && color instanceof Cesium.Color) {
       result.polyline.depthFailMaterial = new Cesium.PolylineDashMaterialProperty({
@@ -97,7 +97,7 @@ export function styleVectorOptions(Cesium, options, extraction = false) {
     if (options.polygon.material instanceof Cesium.Color) {
       result.polygon.material = options.polygon.material.withAlpha(hasElevation ? 0.34 : extraction ? 0.09 : 0.16)
     }
-    if (!hasElevation) result.polygon.classificationType = Cesium.ClassificationType.BOTH
+    if (!hasElevation) result.polygon.classificationType = options.polygon.classificationType ?? Cesium.ClassificationType.BOTH
   }
   if (options.rectangle && options.rectangle.material instanceof Cesium.Color) {
     result.rectangle = { ...options.rectangle, material: options.rectangle.material.withAlpha(0.24), outline: false }

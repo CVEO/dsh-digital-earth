@@ -11,6 +11,8 @@
  * The factory receives lazy ref getters instead of the refs themselves so the
  * module never holds a stale viewer/layer list across panel remounts.
  */
+import { resolveEarthworkSite, runEarthwork } from './earthwork-run.js'
+import { profileRoute } from './profile-route.js'
 import { createHeightService, DEFAULT_SAMPLE_BUDGET } from './height-service.js'
 import { resolveAnalysisTarget } from './source-policy.js'
 import { ANALYSIS_ENTITY_PREFIX, ANALYSIS_MIN_SAMPLES, PROFILE_MAX_SAMPLES, PROFILE_SURFACE_OFFSET_M, analysisClipPlane, analysisColorAt, analysisInteger, analysisLocalizeClipPlane, analysisLonLat, analysisObserver, analysisRegion, analysisRound, analysisSunAngles, autoProfileSamples, sampleProfileEntries } from './math.js'
@@ -76,6 +78,7 @@ export function createAnalysisEngine(deps) {
 
       /** Remove every analysis entity and restore the pre-analysis scene state. */
       function clearAnalysis() {
+        analysisRef.current.revision = (analysisRef.current.revision ?? 0) + 1
         const viewer = viewerRef.current
         const state = analysisRef.current
         const cleared = state.operation ? [state.operation] : []
@@ -106,11 +109,11 @@ export function createAnalysisEngine(deps) {
         }
         const heightMode = args.source === 'terrain' ? 'terrain' : 'tiles'
         const ellipsoid = viewer.scene.globe.ellipsoid
-        const geodesic = new Cesium.EllipsoidGeodesic(
-          Cesium.Cartographic.fromDegrees(from[0], from[1]),
-          Cesium.Cartographic.fromDegrees(to[0], to[1]),
-          ellipsoid,
-        )
+        const path = Array.isArray(args.path) ? args.path.map(analysisLonLat) : [from, to]
+        if (path.length < 2 || path.length > PROFILE_MAX_SAMPLES || path.some(point => !point)) {
+          throw new Error(`analysis: [invalid_path] next: ${t('profile.pathLimit', { n: PROFILE_MAX_SAMPLES })}`)
+        }
+        const geodesic = profileRoute(Cesium, path, ellipsoid)
         const length = Number.isFinite(geodesic.surfaceDistance) ? geodesic.surfaceDistance : 0
         const isAutoSamples = args.samples === undefined || args.samples === null || args.samples === 'auto'
         const requestedSamples = isAutoSamples ? null : analysisInteger(args.samples, 128, 8, PROFILE_MAX_SAMPLES)
@@ -196,6 +199,7 @@ export function createAnalysisEngine(deps) {
           from,
           to,
           samples: points.length,
+          ...(args.path ? { path } : {}),
           requested_samples: requestedSamples,
           samples_mode: requestedSamples === null ? 'auto' : 'fixed',
           length_m: analysisRound(length, 1),
@@ -625,12 +629,15 @@ export function createAnalysisEngine(deps) {
           const cleared = clearAnalysis()
           return { operation: 'clear', layer: null, cleared }
         }
-        if (operation !== 'profile' && operation !== 'flood' && operation !== 'sunlight' && operation !== 'clip' && operation !== 'skyline') {
+        const revision = (analysisRef.current.revision ?? 0) + 1
+        analysisRef.current.revision = revision
+        if (operation !== 'earthwork' && operation !== 'profile' && operation !== 'flood' && operation !== 'sunlight' && operation !== 'clip' && operation !== 'skyline') {
           throw new Error(
-            `analysis: 不支持的分析类型 "${String(args.action)}"。next: 使用 profile / flood / skyline / sunlight / clip / clear。`,
+            `analysis: 不支持的分析类型 "${String(args.action)}"。next: 使用 profile / flood / skyline / sunlight / clip / clear / earthwork。`,
           )
         }
         // source-policy.js: one height source per run; a 3DGS layer is never sampled.
+        if (operation === 'earthwork') args = resolveEarthworkSite(args, deps.getEarthworkSites)
         const target = resolveAnalysisTarget({ operation, args, layers: layersRef.current, findLayer })
         args = target.args
         let layer = target.layer
@@ -640,7 +647,11 @@ export function createAnalysisEngine(deps) {
         // heights came from, so the tool result can warn instead of hiding it.
         const sampler = createHeightService({ Cesium, viewer, layer })
         let result
-        if (operation === 'profile') result = await analyzeProfile(Cesium, viewer, layer, args, sampler)
+        if (operation === 'earthwork') result = await runEarthwork(Cesium, viewer, args, sampler, {
+          isCurrent: () => revision === analysisRef.current.revision && viewer === viewerRef.current,
+          getTerrainSource: deps.getTerrainSource, clear: clearAnalysis, begin: beginAnalysis, add: analysisAdd, publish: setAnalysis,
+        })
+        else if (operation === 'profile') result = await analyzeProfile(Cesium, viewer, layer, args, sampler)
         else if (operation === 'flood') result = await analyzeFlood(Cesium, viewer, layer, args, sampler)
         else if (operation === 'skyline') result = await analyzeSkyline(Cesium, viewer, layer, args, sampler)
         else if (operation === 'sunlight') result = analyzeSunlight(Cesium, viewer, layer, args)

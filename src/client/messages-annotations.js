@@ -8,6 +8,25 @@
 
 export const ANNOTATION_MESSAGES = {
   zh: {
+    'measure.noHeight': '缺少顶点高程。请提供椭球高或先加载覆盖所有顶点的地形。',
+    'annotation.legacy_ground': '原有贴地显示',
+    'annotation.sampleTerrain': '从当前地形采高',
+    'annotation.noTerrainSample': '当前地形未能覆盖全部顶点，原坐标已保留',
+    'measure.basis': '计算方式',
+    'measure.geodesic': '椭球距离',
+    'measure.spatial': '空间直线距离',
+    'measure.horizontal': '局部水平投影面积',
+    'measure.face': '三维面面积',
+    'measure.ellipsoid': '椭球面积',
+    'measure.ellipsoid_height': '椭球高差',
+    'measure.legacy': '历史算法',
+
+    'annotation.heightMode': '高度方式',
+    'annotation.absolute': '固定三维位置',
+    'annotation.terrain': '贴地形',
+    'annotation.terrain_offset': '顶点相对地形',
+    'annotation.offset': '离地偏移（m）',
+
     'annotation.name': '名称',
     'annotation.namePlaceholder': '例如：研究区、采样点、临时便道',
     'annotation.note': '备注',
@@ -77,6 +96,25 @@ export const ANNOTATION_MESSAGES = {
     'annotation.quickDraw': '+ 绘制标注',
   },
   en: {
+    'measure.noHeight': 'Missing vertex elevation. Supply ellipsoid heights or load terrain covering all vertices.',
+    'annotation.legacy_ground': 'Original surface drape',
+    'annotation.sampleTerrain': 'Sample current terrain',
+    'annotation.noTerrainSample': 'Terrain did not cover every vertex. The original coordinates were kept.',
+    'measure.basis': 'Measurement method',
+    'measure.geodesic': 'Ellipsoid distance',
+    'measure.spatial': 'Spatial straight-line distance',
+    'measure.horizontal': 'Local horizontal footprint',
+    'measure.face': 'Triangulated 3D face',
+    'measure.ellipsoid': 'Ellipsoid area',
+    'measure.ellipsoid_height': 'Ellipsoid height difference',
+    'measure.legacy': 'Legacy method',
+
+    'annotation.heightMode': 'Height mode',
+    'annotation.absolute': 'Fixed 3D position',
+    'annotation.terrain': 'Drape on terrain',
+    'annotation.terrain_offset': 'Vertices relative to terrain',
+    'annotation.offset': 'Terrain offset (m)',
+
     'annotation.name': 'Name',
     'annotation.namePlaceholder': 'e.g. study area, sample point, temporary road',
     'annotation.note': 'Note',

@@ -58,6 +58,10 @@ function renderAnalyzeResult(value) {
     if (Number.isFinite(stats.loss_m)) height.push(`loss ${stats.loss_m.toFixed(1)} m`)
     if (height.length > 0) lines.push(`Elevation: ${height.join(', ')}.`)
     lines.push('Call earth_capture if the user should see the drawn profile.')
+  } else if (operation === 'earthwork') {
+    lines.push(`Terrain surface area ${value.terrain_surface_m2?.toFixed(2)} m²; footprint ${value.footprint_m2?.toFixed(2)} m²; area coverage ${(100*value.coverage_ratio).toFixed(1)}%.`)
+    if (value.design_height !== undefined) lines.push(`Design ${value.design_height} m (WGS84 ellipsoidal); cut ${value.cut_m3.toFixed(2)} m³; fill ${value.fill_m3.toFixed(2)} m³; net cut ${value.net_cut_m3.toFixed(2)} m³.`)
+    lines.push(`Estimated from ${value.samples_with_data}/${value.samples_total} terrain samples. Missing area ${value.missing_m2?.toFixed(2)} m² excluded.`)
   } else if (operation === 'flood') {
     const details = []
     if (isPlainObject(value.region)) {

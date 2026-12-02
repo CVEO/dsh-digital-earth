@@ -14,7 +14,7 @@
  * the result numbers and the coordinate conversion are testable without a
  * viewer or a browser.
  */
-import { geodesicLength, planarArea } from '../format.js'
+import { measureLength, measureArea } from './measurement-geometry.js'
 
 const round = (value, digits = 3) => Math.round(value * 10 ** digits) / 10 ** digits
 const degrees = (radians) => (radians * 180) / Math.PI
@@ -24,25 +24,27 @@ const degrees = (radians) => (radians * 180) / Math.PI
  * `measureAgentOverlay` so the layer row and the export keep one shape.
  * Returns null while the measurement is still incomplete.
  */
-export function measureResultOf(Cesium, mode, points) {
+export function measureResultOf(Cesium, mode, points, basis) {
   if (!Cesium || !Array.isArray(points)) return null
   if (mode === 'distance' && points.length >= 2) {
-    const distance = geodesicLength(Cesium, points)
+    const distance = measureLength(Cesium, points, basis)
     return {
       mode,
       points: points.length,
       drawn: true,
+      basis: basis ?? 'geodesic',
       distance_m: round(distance, 1),
       distance_km: round(distance / 1000, 4),
     }
   }
   if (mode === 'area' && points.length >= 3) {
-    const area = planarArea(Cesium, points)
-    const perimeter = geodesicLength(Cesium, [...points, points[0]])
+    const area = measureArea(Cesium, points, basis)
+    const perimeter = measureLength(Cesium, [...points, points[0]], basis)
     return {
       mode,
       points: points.length,
       drawn: true,
+      basis: basis ?? 'horizontal',
       area_m2: round(area, 1),
       area_km2: round(area / 1e6, 6),
       perimeter_m: round(perimeter, 1),
@@ -58,6 +60,7 @@ export function measureResultOf(Cesium, mode, points) {
       mode,
       points: 2,
       drawn: true,
+      basis: 'ellipsoid_height',
       height_m: round(height, 2),
       height_from_m: round(left.height, 2),
       height_to_m: round(right.height, 2),
@@ -89,5 +92,5 @@ export function buildMeasureCommand(Cesium, { mode = null, points = [], result =
   if (!result) return null
   const coords = measureLonLatHeights(Cesium, points)
   if (!coords) return null
-  return { mode, points: coords, draw: true, result, origin }
+  return { mode, points: coords, ...(result.basis ? { basis: result.basis } : {}), draw: true, result, origin }
 }

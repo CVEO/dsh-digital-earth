@@ -579,7 +579,8 @@ test('annotation-tool & actions：note 单击即落点且透传所选 style 到�
   assert.equal(handlers.length, 1)
   handlers[0].emit(Cesium.ScreenSpaceEventType.LEFT_CLICK, { position: { x: 100, y: 100 } })
   assert.equal(finished.length, 1)
-  assert.deepEqual(finished[0].properties, { kind: 'note', source: 'manual', style: 'violet' })
+  assert.deepEqual(finished[0].properties, { kind: 'note', source: 'manual', style: 'violet', height_mode: 'absolute', height_datum: 'WGS84_ellipsoid', height_source: 'scene_pick' })
+  assert.equal(finished[0].geometry.coordinates[2], 22)
   assert.equal(finished[0].geometry.type, 'Point')
 
   // annotationActions.add forwards feature.properties.style into draw(geojson, style, caption)
@@ -686,7 +687,7 @@ test('VectorCard：分类/色标/面拉伸控件、快捷键提示按几何显�
     assert.equal(findSaveBtn().props.disabled, true)
 
     // 4) Change kind, style swatch ('warm'), height_m (28)
-    const select = findNodes(r.getTree(), (n) => n.type === 'select')[0]
+    const select = findNodes(r.getTree(), (n) => n.type === 'select' && n.props.value === 'area')[0]
     select.props.onChange({ target: { value: 'note' } })
 
     const warmSwatch = findNodes(

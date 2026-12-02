@@ -10,6 +10,10 @@
 const allowedSourcesFor = (operation) => (operation === 'flood' ? ['terrain', 'surface'] : ['tiles', 'terrain'])
 
 export function resolveAnalysisTarget({ operation, args = {}, layers = [], findLayer }) {
+  if (operation === 'earthwork') {
+    if ((args.source && args.source !== 'terrain') || args.layer) throw new Error('analysis: earthwork requires terrain. next: omit layer and use source terrain.')
+    return { args: { ...args, source: 'terrain' }, source: 'terrain', layer: null }
+  }
   const heightOperation = operation === 'profile' || operation === 'flood' || operation === 'skyline'
   let source = ''
   let nextArgs = args

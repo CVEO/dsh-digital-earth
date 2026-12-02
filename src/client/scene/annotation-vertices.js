@@ -41,7 +41,7 @@ export function annotationHandlePoints(feature) {
     const vertex = editable.ring[index]
     if (!Array.isArray(vertex) || vertex.length < 2) continue
     if (!Number.isFinite(vertex[0]) || !Number.isFinite(vertex[1])) continue
-    handles.push({ ringIndex: 0, vertexIndex: index, lon: vertex[0], lat: vertex[1] })
+    handles.push({ ringIndex: 0, vertexIndex: index, lon: vertex[0], lat: vertex[1], ...(Number.isFinite(vertex[2]) ? { height: vertex[2] } : {}) })
   }
   return handles
 }
@@ -55,7 +55,7 @@ export function annotationCenterPoint(handles) {
     lon += handle.lon
     lat += handle.lat
   }
-  return { lon: lon / handles.length, lat: lat / handles.length }
+  return { lon: lon / handles.length, lat: lat / handles.length, ...(handles.every(p => Number.isFinite(p.height)) ? { height: handles.reduce((sum, p) => sum + p.height, 0) / handles.length } : {}) }
 }
 
 /**
@@ -84,7 +84,7 @@ export function annotationInsertPoint(feature, vertexIndex) {
   const a = editable.ring[after]
   const b = editable.ring[next]
   if (!Array.isArray(a) || !Array.isArray(b)) return { ok: false, error: 'vertex_out_of_range' }
-  return { ok: true, after, lon: (a[0] + b[0]) / 2, lat: (a[1] + b[1]) / 2 }
+  return { ok: true, after, lon: (a[0] + b[0]) / 2, lat: (a[1] + b[1]) / 2, ...(Number.isFinite(a[2]) && Number.isFinite(b[2]) ? { height: (a[2] + b[2]) / 2 } : {}) }
 }
 
 /** True when the feature has an editable ring (point/note features do not). */

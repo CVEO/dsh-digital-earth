@@ -11,8 +11,9 @@
  * Both entry points are DOM-free apart from the viewer they are handed, which
  * keeps them testable with a fake Cesium/viewer pair.
  */
-import { formatArea, formatDistance, geodesicLength, planarArea } from '../format.js'
+import { formatArea, formatDistance } from '../format.js'
 import { VECTOR_COLORS, vectorLabel } from './vector-style.js'
+import { drawMeasuredFace } from './measurement-geometry.js'
 import { buildMeasureCommand, measureResultOf } from './measure-commit.js'
 
 /**
@@ -34,7 +35,7 @@ export function drawMeasurePreview({ Cesium, viewer, state, mode, t, vector, onI
   state.entities = []
   const points = state.points
   state.mode = mode
-  state.result = measureResultOf(Cesium, mode, points)
+  state.result = measureResultOf(Cesium, mode, points, state.basis)
   const descriptor = { group: 'local-measure', kind: t('layers.vectorMeasured'), title: t(`tool.${mode}`), summary: '' }
   const add = (options) => {
     const entity = vector.add(options, descriptor)
@@ -56,12 +57,13 @@ export function drawMeasurePreview({ Cesium, viewer, state, mode, t, vector, onI
     })
   }
   if (mode === 'distance' && points.length >= 2) {
-    add({ polyline: { positions: points, width: 2, material: accent, depthFailMaterial: accent } })
-    const total = geodesicLength(Cesium, points)
-    label(points[points.length - 1], t('measure.total', { value: formatDistance(total) }))
-    onInfo?.({ text: t('measure.distance', { value: formatDistance(total) }) })
+    add({ polyline: { positions: points, arcType: state.basis === 'spatial' ? Cesium.ArcType?.NONE : Cesium.ArcType?.GEODESIC, width: 2, material: accent, depthFailMaterial: accent } })
+    const total = state.result.distance_m
+    label(points[points.length - 1], `${t(`measure.${state.result.basis}`)} · ${formatDistance(total)}`)
+    onInfo?.({ text: `${t(`measure.${state.result.basis}`)} · ${formatDistance(total)}` })
   } else if (mode === 'area' && points.length >= 3) {
-    add({
+    if (state.basis === 'face') drawMeasuredFace(Cesium, points, add, accent)
+    else add({
       polygon: {
         hierarchy: new Cesium.PolygonHierarchy(points),
         perPositionHeight: true,
@@ -71,10 +73,10 @@ export function drawMeasurePreview({ Cesium, viewer, state, mode, t, vector, onI
       },
     })
     add({ polyline: { positions: [...points, points[0]], width: 2.5, material: accent, depthFailMaterial: accent.withAlpha(0.3) } })
-    const area = planarArea(Cesium, points)
+    const area = state.result.area_m2
     const center = Cesium.BoundingSphere.fromPoints(points).center
-    label(center, t('measure.areaLabel', { value: formatArea(area) }))
-    onInfo?.({ text: t('measure.area', { value: formatArea(area) }) })
+    label(center, `${t(`measure.${state.result.basis}`)} · ${formatArea(area)}`)
+    onInfo?.({ text: `${t(`measure.${state.result.basis}`)} · ${formatArea(area)}` })
   } else if (mode === 'height' && points.length === 2) {
     add({
       polyline: { positions: points, width: 2, material: accent, depthFailMaterial: accent.withAlpha(0.3) },
@@ -105,7 +107,7 @@ export function drawMeasurePreview({ Cesium, viewer, state, mode, t, vector, onI
  */
 export function commitMeasurementToOverlay({ Cesium, state, overlay }) {
   if (!Cesium || !state || !overlay) return null
-  const result = state.result ?? measureResultOf(Cesium, state.mode, state.points)
+  const result = state.result ?? measureResultOf(Cesium, state.mode, state.points, state.basis)
   const command = buildMeasureCommand(Cesium, { mode: state.mode, points: state.points, result })
   if (!command) return null
   const entities = Array.isArray(state.entities) ? state.entities : []

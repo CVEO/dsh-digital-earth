@@ -3,6 +3,7 @@
  *
  * v1.5 host split: implementation moved verbatim from the index.js monolith.
  */
+import { earthworkRings } from '../../shared/earthwork-boundary.js'
 import { ANALYZE_TIMEOUT_MS } from '../constants.js'
 import { PANEL_CLOSED_MESSAGE, SESSION_FALLBACK_NOTE, asResultObject, resolveSessionTarget, scrubToken } from '../session.js'
 import { formatMeasureDistance } from './measure.js'
@@ -20,7 +21,7 @@ const ANALYZE_TOOL_NAME = 'earth_analyze'
 // the compact text; the panel owns sampling, Cesium entities and the card.
 // ---------------------------------------------------------------------------
 
-export const ANALYZE_ACTIONS = ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear']
+export const ANALYZE_ACTIONS = ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear', 'earthwork']
 const ANALYZE_PARAMETER_NAMES = new Set([
   'action',
   'layer',
@@ -28,6 +29,10 @@ const ANALYZE_PARAMETER_NAMES = new Set([
   'to',
   'samples',
   'region',
+  'polygon',
+  'holes',
+  'annotation',
+  'design_height',
   'water_height',
   'grid',
   'datetime',
@@ -63,7 +68,7 @@ const ANALYZE_PARAMETERS = {
     action: {
       type: 'string',
       enum: ANALYZE_ACTIONS,
-      description: 'profile: elevation along the from→to line; flood: water height over a region; sunlight: sun position and shadows at a time; clip: cut the 3D Tiles with a horizontal plane at a height; skyline: elevation-angle profile from an observer along a direction; clear: remove the active analysis.',
+      description: 'earthwork: terrain surface area and optional cut/fill quantities for a site; profile: elevation along the from→to line; flood: water height over a region; sunlight: sun position and shadows at a time; clip: cut the 3D Tiles with a horizontal plane at a height; skyline: elevation-angle profile from an observer along a direction; clear: remove the active analysis.',
     },
     layer: {
       type: 'string',
@@ -97,6 +102,16 @@ const ANALYZE_PARAMETERS = {
       additionalProperties: false,
       description: `flood area in WGS84 degrees, required for flood: west<east, south<north, and each span at most ${ANALYZE_MAX_REGION_SPAN} degrees.`,
     },
+    polygon: {
+      type: 'array', minItems: 3, maxItems: 129, items: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } },
+      description: 'earthwork: simple WGS84 site boundary within a 10 km radius, up to 128 distinct vertices, optional repeated closing vertex.',
+    },
+    holes: {
+      type: 'array', maxItems: 41, items: { type: 'array', minItems: 3, maxItems: 129, items: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } } },
+      description: 'earthwork: excluded interior rings, inside the outer polygon. Maximum 128 distinct vertices across all rings.',
+    },
+    annotation: { type: 'string', description: 'earthwork: reuse an earth_scene status annotations.earthwork_sites id, including holes. Supply instead of polygon/holes.' },
+    design_height: { type: 'number', description: 'earthwork: optional constant WGS84 ellipsoidal design elevation (m). Omit for terrain surface area only.' },
     water_height: {
       type: 'number',
       minimum: ANALYZE_MIN_WATER_HEIGHT,
@@ -139,8 +154,8 @@ const ANALYZE_PARAMETERS = {
 }
 
 const ANALYZE_DESCRIPTION = [
-  'Analyze the digital earth panel: profile elevation along a line, flood a region at a water height, check sunlight and shadows, clip the 3D Tiles with a horizontal plane, build a skyline elevation-angle profile from an observer, or clear the active analysis.',
-  'One analysis at a time: profile, flood, sunlight, clip and skyline replace the previous active analysis; clear removes it and reports what was cleared.',
+  'Build a skyline elevation-angle profile or analyze a site. earthwork estimates terrain surface area and cut/fill against an optional constant design_height. Reports valid area coverage.',
+  'One analysis at a time: profile, flood, sunlight, clip, earthwork and skyline replace the previous active analysis; clear removes it and reports what was cleared.',
   'Height source is explicit and single per run: profile/skyline take source "tiles" (3D Tiles surface; mesh only, 3DGS has no sampleable surface) or "terrain"; flood takes "terrain" (default, strict ground) or "surface" (explicit approximate flood on the 3D surface). Never mixes 3D Tiles and terrain heights in one result. clip works on mesh 3D Tiles only; sunlight is independent of height sources and shadows apply to mesh/terrain, not 3DGS splats.',
   'Take coordinates from the user, from earth_scene status/pick, or from loaded data; never guess. The layer is optional; "tiles"/"surface" runs pick the topmost visible mesh layer unless a layer is given.',
   'Returns compact metrics, not a full sampling grid; call earth_capture if the user should see the drawn result.',
@@ -344,6 +359,25 @@ export function normalizeAnalyzeRequest(raw) {
   const args = { action }
   if (input.layer !== undefined) args.layer = normalizeAnalyzeLayer(input.layer)
 
+  if (action === 'earthwork') {
+    rejectAnalyzeKeys(input, action, new Set(['polygon', 'holes', 'annotation', 'design_height', 'source']))
+    if (input.source !== undefined && input.source !== 'terrain') throw analyzeError('earthwork requires terrain.')
+    if (input.annotation !== undefined) {
+      if (typeof input.annotation !== 'string' || !input.annotation.trim() || input.polygon || input.holes) throw analyzeError('Use either annotation or polygon with optional holes.')
+      args.annotation = input.annotation.trim()
+    } else {
+      try {
+        const [polygon, ...holes] = earthworkRings(input.polygon, input.holes)
+        args.polygon = polygon
+        if (holes.length) args.holes = holes
+      } catch { throw analyzeError('earthwork needs a polygon with optional holes, up to 128 distinct vertices in total.') }
+    }
+    if (input.design_height !== undefined) {
+      if (!Number.isFinite(input.design_height)) throw analyzeError('design_height must be finite.')
+      args.design_height = input.design_height
+    }
+    return { args }
+  }
   if (action === 'profile') {
     rejectAnalyzeKeys(input, 'profile', new Set(['layer', 'from', 'to', 'samples', 'source']))
     const profileSource = normalizeAnalyzeSource(input, 'profile')
