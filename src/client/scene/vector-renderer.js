@@ -137,12 +137,14 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
           isPerPos3d ? Cesium.Cartesian3.fromDegreesArrayHeights(flat3d(ring)) : Cesium.Cartesian3.fromDegreesArray(flat2d(ring)),
         ),
       )
+      const classificationType = !isPerPos3d && !isExtruded ? Cesium?.ClassificationType?.BOTH : undefined
       const polygonSpec = {
         hierarchy: new Cesium.PolygonHierarchy(outer, holes),
         material: polyColor.withAlpha(isExtruded || isPerPos3d ? 0.36 : 0.26),
         outline: isExtruded || isPerPos3d,
         ...(isExtruded || isPerPos3d ? { outlineColor: polyColor.withAlpha(0.95) } : {}),
         perPositionHeight: isPerPos3d,
+        ...(classificationType !== undefined ? { classificationType } : {}),
         ...(isExtruded ? { height: volume.baseHeight, extrudedHeight: volume.extrudedHeight } : {}),
       }
       add({ polygon: polygonSpec })

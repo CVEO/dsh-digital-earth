@@ -29,9 +29,10 @@
 import { classHex, classKeyOf } from './annotation-scheme.js'
 import { ringAreaSquareMeters } from './ring-area.js'
 import { polygonLooksLikeBox, ringCrossesItself, visionError } from './vision-geometry.js'
-import { classWindows, traceWindows, agreesWithProposal, TRACE_ANGLE, unrotateOutline } from './instance-crops.js'
-import { sameFootprint } from './instance-overlap.js'
+import { classWindows, traceWindows, agreesWithProposal, TRACE_ANGLE, unrotateOutline, normalizeRegion, resolveAoiRegion, boxAgreement, matchesProposalBox } from './instance-crops.js'
+import { mergeSeamCandidates } from './instance-seam-merge.js'
 import { captureOrtho } from './ortho-capture.js'
+import { rectCornersLonLat } from './extraction-frame.js'
 
 /** Frozen knobs for one extraction run (bounds mirror the host route). */
 export const INSTANCE_LIMITS = Object.freeze({
@@ -152,35 +153,37 @@ function expandRect(core, margin, width, height) {
 }
 
 /**
- * Core windows + their padded request rects for one frame size.
+ * Core windows + their padded request rects for one frame size (or an AOI sub-region).
  *
  * Exported so the window arithmetic is testable without a viewer. Every returned
- * `rect` is inside the frame and at most `tileSize` (≤1024) on both edges.
+ * `rect` is inside the frame and at most `1024` px on both edges.
  */
-export function planTileWindows({ width, height, tileSize = INSTANCE_LIMITS.tileSize, halo = INSTANCE_LIMITS.halo } = {}) {
+export function planTileWindows({ width, height, tileSize = INSTANCE_LIMITS.tileSize, halo = INSTANCE_LIMITS.halo, region = null } = {}) {
   const widthPx = Math.round(Number(width))
   const heightPx = Math.round(Number(height))
   if (!(widthPx >= 32) || !(heightPx >= 32)) throw invalidRequest('image', 'Captured frame must be at least 32x32 device pixels.')
   const tiling = normalizeTiling(tileSize, halo)
+  const bounds = normalizeRegion(region, widthPx, heightPx)
   const step = tiling.tileSize - 2 * tiling.halo
-  // One window when the whole frame fits one request tile; otherwise the
-  // reference split applies to BOTH axes (a 1536x768 frame gets 3x2 windows).
-  const singleWindow = widthPx <= tiling.tileSize && heightPx <= tiling.tileSize
-  const columns = singleWindow ? 1 : Math.ceil(widthPx / step)
-  const rows = singleWindow ? 1 : Math.ceil(heightPx / step)
-  const coreWidth = Math.ceil(widthPx / columns)
-  const coreHeight = Math.ceil(heightPx / rows)
+  // One window when the region fits one request tile; otherwise split both axes.
+  const singleWindow = bounds.width <= tiling.tileSize && bounds.height <= tiling.tileSize
+  const columns = singleWindow ? 1 : Math.ceil(bounds.width / step)
+  const rows = singleWindow ? 1 : Math.ceil(bounds.height / step)
+  const coreWidth = Math.ceil(bounds.width / columns)
+  const coreHeight = Math.ceil(bounds.height / rows)
   const windows = []
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
+      const left = bounds.left + column * coreWidth
+      const top = bounds.top + row * coreHeight
       const core = {
-        left: column * coreWidth,
-        top: row * coreHeight,
-        width: Math.min(coreWidth, widthPx - column * coreWidth),
-        height: Math.min(coreHeight, heightPx - row * coreHeight),
+        left,
+        top,
+        width: Math.min(coreWidth, bounds.left + bounds.width - left),
+        height: Math.min(coreHeight, bounds.top + bounds.height - top),
       }
       const rect = expandRect(core, tiling.halo, widthPx, heightPx)
-      /* Defensive: the tiling rules above keep this ≤ tileSize, but a future
+      /* Defensive: the tiling rules above keep this ≤ 1024, but a future
          change must fail loudly instead of sending an oversized image. */
       if (rect.width > 1024 || rect.height > 1024) {
         throw visionError('too_large', { stage: 'tiling', detail: `Window ${rect.width}x${rect.height} exceeds 1024 px.` })
@@ -314,35 +317,14 @@ function buildCandidate(raw, window, classesById, source) {
 }
 
 /**
- * Merge one candidate into the kept list.
- *
- * Use overlap of traced interiors to distinguish seam duplicates from adjacent
- * parcels with overlapping bounding boxes. A non-clipped copy replaces a clipped one,
- * otherwise the larger copy wins.
+ * Merge or deduplicate one candidate into the kept list via instance-seam-merge.
  */
-function keepCandidate(kept, candidate) {
-  let duplicateIndex = -1
-  for (let index = 0; index < kept.length; index += 1) {
-    const existing = kept[index]
-    if (existing.classKey !== candidate.classKey) continue
-    if (
-      boxesIntersect(existing.bbox, candidate.bbox) &&
-      sameFootprint(existing, candidate, INSTANCE_LIMITS.duplicateOverlap)
-    ) {
-      duplicateIndex = index
-      break
-    }
-  }
-  if (duplicateIndex < 0) {
-    kept.push(candidate)
-    return 'kept'
-  }
-  const existing = kept[duplicateIndex]
-  const replace =
-    (existing.clipped === true && candidate.clipped !== true) ||
-    (existing.clipped === candidate.clipped && candidate.areaPx > existing.areaPx)
-  if (replace) kept[duplicateIndex] = candidate
-  return 'duplicate'
+function keepCandidate(kept, candidate, source) {
+  return mergeSeamCandidates(kept, candidate, {
+    duplicateOverlap: INSTANCE_LIMITS.duplicateOverlap,
+    cutTolerancePx: INSTANCE_LIMITS.cutTolerancePx,
+    source,
+  })
 }
 
 function buildFeature(candidate) {
@@ -387,14 +369,16 @@ async function postWindow({ url, image, classes, fetchImpl, signal, mode, slots,
   if (!response || response.ok !== true) {
     let payload = null
     try { payload = await response.json() } catch { payload = null }
-    if (typeof payload?.code === 'string') return { error: payload.code, usage:payload.usage }
+    const detail = typeof payload?.diagnostic?.detail === 'string' ? payload.diagnostic.detail : ''
+    if (typeof payload?.code === 'string') return { error: payload.code, usage: payload.usage, ...(detail ? { detail } : {}) }
     const status = Number(response?.status)
-    return { error: Number.isFinite(status) && status > 0 ? `http_${status}` : 'http_error' }
+    return { error: Number.isFinite(status) && status > 0 ? `http_${status}` : 'http_error', ...(detail ? { detail } : {}) }
   }
   let payload = null
   try { payload = await response.json() } catch { return { error: 'invalid_json' } }
   if (!payload || payload.ok !== true || !Array.isArray(mode === 'locate' ? payload.boxes : payload.instances)) {
-    return { error: typeof payload?.code === 'string' ? payload.code : 'invalid_result' }
+    const detail = typeof payload?.diagnostic?.detail === 'string' ? payload.diagnostic.detail : ''
+    return { error: typeof payload?.code === 'string' ? payload.code : 'invalid_result', ...(detail ? { detail } : {}) }
   }
   return { payload }
 }
@@ -449,13 +433,20 @@ export async function segmentInstances({
   halo = INSTANCE_LIMITS.halo,
   sessionId = null,
   multiScale = false,
+  grounded = undefined,
   namedLabels = false,
   separateClasses = false,
   reuse = false,
+  concurrency = 1,
+  batchTrace = true,
+  narrowFov = false,
+  refiner = null,
   maxDepth = INSTANCE_LIMITS.maxDepth,
   maxCalls = INSTANCE_LIMITS.maxCalls,
   signal = null,
+  onCaptured,
   onProgress,
+  onScanTile = null,
   fetchImpl = globalThis.fetch,
   captureFrame = captureOrtho,
 } = {}) {
@@ -466,6 +457,7 @@ export async function segmentInstances({
   if (!url) throw visionError('unavailable', { stage: 'instance_segment', detail: 'meta.visionInstancesUrl is missing.' })
   if (typeof fetchImpl !== 'function') throw visionError('unavailable', { stage: 'instance_segment', detail: 'fetch is unavailable.' })
   const tiling = normalizeTiling(tileSize, halo)
+  const workerCount = normalizeInteger(concurrency, 1, 8, 'concurrency')
   const depthLimit = normalizeInteger(maxDepth, 0, 3, 'maxDepth')
   const callLimit = normalizeInteger(maxCalls, 1, 500, 'maxCalls')
   const filterBBox = normalizeBBoxFilter(bbox)
@@ -477,11 +469,13 @@ export async function segmentInstances({
   const failedWindows = []
   let modelRoute = null
   let modelUsed = null
+  let lastDetail = ''
   let calls = 0
   let reusedCalls = 0
   let measuredCalls = 0
   let totalTokens = 0
   let windows = 0
+  let completedWindows = 0
   let cancelled = false
   let capture = null
 
@@ -509,6 +503,7 @@ export async function segmentInstances({
           ? { width: capture.width, height: capture.height, bbox: capture.bbox }
           : { width: 0, height: 0, bbox: null },
         errors,
+        ...(lastDetail ? { lastDetail } : {}),
       },
     }
   }
@@ -519,7 +514,7 @@ export async function segmentInstances({
   }
 
   try {
-    capture = await captureFrame({ viewer, Cesium, bbox: filterBBox, resolutionScale, signal })
+    capture = await captureFrame({ viewer, Cesium, bbox: filterBBox, resolutionScale, ...(narrowFov === true ? { narrowFov: true } : {}), signal })
   } catch (error) {
     if (signal?.aborted) {
       cancelled = true
@@ -533,32 +528,57 @@ export async function segmentInstances({
       cancelled = true
       return finish()
     }
-    const baseWindows = planTileWindows({ width: capture.width, height: capture.height, tileSize: tiling.tileSize, halo: tiling.halo })
+    const region = resolveAoiRegion(filterBBox, capture, tiling.halo)
+    const baseWindows = planTileWindows({
+      width: capture.width,
+      height: capture.height,
+      tileSize: tiling.tileSize,
+      halo: tiling.halo,
+      region,
+    })
 
     const seenProposals = new Map()
-    const queue = meta.visionGroundedInstances === true ? classWindows(baseWindows, normalizedClasses, separateClasses) : baseWindows
+    const useGrounded = typeof grounded === 'boolean' ? grounded : meta.visionGroundedInstances === true
+    if (useGrounded && typeof refiner?.warmup === 'function') void refiner.warmup()
+    const queue = useGrounded ? classWindows(baseWindows, normalizedClasses, separateClasses) : baseWindows
+    if (typeof onCaptured === 'function') {
+      try {
+        onCaptured({
+          total: queue.length, width: capture.width, height: capture.height,
+          bbox: capture.bbox ?? null, ring: capture.ring ?? null,
+        })
+      } catch { /* ignore */ }
+    }
 
     // A camera/viewport move invalidates every pixel→lon/lat conversion in the
     // frozen frame, so the run stops instead of emitting displaced outlines.
     const assertSceneStillValid = () => {
       if (typeof capture.source.isValid === 'function' && !capture.source.isValid()) {
+        const reason = typeof capture.source.invalidReason === 'function' ? capture.source.invalidReason() : ''
         throw visionError('scene_changed', {
           stage: 'instance_segment',
-          detail: 'Camera or viewport moved while the instance run was in flight.',
+          detail: reason
+            ? `Camera or viewport changed (${reason}).`
+            : 'Camera or viewport moved while the instance run was in flight.',
         })
       }
     }
 
-    const progress = (windowId, error) => {
+    const progress = (windowId, error, window = null, retrying = false) => {
       const event = {
         phase: 'window',
-        done: windows,
+        done: completedWindows,
         total: windows + queue.length,
         found: kept.length,
         windowId,
         ...(error ? { error } : {}),
       }
       try { emit(event) } catch { /* a broken progress callback must not fail the run */ }
+      if (typeof onScanTile === 'function') {
+        try {
+          onScanTile(window?.core ? rectCornersLonLat(capture.source, window.core) : null, kept.map(buildFeature).filter(Boolean), retrying)
+        } catch { /* ignore */ }
+      }
     }
 
     const ingest = (payload, window) => {
@@ -579,84 +599,75 @@ export async function segmentInstances({
         if (!boxesIntersect(candidate.bbox, window.core)) continue
         usable += 1
         if (filterBBox && !pointInBBox(candidate.centroid, filterBBox)) continue
-        keepCandidate(kept, candidate)
+        keepCandidate(kept, candidate, capture.source)
       }
       return { usable, invalid }
     }
 
-    while (queue.length > 0) {
-      if (signal?.aborted) {
-        cancelled = true
-        break
-      }
-      assertSceneStillValid()
-      const window = queue.shift()
-      windows += 1
-      if (calls >= callLimit) {
-        failedWindows.push({ windowId: window.id, depth: window.depth, reason: 'max_calls' })
-        progress(window.id, 'max_calls')
-        continue
-      }
-      // A read guard failure (oversized rect, lost canvas) is a configuration
-      // problem, not a model failure: it aborts the run instead of retrying.
-      const group = [window]
-      if (window.mode === 'trace' && !window.single && capture.source.readSheet) {
-        while (group.length < 4 && queue[0]?.mode === 'trace' && !queue[0].single) group.push(queue.shift())
-      }
-      windows += group.length - 1
-      const mode = group.length > 1 ? 'trace_batch' :
-        (window.mode ?? (meta.visionGroundedInstances === true ? 'locate' : 'polygon'))
-      const slots = group.length > 1 ? group.map(task => task.classId) : undefined
-      const image = window.turned ? capture.source.readTurned(window.rect, TRACE_ANGLE) : slots ? capture.source.readSheet(group) :
-        capture.source.read(window.rect, mode === 'locate' ? 640 : mode === 'trace' ? 384 : 0)
-      const tileClasses = window.mode === 'trace' ? requestClasses.filter(cls => group.some(task => task.classId === cls.id)) :
-        (window.classIds ? requestClasses.filter(cls => window.classIds.includes(cls.id)) : requestClasses)
-      calls += 1
-      let outcome
-      try {
-        outcome = await postWindow({ url, image, classes: tileClasses, fetchImpl, signal, mode, slots, sessionId, modelRoute, namedLabels, reuse })
-      } catch (error) {
-        if (isAbort(error, signal)) {
-          cancelled = true
-          break
-        }
-        outcome = { error: typeof error?.code === 'string' ? error.code : 'network' }
-      }
-      if (signal?.aborted) {
-        cancelled = true
-        break
-      }
-      assertSceneStillValid()
+    const waiters = new Set()
+    const wakeWorkers = () => {
+      for (const notify of waiters) notify()
+      waiters.clear()
+    }
+    const waitForWork = () => new Promise((resolve) => {
+      waiters.add(resolve)
+    })
 
+    let inFlight = 0
+    let fatalError = null
+    const runController = typeof AbortController === 'function' ? new AbortController() : null
+    const requestSignal = runController?.signal ?? signal
+    const abortFatal = (error) => {
+      if (!fatalError) fatalError = error
+      try { runController?.abort(error) } catch { /* ignore */ }
+      wakeWorkers()
+    }
+    const onExternalAbort = () => {
+      cancelled = true
+      try { runController?.abort(signal.reason) } catch { /* ignore */ }
+      wakeWorkers()
+    }
+    if (signal && runController) signal.addEventListener('abort', onExternalAbort, { once: true })
+
+    const handleOutcome = (window, group, mode, slots, tileClasses, outcome) => {
       if (outcome.payload?.reused) reusedCalls++
       if (outcome.payload?.modelRoute) modelRoute = outcome.payload.modelRoute
       if (outcome.payload?.model) modelUsed = outcome.payload.model
+      if (outcome.detail) lastDetail = outcome.detail
       const tokens = (outcome.payload?.usage ?? outcome.usage)?.total_tokens
       if (Number.isSafeInteger(tokens) && tokens >= 0) { totalTokens += tokens; measuredCalls++ }
+
       if (slots && !ABORT_CODES.has(outcome.error)) {
         // Preserve usable siblings and retry only the failed crops individually.
         const verify = new Set()
-        const retry = new Set(outcome.error ? slots.map((_, i) => i+1) : outcome.payload.retrySlots)
+        const retry = new Set(outcome.error ? slots.map((_, i) => i + 1) : outcome.payload.retrySlots)
         for (const raw of outcome.payload?.instances ?? []) {
-          const task = group[raw.slot-1]
+          const task = group[raw.slot - 1]
           if (!task || raw.classId !== task.classId) continue
-          if (capture.source.readTurned && polygonLooksLikeBox(raw.polygon, 5)) {
+          if (capture.source.readTurned && polygonLooksLikeBox(raw.polygon, 5) && !matchesProposalBox(raw.polygon, task)) {
             verify.add(raw.slot)
             retry.add(raw.slot)
             continue
           }
-          if (ingest({instances:[raw]}, task).invalid) retry.add(raw.slot)
+          if (ingest({ instances: [raw] }, task).invalid) retry.add(raw.slot)
         }
         for (const slot of retry) {
-          const task = group[slot-1]
-          if (task) queue.push({...task, single:true, turned:verify.has(slot)})
+          const task = group[slot - 1]
+          if (task) queue.push({ ...task, single: true, turned: verify.has(slot) })
         }
-        if (outcome.error) errors.push({windowId:window.id, reason:outcome.error, depth:window.depth})
+        if (outcome.error) errors.push({ windowId: window.id, reason: outcome.error, depth: window.depth })
+        completedWindows += group.length
         progress(window.id)
-        continue
+        return
       }
+
       if (!outcome.error && mode === 'locate') {
-        let tasks = traceWindows(outcome.payload.boxes, window, capture.width, capture.height, classesById)
+        const refined = outcome.payload.refined
+        if (refined?.instances?.length > 0) {
+          ingest({ instances: refined.instances }, window)
+        }
+        const locateBoxes = refined ? (refined.fallbackBoxes ?? []).slice(0, 3) : outcome.payload.boxes
+        let tasks = traceWindows(locateBoxes, window, capture.width, capture.height, classesById)
         if (multiScale && !window.classProbe) {
           if (window.depth === 0 && Math.min(window.core.width, window.core.height) >= 128) {
             const margin = Math.min(tiling.halo, Math.ceil(Math.min(window.core.width, window.core.height) / 8))
@@ -691,22 +702,31 @@ export async function segmentInstances({
         const first = tasks.splice(0, window.classProbe ? tasks.length : (capture.source.readSheet ? 4 : 1))
         queue.unshift(...probes, ...first)
         queue.push(...tasks)
+        completedWindows += group.length
         progress(window.id)
-        continue
+        return
       }
+
       if (!outcome.error && mode === 'trace' && outcome.payload.instances.length === 1 && capture.source.readTurned) {
         const raw = outcome.payload.instances[0]
         const isBox = polygonLooksLikeBox(raw.polygon, 5)
         if (window.turned) {
           const ring = !isBox && unrotateOutline(raw.polygon)
-          if (!ring) outcome = {error:'unverified_outline'}
-          else outcome.payload.instances = [{...raw, polygon:ring}]
-        } else if (isBox) {
-          queue.push({...window, single:true, turned:true})
+          // A rotated re-trace that still returns a box is a lazy answer, but the
+          // first box already agreed with the detector; keep it instead of
+          // dropping the object (wrong-but-close beats missing).
+          const fallback = Array.isArray(window.fallback) ? boxAgreement(window.fallback, window) : null
+          if (ring) outcome.payload.instances = [{ ...raw, polygon: ring }]
+          else if (fallback && fallback.ratio <= 2) outcome.payload.instances = [{ ...raw, polygon: window.fallback }]
+          else outcome = { error: 'unverified_outline' }
+        } else if (isBox && !matchesProposalBox(raw.polygon, window)) {
+          queue.push({ ...window, single: true, turned: true, fallback: raw.polygon })
+          completedWindows += group.length
           progress(window.id)
-          continue
+          return
         }
       }
+
       if (!outcome.error) {
         const parsed = ingest(outcome.payload, window)
         // A response full of unusable polygons is a protocol break: retry the
@@ -714,19 +734,22 @@ export async function segmentInstances({
         if (outcome.payload.instances.length > 0 && parsed.usable === 0 && parsed.invalid > 0) {
           outcome = { error: 'invalid_instances' }
         } else {
-          progress(window.id)
-          continue
+          completedWindows += group.length
+          progress(window.id, null, window)
+          return
         }
       }
 
       if (ABORT_CODES.has(outcome.error)) {
         // Backend/payload state that would fail every remaining tile: stop with
         // the real code instead of burning the call budget on retries.
-        throw visionError(outcome.error, {
+        abortFatal(visionError(outcome.error, {
           stage: 'instance_segment',
-          detail: 'The host vision route rejects the instance request.',
-        })
+          detail: outcome.detail || 'The host vision route rejects the instance request.',
+        }))
+        return
       }
+
       errors.push({ windowId: window.id, depth: window.depth, reason: outcome.error })
       const canRetry = mode !== 'trace' && window.depth < depthLimit &&
         Math.min(window.core.width, window.core.height) >= INSTANCE_LIMITS.minCoreRetryEdge
@@ -737,8 +760,134 @@ export async function segmentInstances({
       } else {
         failedWindows.push({ windowId: window.id, depth: window.depth, reason: outcome.error })
       }
-      progress(window.id, outcome.error)
+      completedWindows += group.length
+      progress(window.id, outcome.error, window, canRetry)
     }
+
+    const runWorker = async () => {
+      while (!fatalError) {
+        if (signal?.aborted) {
+          cancelled = true
+          break
+        }
+        if (queue.length === 0) {
+          if (inFlight === 0) break
+          await waitForWork()
+          continue
+        }
+        try {
+          assertSceneStillValid()
+        } catch (error) {
+          abortFatal(error)
+          break
+        }
+        const window = queue.shift()
+        const group = [window]
+        if (batchTrace !== false && window.mode === 'trace' && !window.single && capture.source.readSheet) {
+          while (group.length < 4 && queue[0]?.mode === 'trace' && !queue[0].single) group.push(queue.shift())
+        }
+        windows += group.length
+        if (calls >= callLimit) {
+          failedWindows.push({ windowId: window.id, depth: window.depth, reason: 'max_calls' })
+          completedWindows += group.length
+          progress(window.id, 'max_calls')
+          wakeWorkers()
+          continue
+        }
+        // A read guard failure (oversized rect, lost canvas) is a configuration
+        // problem, not a model failure: it aborts the run instead of retrying.
+        let mode, slots, image, tileClasses, refineImage = null
+        try {
+          mode = group.length > 1 ? 'trace_batch' : (window.mode ?? (useGrounded ? 'locate' : 'polygon'))
+          slots = group.length > 1 ? group.map(task => task.classId) : undefined
+          image = window.turned ? capture.source.readTurned(window.rect, TRACE_ANGLE) : slots ? capture.source.readSheet(group) :
+            (mode === 'locate' ? capture.source.read(window.rect, 640, 768) : capture.source.read(window.rect, mode === 'trace' ? 384 : 0))
+          tileClasses = window.mode === 'trace' ? requestClasses.filter(cls => group.some(task => task.classId === cls.id)) :
+            (window.classIds ? requestClasses.filter(cls => window.classIds.includes(cls.id)) : requestClasses)
+          if (mode === 'locate' && refiner) {
+            refineImage = capture.source.read(window.rect, 0)
+            void refiner.preEncode?.(refineImage, requestSignal)
+          }
+        } catch (error) {
+          abortFatal(error)
+          break
+        }
+
+        calls += 1
+        inFlight += 1
+        if (typeof onScanTile === 'function') {
+          try { onScanTile(rectCornersLonLat(capture.source, window.core), null, false, { step: 'locating' }) } catch {}
+        }
+        let outcome
+        try {
+          outcome = await postWindow({ url, image, classes: tileClasses, fetchImpl, signal: requestSignal, mode, slots, sessionId, modelRoute, namedLabels, reuse })
+        } catch (error) {
+          inFlight -= 1
+          if (isAbort(error, signal)) {
+            cancelled = true
+            wakeWorkers()
+            break
+          }
+          if (runController?.signal?.aborted) {
+            wakeWorkers()
+            break
+          }
+          outcome = { error: typeof error?.code === 'string' ? error.code : 'network' }
+          if (!fatalError) {
+            handleOutcome(window, group, mode, slots, tileClasses, outcome)
+          }
+          wakeWorkers()
+          continue
+        }
+        inFlight -= 1
+        if (fatalError) {
+          wakeWorkers()
+          break
+        }
+        if (signal?.aborted) {
+          cancelled = true
+          wakeWorkers()
+          break
+        }
+        try {
+          assertSceneStillValid()
+        } catch (error) {
+          abortFatal(error)
+          break
+        }
+        if (!outcome.error && mode === 'locate' && refiner && outcome.payload?.boxes?.length > 0) {
+          if (typeof onScanTile === 'function') {
+            try { onScanTile(rectCornersLonLat(capture.source, window.core), null, false, { step: 'refining', count: outcome.payload.boxes.length }) } catch {}
+          }
+          try {
+            outcome.payload.refined = await refiner.segmentBoxes({
+              image: refineImage || capture.source.read(window.rect, 0),
+              boxes: outcome.payload.boxes,
+              signal: requestSignal,
+            })
+          } catch (error) {
+            if (isAbort(error, signal)) {
+              cancelled = true
+              wakeWorkers()
+              break
+            }
+            const detail = error instanceof Error ? error.message : String(error)
+            abortFatal(visionError('model_failed', { stage: 'onnx_refiner', detail: `ONNX refiner failed: ${detail}` }))
+            break
+          }
+        }
+        handleOutcome(window, group, mode, slots, tileClasses, outcome)
+        wakeWorkers()
+      }
+      wakeWorkers()
+    }
+
+    try {
+      await Promise.all(Array.from({ length: workerCount }, () => runWorker()))
+    } finally {
+      if (signal && runController) signal.removeEventListener('abort', onExternalAbort)
+    }
+    if (fatalError) throw fatalError
     return finish()
   } finally {
     try { capture?.restore?.() } catch { /* the viewer may be gone */ }

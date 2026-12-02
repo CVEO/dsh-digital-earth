@@ -193,9 +193,12 @@ function invalidResult(detail) {
  * The answer must be JSON (optionally wrapped in a code fence or a thinking
  * block) shaped as `{"o":[[classId,[[x,y],...]],...]}`. Every classId must exist
  * in `classes`, every ring must have 3..64 integer vertices inside 0..1000, and
- * the ring must enclose a non-zero area. A single malformed instance rejects the
- * whole answer with `invalid_result`, so the client can re-run that tile instead
- * of accepting a half-valid tile. `{"o":[]}` is a valid "nothing matched" answer.
+ * the ring must enclose a non-zero area.
+ *
+ * Malformed rows are dropped individually so one bad object does not discard the
+ * rest of the answer; only an answer with no usable row at all is rejected with
+ * `invalid_result` so the client re-runs that tile. `{"o":[]}` is a valid
+ * "nothing matched" answer.
  */
 export function parseInstanceAnswer(text, classes) {
   if (typeof text !== 'string' || text.trim() === '') {
@@ -210,34 +213,45 @@ export function parseInstanceAnswer(text, classes) {
   }
   const knownIds = new Set((Array.isArray(classes) ? classes : []).map((item) => item?.id))
   const instances = []
+  let dropped = 0
+  let firstDetail = ''
   for (let index = 0; index < payload.o.length; index += 1) {
     const row = payload.o[index]
-    if (!Array.isArray(row) || row.length !== 2) {
-      throw invalidResult(`Instance ${index} is not a [classId, polygon] pair.`)
+    try {
+      if (!Array.isArray(row) || row.length !== 2) {
+        throw invalidResult(`Instance ${index} is not a [classId, polygon] pair.`)
+      }
+      const classId = row[0]
+      if (!Number.isSafeInteger(classId) || !knownIds.has(classId)) {
+        throw invalidResult(`Instance ${index} has an unknown classId.`)
+      }
+      const shape = row[1]
+      if (!Array.isArray(shape) || shape.length < MIN_INSTANCE_VERTICES) {
+        throw invalidResult(`Instance ${index} needs at least ${MIN_INSTANCE_VERTICES} vertices.`)
+      }
+      if (shape.length > MAX_INSTANCE_VERTICES) {
+        throw invalidResult(`Instance ${index} exceeds ${MAX_INSTANCE_VERTICES} vertices.`)
+      }
+      if (!shape.every(isPolygonPoint)) {
+        throw invalidResult(`Instance ${index} has a coordinate that is not an integer in 0..${MAX_INSTANCE_COORD}.`)
+      }
+      const polygon = dedupeRing(shape.map((point) => [point[0], point[1]]))
+      if (polygon.length < MIN_INSTANCE_VERTICES) {
+        throw invalidResult(`Instance ${index} collapses to fewer than ${MIN_INSTANCE_VERTICES} distinct vertices.`)
+      }
+      const area = Math.abs(ringArea(polygon))
+      if (!(area > 1e-6)) {
+        throw invalidResult(`Instance ${index} is degenerate (zero area).`)
+      }
+      instances.push({ classId, polygon })
+    } catch (error) {
+      if (error?.code !== 'invalid_result') throw error
+      if (dropped === 0) firstDetail = error.detail || `Instance ${index} is malformed.`
+      dropped += 1
     }
-    const classId = row[0]
-    if (!Number.isSafeInteger(classId) || !knownIds.has(classId)) {
-      throw invalidResult(`Instance ${index} has an unknown classId.`)
-    }
-    const shape = row[1]
-    if (!Array.isArray(shape) || shape.length < MIN_INSTANCE_VERTICES) {
-      throw invalidResult(`Instance ${index} needs at least ${MIN_INSTANCE_VERTICES} vertices.`)
-    }
-    if (shape.length > MAX_INSTANCE_VERTICES) {
-      throw invalidResult(`Instance ${index} exceeds ${MAX_INSTANCE_VERTICES} vertices.`)
-    }
-    if (!shape.every(isPolygonPoint)) {
-      throw invalidResult(`Instance ${index} has a coordinate that is not an integer in 0..${MAX_INSTANCE_COORD}.`)
-    }
-    const polygon = dedupeRing(shape.map((point) => [point[0], point[1]]))
-    if (polygon.length < MIN_INSTANCE_VERTICES) {
-      throw invalidResult(`Instance ${index} collapses to fewer than ${MIN_INSTANCE_VERTICES} distinct vertices.`)
-    }
-    const area = Math.abs(ringArea(polygon))
-    if (!(area > 1e-6)) {
-      throw invalidResult(`Instance ${index} is degenerate (zero area).`)
-    }
-    instances.push({ classId, polygon })
+  }
+  if (instances.length === 0 && dropped > 0) {
+    throw invalidResult(firstDetail || 'No usable instance in the answer.')
   }
   return instances
 }

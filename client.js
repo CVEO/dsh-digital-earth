@@ -402,9 +402,11 @@ var PARSE_MESSAGES = {
     "parse.reusedCount": "已复用 {n} 次请求",
     "parse.namedLabels": "按类名定位",
     "parse.locator": "定位方式",
-    "parse.joint": "联合定位",
+    "parse.onnx": "本地轮廓精修",
+    "parse.fast": "快速单次",
+    "parse.joint": "精细两阶段",
     "parse.separate": "逐类搜索",
-    "parse.locatorHint": "联合定位按编号返回；按类名定位使用文字标签；逐类搜索为每类单独请求。",
+    "parse.locatorHint": "本地轮廓精修先定位再本地抠边；快速单次 1 次请求直接提取；精细两阶段先框选再描边；按类名定位使用文字标签；逐类搜索为每类单独请求。",
     "parse.classProfile": "类别体系",
     "parse.generalProfile": "通用地物",
     "parse.sportsProfile": "运动设施",
@@ -422,7 +424,29 @@ var PARSE_MESSAGES = {
     "parse.apiUrl": "API 地址",
     "parse.apiKey": "API 密钥",
     "parse.keyKept": "已保存，留空沿用",
-    "parse.keyOptional": "按需填写",
+    "parse.keyOptional": "按需填写（本地模型可留空）",
+    "parse.localPreset": "本地预设",
+    "parse.presetCustom": "自定义",
+    "parse.presetOllama": "Ollama (11434)",
+    "parse.presetLlamaCpp": "llama.cpp (8080)",
+    "parse.presetVllm": "vLLM / SGLang (8000)",
+    "parse.modelAdvanced": "高级参数",
+    "parse.coordSpace": "坐标空间",
+    "parse.maxTokens": "输出上限",
+    "parse.concurrency": "并发请求",
+    "parse.detectedModels": "发现模型（点击填入）：",
+    "parse.modelNotListed": "当前模型名未出现在接口列表",
+    "parse.onnxTitle": "本地轮廓精修",
+    "parse.onnxReady": "已就绪 · {mb} MB",
+    "parse.onnxMissing": "未安装（约 41 MB，缓存后离线可用）",
+    "parse.onnxInstalling": "正在准备模型…",
+    "parse.onnxDownload": "一键下载",
+    "parse.onnxImportLocal": "本地目录导入",
+    "parse.onnxImportPlaceholder": "本地模型文件夹路径",
+    "parse.onnxImportGo": "确认导入",
+    "parse.onnxRemove": "清除缓存",
+    "parse.onnxEnable": "默认启用轮廓精修",
+    "parse.onnxProvider": "推理后端",
     "parse.applyModel": "应用到插件",
     "parse.modelUnavailable": "当前配置的模型不可用",
     "parse.activeModel": "当前使用 {name}",
@@ -440,7 +464,7 @@ var PARSE_MESSAGES = {
     "parse.settingsHint": "选择解译模型、搜索尺度和查看类别定义",
     "parse.settingsClasses": "类别定义",
     "parse.settingsResolution": "正射取景 · 1.2×",
-    "parse.settingsTiling": "分块 768 px · 边缘缓冲 48 px · 最多 80 次调用",
+    "parse.settingsTiling": "分块 768 px · 边缘缓冲 80 px · 最多 80 次调用",
     "parse.customTag": "自定义",
     "parse.start": "开始提取",
     "parse.startHint": "按当前范围与类别提取 2D 实例轮廓",
@@ -448,10 +472,12 @@ var PARSE_MESSAGES = {
     "parse.stopHint": "停止当前提取，已有候选保持不变",
     "parse.rerun": "重新提取",
     "parse.rerunGo": "确认重提",
-    "parse.rerunConfirm": "重新提取会清空现有 {n} 个候选（其中已采纳 {accepted} 个），且不可撤销。",
+    "parse.rerunConfirm": "确认后将在提取完成时替换现有 {n} 个候选（其中已采纳 {accepted} 个）；若中途停止则保留原队列。",
     "parse.cancel": "取消",
-    "parse.phaseCapturing": "正射取景…",
-    "parse.phaseSegmenting": "提取进度 {done}/{total}",
+    "parse.phaseCapturing": "正在锁定提取区域底图…",
+    "parse.phaseSegmenting": "正在提取（{done}/{total} 块）",
+    "parse.stageLocating": "AI 识别目标中（本地并行预编码）…",
+    "parse.stageRefining": "已框出 {count} 个目标 · 本地精修轮廓中…",
     "parse.phaseWorking": "提取中…",
     "parse.phaseReview": "候选待复核",
     "parse.phaseError": "提取失败",
@@ -459,11 +485,16 @@ var PARSE_MESSAGES = {
     "parse.partialFailed": "所有分块都未返回有效结果：检查视觉模型/网络，或缩小范围后重试。",
     "parse.exportNeedAccept": "还没有采纳的候选：先勾选采纳，或把导出范围切到“全部”。",
     "parse.idleHint": "选择范围与类别后开始提取。",
-    "parse.progressFound": "已找到 {n} 个 · {failed} 项待重试",
+    "parse.progressFound": "已识别 {n} 个地物",
+    "parse.progressElapsed": "已用 {s}s",
+    "parse.progressSubdivided": "已细分 {s} 块密集区",
     "parse.reportComplete": "已提取 {n} 个候选",
     "parse.reportLine": "{n} 个候选 · {windows} 项任务 · {failed} 项未完成",
     "parse.scopeLabel": "提取范围",
     "parse.scopeCurrent": "当前画面",
+    "parse.scopeViewExact": "提取框约 {w} × {h} m（保持朝向，所见即所得）",
+    "parse.scopeViewTilted": "倾斜视角 · 提取框约 {w} × {h} m（提取时保持朝向并俯视居中）",
+    "parse.scopeViewHint": "保持当前朝向提取青色框内区域（斜视时自动俯视居中）",
     "parse.scopeDraw": "框选 AOI",
     "parse.scopeDrawHint": "在地球上拖一个矩形，只提取选区内的地物",
     "parse.aoiDraw": "框选",
@@ -498,6 +529,8 @@ var PARSE_MESSAGES = {
     "parse.filterAccepted": "已采纳",
     "parse.filterRejected": "已排除",
     "parse.selectPending": "全选待审",
+    "parse.clearSelection": "取消选择",
+    "parse.adoptAllPending": "全部采纳",
     "parse.adoptSelected": "采纳选中",
     "parse.rejectSelected": "排除选中",
     "parse.selectRow": "选择 {name}",
@@ -505,6 +538,8 @@ var PARSE_MESSAGES = {
     "parse.undoHint": "撤销（Ctrl+Z）",
     "parse.redo": "重做",
     "parse.redoHint": "重做（Shift+Ctrl+Z）",
+    "parse.clearQueue": "清空",
+    "parse.clearQueueHint": "清空当前队列并清除本会话的提取历史记录",
     "parse.adopt": "采纳",
     "parse.reject": "排除",
     "parse.restore": "恢复待审",
@@ -550,9 +585,11 @@ var PARSE_MESSAGES = {
     "parse.reusedCount": "Reused {n} requests",
     "parse.namedLabels": "Locate by class name",
     "parse.locator": "Localization",
-    "parse.joint": "Joint search",
+    "parse.onnx": "Contour refiner",
+    "parse.fast": "Fast single-pass",
+    "parse.joint": "Two-stage grounded",
     "parse.separate": "Search each class",
-    "parse.locatorHint": "Joint search uses class IDs. Name search uses text labels. Separate search requests one class at a time.",
+    "parse.locatorHint": "Contour refiner detects boxes then extracts local masks. Fast single-pass extracts polygons in one call. Two-stage grounded locates boxes then traces contours. Name search uses text labels. Separate requests one class at a time.",
     "parse.classProfile": "Class catalog",
     "parse.generalProfile": "General features",
     "parse.sportsProfile": "Sports facilities",
@@ -570,7 +607,29 @@ var PARSE_MESSAGES = {
     "parse.apiUrl": "API URL",
     "parse.apiKey": "API key",
     "parse.keyKept": "Saved · leave blank to keep",
-    "parse.keyOptional": "Optional",
+    "parse.keyOptional": "Optional for local servers",
+    "parse.localPreset": "Preset",
+    "parse.presetCustom": "Custom",
+    "parse.presetOllama": "Ollama (11434)",
+    "parse.presetLlamaCpp": "llama.cpp (8080)",
+    "parse.presetVllm": "vLLM / SGLang (8000)",
+    "parse.modelAdvanced": "Advanced",
+    "parse.coordSpace": "Coords",
+    "parse.maxTokens": "Max tokens",
+    "parse.concurrency": "Concurrency",
+    "parse.detectedModels": "Detected models (click to use):",
+    "parse.modelNotListed": "Model not in endpoint list",
+    "parse.onnxTitle": "Contour Refiner",
+    "parse.onnxReady": "Ready · {mb} MB",
+    "parse.onnxMissing": "Not installed (~41 MB, works offline)",
+    "parse.onnxInstalling": "Preparing model…",
+    "parse.onnxDownload": "Download",
+    "parse.onnxImportLocal": "Import local folder",
+    "parse.onnxImportPlaceholder": "Local model folder path",
+    "parse.onnxImportGo": "Import",
+    "parse.onnxRemove": "Remove cache",
+    "parse.onnxEnable": "Use as default mode",
+    "parse.onnxProvider": "Runtime",
     "parse.applyModel": "Apply to plugin",
     "parse.modelUnavailable": "Configured model unavailable",
     "parse.activeModel": "Current · {name}",
@@ -590,7 +649,7 @@ var PARSE_MESSAGES = {
     "parse.settingsHint": "Choose the model and search scale, and view class definitions",
     "parse.settingsClasses": "Class definitions",
     "parse.settingsResolution": "Nadir capture · 1.2×",
-    "parse.settingsTiling": "768 px tiles · 48 px margin · 80 calls per run",
+    "parse.settingsTiling": "768 px tiles · 80 px margin · 80 calls per run",
     "parse.customTag": "custom",
     "parse.start": "Start extraction",
     "parse.startHint": "Extract 2D instance outlines with the current extent and classes",
@@ -600,8 +659,10 @@ var PARSE_MESSAGES = {
     "parse.rerunGo": "Run again",
     "parse.rerunConfirm": "Extracting again clears {n} existing candidates ({accepted} adopted) and cannot be undone.",
     "parse.cancel": "Cancel",
-    "parse.phaseCapturing": "Framing nadir view…",
-    "parse.phaseSegmenting": "Processing {done}/{total}",
+    "parse.phaseCapturing": "Locking extraction frame…",
+    "parse.phaseSegmenting": "Extracting ({done}/{total} tiles)",
+    "parse.stageLocating": "AI locating targets (pre-encoding locally)…",
+    "parse.stageRefining": "Found {count} targets · refining outlines locally…",
     "parse.phaseWorking": "Extracting…",
     "parse.phaseReview": "Candidates ready for review",
     "parse.phaseError": "Extraction failed",
@@ -609,11 +670,16 @@ var PARSE_MESSAGES = {
     "parse.partialFailed": "Every tile failed: check the vision model/network, or narrow the extent and retry.",
     "parse.exportNeedAccept": "No adopted candidate yet: adopt rows first, or switch the export scope to All.",
     "parse.idleHint": "Pick an extent and classes, then start extracting.",
-    "parse.progressFound": "{n} found · {failed} attempts failed",
+    "parse.progressFound": "{n} detected",
+    "parse.progressElapsed": "{s}s",
+    "parse.progressSubdivided": "{s} dense splits",
     "parse.reportComplete": "{n} candidates found",
     "parse.reportLine": "{n} candidates · {windows} tasks · {failed} incomplete",
     "parse.scopeLabel": "Extraction extent",
     "parse.scopeCurrent": "Current view",
+    "parse.scopeViewExact": "Frame ≈ {w} × {h} m (keeps heading, WYSIWYG)",
+    "parse.scopeViewTilted": "Tilted · frame ≈ {w} × {h} m (pans nadir while keeping heading)",
+    "parse.scopeViewHint": "Extracts inside the preview frame (keeps heading)",
     "parse.scopeDraw": "Draw AOI",
     "parse.scopeDrawHint": "Drag a rectangle on the globe to extract only that area",
     "parse.aoiDraw": "Draw",
@@ -648,11 +714,15 @@ var PARSE_MESSAGES = {
     "parse.adoptSelected": "Adopt selected",
     "parse.rejectSelected": "Reject selected",
     "parse.selectPending": "Select pending",
+    "parse.clearSelection": "Clear selection",
+    "parse.adoptAllPending": "Accept all",
     "parse.selectRow": "Select {name}",
     "parse.undo": "Undo",
     "parse.undoHint": "Undo (Ctrl+Z)",
     "parse.redo": "Redo",
     "parse.redoHint": "Redo (Shift+Ctrl+Z)",
+    "parse.clearQueue": "Clear",
+    "parse.clearQueueHint": "Clear the current queue and saved history for this session",
     "parse.adopt": "Adopt",
     "parse.reject": "Reject",
     "parse.restore": "Restore to pending",
@@ -3889,7 +3959,8 @@ var SELECTION_QUESTION_CSS = `
 
 // src/client/ui/parse-css.js
 var PARSE_CSS = `
-.mv-parse{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;flex:1 1 auto}
+.mv-parse{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 0 auto}
+.mv-parse>*{flex-shrink:0}
 .mv-parse-workbench{container-type:inline-size;gap:8px}
 .mv-parse-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 .mv-parse-title{font-size:11.5px;font-weight:600;color:var(--mv-text);white-space:nowrap}
@@ -3899,12 +3970,18 @@ var PARSE_CSS = `
 .mv-parse-model-field input,.mv-parse-model-field select{box-sizing:border-box;width:100%;min-width:0;max-inline-size:none;min-height:26px;border-radius:5px}
 .mv-parse-model-field select{appearance:auto}
 .mv-parse-model-apply,.mv-parse-scale{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mv-parse-model-chips{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.mv-parse-onnx{margin-top:4px;padding-top:6px;border-top:.5px solid var(--mv-line);display:grid;gap:5px}
+.mv-parse-advanced summary{cursor:pointer;font-size:10.5px;color:var(--mv-dim);padding-block:2px}
+.mv-parse-advanced-body{display:grid;gap:5px;padding-top:4px}
 .mv-parse-sec{display:flex;flex-direction:column;gap:4px;min-width:0}
 .mv-parse-sec-label{font-size:10.5px;font-weight:600;color:var(--mv-dim)}
 .mv-parse-note{font-size:10.5px;line-height:1.4;color:var(--mv-dim);overflow-wrap:anywhere}
 .mv-parse-invalid{font-size:10.5px;color:var(--mv-danger)}
-.mv-parse-mini-btn{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);border-radius:6px;padding:2px 7px;min-block-size:24px;font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
-.mv-parse-mini-btn:hover{border-color:var(--mv-accent)}
+.mv-parse-mini-btn{appearance:none;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);border-radius:6px;padding:3px 8px;min-block-size:26px;font:inherit;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.mv-parse-mini-btn:hover:not(:disabled){border-color:var(--mv-accent)}
+.mv-parse-mini-btn.accent:not(:disabled){background:color-mix(in srgb,var(--mv-accent) 14%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 44%,transparent);font-weight:600}
+.mv-parse-mini-btn.danger:not(:disabled){border-color:color-mix(in srgb,var(--mv-danger) 42%,var(--mv-line));color:var(--mv-danger)}
 .mv-parse-mini-btn:disabled{opacity:.45;cursor:not-allowed}
 .mv-parse-seg{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
 .mv-parse-seg-btn{appearance:none;flex:1 1 96px;min-width:0;min-block-size:26px;padding:3px 8px;border-radius:7px;border:.5px solid var(--mv-line);background:transparent;color:var(--mv-dim);font:inherit;font-size:11px;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
@@ -3925,6 +4002,12 @@ var PARSE_CSS = `
 .mv-parse-dot{--mv-dot:var(--mv-accent);background:var(--mv-dot);width:8px;height:8px;border-radius:999px;flex:0 0 auto;border:1px solid var(--mv-line)}
 .mv-parse-inline-input{appearance:none;flex:0 0 auto;min-block-size:24px;max-inline-size:132px;padding:2px 8px;border-radius:999px;border:.5px solid var(--mv-line);background:var(--mv-input);color:var(--mv-text);font:inherit;font-size:11px}
 .mv-parse-status{font-size:10.5px;line-height:1.4;color:var(--mv-dim);min-block-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mv-parse-progress{display:flex;flex-direction:column;gap:5px;padding:7px 8px;border-radius:7px;border:.5px solid color-mix(in srgb,var(--mv-accent) 34%,var(--mv-line));background:color-mix(in srgb,var(--mv-accent) 7%,transparent)}
+.mv-parse-progress-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--mv-text);font-variant-numeric:tabular-nums}
+.mv-parse-progress-track{position:relative;height:6px;border-radius:999px;background:color-mix(in srgb,var(--mv-line) 75%,transparent);overflow:hidden}
+.mv-parse-progress-bar{height:100%;border-radius:999px;background:var(--mv-accent);transition:width .24s ease}
+.mv-parse-progress-bar.is-indet{width:38%;animation:mv-parse-slide 1.2s ease-in-out infinite}
+@keyframes mv-parse-slide{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
 .mv-parse-error{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 8px;border-radius:8px;border:.5px solid color-mix(in srgb,var(--mv-danger) 42%,var(--mv-line));background:color-mix(in srgb,var(--mv-danger) 9%,transparent);font-size:11px;line-height:1.45;color:var(--mv-text)}
 .mv-parse-error-msg{flex:1 1 120px;min-width:0}
 .mv-parse-settings{display:flex;flex-direction:column;gap:4px;padding:7px 8px;border-radius:8px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 55%,transparent)}
@@ -3935,24 +4018,32 @@ var PARSE_CSS = `
 .mv-parse-def{display:flex;flex-direction:column;gap:0;font-size:10.5px;line-height:1.4}
 .mv-parse-def-name{color:var(--mv-text);font-weight:600}
 .mv-parse-def-text{color:var(--mv-dim);overflow-wrap:anywhere}
-.mv-parse-queue{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:0}
+.mv-parse-queue{display:flex;flex-direction:column;gap:5px;min-width:0}
+.mv-parse-queue.is-busy .mv-parse-rows{opacity:.48;pointer-events:none}
 .mv-parse-queue-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0}
-.mv-parse-queue-counts{font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.mv-parse-queue-tools{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
-.mv-parse-select{appearance:none;min-block-size:24px;max-inline-size:96px;padding:2px 6px;border-radius:6px;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:10.5px;cursor:pointer}
-.mv-parse-rows{display:flex;flex-direction:column;gap:2px;max-block-size:240px;overflow:auto;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--mv-lift) 55%,transparent);min-width:0}
+.mv-parse-queue-counts{font-size:11px;font-weight:500;color:var(--mv-dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mv-parse-queue-view{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}
+.mv-parse-queue-tools{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.mv-parse-select{appearance:auto;min-block-size:26px;max-inline-size:96px;padding:2px 6px;border-radius:6px;border:.5px solid var(--mv-line);background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:10.5px;cursor:pointer}
+.mv-parse-rows{display:flex;flex-direction:column;gap:3px;max-block-size:260px;overflow:auto;padding:4px;border-radius:8px;border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 48%,transparent);min-width:0;scrollbar-width:thin}
 .mv-parse-item-wrap{display:flex;flex-direction:column;gap:2px;min-width:0}
-.mv-parse-row{display:flex;align-items:center;gap:4px;min-width:0;min-block-size:28px;padding:2px 5px;border-radius:6px;border:1px solid transparent;font-size:11.5px;cursor:pointer}
+.mv-parse-row{display:flex;align-items:center;gap:5px;min-width:0;min-block-size:32px;padding:3px 6px;border-radius:6px;border:1px solid transparent;font-size:11.5px;cursor:pointer;transition:background .12s,border-color .12s}
 .mv-parse-row:hover{background:color-mix(in srgb,var(--mv-accent) 8%,transparent)}
-.mv-parse-row.on{background:color-mix(in srgb,var(--mv-accent) 10%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 26%,transparent)}
+.mv-parse-row.is-accepted{background:color-mix(in srgb,var(--mv-accent) 9%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 30%,transparent)}
+.mv-parse-row.is-rejected{opacity:.58}
+.mv-parse-row.is-rejected .mv-parse-item-class{text-decoration:line-through}
+.mv-parse-row.on{background:color-mix(in srgb,var(--mv-accent) 11%,transparent);border-color:color-mix(in srgb,var(--mv-accent) 30%,transparent)}
 .mv-parse-row.active{box-shadow:inset 2px 0 0 var(--mv-accent)}
-.mv-parse-check{flex:0 0 auto;inline-size:12px;block-size:12px;margin:0;accent-color:var(--mv-accent)}
+.mv-parse-check{flex:0 0 auto;inline-size:14px;block-size:14px;margin:0;accent-color:var(--mv-accent);cursor:pointer}
 .mv-parse-item-class{border:0;background:transparent;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer;flex:1 1 auto;min-width:0;max-inline-size:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mv-text)}
-.mv-parse-item-area{flex:0 0 auto;font-size:10px;color:var(--mv-dim);font-variant-numeric:tabular-nums;white-space:nowrap;max-inline-size:72px;overflow:hidden;text-overflow:ellipsis}
+.mv-parse-item-area{flex:0 0 auto;font-size:10.5px;color:var(--mv-dim);font-variant-numeric:tabular-nums;white-space:nowrap;max-inline-size:72px;overflow:hidden;text-overflow:ellipsis}
 .mv-parse-item-tag{flex:0 0 auto;padding:0 4px;border-radius:4px;border:.5px solid var(--mv-line);color:var(--mv-dim);font-size:9.5px;line-height:15px;white-space:nowrap}
-.mv-parse-item-actions{display:inline-flex;align-items:center;gap:1px;flex:0 0 auto}
-.mv-parse-icon-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-inline-size:22px;min-block-size:22px;padding:0;border-radius:6px;border:.5px solid transparent;background:transparent;color:var(--mv-dim);font:inherit;font-size:12px;line-height:1;cursor:pointer}
-.mv-parse-icon-btn:hover{border-color:var(--mv-line);background:var(--mv-lift);color:var(--mv-text)}
+.mv-parse-item-actions{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}
+.mv-parse-icon-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-inline-size:26px;min-block-size:26px;padding:0;border-radius:6px;border:.5px solid transparent;background:transparent;color:var(--mv-dim);font:inherit;line-height:1;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.mv-parse-icon-btn:hover:not(:disabled){border-color:var(--mv-line);background:var(--mv-lift);color:var(--mv-text)}
+.mv-parse-icon-btn.is-adopt:hover:not(:disabled){color:var(--mv-accent);border-color:color-mix(in srgb,var(--mv-accent) 44%,var(--mv-line));background:color-mix(in srgb,var(--mv-accent) 12%,transparent)}
+.mv-parse-icon-btn.is-reject:hover:not(:disabled),.mv-parse-icon-btn.is-remove:hover:not(:disabled){color:var(--mv-danger);border-color:color-mix(in srgb,var(--mv-danger) 42%,var(--mv-line));background:color-mix(in srgb,var(--mv-danger) 10%,transparent)}
+.mv-parse-icon-btn.is-fly:hover:not(:disabled){color:var(--mv-accent);border-color:color-mix(in srgb,var(--mv-accent) 42%,var(--mv-line));background:color-mix(in srgb,var(--mv-accent) 12%,transparent)}
 .mv-parse-icon-btn:disabled{opacity:.4;cursor:not-allowed}
 .mv-parse-empty{padding:10px 8px;font-size:11px;color:var(--mv-dim);text-align:center}
 .mv-parse-export{display:flex;flex-direction:column;gap:4px;margin-top:auto;padding-top:4px;min-width:0}
@@ -5140,7 +5231,14 @@ function GlyphIcon({ name, size = 16 }) {
     view: ["M2.5 12s3.6-6.2 9.5-6.2S21.5 12 21.5 12s-3.6 6.2-9.5 6.2S2.5 12 2.5 12z", "M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z"],
     hide: ["M3 12s3.6-6.2 9-6.2 9 6.2 9 6.2-3.6 6.2-9 6.2S3 12 3 12z", "M4.5 4.5l15 15"],
     output: ["M4.5 6.5h15v13h-15z", "M8 3.8v4M16 3.8v4", "M8 12.5h8M8 15.8h5"],
-    chat: ["M4 5.5h16v10.5H9.5L5 20v-4H4z", "M8.5 9.5h7M8.5 12.5h4.5"]
+    chat: ["M4 5.5h16v10.5H9.5L5 20v-4H4z", "M8.5 9.5h7M8.5 12.5h4.5"],
+    adopt: ["M5.5 12.5l4.2 4.2L18.8 7.5"],
+    reject: ["M6.5 6.5l11 11", "M17.5 6.5l-11 11"],
+    restore: ["M4.5 9.5a7.5 7.5 0 1 1 1.4 8.2", "M4.5 4.8v4.7h4.7"],
+    remove: ["M4.5 7h15", "M9.5 7V5h5v2", "M6.8 7l.8 11.5h8.8L17.2 7", "M10 11v4.5", "M14 11v4.5"],
+    fly: ["M12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z", "M12 2.5v3", "M12 18.5v3", "M2.5 12h3", "M18.5 12h3"],
+    undo: ["M9 8H4.5V3.5", "M4.5 8a7.5 7.5 0 1 1-1 7.2"],
+    redo: ["M15 8h4.5V3.5", "M19.5 8a7.5 7.5 0 1 0 1 7.2"]
   }[name] ?? ["M12 3.6a8.4 8.4 0 1 0 0 16.8 8.4 8.4 0 0 0 0-16.8z", "M3.9 12h16.2"];
   return h(
     "svg",
@@ -12576,8 +12674,8 @@ var DEFAULT_CLASSES = Object.freeze([
     "植被",
     "Vegetation",
     "#4ade80",
-    "林地、树冠、绿化带等植被覆盖区域；道路与建筑之间的独立绿化也按实例输出。",
-    "Woodland, tree crowns or green belts; also output standalone greenery between roads and buildings as its own instance."
+    "独立树冠、连片林地或边界清晰的灌木绿化斑块；不框选成片草坪，不切分网格。",
+    "Distinct tree crowns, dense woodland patches or hedge beds; exclude uniform lawns and never tile into grids."
   ),
   entry(
     4,
@@ -12835,6 +12933,71 @@ function ringCrossesItself(polygon) {
   }
   return false;
 }
+function containsVisionPoint(polygon, point) {
+  let inside2 = false;
+  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index++) {
+    const start = polygon[index], end = polygon[previous];
+    if (onSegment(start, end, point)) return true;
+    if (start[1] > point[1] !== end[1] > point[1] && point[0] < (end[0] - start[0]) * (point[1] - start[1]) / (end[1] - start[1]) + start[0]) inside2 = !inside2;
+  }
+  return inside2;
+}
+function pointSegmentDistance(point, start, end) {
+  const dx = end[0] - start[0], dy = end[1] - start[1];
+  const length = dx * dx + dy * dy;
+  if (length === 0) return Math.hypot(point[0] - start[0], point[1] - start[1]);
+  const ratio = Math.max(0, Math.min(1, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / length));
+  return Math.hypot(point[0] - (start[0] + ratio * dx), point[1] - (start[1] + ratio * dy));
+}
+function douglasPeucker(points, epsilon) {
+  const n = points.length;
+  if (n <= 2) return points;
+  const keep = new Uint8Array(n);
+  keep[0] = 1;
+  keep[n - 1] = 1;
+  const stack = [[0, n - 1]];
+  while (stack.length > 0) {
+    const [first, last] = stack.pop();
+    if (last - first <= 1) continue;
+    const start = points[first];
+    const end = points[last];
+    let maxDist = -1;
+    let split = first;
+    for (let i = first + 1; i < last; i += 1) {
+      const dist = pointSegmentDistance(points[i], start, end);
+      if (dist > maxDist) {
+        maxDist = dist;
+        split = i;
+      }
+    }
+    if (maxDist > epsilon) {
+      keep[split] = 1;
+      stack.push([first, split], [split, last]);
+    }
+  }
+  const out = [];
+  for (let i = 0; i < n; i += 1) {
+    if (keep[i]) out.push(points[i]);
+  }
+  return out;
+}
+function simplifyRingToLimit(ring, maxVertices = 32, minEpsilon = 1e-3) {
+  if (ring.length <= maxVertices) return { ring, simplified: false };
+  const preStride = ring.length > 512 ? Math.ceil(ring.length / 512) : 1;
+  const base = preStride > 1 ? ring.filter((_, idx) => idx % preStride === 0) : ring;
+  const closed = [...base, base[0]];
+  for (const eps of [1e-3, 2e-3, 4e-3, 6e-3, 0.01, 0.015, 0.025, 0.04, 0.06]) {
+    if (eps < minEpsilon) continue;
+    const reduced = douglasPeucker(closed, eps);
+    const open = reduced.length > 1 ? reduced.slice(0, -1) : reduced;
+    if (open.length >= 3 && open.length <= maxVertices) {
+      return { ring: open, simplified: true };
+    }
+  }
+  const stride = Math.ceil(base.length / maxVertices);
+  const sampled = base.filter((_, index) => index % stride === 0).slice(0, maxVertices);
+  return { ring: sampled, simplified: true };
+}
 function polygonLooksLikeBox(polygon, tolerance = 4e-3) {
   if (!Array.isArray(polygon) || polygon.length !== 4) return false;
   const xs = [];
@@ -12855,7 +13018,6 @@ function classWindows(windows, classes, separateClasses = false) {
     id: w.id + "/class" + c.id,
     classIds: [c.id]
   })));
-  if (classes.length <= 4) return windows;
   const groups = [
     classes.filter((c) => c.key === "building"),
     classes.filter((c) => c.key === "road"),
@@ -12921,7 +13083,244 @@ function agreesWithProposal(candidate, window2) {
   if (candidate.areaPx >= window2.rect.width * window2.rect.height * 0.94) return false;
   const overlap = Math.max(0, Math.min(a.right, b.left + b.width) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.top + b.height) - Math.max(a.top, b.top));
   const union = a.width * a.height + b.width * b.height - overlap;
-  return union > 0 && overlap / union >= 0.28;
+  return union > 0 && overlap / union >= 0.38;
+}
+function normalizeRegion(region, frameWidth, frameHeight) {
+  const clamp4 = (value, low, high) => value < low ? low : value > high ? high : value;
+  if (!region || typeof region !== "object") {
+    return { left: 0, top: 0, width: frameWidth, height: frameHeight };
+  }
+  const left = clamp4(Math.floor(Number(region.left) || 0), 0, frameWidth - 1);
+  const top = clamp4(Math.floor(Number(region.top) || 0), 0, frameHeight - 1);
+  const right = clamp4(Math.ceil((Number(region.left) || 0) + (Number(region.width) || 0)), left + 1, frameWidth);
+  const bottom = clamp4(Math.ceil((Number(region.top) || 0) + (Number(region.height) || 0)), top + 1, frameHeight);
+  const width = right - left;
+  const height = bottom - top;
+  if (width < 32 || height < 32) {
+    return { left: 0, top: 0, width: frameWidth, height: frameHeight };
+  }
+  return { left, top, width, height };
+}
+function resolveAoiRegion(filterBBox, capture, halo) {
+  const frameBBox = capture?.bbox;
+  if (!filterBBox || !frameBBox) return null;
+  const { width, height } = capture;
+  const spanLon = frameBBox.east - frameBBox.west;
+  const spanLat = frameBBox.north - frameBBox.south;
+  if (!(spanLon > 0) || !(spanLat > 0) || !(width >= 32) || !(height >= 32)) return null;
+  const x1 = (filterBBox.west - frameBBox.west) / spanLon * width;
+  const x2 = (filterBBox.east - frameBBox.west) / spanLon * width;
+  const y1 = (frameBBox.north - filterBBox.north) / spanLat * height;
+  const y2 = (frameBBox.north - filterBBox.south) / spanLat * height;
+  if (![x1, x2, y1, y2].every(Number.isFinite)) return null;
+  const pad = Math.max(16, Math.round(halo * 0.5));
+  const left = Math.max(0, Math.floor(Math.min(x1, x2)) - pad);
+  const top = Math.max(0, Math.floor(Math.min(y1, y2)) - pad);
+  const right = Math.min(width, Math.ceil(Math.max(x1, x2)) + pad);
+  const bottom = Math.min(height, Math.ceil(Math.max(y1, y2)) + pad);
+  const regionWidth = right - left;
+  const regionHeight = bottom - top;
+  if (regionWidth < 32 || regionHeight < 32) return null;
+  if (regionWidth * regionHeight >= width * height * 0.85) return null;
+  return { left, top, width: regionWidth, height: regionHeight };
+}
+function boxAgreement(polygon, window2) {
+  const proposal = window2?.proposal;
+  const rect = window2?.rect;
+  if (!proposal || !rect || !(proposal.width > 0) || !(proposal.height > 0)) return null;
+  if (!Array.isArray(polygon) || polygon.length < 3) return null;
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const vertex of polygon) {
+    const x = rect.left + Number(vertex?.[0]) / 1e3 * rect.width;
+    const y = rect.top + Number(vertex?.[1]) / 1e3 * rect.height;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
+  }
+  if (!Number.isFinite(left) || !Number.isFinite(top)) return null;
+  const overlapWidth = Math.max(0, Math.min(right, proposal.left + proposal.width) - Math.max(left, proposal.left));
+  const overlapHeight = Math.max(0, Math.min(bottom, proposal.top + proposal.height) - Math.max(top, proposal.top));
+  const proposalArea = proposal.width * proposal.height;
+  return {
+    coverage: overlapWidth * overlapHeight / proposalArea,
+    ratio: (right - left) * (bottom - top) / proposalArea
+  };
+}
+var BOX_MAX_AREA_RATIO = 1.35;
+var BOX_MIN_COVERAGE = 0.65;
+function matchesProposalBox(polygon, window2) {
+  const agreement = boxAgreement(polygon, window2);
+  return !!agreement && agreement.ratio <= BOX_MAX_AREA_RATIO && agreement.coverage >= BOX_MIN_COVERAGE;
+}
+
+// src/client/scene/mask-contour.js
+var DX = [-1, -1, 0, 1, 1, 1, 0, -1];
+var DY = [0, -1, -1, -1, 0, 1, 1, 1];
+function floodComponent(mask, visited, queue, width, height, startIdx) {
+  let head = 0;
+  let tail = 0;
+  queue[tail++] = startIdx;
+  visited[startIdx] = 1;
+  let minIdx = startIdx;
+  let minY = Math.floor(startIdx / width);
+  let minX = startIdx - minY * width;
+  while (head < tail) {
+    const idx = queue[head++];
+    const y = Math.floor(idx / width);
+    const x = idx - y * width;
+    if (y < minY || y === minY && x < minX) {
+      minY = y;
+      minX = x;
+      minIdx = idx;
+    }
+    if (x > 0 && mask[idx - 1] && !visited[idx - 1]) {
+      visited[idx - 1] = 1;
+      queue[tail++] = idx - 1;
+    }
+    if (x + 1 < width && mask[idx + 1] && !visited[idx + 1]) {
+      visited[idx + 1] = 1;
+      queue[tail++] = idx + 1;
+    }
+    if (y > 0 && mask[idx - width] && !visited[idx - width]) {
+      visited[idx - width] = 1;
+      queue[tail++] = idx - width;
+    }
+    if (y + 1 < height && mask[idx + width] && !visited[idx + width]) {
+      visited[idx + width] = 1;
+      queue[tail++] = idx + width;
+    }
+  }
+  return { area: tail, startX: minX, startY: minY, minIdx };
+}
+function traceMooreBoundary(mask, width, height, startX, startY) {
+  const isFg = (x, y) => x >= 0 && x < width && y >= 0 && y < height && mask[y * width + x] > 0;
+  let cx = startX;
+  let cy = startY;
+  let bx = startX - 1;
+  let by = startY;
+  const ring = [[cx + 0.5, cy + 0.5]];
+  const firstBack = `${bx},${by}`;
+  const limit = Math.min(2e5, width * height * 2 + 16);
+  const dirFrom = (px, py, qx, qy) => {
+    const dx = qx - px;
+    const dy = qy - py;
+    for (let i = 0; i < 8; i += 1) {
+      if (DX[i] === dx && DY[i] === dy) return i;
+    }
+    return 0;
+  };
+  for (let step = 0; step < limit; step += 1) {
+    const startDir = (dirFrom(cx, cy, bx, by) + 1) % 8;
+    let found = false;
+    let prevX = bx;
+    let prevY = by;
+    for (let offset = 0; offset < 8; offset += 1) {
+      const dir = (startDir + offset) % 8;
+      const nx = cx + DX[dir];
+      const ny = cy + DY[dir];
+      if (isFg(nx, ny)) {
+        bx = prevX;
+        by = prevY;
+        cx = nx;
+        cy = ny;
+        found = true;
+        break;
+      }
+      prevX = nx;
+      prevY = ny;
+    }
+    if (!found) break;
+    if (cx === startX && cy === startY && `${bx},${by}` === firstBack && ring.length >= 3) break;
+    const last = ring[ring.length - 1];
+    if (last[0] !== cx + 0.5 || last[1] !== cy + 0.5) {
+      ring.push([cx + 0.5, cy + 0.5]);
+    }
+  }
+  return ring;
+}
+function dropCollinear(points) {
+  if (points.length <= 3) return points;
+  const out = [];
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[(i - 1 + points.length) % points.length];
+    const b = points[i];
+    const c = points[(i + 1) % points.length];
+    const cross2 = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(cross2) > 1e-6) out.push(b);
+  }
+  return out.length >= 3 ? out : points;
+}
+function smoothBinaryMask(mask, width, height) {
+  const out = new Uint8Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    const y0 = Math.max(0, y - 1);
+    const y2 = Math.min(height - 1, y + 1);
+    for (let x = 0; x < width; x += 1) {
+      const x0 = Math.max(0, x - 1);
+      const x2 = Math.min(width - 1, x + 1);
+      let sum = 0;
+      for (let yy = y0; yy <= y2; yy += 1) {
+        const row2 = yy * width;
+        for (let xx = x0; xx <= x2; xx += 1) {
+          if (mask[row2 + xx]) sum += 1;
+        }
+      }
+      if (sum >= 5) out[y * width + x] = 1;
+    }
+  }
+  return out;
+}
+function extractMaskPolygons(mask, width, height, options = {}) {
+  const w = Math.floor(Number(width));
+  const h54 = Math.floor(Number(height));
+  if (!(w >= 2) || !(h54 >= 2) || !mask || mask.length < w * h54) return [];
+  const minPixels = Math.max(4, Math.round(Number(options.minPixels) || 16));
+  const maxVertices = Math.max(4, Math.min(64, Math.round(Number(options.maxVertices) || 36)));
+  const maxComponents = options.maxComponents > 0 ? Math.round(Number(options.maxComponents)) : Infinity;
+  const minEpsilon = Number(options.minEpsilon) > 0 ? Number(options.minEpsilon) : 1e-3;
+  const normalize = options.normalize !== false;
+  const src = options.smooth === true ? smoothBinaryMask(mask, w, h54) : mask;
+  const visited = new Uint8Array(w * h54);
+  const queue = new Int32Array(w * h54);
+  const components = [];
+  for (let idx = 0; idx < w * h54; idx += 1) {
+    if (!src[idx] || visited[idx]) continue;
+    const comp = floodComponent(src, visited, queue, w, h54, idx);
+    if (comp.area >= minPixels) components.push(comp);
+  }
+  components.sort((a, b) => b.area - a.area);
+  const limited = Number.isFinite(maxComponents) ? components.slice(0, maxComponents) : components;
+  const results = [];
+  for (const comp of limited) {
+    const rawRing = traceMooreBoundary(src, w, h54, comp.startX, comp.startY);
+    const cleaned = dropCollinear(rawRing);
+    if (cleaned.length < 3) continue;
+    const unitRing = cleaned.map(([x, y]) => [x / w, y / h54]);
+    const { ring: simplifiedUnit } = simplifyRingToLimit(unitRing, maxVertices, minEpsilon);
+    const finalRing = simplifiedUnit.map(
+      ([ux, uy]) => normalize ? [Math.max(0, Math.min(1e3, Math.round(ux * 1e3))), Math.max(0, Math.min(1e3, Math.round(uy * 1e3)))] : [Number((ux * w).toFixed(2)), Number((uy * h54).toFixed(2))]
+    );
+    const deduped = dropCollinear(finalRing);
+    if (deduped.length < 3) continue;
+    if (ringCrossesItself(deduped)) {
+      const gentle = dropCollinear(
+        unitRing.map(
+          ([ux, uy]) => normalize ? [Math.max(0, Math.min(1e3, Math.round(ux * 1e3))), Math.max(0, Math.min(1e3, Math.round(uy * 1e3)))] : [Number((ux * w).toFixed(2)), Number((uy * h54).toFixed(2))]
+        )
+      );
+      if (gentle.length >= 3 && gentle.length <= 64 && !ringCrossesItself(gentle)) {
+        results.push({ area: comp.area, polygon: gentle });
+      }
+      continue;
+    }
+    results.push({ area: comp.area, polygon: deduped });
+  }
+  return results;
 }
 
 // src/client/scene/instance-overlap.js
@@ -12936,10 +13335,11 @@ function intervals(ring, y) {
 function sameFootprint(a, b, minimumOverlap) {
   const minArea = Math.min(a.areaPx, b.areaPx);
   const maxArea = Math.max(a.areaPx, b.areaPx);
+  if (!(minArea > 0) || !(maxArea > 0)) return false;
   const nearSeam = a.windowId !== b.windowId && (a.clipped || b.clipped);
-  if (!nearSeam && minArea < maxArea * 0.55) return false;
   const top = Math.max(a.bbox.top, b.bbox.top);
   const bottom = Math.min(a.bbox.bottom, b.bbox.bottom);
+  if (!(bottom > top)) return false;
   const step = (bottom - top) / 24;
   let area = 0;
   for (let row2 = 0; row2 < 24; row2++) {
@@ -12952,11 +13352,140 @@ function sameFootprint(a, b, minimumOverlap) {
       else j += 2;
     }
   }
+  if (area >= minArea * 0.85) return true;
+  if (!nearSeam && minArea < maxArea * 0.55) return false;
   return area > minArea * (a.windowId === b.windowId ? 0.9 : minimumOverlap);
 }
 
+// src/client/scene/instance-seam-merge.js
+var MAX_GRID = 320;
+function boxesIntersect(a, b) {
+  return a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+}
+function shoelaceArea(points) {
+  let sum = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    sum += a[0] * b[1] - b[0] * a[1];
+  }
+  return Math.abs(sum) / 2;
+}
+function pixelBBox(points) {
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const [x, y] of points) {
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
+  }
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+function touchesAcrossSeam(a, b, tol) {
+  if (!a.clipped || !b.clipped || a.windowId === b.windowId) return false;
+  const overlapX = Math.max(0, Math.min(a.bbox.right, b.bbox.right) - Math.max(a.bbox.left, b.bbox.left));
+  const overlapY = Math.max(0, Math.min(a.bbox.bottom, b.bbox.bottom) - Math.max(a.bbox.top, b.bbox.top));
+  const gapX = Math.max(0, Math.max(a.bbox.left, b.bbox.left) - Math.min(a.bbox.right, b.bbox.right));
+  const gapY = Math.max(0, Math.max(a.bbox.top, b.bbox.top) - Math.min(a.bbox.bottom, b.bbox.bottom));
+  const minH = Math.min(a.bbox.height, b.bbox.height);
+  const minW = Math.min(a.bbox.width, b.bbox.width);
+  if (gapX <= tol && minH > 0 && overlapY >= 0.45 * minH) return true;
+  if (gapY <= tol && minW > 0 && overlapX >= 0.45 * minW) return true;
+  return false;
+}
+function rasterMergePixels(polyA, polyB, unionBox) {
+  const pad = 2;
+  const left = unionBox.left - pad;
+  const top = unionBox.top - pad;
+  const spanW = Math.max(4, unionBox.right - unionBox.left + pad * 2);
+  const spanH = Math.max(4, unionBox.bottom - unionBox.top + pad * 2);
+  if (Math.max(spanW, spanH) > MAX_GRID) return null;
+  const gw = Math.max(8, Math.ceil(spanW));
+  const gh = Math.max(8, Math.ceil(spanH));
+  const toGrid = (poly) => poly.map(([x, y]) => [x - left, y - top]);
+  const ga = toGrid(polyA);
+  const gb = toGrid(polyB);
+  const mask = new Uint8Array(gw * gh);
+  for (let y = 0; y < gh; y += 1) {
+    for (let x = 0; x < gw; x += 1) {
+      const pt = [x + 0.5, y + 0.5];
+      if (containsVisionPoint(ga, pt) || containsVisionPoint(gb, pt)) {
+        mask[y * gw + x] = 1;
+      }
+    }
+  }
+  const contours = extractMaskPolygons(mask, gw, gh, { normalize: false, minPixels: 6, maxVertices: 48 });
+  if (contours.length !== 1) return null;
+  const merged = contours[0].polygon.map(([gx, gy]) => [left + gx, top + gy]);
+  if (merged.length < 3 || ringCrossesItself(merged)) return null;
+  return merged;
+}
+function buildMergedCandidate(existing, candidate, source) {
+  const unionBox = {
+    left: Math.min(existing.bbox.left, candidate.bbox.left),
+    top: Math.min(existing.bbox.top, candidate.bbox.top),
+    right: Math.max(existing.bbox.right, candidate.bbox.right),
+    bottom: Math.max(existing.bbox.bottom, candidate.bbox.bottom)
+  };
+  const pixels = rasterMergePixels(existing.pixels, candidate.pixels, unionBox);
+  if (!pixels || typeof source?.lonLat !== "function") return null;
+  const ring = [];
+  let sumLon = 0;
+  let sumLat = 0;
+  for (const [x, y] of pixels) {
+    const pt = source.lonLat(x, y);
+    if (!pt || !Number.isFinite(pt.lon) || !Number.isFinite(pt.lat)) return null;
+    ring.push([pt.lon, pt.lat]);
+    sumLon += pt.lon;
+    sumLat += pt.lat;
+  }
+  if (ring.length < 3) return null;
+  return {
+    ...existing,
+    pixels,
+    bbox: pixelBBox(pixels),
+    areaPx: shoelaceArea(pixels),
+    ring,
+    centroid: { lon: sumLon / ring.length, lat: sumLat / ring.length },
+    clipped: false,
+    windowId: `${existing.windowId}+${candidate.windowId}`
+  };
+}
+function mergeSeamCandidates(kept, candidate, { duplicateOverlap = 0.55, cutTolerancePx = 1.5, source = null } = {}) {
+  let duplicateIndex = -1;
+  for (let index = 0; index < kept.length; index += 1) {
+    const existing = kept[index];
+    if (existing.classKey !== candidate.classKey) continue;
+    if (boxesIntersect(existing.bbox, candidate.bbox) && sameFootprint(existing, candidate, duplicateOverlap)) {
+      duplicateIndex = index;
+      break;
+    }
+  }
+  if (duplicateIndex >= 0) {
+    const existing = kept[duplicateIndex];
+    const replace = existing.clipped === true && candidate.clipped !== true || existing.clipped === candidate.clipped && candidate.areaPx > existing.areaPx;
+    if (replace) kept[duplicateIndex] = candidate;
+    return "duplicate";
+  }
+  const tol = Math.max(6, cutTolerancePx * 4);
+  if (candidate.clipped === true && source) {
+    for (let index = 0; index < kept.length; index += 1) {
+      const existing = kept[index];
+      if (existing.classKey !== candidate.classKey) continue;
+      if (!touchesAcrossSeam(existing, candidate, tol)) continue;
+      const merged = buildMergedCandidate(existing, candidate, source);
+      if (merged) {
+        kept[index] = merged;
+        return "merged";
+      }
+    }
+  }
+  kept.push(candidate);
+  return "kept";
+}
+
 // src/client/scene/viewer-input-lock.js
-var cameraFlags = ["enableInputs", "enableRotate", "enableTranslate", "enableZoom", "enableTilt", "enableLook"];
+var cameraFlags = ["enableInputs", "enableRotate", "enableTranslate", "enableZoom", "enableTilt", "enableLook", "enableCollisionDetection"];
 var viewerInputLocks = /* @__PURE__ */ new WeakMap();
 function lockViewerInput(viewer) {
   const control = viewer?.scene?.screenSpaceCameraController;
@@ -13078,6 +13607,30 @@ function fitNadirHeight(bbox, camera, cssWidth, cssHeight) {
   if (!isNumber(raw)) return MIN_CAMERA_HEIGHT;
   return clamp(Math.round(raw), MIN_CAMERA_HEIGHT, MAX_CAMERA_HEIGHT);
 }
+function aoiGroundElevation(viewer, Cesium, lon, lat, cssWidth, cssHeight) {
+  const scene = viewer?.scene;
+  const usable = (value) => isNumber(value) && value >= -500 && value <= 9e3;
+  if (typeof Cesium?.Cartographic?.fromDegrees === "function") {
+    const carto = Cesium.Cartographic.fromDegrees(lon, lat);
+    if (typeof scene?.sampleHeight === "function") {
+      try {
+        const sampled = scene.sampleHeight(carto);
+        if (usable(sampled)) return sampled;
+      } catch {
+      }
+    }
+    if (typeof scene?.globe?.getHeight === "function") {
+      try {
+        const terrain = scene.globe.getHeight(carto);
+        if (usable(terrain)) return terrain;
+      } catch {
+      }
+    }
+  }
+  const viewportGround = groundCartographic(viewer, Cesium, new Cesium.Cartesian2(cssWidth / 2, cssHeight / 2), true);
+  if (usable(viewportGround?.height)) return viewportGround.height;
+  return 0;
+}
 function validateBbox(bbox) {
   if (bbox == null) return null;
   if (typeof bbox !== "object") throw visionError("invalid_request", { stage: "ortho_capture", detail: "bbox must be an object." });
@@ -13102,15 +13655,23 @@ function saveCameraView(camera, Cesium) {
   } catch {
     snapshot = position;
   }
+  const fov = isNumber(camera?.frustum?.fov) ? camera.frustum.fov : null;
   return {
     position: snapshot ?? null,
     heading: camera.heading,
     pitch: camera.pitch,
-    roll: camera.roll
+    roll: camera.roll,
+    fov
   };
 }
 function applyCameraView(camera, view) {
   if (!view || !view.position) return;
+  if (isNumber(view.fov) && camera?.frustum && "fov" in camera.frustum) {
+    try {
+      camera.frustum.fov = view.fov;
+    } catch {
+    }
+  }
   const orientation = { heading: view.heading, pitch: view.pitch, roll: view.roll };
   if (typeof camera.setView === "function") {
     camera.setView({ destination: view.position, orientation });
@@ -13120,6 +13681,18 @@ function applyCameraView(camera, view) {
   if (isNumber(orientation.heading)) camera.heading = orientation.heading;
   if (isNumber(orientation.pitch)) camera.pitch = orientation.pitch;
   if (isNumber(orientation.roll)) camera.roll = orientation.roll;
+}
+function tilesetsLoaded(scene) {
+  const primitives = scene?.primitives;
+  if (!primitives) return true;
+  const count = Number(primitives.length);
+  if (!Number.isFinite(count) || count <= 0 || typeof primitives.get !== "function") return true;
+  for (let index = 0; index < count; index += 1) {
+    const item = primitives.get(index);
+    if (!item || item.show === false) continue;
+    if (typeof item.tilesLoaded === "boolean" && item.tilesLoaded === false) return false;
+  }
+  return true;
 }
 function currentNadirTarget(viewer, Cesium, canvas) {
   const cssWidth = Math.max(1, canvas.clientWidth || canvas.width);
@@ -13185,16 +13758,45 @@ function cameraSignature(viewer, camera) {
     position?.height
   ];
 }
-function sameSignature(left, right) {
-  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-  return left.every((value, index) => {
-    const other = right[index];
-    if (Object.is(value, other)) return true;
-    if (isNumber(value) && isNumber(other)) return Math.abs(value - other) <= 1e-9;
-    return false;
-  });
+var SIGNATURE_FIELDS = [
+  { name: "canvas.width", tol: 0 },
+  { name: "canvas.height", tol: 0 },
+  { name: "canvas.clientWidth", tol: 0 },
+  { name: "canvas.clientHeight", tol: 0 },
+  { name: "resolutionScale", tol: 1e-6 },
+  { name: "scene.mode", tol: 0 },
+  { name: "scene.morphTime", tol: 1e-6 },
+  { name: "camera.heading", tol: 1e-4, angular: true },
+  { name: "camera.pitch", tol: 1e-4, angular: true },
+  { name: "camera.roll", tol: 1e-4, angular: true },
+  { name: "position.x", tol: 0.01 },
+  { name: "position.y", tol: 0.01 },
+  { name: "position.z", tol: 0.01 },
+  { name: "position.lon", tol: 1e-7 },
+  { name: "position.lat", tol: 1e-7 },
+  { name: "position.height", tol: 0.01 }
+];
+function angularDiff(a, b) {
+  const twoPi = Math.PI * 2;
+  const diff = Math.abs(a - b) % twoPi;
+  return diff > Math.PI ? twoPi - diff : diff;
 }
-function framingBbox(source) {
+function signatureMismatch(left, right) {
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return "signature";
+  for (let index = 0; index < left.length; index += 1) {
+    const a = left[index];
+    const b = right[index];
+    if (Object.is(a, b)) continue;
+    const spec = SIGNATURE_FIELDS[index] ?? { name: `field_${index}`, tol: 1e-6 };
+    if (isNumber(a) && isNumber(b)) {
+      const delta = spec.angular ? angularDiff(a, b) : Math.abs(a - b);
+      if (delta <= spec.tol) continue;
+    }
+    return `${spec.name}: ${String(a)} -> ${String(b)}`;
+  }
+  return "";
+}
+function framingRing(source) {
   const lastX = Math.max(0, source.width - 1);
   const lastY = Math.max(0, source.height - 1);
   const corners = [[0, 0], [lastX, 0], [lastX, lastY], [0, lastY]];
@@ -13204,6 +13806,10 @@ function framingBbox(source) {
     if (!point) return null;
     points.push(point);
   }
+  return points;
+}
+function framingBboxFromPoints(points) {
+  if (!points) return null;
   return {
     west: Math.min(...points.map((point) => point.lon)),
     south: Math.min(...points.map((point) => point.lat)),
@@ -13211,7 +13817,8 @@ function framingBbox(source) {
     north: Math.max(...points.map((point) => point.lat))
   };
 }
-async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEFAULT_RESOLUTION_SCALE, signal } = {}) {
+var NARROW_ORTHO_FOV = 26 * Math.PI / 180;
+async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEFAULT_RESOLUTION_SCALE, narrowFov = false, signal } = {}) {
   const scene = viewer?.scene;
   const canvas = viewer?.canvas;
   if (!viewer || !scene || !canvas || viewer.isDestroyed?.()) throw visionError("not_ready", { stage: "ortho_capture" });
@@ -13266,18 +13873,35 @@ async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEF
   try {
     const scale = isNumber(resolutionScale) && resolutionScale > 0 ? Math.max(1, resolutionScale) : DEFAULT_RESOLUTION_SCALE;
     let target = null;
+    let groundHeight = 0;
     if (requestedBbox) {
-      cameraHeight = fitNadirHeight(requestedBbox, camera, cssWidth, cssHeight);
+      const centerLon = (requestedBbox.west + requestedBbox.east) / 2;
+      const centerLat = (requestedBbox.south + requestedBbox.north) / 2;
+      const aglHeight = fitNadirHeight(requestedBbox, camera, cssWidth, cssHeight);
+      groundHeight = aoiGroundElevation(viewer, Cesium, centerLon, centerLat, cssWidth, cssHeight);
+      cameraHeight = Math.round(groundHeight + aglHeight);
       target = {
-        lon: (requestedBbox.west + requestedBbox.east) / 2,
-        lat: (requestedBbox.south + requestedBbox.north) / 2,
+        lon: centerLon,
+        lat: centerLat,
         altitude: cameraHeight
       };
     } else {
       const centre = currentNadirTarget(viewer, Cesium, canvas);
       if (!centre) throw visionError("not_ready", { stage: "ortho_capture", detail: "Camera centre cannot be resolved on the globe." });
+      groundHeight = aoiGroundElevation(viewer, Cesium, centre.lon, centre.lat, cssWidth, cssHeight);
       cameraHeight = isNumber(centre.altitude) && centre.altitude > 0 ? centre.altitude : MIN_CAMERA_HEIGHT;
       target = { lon: centre.lon, lat: centre.lat, altitude: cameraHeight };
+    }
+    let captureFov = savedView.fov;
+    if (narrowFov === true && isNumber(savedView.fov) && savedView.fov > NARROW_ORTHO_FOV + 0.05) {
+      const agl = Math.max(MIN_CAMERA_HEIGHT, target.altitude - groundHeight);
+      const ratio = Math.tan(savedView.fov / 2) / Math.tan(NARROW_ORTHO_FOV / 2);
+      const telephotoAgl = Math.round(agl * ratio);
+      if (Number.isFinite(telephotoAgl) && telephotoAgl <= MAX_CAMERA_HEIGHT) {
+        captureFov = NARROW_ORTHO_FOV;
+        cameraHeight = Math.round(groundHeight + telephotoAgl);
+        target = { ...target, altitude: cameraHeight };
+      }
     }
     viewer.resolutionScale = scale;
     try {
@@ -13286,13 +13910,18 @@ async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEF
     }
     applyCameraView(camera, {
       position: Cesium.Cartesian3.fromDegrees(target.lon, target.lat, target.altitude),
-      heading: 0,
+      // Keep the user's heading in viewport mode so the map never spins upside down;
+      // AOI cropping requires north-up alignment (`heading: 0`).
+      heading: requestedBbox ? 0 : isNumber(savedView.heading) ? savedView.heading : 0,
       pitch: -Math.PI / 2,
-      roll: 0
+      roll: 0,
+      fov: captureFov
     });
     await settleFrames(viewer, 2);
     const deadline = Date.now() + 8e3;
-    while (scene.globe?.tilesLoaded === false) {
+    const viewMoved = Boolean(requestedBbox) || narrowFov === true || !isNumber(savedView.pitch) || savedView.pitch > -78 * Math.PI / 180;
+    const tilesetDeadline = Date.now() + (viewMoved ? 6e3 : 500);
+    while (scene.globe?.tilesLoaded === false || !tilesetsLoaded(scene) && Date.now() < tilesetDeadline) {
       if (signal?.aborted) throw visionError("cancelled");
       if (Date.now() >= deadline || document.visibilityState === "hidden") {
         throw visionError("not_ready", { stage: "ortho_capture", detail: "Imagery has not finished loading." });
@@ -13330,11 +13959,14 @@ async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEF
       cameraLocked: true,
       /** False once restored, the camera/view moved, or the viewport resized. */
       isValid() {
-        if (restored) return false;
+        return this.invalidReason() === "";
+      },
+      invalidReason() {
+        if (restored) return "restored";
         try {
-          return sameSignature(initialSignature, cameraSignature(viewer, camera));
+          return signatureMismatch(initialSignature, cameraSignature(viewer, camera));
         } catch {
-          return false;
+          return "signature_error";
         }
       },
       /**
@@ -13342,7 +13974,7 @@ async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEF
        * The host accepts images up to 1024 px and ~1.5 MB decoded, so the rect
        * edge (MAX_READ_EDGE) and the data URL length are guarded here.
        */
-      read(rect, minLongEdge = 0) {
+      read(rect, minLongEdge = 0, maxLongEdge = 0) {
         if (restored) {
           throw visionError("not_ready", { stage: "ortho_read", detail: "Capture was restored; read() is no longer valid." });
         }
@@ -13354,7 +13986,10 @@ async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEF
           });
         }
         const panel = document.createElement("canvas");
-        const scale2 = Math.max(1, Math.min(MAX_READ_EDGE, minLongEdge) / Math.max(crop.width, crop.height));
+        const longEdge = Math.max(crop.width, crop.height);
+        const minScale = minLongEdge > 0 ? Math.min(MAX_READ_EDGE, minLongEdge) / longEdge : 1;
+        const maxScale = maxLongEdge > 0 ? Math.min(MAX_READ_EDGE, maxLongEdge) / longEdge : Infinity;
+        const scale2 = Math.min(maxScale, Math.max(1, minScale));
         panel.width = Math.max(1, Math.round(crop.width * scale2));
         panel.height = Math.max(1, Math.round(crop.height * scale2));
         const panelContext = panel.getContext("2d");
@@ -13413,17 +14048,227 @@ async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEF
         const cssY = clamp(py, 0, height - 1e-6) * cssScaleY;
         const carto = groundCartographic(viewer, Cesium, new Cesium.Cartesian2(cssX, cssY), true);
         if (!carto) return null;
-        return { lon: toDegrees(carto.longitude), lat: toDegrees(carto.latitude) };
+        return {
+          lon: toDegrees(carto.longitude),
+          lat: toDegrees(carto.latitude),
+          ...isNumber(carto.height) ? { height: carto.height } : {}
+        };
       },
       restore
     };
-    const bboxOut = framingBbox(source);
+    const cornerPoints = framingRing(source);
+    const ringOut = cornerPoints ? cornerPoints.map((point) => [point.lon, point.lat]) : null;
+    const bboxOut = framingBboxFromPoints(cornerPoints);
     source.bbox = bboxOut;
-    return { source, restore, width, height, bbox: bboxOut, cameraHeight };
+    source.ring = ringOut;
+    return { source, restore, width, height, bbox: bboxOut, ring: ringOut, cameraHeight };
   } catch (error) {
     restore();
     throw error;
   }
+}
+
+// src/client/scene/extraction-frame.js
+var EARTH_RADIUS_M5 = 6378137;
+var METERS_PER_DEGREE2 = Math.PI / 180 * EARTH_RADIUS_M5;
+var DEFAULT_FOV2 = Math.PI / 3;
+var NARROW_ORTHO_FOV2 = 26 * Math.PI / 180;
+var TILTED_PITCH_RAD = -78 * Math.PI / 180;
+var MIN_CAMERA_HEIGHT2 = 80;
+var MAX_CAMERA_HEIGHT2 = 6e3;
+var isNumber2 = (value) => typeof value === "number" && Number.isFinite(value);
+var toDeg = (rad) => rad * 180 / Math.PI;
+function pickGroundDeg(viewer, Cesium, cssX, cssY) {
+  const scene = viewer?.scene;
+  if (!scene || typeof Cesium?.Cartesian2 !== "function" || typeof Cesium?.Cartographic?.fromCartesian !== "function") return null;
+  const pos = new Cesium.Cartesian2(cssX, cssY);
+  const tryRead = (fn) => {
+    try {
+      const cart = fn();
+      const c = cart ? Cesium.Cartographic.fromCartesian(cart) : null;
+      if (!c || !isNumber2(c.longitude) || !isNumber2(c.latitude)) return null;
+      return { lon: toDeg(c.longitude), lat: toDeg(c.latitude), height: isNumber2(c.height) ? c.height : 0 };
+    } catch {
+      return null;
+    }
+  };
+  return (scene.pickPositionSupported === true ? tryRead(() => scene.pickPosition(pos)) : null) ?? tryRead(() => {
+    const ray = viewer.camera?.getPickRay?.(pos);
+    return ray ? scene.globe?.pick?.(ray, scene) : null;
+  }) ?? tryRead(() => viewer.camera?.pickEllipsoid?.(pos, scene.globe?.ellipsoid));
+}
+function viewHalfTangents2(camera, cssW, cssH, fovOverride = null) {
+  const frustum = camera?.frustum;
+  const fov = isNumber2(fovOverride) ? fovOverride : isNumber2(frustum?.fov) && frustum.fov > 0.1 && frustum.fov < Math.PI - 0.1 ? frustum.fov : DEFAULT_FOV2;
+  const aspect = isNumber2(frustum?.aspectRatio) && frustum.aspectRatio > 0 ? frustum.aspectRatio : cssH > 0 ? cssW / cssH : 1;
+  const half = fov / 2;
+  return aspect > 1 ? { tanX: Math.tan(half), tanY: Math.tan(half) / aspect } : { tanX: Math.tan(half) * aspect, tanY: Math.tan(half) };
+}
+function spanMeters(ring) {
+  if (!Array.isArray(ring) || ring.length < 4) return null;
+  const dist = (a, b) => {
+    const meanLat = (a[1] + b[1]) * Math.PI / 360;
+    return Math.hypot((b[0] - a[0]) * METERS_PER_DEGREE2 * Math.cos(meanLat), (b[1] - a[1]) * METERS_PER_DEGREE2);
+  };
+  return { widthM: Math.round(dist(ring[0], ring[1])), heightM: Math.round(dist(ring[1], ring[2])) };
+}
+function rotatedRectRing(centerLon, centerLat, halfW, halfH, heading) {
+  const cosLat = Math.max(0.1, Math.cos(centerLat * Math.PI / 180));
+  const cosH = Math.cos(heading || 0);
+  const sinH = Math.sin(heading || 0);
+  const corner = (sx, sy) => {
+    const eastM = sx * halfW * cosH + sy * halfH * sinH;
+    const northM = -sx * halfW * sinH + sy * halfH * cosH;
+    return [centerLon + eastM / (METERS_PER_DEGREE2 * cosLat), centerLat + northM / METERS_PER_DEGREE2];
+  };
+  return [corner(-1, 1), corner(1, 1), corner(1, -1), corner(-1, -1)];
+}
+function rectCornersLonLat(source, rect) {
+  if (!source || typeof source.lonLat !== "function" || !rect) return null;
+  const left = Number(rect.left);
+  const top = Number(rect.top);
+  const right = left + Math.max(1, Number(rect.width)) - 1;
+  const bottom = top + Math.max(1, Number(rect.height)) - 1;
+  const pts = [[left, top], [right, top], [right, bottom], [left, bottom]].map(([x, y]) => source.lonLat(x, y));
+  if (pts.some((p) => !p || !isNumber2(p.lon) || !isNumber2(p.lat))) return null;
+  return pts.map((p) => [p.lon, p.lat]);
+}
+function bboxToRing(bbox) {
+  if (!bbox || ![bbox.west, bbox.south, bbox.east, bbox.north].every(isNumber2)) return null;
+  return [[bbox.west, bbox.north], [bbox.east, bbox.north], [bbox.east, bbox.south], [bbox.west, bbox.south]];
+}
+function estimateExtractionPreview(viewer, Cesium, { scope = "view", aoi = null, narrowFov = false } = {}) {
+  if (!viewer || !Cesium || viewer.isDestroyed?.()) return null;
+  if (scope === "aoi") {
+    const ring2 = Array.isArray(aoi?.ring) && aoi.ring.length >= 3 ? aoi.ring : bboxToRing(aoi?.bbox);
+    if (!ring2) return null;
+    const dims2 = spanMeters(ring2.slice(0, 4));
+    return dims2 ? { ring: ring2, ...dims2, tilted: false, mode: "aoi" } : null;
+  }
+  const camera = viewer.camera;
+  const canvas = viewer.canvas;
+  if (!camera || !canvas) return null;
+  const cssW = Math.max(1, canvas.clientWidth || canvas.width || 0);
+  const cssH = Math.max(1, canvas.clientHeight || canvas.height || 0);
+  if (cssW < 32 || cssH < 32) return null;
+  const pitch = camera.pitch;
+  const tilted = isNumber2(pitch) ? pitch > TILTED_PITCH_RAD : false;
+  const curFov = isNumber2(camera?.frustum?.fov) ? camera.frustum.fov : DEFAULT_FOV2;
+  if (!tilted && !narrowFov) {
+    const padX = cssW * 0.015;
+    const padY = cssH * 0.015;
+    const corners = [[padX, padY], [cssW - padX, padY], [cssW - padX, cssH - padY], [padX, cssH - padY]].map(([x, y]) => pickGroundDeg(viewer, Cesium, x, y));
+    if (corners.every(Boolean)) {
+      const ring2 = corners.map((c) => [c.lon, c.lat]);
+      const dims2 = spanMeters(ring2);
+      if (dims2 && dims2.widthM > 0 && dims2.heightM > 0) return { ring: ring2, ...dims2, tilted: false, mode: "view" };
+    }
+  }
+  const carto = camera.positionCartographic;
+  const camAlt = isNumber2(carto?.height) ? carto.height : MIN_CAMERA_HEIGHT2;
+  const centre = pickGroundDeg(viewer, Cesium, cssW / 2, cssH / 2) ?? (isNumber2(carto?.longitude) && isNumber2(carto?.latitude) ? { lon: toDeg(carto.longitude), lat: toDeg(carto.latitude), height: 0 } : null);
+  if (!centre) return null;
+  let agl = Math.max(MIN_CAMERA_HEIGHT2, camAlt - (centre.height || 0));
+  let targetFov = curFov;
+  if (narrowFov && curFov > NARROW_ORTHO_FOV2 + 0.05) {
+    const scaled = Math.round(agl * (Math.tan(curFov / 2) / Math.tan(NARROW_ORTHO_FOV2 / 2)));
+    if (Number.isFinite(scaled) && scaled <= MAX_CAMERA_HEIGHT2) {
+      agl = scaled;
+      targetFov = NARROW_ORTHO_FOV2;
+    }
+  }
+  const { tanX, tanY } = viewHalfTangents2(camera, cssW, cssH, targetFov);
+  const inset = 0.985;
+  const ring = rotatedRectRing(centre.lon, centre.lat, agl * tanX * inset, agl * tanY * inset, camera.heading || 0);
+  const dims = spanMeters(ring);
+  return dims ? { ring, ...dims, tilted, mode: "view" } : null;
+}
+function ensureDataSource(viewer, Cesium) {
+  if (!viewer?.dataSources?.add || typeof Cesium?.CustomDataSource !== "function") return null;
+  const ds = new Cesium.CustomDataSource("mv-extraction-frame");
+  try {
+    const added = viewer.dataSources.add(ds);
+    return added && typeof added.then === "function" ? ds : added || ds;
+  } catch {
+    return null;
+  }
+}
+function addFrameEntity(targetEntities, Cesium, ring, { cssColor, fillAlpha, width, dashed }) {
+  if (!targetEntities?.add || !Array.isArray(ring) || ring.length < 3) return null;
+  if (typeof Cesium?.Cartesian3?.fromDegreesArray !== "function" || typeof Cesium?.Color?.fromCssColorString !== "function") return null;
+  const open = ring.length > 3 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.slice(0, -1) : ring;
+  const closed = [...open, open[0]];
+  const positions = Cesium.Cartesian3.fromDegreesArray(open.flatMap(([x, y]) => [x, y]));
+  const linePositions = Cesium.Cartesian3.fromDegreesArray(closed.flatMap(([x, y]) => [x, y]));
+  const color = Cesium.Color.fromCssColorString(cssColor);
+  const material = dashed && typeof Cesium.PolylineDashMaterialProperty === "function" ? new Cesium.PolylineDashMaterialProperty({ color: color.withAlpha(0.95), dashLength: 14 }) : color.withAlpha(0.95);
+  const classificationType = Cesium?.ClassificationType?.BOTH;
+  return targetEntities.add({
+    ...fillAlpha > 0 ? {
+      polygon: {
+        hierarchy: new Cesium.PolygonHierarchy(positions),
+        material: color.withAlpha(fillAlpha),
+        ...classificationType !== void 0 ? { classificationType } : {}
+      }
+    } : {},
+    polyline: { positions: linePositions, width, clampToGround: true, material }
+  });
+}
+function createExtractionFrame() {
+  let owner = null;
+  let source = null;
+  function clear() {
+    if (owner && !owner.isDestroyed?.()) {
+      if (source) {
+        try {
+          source.entities?.removeAll?.();
+        } catch {
+        }
+        try {
+          owner.dataSources?.remove?.(source, true);
+        } catch {
+        }
+      }
+      owner.scene?.requestRender?.();
+    }
+    source = null;
+    owner = null;
+  }
+  function showPreview(viewer, Cesium, options) {
+    clear();
+    const est = estimateExtractionPreview(viewer, Cesium, options);
+    if (!est) return null;
+    const ds = ensureDataSource(viewer, Cesium);
+    if (ds?.entities) {
+      owner = viewer;
+      source = ds;
+      const outer = addFrameEntity(ds.entities, Cesium, est.ring, { cssColor: "#38bdf8", fillAlpha: 0.04, width: 2.5, dashed: true });
+      if (outer) viewer.scene?.requestRender?.();
+      else clear();
+    }
+    return { widthM: est.widthM, heightM: est.heightM, tilted: est.tilted, mode: est.mode };
+  }
+  function showActive(viewer, Cesium, captureRing, tileRing = null, liveFeatures = null) {
+    clear();
+    if (!Array.isArray(captureRing) || captureRing.length < 3) return;
+    const ds = ensureDataSource(viewer, Cesium);
+    if (!ds?.entities) return;
+    owner = viewer;
+    source = ds;
+    if (Array.isArray(liveFeatures) && liveFeatures.length > 0) {
+      for (const feat of liveFeatures.slice(-120)) {
+        const ring = feat?.geometry?.coordinates?.[0];
+        if (!Array.isArray(ring) || ring.length < 3) continue;
+        const hex = /^#[0-9a-f]{6}$/i.test(feat?.properties?.color) ? feat.properties.color : "#38bdf8";
+        addFrameEntity(ds.entities, Cesium, ring, { cssColor: hex, fillAlpha: 0.14, width: 2, dashed: false });
+      }
+    }
+    const outer = addFrameEntity(ds.entities, Cesium, captureRing, { cssColor: "#38bdf8", fillAlpha: 0.04, width: 3, dashed: false });
+    const tile = Array.isArray(tileRing) && tileRing.length >= 3 ? addFrameEntity(ds.entities, Cesium, tileRing, { cssColor: "#f59e0b", fillAlpha: 0.08, width: 2.5, dashed: true }) : null;
+    if (outer || tile) viewer.scene?.requestRender?.();
+    else clear();
+  }
+  return { showPreview, showActive, clear };
 }
 
 // src/client/scene/instance-segment.js
@@ -13443,7 +14288,7 @@ var INSTANCE_LIMITS = Object.freeze({
 });
 var ABORT_CODES = /* @__PURE__ */ new Set(["unavailable", "model_not_visual", "model_unknown", "invalid_request", "not_ready", "busy", "model_changed"]);
 var CUSTOM_DEFINITION_PREFIX = "用户自定义：";
-var isNumber2 = (value) => typeof value === "number" && Number.isFinite(value);
+var isNumber3 = (value) => typeof value === "number" && Number.isFinite(value);
 var clamp2 = (value, low, high) => value < low ? low : value > high ? high : value;
 var round7 = (value) => Math.round(value * 1e7) / 1e7;
 var round12 = (value) => Math.round(value * 10) / 10;
@@ -13506,7 +14351,7 @@ function normalizeBBoxFilter(bbox) {
   if (bbox == null) return null;
   if (typeof bbox !== "object") throw invalidRequest("bbox", "bbox must be an object.");
   const { west, south, east, north } = bbox;
-  if (![west, south, east, north].every(isNumber2)) throw invalidRequest("bbox", "bbox corners must be finite numbers.");
+  if (![west, south, east, north].every(isNumber3)) throw invalidRequest("bbox", "bbox corners must be finite numbers.");
   if (!(west < east) || !(south < north)) throw invalidRequest("bbox", "bbox must satisfy west < east and south < north.");
   return { west, south, east, north };
 }
@@ -13517,25 +14362,28 @@ function expandRect(core, margin, width, height) {
   const bottom = Math.min(height, core.top + core.height + margin);
   return { left, top, width: right - left, height: bottom - top };
 }
-function planTileWindows({ width, height, tileSize = INSTANCE_LIMITS.tileSize, halo = INSTANCE_LIMITS.halo } = {}) {
+function planTileWindows({ width, height, tileSize = INSTANCE_LIMITS.tileSize, halo = INSTANCE_LIMITS.halo, region = null } = {}) {
   const widthPx = Math.round(Number(width));
   const heightPx = Math.round(Number(height));
   if (!(widthPx >= 32) || !(heightPx >= 32)) throw invalidRequest("image", "Captured frame must be at least 32x32 device pixels.");
   const tiling = normalizeTiling(tileSize, halo);
+  const bounds = normalizeRegion(region, widthPx, heightPx);
   const step = tiling.tileSize - 2 * tiling.halo;
-  const singleWindow = widthPx <= tiling.tileSize && heightPx <= tiling.tileSize;
-  const columns = singleWindow ? 1 : Math.ceil(widthPx / step);
-  const rows = singleWindow ? 1 : Math.ceil(heightPx / step);
-  const coreWidth = Math.ceil(widthPx / columns);
-  const coreHeight = Math.ceil(heightPx / rows);
+  const singleWindow = bounds.width <= tiling.tileSize && bounds.height <= tiling.tileSize;
+  const columns = singleWindow ? 1 : Math.ceil(bounds.width / step);
+  const rows = singleWindow ? 1 : Math.ceil(bounds.height / step);
+  const coreWidth = Math.ceil(bounds.width / columns);
+  const coreHeight = Math.ceil(bounds.height / rows);
   const windows = [];
   for (let row2 = 0; row2 < rows; row2 += 1) {
     for (let column = 0; column < columns; column += 1) {
+      const left = bounds.left + column * coreWidth;
+      const top = bounds.top + row2 * coreHeight;
       const core = {
-        left: column * coreWidth,
-        top: row2 * coreHeight,
-        width: Math.min(coreWidth, widthPx - column * coreWidth),
-        height: Math.min(coreHeight, heightPx - row2 * coreHeight)
+        left,
+        top,
+        width: Math.min(coreWidth, bounds.left + bounds.width - left),
+        height: Math.min(coreHeight, bounds.top + bounds.height - top)
       };
       const rect = expandRect(core, tiling.halo, widthPx, heightPx);
       if (rect.width > 1024 || rect.height > 1024) {
@@ -13563,7 +14411,7 @@ function quarterWindow(window2, width, height, margin) {
     rect: expandRect(cell, margin, width, height)
   }));
 }
-function pixelBBox(points) {
+function pixelBBox2(points) {
   if (!Array.isArray(points) || points.length < 3) return null;
   let left = Infinity;
   let top = Infinity;
@@ -13575,10 +14423,10 @@ function pixelBBox(points) {
     if (y < top) top = y;
     if (y > bottom) bottom = y;
   }
-  if (![left, top, right, bottom].every(isNumber2)) return null;
+  if (![left, top, right, bottom].every(isNumber3)) return null;
   return { left, top, right, bottom, width: right - left, height: bottom - top };
 }
-function shoelaceArea(points) {
+function shoelaceArea2(points) {
   let sum = 0;
   for (let index = 0; index < points.length; index += 1) {
     const current2 = points[index];
@@ -13587,7 +14435,7 @@ function shoelaceArea(points) {
   }
   return Math.abs(sum) / 2;
 }
-function boxesIntersect(a, b) {
+function boxesIntersect2(a, b) {
   if (!a || !b) return false;
   return a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 }
@@ -13618,17 +14466,17 @@ function buildCandidate(raw, window2, classesById, source) {
   if (normalized.length < 3 || ringCrossesItself(normalized)) return null;
   const rect = window2.rect;
   const pixels = normalized.map(([x, y]) => [rect.left + x / 1e3 * rect.width, rect.top + y / 1e3 * rect.height]);
-  const bbox = pixelBBox(pixels);
+  const bbox = pixelBBox2(pixels);
   if (!bbox) return null;
   if (bbox.width < 2 || bbox.height < 2) return null;
-  const areaPx = shoelaceArea(pixels);
+  const areaPx = shoelaceArea2(pixels);
   if (!(areaPx >= INSTANCE_LIMITS.minPolygonPixels)) return null;
   const ring = [];
   let sumLon = 0;
   let sumLat = 0;
   for (const [x, y] of pixels) {
     const point = source.lonLat(x, y);
-    if (!point || !isNumber2(point.lon) || !isNumber2(point.lat)) return null;
+    if (!point || !isNumber3(point.lon) || !isNumber3(point.lat)) return null;
     ring.push([point.lon, point.lat]);
     sumLon += point.lon;
     sumLat += point.lat;
@@ -13648,24 +14496,12 @@ function buildCandidate(raw, window2, classesById, source) {
     windowId: window2.id
   };
 }
-function keepCandidate(kept, candidate) {
-  let duplicateIndex = -1;
-  for (let index = 0; index < kept.length; index += 1) {
-    const existing2 = kept[index];
-    if (existing2.classKey !== candidate.classKey) continue;
-    if (boxesIntersect(existing2.bbox, candidate.bbox) && sameFootprint(existing2, candidate, INSTANCE_LIMITS.duplicateOverlap)) {
-      duplicateIndex = index;
-      break;
-    }
-  }
-  if (duplicateIndex < 0) {
-    kept.push(candidate);
-    return "kept";
-  }
-  const existing = kept[duplicateIndex];
-  const replace = existing.clipped === true && candidate.clipped !== true || existing.clipped === candidate.clipped && candidate.areaPx > existing.areaPx;
-  if (replace) kept[duplicateIndex] = candidate;
-  return "duplicate";
+function keepCandidate(kept, candidate, source) {
+  return mergeSeamCandidates(kept, candidate, {
+    duplicateOverlap: INSTANCE_LIMITS.duplicateOverlap,
+    cutTolerancePx: INSTANCE_LIMITS.cutTolerancePx,
+    source
+  });
 }
 function buildFeature(candidate) {
   const ring = candidate.ring.map(([lon, lat]) => [round7(lon), round7(lat)]);
@@ -13712,9 +14548,10 @@ async function postWindow({ url, image, classes, fetchImpl, signal, mode, slots,
     } catch {
       payload2 = null;
     }
-    if (typeof payload2?.code === "string") return { error: payload2.code, usage: payload2.usage };
+    const detail = typeof payload2?.diagnostic?.detail === "string" ? payload2.diagnostic.detail : "";
+    if (typeof payload2?.code === "string") return { error: payload2.code, usage: payload2.usage, ...detail ? { detail } : {} };
     const status = Number(response?.status);
-    return { error: Number.isFinite(status) && status > 0 ? `http_${status}` : "http_error" };
+    return { error: Number.isFinite(status) && status > 0 ? `http_${status}` : "http_error", ...detail ? { detail } : {} };
   }
   let payload = null;
   try {
@@ -13723,7 +14560,8 @@ async function postWindow({ url, image, classes, fetchImpl, signal, mode, slots,
     return { error: "invalid_json" };
   }
   if (!payload || payload.ok !== true || !Array.isArray(mode === "locate" ? payload.boxes : payload.instances)) {
-    return { error: typeof payload?.code === "string" ? payload.code : "invalid_result" };
+    const detail = typeof payload?.diagnostic?.detail === "string" ? payload.diagnostic.detail : "";
+    return { error: typeof payload?.code === "string" ? payload.code : "invalid_result", ...detail ? { detail } : {} };
   }
   return { payload };
 }
@@ -13741,13 +14579,20 @@ async function segmentInstances({
   halo = INSTANCE_LIMITS.halo,
   sessionId = null,
   multiScale = false,
+  grounded = void 0,
   namedLabels = false,
   separateClasses = false,
   reuse = false,
+  concurrency = 1,
+  batchTrace = true,
+  narrowFov = false,
+  refiner = null,
   maxDepth = INSTANCE_LIMITS.maxDepth,
   maxCalls = INSTANCE_LIMITS.maxCalls,
   signal = null,
+  onCaptured,
   onProgress,
+  onScanTile = null,
   fetchImpl = globalThis.fetch,
   captureFrame = captureOrtho
 } = {}) {
@@ -13758,6 +14603,7 @@ async function segmentInstances({
   if (!url) throw visionError("unavailable", { stage: "instance_segment", detail: "meta.visionInstancesUrl is missing." });
   if (typeof fetchImpl !== "function") throw visionError("unavailable", { stage: "instance_segment", detail: "fetch is unavailable." });
   const tiling = normalizeTiling(tileSize, halo);
+  const workerCount = normalizeInteger(concurrency, 1, 8, "concurrency");
   const depthLimit = normalizeInteger(maxDepth, 0, 3, "maxDepth");
   const callLimit = normalizeInteger(maxCalls, 1, 500, "maxCalls");
   const filterBBox = normalizeBBoxFilter(bbox);
@@ -13769,11 +14615,13 @@ async function segmentInstances({
   const failedWindows = [];
   let modelRoute = null;
   let modelUsed = null;
+  let lastDetail = "";
   let calls = 0;
   let reusedCalls = 0;
   let measuredCalls = 0;
   let totalTokens = 0;
   let windows = 0;
+  let completedWindows = 0;
   let cancelled = false;
   let capture = null;
   const finish = () => {
@@ -13797,7 +14645,8 @@ async function segmentInstances({
         instances: features.length,
         durationMs: Date.now() - startedAt,
         source: capture ? { width: capture.width, height: capture.height, bbox: capture.bbox } : { width: 0, height: 0, bbox: null },
-        errors
+        errors,
+        ...lastDetail ? { lastDetail } : {}
       }
     };
   };
@@ -13806,7 +14655,7 @@ async function segmentInstances({
     return finish();
   }
   try {
-    capture = await captureFrame({ viewer, Cesium, bbox: filterBBox, resolutionScale, signal });
+    capture = await captureFrame({ viewer, Cesium, bbox: filterBBox, resolutionScale, ...narrowFov === true ? { narrowFov: true } : {}, signal });
   } catch (error) {
     if (signal?.aborted) {
       cancelled = true;
@@ -13819,21 +14668,43 @@ async function segmentInstances({
       cancelled = true;
       return finish();
     }
-    const baseWindows = planTileWindows({ width: capture.width, height: capture.height, tileSize: tiling.tileSize, halo: tiling.halo });
+    const region = resolveAoiRegion(filterBBox, capture, tiling.halo);
+    const baseWindows = planTileWindows({
+      width: capture.width,
+      height: capture.height,
+      tileSize: tiling.tileSize,
+      halo: tiling.halo,
+      region
+    });
     const seenProposals = /* @__PURE__ */ new Map();
-    const queue = meta.visionGroundedInstances === true ? classWindows(baseWindows, normalizedClasses, separateClasses) : baseWindows;
+    const useGrounded = typeof grounded === "boolean" ? grounded : meta.visionGroundedInstances === true;
+    if (useGrounded && typeof refiner?.warmup === "function") void refiner.warmup();
+    const queue = useGrounded ? classWindows(baseWindows, normalizedClasses, separateClasses) : baseWindows;
+    if (typeof onCaptured === "function") {
+      try {
+        onCaptured({
+          total: queue.length,
+          width: capture.width,
+          height: capture.height,
+          bbox: capture.bbox ?? null,
+          ring: capture.ring ?? null
+        });
+      } catch {
+      }
+    }
     const assertSceneStillValid = () => {
       if (typeof capture.source.isValid === "function" && !capture.source.isValid()) {
+        const reason = typeof capture.source.invalidReason === "function" ? capture.source.invalidReason() : "";
         throw visionError("scene_changed", {
           stage: "instance_segment",
-          detail: "Camera or viewport moved while the instance run was in flight."
+          detail: reason ? `Camera or viewport changed (${reason}).` : "Camera or viewport moved while the instance run was in flight."
         });
       }
     };
-    const progress = (windowId, error) => {
+    const progress = (windowId, error, window2 = null, retrying = false) => {
       const event = {
         phase: "window",
-        done: windows,
+        done: completedWindows,
         total: windows + queue.length,
         found: kept.length,
         windowId,
@@ -13842,6 +14713,12 @@ async function segmentInstances({
       try {
         emit(event);
       } catch {
+      }
+      if (typeof onScanTile === "function") {
+        try {
+          onScanTile(window2?.core ? rectCornersLonLat(capture.source, window2.core) : null, kept.map(buildFeature).filter(Boolean), retrying);
+        } catch {
+        }
       }
     };
     const ingest = (payload, window2) => {
@@ -13857,54 +14734,47 @@ async function segmentInstances({
           invalid += 1;
           continue;
         }
-        if (!boxesIntersect(candidate.bbox, window2.core)) continue;
+        if (!boxesIntersect2(candidate.bbox, window2.core)) continue;
         usable += 1;
         if (filterBBox && !pointInBBox(candidate.centroid, filterBBox)) continue;
-        keepCandidate(kept, candidate);
+        keepCandidate(kept, candidate, capture.source);
       }
       return { usable, invalid };
     };
-    while (queue.length > 0) {
-      if (signal?.aborted) {
-        cancelled = true;
-        break;
-      }
-      assertSceneStillValid();
-      const window2 = queue.shift();
-      windows += 1;
-      if (calls >= callLimit) {
-        failedWindows.push({ windowId: window2.id, depth: window2.depth, reason: "max_calls" });
-        progress(window2.id, "max_calls");
-        continue;
-      }
-      const group = [window2];
-      if (window2.mode === "trace" && !window2.single && capture.source.readSheet) {
-        while (group.length < 4 && queue[0]?.mode === "trace" && !queue[0].single) group.push(queue.shift());
-      }
-      windows += group.length - 1;
-      const mode = group.length > 1 ? "trace_batch" : window2.mode ?? (meta.visionGroundedInstances === true ? "locate" : "polygon");
-      const slots = group.length > 1 ? group.map((task) => task.classId) : void 0;
-      const image = window2.turned ? capture.source.readTurned(window2.rect, TRACE_ANGLE) : slots ? capture.source.readSheet(group) : capture.source.read(window2.rect, mode === "locate" ? 640 : mode === "trace" ? 384 : 0);
-      const tileClasses = window2.mode === "trace" ? requestClasses.filter((cls) => group.some((task) => task.classId === cls.id)) : window2.classIds ? requestClasses.filter((cls) => window2.classIds.includes(cls.id)) : requestClasses;
-      calls += 1;
-      let outcome;
+    const waiters = /* @__PURE__ */ new Set();
+    const wakeWorkers = () => {
+      for (const notify of waiters) notify();
+      waiters.clear();
+    };
+    const waitForWork = () => new Promise((resolve) => {
+      waiters.add(resolve);
+    });
+    let inFlight = 0;
+    let fatalError = null;
+    const runController = typeof AbortController === "function" ? new AbortController() : null;
+    const requestSignal = runController?.signal ?? signal;
+    const abortFatal = (error) => {
+      if (!fatalError) fatalError = error;
       try {
-        outcome = await postWindow({ url, image, classes: tileClasses, fetchImpl, signal, mode, slots, sessionId, modelRoute, namedLabels, reuse });
-      } catch (error) {
-        if (isAbort(error, signal)) {
-          cancelled = true;
-          break;
-        }
-        outcome = { error: typeof error?.code === "string" ? error.code : "network" };
+        runController?.abort(error);
+      } catch {
       }
-      if (signal?.aborted) {
-        cancelled = true;
-        break;
+      wakeWorkers();
+    };
+    const onExternalAbort = () => {
+      cancelled = true;
+      try {
+        runController?.abort(signal.reason);
+      } catch {
       }
-      assertSceneStillValid();
+      wakeWorkers();
+    };
+    if (signal && runController) signal.addEventListener("abort", onExternalAbort, { once: true });
+    const handleOutcome = (window2, group, mode, slots, tileClasses, outcome) => {
       if (outcome.payload?.reused) reusedCalls++;
       if (outcome.payload?.modelRoute) modelRoute = outcome.payload.modelRoute;
       if (outcome.payload?.model) modelUsed = outcome.payload.model;
+      if (outcome.detail) lastDetail = outcome.detail;
       const tokens = (outcome.payload?.usage ?? outcome.usage)?.total_tokens;
       if (Number.isSafeInteger(tokens) && tokens >= 0) {
         totalTokens += tokens;
@@ -13916,7 +14786,7 @@ async function segmentInstances({
         for (const raw of outcome.payload?.instances ?? []) {
           const task = group[raw.slot - 1];
           if (!task || raw.classId !== task.classId) continue;
-          if (capture.source.readTurned && polygonLooksLikeBox(raw.polygon, 5)) {
+          if (capture.source.readTurned && polygonLooksLikeBox(raw.polygon, 5) && !matchesProposalBox(raw.polygon, task)) {
             verify.add(raw.slot);
             retry.add(raw.slot);
             continue;
@@ -13928,11 +14798,17 @@ async function segmentInstances({
           if (task) queue.push({ ...task, single: true, turned: verify.has(slot) });
         }
         if (outcome.error) errors.push({ windowId: window2.id, reason: outcome.error, depth: window2.depth });
+        completedWindows += group.length;
         progress(window2.id);
-        continue;
+        return;
       }
       if (!outcome.error && mode === "locate") {
-        let tasks = traceWindows(outcome.payload.boxes, window2, capture.width, capture.height, classesById);
+        const refined = outcome.payload.refined;
+        if (refined?.instances?.length > 0) {
+          ingest({ instances: refined.instances }, window2);
+        }
+        const locateBoxes = refined ? (refined.fallbackBoxes ?? []).slice(0, 3) : outcome.payload.boxes;
+        let tasks = traceWindows(locateBoxes, window2, capture.width, capture.height, classesById);
         if (multiScale && !window2.classProbe) {
           if (window2.depth === 0 && Math.min(window2.core.width, window2.core.height) >= 128) {
             const margin = Math.min(tiling.halo, Math.ceil(Math.min(window2.core.width, window2.core.height) / 8));
@@ -13965,20 +14841,24 @@ async function segmentInstances({
         const first = tasks.splice(0, window2.classProbe ? tasks.length : capture.source.readSheet ? 4 : 1);
         queue.unshift(...probes, ...first);
         queue.push(...tasks);
+        completedWindows += group.length;
         progress(window2.id);
-        continue;
+        return;
       }
       if (!outcome.error && mode === "trace" && outcome.payload.instances.length === 1 && capture.source.readTurned) {
         const raw = outcome.payload.instances[0];
         const isBox = polygonLooksLikeBox(raw.polygon, 5);
         if (window2.turned) {
           const ring = !isBox && unrotateOutline(raw.polygon);
-          if (!ring) outcome = { error: "unverified_outline" };
-          else outcome.payload.instances = [{ ...raw, polygon: ring }];
-        } else if (isBox) {
-          queue.push({ ...window2, single: true, turned: true });
+          const fallback = Array.isArray(window2.fallback) ? boxAgreement(window2.fallback, window2) : null;
+          if (ring) outcome.payload.instances = [{ ...raw, polygon: ring }];
+          else if (fallback && fallback.ratio <= 2) outcome.payload.instances = [{ ...raw, polygon: window2.fallback }];
+          else outcome = { error: "unverified_outline" };
+        } else if (isBox && !matchesProposalBox(raw.polygon, window2)) {
+          queue.push({ ...window2, single: true, turned: true, fallback: raw.polygon });
+          completedWindows += group.length;
           progress(window2.id);
-          continue;
+          return;
         }
       }
       if (!outcome.error) {
@@ -13986,15 +14866,17 @@ async function segmentInstances({
         if (outcome.payload.instances.length > 0 && parsed.usable === 0 && parsed.invalid > 0) {
           outcome = { error: "invalid_instances" };
         } else {
-          progress(window2.id);
-          continue;
+          completedWindows += group.length;
+          progress(window2.id, null, window2);
+          return;
         }
       }
       if (ABORT_CODES.has(outcome.error)) {
-        throw visionError(outcome.error, {
+        abortFatal(visionError(outcome.error, {
           stage: "instance_segment",
-          detail: "The host vision route rejects the instance request."
-        });
+          detail: outcome.detail || "The host vision route rejects the instance request."
+        }));
+        return;
       }
       errors.push({ windowId: window2.id, depth: window2.depth, reason: outcome.error });
       const canRetry = mode !== "trace" && window2.depth < depthLimit && Math.min(window2.core.width, window2.core.height) >= INSTANCE_LIMITS.minCoreRetryEdge;
@@ -14004,8 +14886,133 @@ async function segmentInstances({
       } else {
         failedWindows.push({ windowId: window2.id, depth: window2.depth, reason: outcome.error });
       }
-      progress(window2.id, outcome.error);
+      completedWindows += group.length;
+      progress(window2.id, outcome.error, window2, canRetry);
+    };
+    const runWorker = async () => {
+      while (!fatalError) {
+        if (signal?.aborted) {
+          cancelled = true;
+          break;
+        }
+        if (queue.length === 0) {
+          if (inFlight === 0) break;
+          await waitForWork();
+          continue;
+        }
+        try {
+          assertSceneStillValid();
+        } catch (error) {
+          abortFatal(error);
+          break;
+        }
+        const window2 = queue.shift();
+        const group = [window2];
+        if (batchTrace !== false && window2.mode === "trace" && !window2.single && capture.source.readSheet) {
+          while (group.length < 4 && queue[0]?.mode === "trace" && !queue[0].single) group.push(queue.shift());
+        }
+        windows += group.length;
+        if (calls >= callLimit) {
+          failedWindows.push({ windowId: window2.id, depth: window2.depth, reason: "max_calls" });
+          completedWindows += group.length;
+          progress(window2.id, "max_calls");
+          wakeWorkers();
+          continue;
+        }
+        let mode, slots, image, tileClasses, refineImage = null;
+        try {
+          mode = group.length > 1 ? "trace_batch" : window2.mode ?? (useGrounded ? "locate" : "polygon");
+          slots = group.length > 1 ? group.map((task) => task.classId) : void 0;
+          image = window2.turned ? capture.source.readTurned(window2.rect, TRACE_ANGLE) : slots ? capture.source.readSheet(group) : mode === "locate" ? capture.source.read(window2.rect, 640, 768) : capture.source.read(window2.rect, mode === "trace" ? 384 : 0);
+          tileClasses = window2.mode === "trace" ? requestClasses.filter((cls) => group.some((task) => task.classId === cls.id)) : window2.classIds ? requestClasses.filter((cls) => window2.classIds.includes(cls.id)) : requestClasses;
+          if (mode === "locate" && refiner) {
+            refineImage = capture.source.read(window2.rect, 0);
+            void refiner.preEncode?.(refineImage, requestSignal);
+          }
+        } catch (error) {
+          abortFatal(error);
+          break;
+        }
+        calls += 1;
+        inFlight += 1;
+        if (typeof onScanTile === "function") {
+          try {
+            onScanTile(rectCornersLonLat(capture.source, window2.core), null, false, { step: "locating" });
+          } catch {
+          }
+        }
+        let outcome;
+        try {
+          outcome = await postWindow({ url, image, classes: tileClasses, fetchImpl, signal: requestSignal, mode, slots, sessionId, modelRoute, namedLabels, reuse });
+        } catch (error) {
+          inFlight -= 1;
+          if (isAbort(error, signal)) {
+            cancelled = true;
+            wakeWorkers();
+            break;
+          }
+          if (runController?.signal?.aborted) {
+            wakeWorkers();
+            break;
+          }
+          outcome = { error: typeof error?.code === "string" ? error.code : "network" };
+          if (!fatalError) {
+            handleOutcome(window2, group, mode, slots, tileClasses, outcome);
+          }
+          wakeWorkers();
+          continue;
+        }
+        inFlight -= 1;
+        if (fatalError) {
+          wakeWorkers();
+          break;
+        }
+        if (signal?.aborted) {
+          cancelled = true;
+          wakeWorkers();
+          break;
+        }
+        try {
+          assertSceneStillValid();
+        } catch (error) {
+          abortFatal(error);
+          break;
+        }
+        if (!outcome.error && mode === "locate" && refiner && outcome.payload?.boxes?.length > 0) {
+          if (typeof onScanTile === "function") {
+            try {
+              onScanTile(rectCornersLonLat(capture.source, window2.core), null, false, { step: "refining", count: outcome.payload.boxes.length });
+            } catch {
+            }
+          }
+          try {
+            outcome.payload.refined = await refiner.segmentBoxes({
+              image: refineImage || capture.source.read(window2.rect, 0),
+              boxes: outcome.payload.boxes,
+              signal: requestSignal
+            });
+          } catch (error) {
+            if (isAbort(error, signal)) {
+              cancelled = true;
+              wakeWorkers();
+              break;
+            }
+            const detail = error instanceof Error ? error.message : String(error);
+            abortFatal(visionError("model_failed", { stage: "onnx_refiner", detail: `ONNX refiner failed: ${detail}` }));
+            break;
+          }
+        }
+        handleOutcome(window2, group, mode, slots, tileClasses, outcome);
+        wakeWorkers();
+      }
+      wakeWorkers();
+    };
+    try {
+      await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+    } finally {
+      if (signal && runController) signal.removeEventListener("abort", onExternalAbort);
     }
+    if (fatalError) throw fatalError;
     return finish();
   } finally {
     try {
@@ -14060,7 +15067,8 @@ async function runAgentExtraction({
   bbox = null,
   classes = null,
   maxFeatures = AGENT_MAX_FEATURES,
-  maxCalls = 16,
+  maxCalls = 24,
+  concurrency = 3,
   sessionId = null,
   multiScale = false,
   namedLabels = false,
@@ -14100,8 +15108,13 @@ async function runAgentExtraction({
     separateClasses,
     reuse,
     sessionId,
+    tileSize: 768,
+    halo: 80,
+    batchTrace: false,
+    narrowFov: true,
     resolutionScale: 1.2,
-    maxCalls: Math.max(1, Math.min(40, Math.round(Number(maxCalls) || 16))),
+    maxCalls: Math.max(1, Math.min(40, Math.round(Number(maxCalls) || 24))),
+    concurrency: Math.max(1, Math.min(4, Math.round(Number(concurrency) || 3))),
     signal,
     onProgress,
     fetchImpl
@@ -25552,6 +26565,11 @@ var import_react42 = __toESM(require("react"), 1);
 var import_react41 = __toESM(require("react"), 1);
 var h35 = import_react41.default.createElement;
 var modeLabels = { "dsh-default": "parse.mode.dsh-default", "dsh-model": "parse.mode.dsh-model", "openai-compat": "parse.mode.openai-compat" };
+var PRESETS = {
+  ollama: { baseUrl: "http://127.0.0.1:11434/v1", coordSpace: "thousand", concurrency: 2 },
+  llamacpp: { baseUrl: "http://127.0.0.1:8080/v1", coordSpace: "thousand", concurrency: 2 },
+  vllm: { baseUrl: "http://127.0.0.1:8000/v1", coordSpace: "thousand", concurrency: 2 }
+};
 async function requestConfig(url, session, signal, config) {
   const headers = { "x-dsh-panel": "vision-config" };
   if (session) headers["x-dsh-session"] = session;
@@ -25568,10 +26586,36 @@ async function requestConfig(url, session, signal, config) {
   if (!result.ok || !result.config) throw Error("vision_config");
   return result;
 }
-function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
+async function requestOnnx(modelsUrl, method = "GET", body = null, signal = null) {
+  const headers = { "x-dsh-panel": "vision-config" };
+  if (body) headers["content-type"] = "application/json";
+  const response = await fetch(modelsUrl, {
+    method,
+    headers,
+    credentials: "same-origin",
+    signal,
+    ...body ? { body: JSON.stringify(body) } : {}
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok && !result?.model) throw Error(result?.error || "vision_models");
+  return result;
+}
+function detectPreset(baseUrl) {
+  const clean = String(baseUrl || "").replace(/\/+$/, "");
+  for (const [id, spec] of Object.entries(PRESETS)) {
+    if (clean === spec.baseUrl) return id;
+  }
+  return "custom";
+}
+function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions }) {
   const [saved, setSaved] = import_react41.default.useState(null);
   const [draft, setDraft] = import_react41.default.useState(null);
   const [directory, setDirectory] = import_react41.default.useState(null);
+  const [onnx, setOnnx] = import_react41.default.useState(null);
+  const [onnxBusy, setOnnxBusy] = import_react41.default.useState(false);
+  const [onnxError, setOnnxError] = import_react41.default.useState("");
+  const [localDirOpen, setLocalDirOpen] = import_react41.default.useState(false);
+  const [localDir, setLocalDir] = import_react41.default.useState("");
   const [error, setError] = import_react41.default.useState(false);
   const [writing, setWriting] = import_react41.default.useState(false);
   const [reload, setReload] = import_react41.default.useState(0);
@@ -25583,16 +26627,20 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
     setDraft(null);
     setDirectory(null);
     setError(false);
-    requestConfig(url, sessionId, gate.signal).then((result) => {
-      if (!gate.signal.aborted) {
-        setSaved(result);
-        setDraft(result.config);
-      }
+    const reqs = [requestConfig(url, sessionId, gate.signal)];
+    if (modelsUrl) reqs.push(requestOnnx(modelsUrl, "GET", null, gate.signal).catch(() => null));
+    Promise.all(reqs).then(([result, modelRes]) => {
+      if (gate.signal.aborted) return;
+      setSaved(result);
+      setDraft(result.config);
+      const nextOnnx = modelRes?.model ?? null;
+      if (nextOnnx) setOnnx(nextOnnx);
+      actions?.onVisionConfigSync?.({ config: result.config, probe: result.probe, model: nextOnnx });
     }).catch(() => {
       if (!gate.signal.aborted) setError(true);
     });
     return () => gate.abort();
-  }, [url, sessionId, reload]);
+  }, [url, modelsUrl, sessionId, reload]);
   const mode = draft?.mode;
   import_react41.default.useEffect(() => {
     if (mode !== "dsh-model" || directory !== null) return;
@@ -25618,9 +26666,14 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
     }, t2("parse.retry"))
   ]) : null;
   if (!draft) return status || h35("span", { role: "status", className: "mv-parse-note" }, t2("parse.loadingModels"));
-  const dsh = draft.dshModel, api = draft.openaiCompat;
+  const dsh = draft.dshModel;
+  const api = draft.openaiCompat;
+  const refiner = draft.refiner ?? { mode: "off", modelId: "tinysam-v1", provider: "auto" };
   const update = (key, value) => setDraft((old) => ({ ...old, [key]: value }));
-  const field = (label, input2) => h35("label", { key: label, className: "mv-parse-model-field" }, [h35("span", { key: "label" }, t2(label)), import_react41.default.cloneElement(input2, { "aria-label": t2(label) })]);
+  const field = (label, inputEl) => h35("label", { key: label, className: "mv-parse-model-field" }, [
+    h35("span", { key: "label" }, t2(label)),
+    import_react41.default.cloneElement(inputEl, { "aria-label": t2(label) })
+  ]);
   const select = (value, onChange, opts) => h35("select", {
     key: "input",
     className: "mv-parse-select",
@@ -25631,15 +26684,17 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
   const input = (value, onChange, type = "text", placeholder) => h35("input", {
     key: "input",
     className: "mv-parse-inline-input",
-    value: value || "",
+    value: value ?? "",
     type,
     placeholder,
     autoComplete: "off",
     spellCheck: false,
     onChange: (e) => onChange(e.target.value)
   });
-  const ds = draft.mode === "dsh-model", external = draft.mode === "openai-compat";
+  const ds = draft.mode === "dsh-model";
+  const external = draft.mode === "openai-compat";
   const active = saved.probe?.model || saved.config[saved.config.mode === "openai-compat" ? "openaiCompat" : "dshModel"]?.model;
+  const activeLabel = saved.config.mode === "openai-compat" && active ? `${t2("parse.mode.openai-compat")} · ${active}` : active || t2("parse.mode.dsh-default");
   const fields = [
     h35("legend", { key: "legend" }, t2("parse.modelTitle")),
     field("parse.modelSource", select(draft.mode, (v) => update("mode", v), Object.entries(modeLabels).map(([id, key]) => option(id, t2(key)))))
@@ -25664,9 +26719,21 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
   }
   if (external) {
     const setApi = (key, value) => update("openaiCompat", { ...api, [key]: value });
+    const presetId = detectPreset(api.baseUrl);
+    const applyPreset = (id) => {
+      const spec = PRESETS[id];
+      if (!spec) return;
+      update("openaiCompat", { ...api, ...spec });
+    };
     fields.push(
-      field("parse.apiUrl", input(api.baseUrl, (v) => setApi("baseUrl", v), "url", "https://…/v1")),
-      field("parse.modelId", input(api.model, (v) => setApi("model", v))),
+      field("parse.localPreset", select(presetId, applyPreset, [
+        option("custom", t2("parse.presetCustom")),
+        option("ollama", t2("parse.presetOllama")),
+        option("llamacpp", t2("parse.presetLlamaCpp")),
+        option("vllm", t2("parse.presetVllm"))
+      ])),
+      field("parse.apiUrl", input(api.baseUrl, (v) => setApi("baseUrl", v), "url", "http://127.0.0.1:11434/v1")),
+      field("parse.modelId", input(api.model, (v) => setApi("model", v), "text", "qwen3.5:4b / qwen3-vl:8b")),
       field("parse.apiKey", input(
         api.apiKey,
         (v) => setApi("apiKey", v),
@@ -25674,18 +26741,51 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
         api.hasApiKey && api.baseUrl === saved.config.openaiCompat.baseUrl ? t2("parse.keyKept") : t2("parse.keyOptional")
       ))
     );
+    const detected = Array.isArray(saved.probe?.availableModels) ? saved.probe.availableModels : [];
+    if (detected.length > 0) {
+      fields.push(h35("div", { key: "detected", className: "mv-parse-model-chips" }, [
+        h35("span", { key: "lbl", className: "mv-parse-note" }, t2("parse.detectedModels")),
+        ...detected.slice(0, 8).map((id) => h35("button", {
+          key: id,
+          type: "button",
+          className: `mv-parse-chip${api.model === id ? " on" : ""}`,
+          onClick: () => setApi("model", id)
+        }, id))
+      ]));
+    }
+    fields.push(h35("details", { key: "adv", className: "mv-parse-advanced" }, [
+      h35("summary", { key: "sum" }, t2("parse.modelAdvanced")),
+      h35("div", { key: "body", className: "mv-parse-advanced-body" }, [
+        field("parse.coordSpace", select(api.coordSpace || "auto", (v) => setApi("coordSpace", v), [
+          option("auto", "auto"),
+          option("thousand", "0..1000"),
+          option("unit", "0..1"),
+          option("percent", "0..100"),
+          option("pixel", "pixel")
+        ])),
+        field("parse.maxTokens", input(String(api.maxTokens ?? 4096), (v) => setApi("maxTokens", Number(v) || 4096), "number")),
+        field("parse.concurrency", select(String(api.concurrency ?? 2), (v) => setApi("concurrency", Number(v)), [
+          option("1", "1"),
+          option("2", "2"),
+          option("3", "3"),
+          option("4", "4"),
+          option("6", "6")
+        ]))
+      ])
+    ]));
   }
-  async function save() {
+  async function save(nextDraft = draft) {
     const gate = controller.current;
     if (!gate || gate.signal.aborted || busy || writing) return;
     setWriting(true);
     setError(false);
     actions?.setModelSaving?.(true);
     try {
-      const result = await requestConfig(url, sessionId, gate.signal, draft);
+      const result = await requestConfig(url, sessionId, gate.signal, nextDraft);
       if (!gate.signal.aborted) {
         setSaved(result);
         setDraft(result.config);
+        actions?.onVisionConfigSync?.({ config: result.config, probe: result.probe, model: onnx });
       }
     } catch {
       if (!gate.signal.aborted) setError(true);
@@ -25694,7 +26794,51 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
       actions?.setModelSaving?.(false);
     }
   }
+  async function installOnnx(body) {
+    if (!modelsUrl || onnxBusy || busy || writing) return;
+    setOnnxBusy(true);
+    setOnnxError("");
+    try {
+      const res = await requestOnnx(modelsUrl, "POST", body);
+      if (!res?.ok || !res?.model) throw Error(res?.error || "install_failed");
+      setOnnx(res.model);
+      setLocalDirOpen(false);
+      if (res.model.ready) {
+        const nextDraft = { ...draft, refiner: { ...refiner, mode: "onnx-sam" } };
+        setDraft(nextDraft);
+        const cfgRes = await requestConfig(url, sessionId, controller.current?.signal, nextDraft);
+        setSaved(cfgRes);
+        setDraft(cfgRes.config);
+        actions?.onVisionConfigSync?.({ config: cfgRes.config, probe: cfgRes.probe, model: res.model });
+      }
+    } catch (err) {
+      setOnnxError(err?.message || "ONNX install failed");
+    } finally {
+      setOnnxBusy(false);
+    }
+  }
+  async function removeOnnx() {
+    if (!modelsUrl || onnxBusy || busy || writing) return;
+    setOnnxBusy(true);
+    setOnnxError("");
+    try {
+      const res = await requestOnnx(modelsUrl, "DELETE");
+      const nextModel = res?.model ?? null;
+      setOnnx(nextModel);
+      const nextDraft = { ...draft, refiner: { ...refiner, mode: "off" } };
+      setDraft(nextDraft);
+      const cfgRes = await requestConfig(url, sessionId, controller.current?.signal, nextDraft);
+      setSaved(cfgRes);
+      setDraft(cfgRes.config);
+      actions?.onVisionConfigSync?.({ config: cfgRes.config, probe: cfgRes.probe, model: nextModel });
+    } catch (err) {
+      setOnnxError(err?.message || "ONNX remove failed");
+    } finally {
+      setOnnxBusy(false);
+    }
+  }
   const valid = ds ? dsh.provider.trim() && dsh.model.trim() : !external || /^https?:\/\//i.test(api.baseUrl) && api.model.trim();
+  const probeMsg = saved.probe?.code === "model_not_visual" ? t2("parse.err.model_not_visual") : saved.probe?.ok === false ? saved.probe?.diagnostic?.detail || t2("parse.modelUnavailable") : saved.probe?.modelListed === false ? `${t2("parse.modelNotListed")} (${activeLabel})` : t2("parse.activeModel", { name: activeLabel });
   fields.push(h35("div", { key: "save", className: "mv-parse-model-apply" }, [
     h35("button", {
       key: "apply",
@@ -25702,14 +26846,91 @@ function ParseModelSettings({ t: t2, url, sessionId, busy, actions }) {
       className: "mv-parse-mini-btn",
       "data-model-apply": "1",
       disabled: !valid || JSON.stringify(saved.config) === JSON.stringify(draft),
-      onClick: save
+      onClick: () => save()
     }, t2("parse.applyModel")),
-    h35(
-      "span",
-      { key: "current", className: "mv-parse-note", role: "status" },
-      saved.probe?.code === "model_not_visual" ? t2("parse.err.model_not_visual") : saved.probe?.ok === false ? t2("parse.modelUnavailable") : t2("parse.activeModel", { name: active || t2("parse.mode.dsh-default") })
-    )
+    h35("span", { key: "current", className: "mv-parse-note", role: "status" }, probeMsg)
   ]), status);
+  if (modelsUrl) {
+    const ready = onnx?.ready === true;
+    const mb = ready ? (Number(onnx.totalBytes || 0) / (1024 * 1024)).toFixed(1) : "0";
+    fields.push(h35("div", { key: "onnx", className: "mv-parse-onnx" }, [
+      h35("span", { key: "title", className: "mv-parse-sec-label" }, t2("parse.onnxTitle")),
+      h35(
+        "span",
+        { key: "status", className: "mv-parse-note", role: "status" },
+        onnxBusy ? t2("parse.onnxInstalling") : ready ? t2("parse.onnxReady", { mb }) : t2("parse.onnxMissing")
+      ),
+      ready ? h35("label", { key: "enable", className: "mv-parse-scale" }, [
+        h35("input", {
+          key: "chk",
+          type: "checkbox",
+          checked: refiner.mode === "onnx-sam",
+          disabled: busy || writing || onnxBusy,
+          onChange: (e) => {
+            const nextDraft = { ...draft, refiner: { ...refiner, mode: e.target.checked ? "onnx-sam" : "off" } };
+            setDraft(nextDraft);
+            void save(nextDraft);
+          }
+        }),
+        t2("parse.onnxEnable")
+      ]) : null,
+      ready ? field("parse.onnxProvider", select(
+        refiner.provider || "auto",
+        (v) => {
+          const nextDraft = { ...draft, refiner: { ...refiner, provider: v } };
+          setDraft(nextDraft);
+          void save(nextDraft);
+        },
+        [option("auto", "Auto (WebGPU / WASM)"), option("webgpu", "WebGPU"), option("wasm", "WASM CPU")]
+      )) : null,
+      h35("div", { key: "btns", className: "mv-parse-model-apply" }, [
+        !ready ? h35("button", {
+          key: "dl",
+          type: "button",
+          className: "mv-parse-mini-btn accent",
+          "data-onnx-action": "download",
+          disabled: busy || writing || onnxBusy,
+          onClick: () => installOnnx({})
+        }, t2("parse.onnxDownload")) : null,
+        h35("button", {
+          key: "imp",
+          type: "button",
+          className: "mv-parse-mini-btn",
+          "data-onnx-action": "toggle-import",
+          disabled: busy || writing || onnxBusy,
+          onClick: () => setLocalDirOpen((v) => !v)
+        }, t2("parse.onnxImportLocal")),
+        ready ? h35("button", {
+          key: "rm",
+          type: "button",
+          className: "mv-parse-mini-btn danger",
+          "data-onnx-action": "remove",
+          disabled: busy || writing || onnxBusy,
+          onClick: removeOnnx
+        }, t2("parse.onnxRemove")) : null
+      ]),
+      localDirOpen ? h35("div", { key: "imp-box", className: "mv-parse-model-apply" }, [
+        h35("input", {
+          key: "dir",
+          type: "text",
+          className: "mv-parse-inline-input",
+          value: localDir,
+          placeholder: t2("parse.onnxImportPlaceholder"),
+          "aria-label": t2("parse.onnxImportPlaceholder"),
+          onChange: (e) => setLocalDir(e.target.value)
+        }),
+        h35("button", {
+          key: "go",
+          type: "button",
+          className: "mv-parse-mini-btn accent",
+          "data-onnx-action": "import-go",
+          disabled: !localDir.trim() || onnxBusy,
+          onClick: () => installOnnx({ localDir: localDir.trim() })
+        }, t2("parse.onnxImportGo"))
+      ]) : null,
+      onnxError ? h35("span", { key: "oerr", role: "alert", className: "mv-parse-invalid" }, onnxError) : null
+    ]));
+  }
   return h35("fieldset", { className: "mv-parse-model", disabled: busy || writing }, fields);
 }
 
@@ -25796,6 +27017,7 @@ function renderSettings(t2, state, actions) {
       key: "model",
       t: t2,
       url: state.visionConfigUrl,
+      modelsUrl: state.visionModelsUrl,
       sessionId: state.sessionId,
       busy: state.busy,
       actions
@@ -25816,11 +27038,13 @@ function renderSettings(t2, state, actions) {
       h36("select", {
         key: "select",
         className: "mv-parse-select",
-        value: state?.locator ?? "joint",
+        value: state?.locator ?? "fast",
         disabled: state?.busy,
         "aria-label": t2("parse.locator"),
         onChange: (e) => actions?.setLocator?.(e.target.value)
       }, [
+        h36("option", { key: "onnx", value: "onnx", disabled: state?.onnxReady !== true }, t2("parse.onnx")),
+        h36("option", { key: "fast", value: "fast" }, t2("parse.fast")),
         h36("option", { key: "joint", value: "joint" }, t2("parse.joint")),
         h36("option", { key: "names", value: "names" }, t2("parse.namedLabels")),
         h36("option", { key: "separate", value: "separate" }, t2("parse.separate"))
@@ -25917,16 +27141,49 @@ function renderRun(t2, state, actions) {
   }
   if (!busy && typeof state?.reason === "string" && state.reason !== "") {
     rows.push(h36("div", { key: "reason", className: "mv-parse-reason" }, state.reason));
+  } else if (typeof state?.activeModel === "string" && state.activeModel !== "") {
+    const modeKey = state?.locator === "onnx" ? "parse.onnx" : state?.locator === "joint" ? "parse.joint" : state?.locator === "names" ? "parse.namedLabels" : state?.locator === "separate" ? "parse.separate" : "parse.fast";
+    rows.push(h36("div", { key: "model-hint", className: "mv-parse-note" }, `${t2("parse.activeModel", { name: state.activeModel })} · ${t2(modeKey)}`));
   }
   return h36("div", { className: "mv-parse-run", "data-row": "run" }, rows);
 }
-function renderStatus(t2, state) {
-  return h36("div", {
-    className: "mv-parse-status",
-    role: "status",
-    "aria-live": "polite",
-    "data-row": "status"
-  }, statusText(t2, state));
+function renderStatus(t2, state, elapsed = 0) {
+  const line = statusText(t2, state);
+  if (state?.busy !== true) {
+    return h36("div", {
+      className: "mv-parse-status",
+      role: "status",
+      "aria-live": "polite",
+      "data-row": "status"
+    }, line);
+  }
+  const done = Number(state?.progress?.done) || 0;
+  const total = Number(state?.progress?.total) || 0;
+  const subdivided = Number(state?.progress?.subdivided) || 0;
+  const stage = state?.progress?.stage;
+  const stageHint = stage?.step === "refining" ? t2("parse.stageRefining", { count: Number(stage.count) || 0 }) : stage?.step === "locating" ? t2("parse.stageLocating") : null;
+  const stageFrac = stage?.step === "refining" ? 0.62 : stage?.step === "locating" ? 0.22 : 0.08;
+  const knownTotal = state?.phase === "segmenting" && total > 0;
+  const pct = knownTotal ? Math.max(8, Math.min(100, Math.round((done + (done < total ? stageFrac : 0)) / total * 100))) : 0;
+  return h36("div", { className: "mv-parse-progress", role: "status", "aria-live": "polite", "data-row": "status" }, [
+    h36("div", { key: "head", className: "mv-parse-progress-head" }, [
+      h36("span", { key: "line" }, line),
+      h36("span", { key: "time" }, `${knownTotal ? `${pct}% · ` : ""}${t2("parse.progressElapsed", { s: elapsed })}`)
+    ]),
+    h36("div", {
+      key: "track",
+      className: "mv-parse-progress-track",
+      role: "progressbar",
+      "aria-valuemin": 0,
+      "aria-valuemax": 100,
+      "aria-valuenow": knownTotal ? pct : 0
+    }, h36("div", {
+      className: `mv-parse-progress-bar${knownTotal ? "" : " is-indet"}`,
+      ...knownTotal ? { style: { width: `${pct}%` } } : {}
+    })),
+    stageHint ? h36("div", { key: "stage", className: "mv-parse-note" }, stageHint) : null,
+    subdivided > 0 ? h36("div", { key: "sub", className: "mv-parse-note" }, t2("parse.progressSubdivided", { s: subdivided })) : null
+  ]);
 }
 function renderError(t2, state, actions) {
   const error = state?.error;
@@ -26002,6 +27259,10 @@ function renderScope(t2, state, actions) {
       }, t2("parse.aoiClear")) : null,
       h36("span", { key: "note", className: "mv-parse-note" }, aoi.ready === true ? t2("parse.aoiReadyLabel", { area: Number.isFinite(aoi.area_m2) ? formatArea(aoi.area_m2) : "—" }) : t2("parse.needAoi"))
     ]));
+  } else {
+    const info = state?.frameInfo;
+    const hint = info && info.widthM > 0 ? t2(info.tilted ? "parse.scopeViewTilted" : "parse.scopeViewExact", { w: info.widthM, h: info.heightM }) : t2("parse.scopeViewHint");
+    rows.push(h36("div", { key: "view-hint", className: "mv-parse-note" }, hint));
   }
   return h36("div", { className: "mv-parse-sec", "data-row": "scope" }, rows);
 }
@@ -26106,40 +27367,40 @@ function renderRow(t2, state, actions, candidate) {
   const active = state?.activeId === id;
   const status = candidate?.status ?? "pending";
   const classText = candidate?.className || candidate?.classKey || t2("parse.class.other");
-  const icon = (key, action, glyph, label, run) => h36("button", {
+  const icon = (key, action, iconName, label, run) => h36("button", {
     key,
     type: "button",
-    className: "mv-parse-icon-btn",
+    className: `mv-parse-icon-btn is-${action}`,
     "data-id": id,
     "data-row-action": action,
     disabled: busy,
     title: label,
     "aria-label": label,
     onClick: (event) => press(event, run)
-  }, glyph);
+  }, h36(GlyphIcon, { name: iconName, size: 14 }));
   const buttons = [];
   if (status === "pending") {
     buttons.push(
-      icon("adopt", "adopt", "✓", t2("parse.adopt"), () => actions?.adopt?.([id])),
-      icon("reject", "reject", "✕", t2("parse.reject"), () => actions?.reject?.([id]))
+      icon("adopt", "adopt", "adopt", t2("parse.adopt"), () => actions?.adopt?.([id])),
+      icon("reject", "reject", "reject", t2("parse.reject"), () => actions?.reject?.([id]))
     );
   } else if (status === "accepted") {
     buttons.push(
-      icon("restore", "restore", "↺", t2("parse.restore"), () => actions?.restore?.([id])),
-      icon("reject", "reject", "✕", t2("parse.reject"), () => actions?.reject?.([id]))
+      icon("restore", "restore", "restore", t2("parse.restore"), () => actions?.restore?.([id])),
+      icon("reject", "reject", "reject", t2("parse.reject"), () => actions?.reject?.([id]))
     );
   } else {
     buttons.push(
-      icon("adopt", "adopt", "✓", t2("parse.adopt"), () => actions?.adopt?.([id])),
-      icon("restore", "restore", "↺", t2("parse.restore"), () => actions?.restore?.([id]))
+      icon("adopt", "adopt", "adopt", t2("parse.adopt"), () => actions?.adopt?.([id])),
+      icon("restore", "restore", "restore", t2("parse.restore"), () => actions?.restore?.([id]))
     );
   }
   buttons.push(
-    icon("remove", "remove", "⌫", t2("parse.remove"), () => actions?.remove?.([id])),
-    icon("fly", "fly", "⌖", t2("parse.flyTo"), () => actions?.flyTo?.(id))
+    icon("remove", "remove", "remove", t2("parse.remove"), () => actions?.remove?.([id])),
+    icon("fly", "fly", "fly", t2("parse.flyTo"), () => actions?.flyTo?.(id))
   );
   return h36("div", { key: id, role: "listitem", className: "mv-parse-item-wrap", "data-id": id }, h36("div", {
-    className: `mv-parse-row mv-parse-item${selected ? " on" : ""}${active ? " active" : ""}`,
+    className: `mv-parse-row mv-parse-item is-${status}${selected ? " on" : ""}${active ? " active" : ""}`,
     "data-item-id": id,
     onClick: () => {
       if (!busy) actions?.activate?.(id);
@@ -26179,15 +27440,19 @@ function renderQueue(t2, state, actions) {
   const busy = state?.busy === true;
   const rows = visibleCandidates(state);
   const counts = state?.counts ?? {};
+  const total = Number(counts.total) || 0;
   const pending = Number(counts.pending) || 0;
-  return h36("div", { className: "mv-parse-queue", "data-row": "queue" }, [
+  const selectedIds = Array.isArray(state?.selected) ? state.selected : [];
+  const selectedCount = selectedIds.length;
+  const pendingIds = (state?.candidates ?? []).filter((candidate) => candidate?.status === "pending").map((candidate) => candidate.id);
+  return h36("div", { className: `mv-parse-queue${busy ? " is-busy" : ""}`, "data-row": "queue" }, [
     h36("div", { key: "head", className: "mv-parse-queue-head" }, [
       h36("span", { key: "counts", className: "mv-parse-queue-counts" }, t2("parse.queueCounts", {
-        n: Number(counts.total) || 0,
+        n: total,
         pending,
         accepted: Number(counts.accepted) || 0
       })),
-      h36("span", { key: "tools", className: "mv-parse-queue-tools", role: "group", "aria-label": t2("parse.filterLabel") }, [
+      h36("span", { key: "view", className: "mv-parse-queue-view" }, [
         h36("select", {
           key: "filter",
           className: "mv-parse-select",
@@ -26199,35 +27464,6 @@ function renderQueue(t2, state, actions) {
           onChange: (event) => actions?.setFilter?.(event?.target?.value ?? "all")
         }, filterEntries(t2).map((entry2) => h36("option", { key: entry2.id, value: entry2.id }, entry2.label))),
         h36("button", {
-          key: "pending",
-          type: "button",
-          className: "mv-parse-mini-btn",
-          "data-queue-action": "select-pending",
-          disabled: busy || pending === 0,
-          title: t2("parse.selectPending"),
-          onClick: () => actions?.select?.(
-            (state?.candidates ?? []).filter((candidate) => candidate?.status === "pending").map((candidate) => candidate.id)
-          )
-        }, t2("parse.selectPending")),
-        h36("button", {
-          key: "adopt-selected",
-          type: "button",
-          className: "mv-parse-mini-btn",
-          "data-queue-action": "adopt-selected",
-          disabled: busy || !Array.isArray(state?.selected) || state.selected.length === 0,
-          title: t2("parse.adoptSelected"),
-          onClick: () => actions?.adopt?.(state?.selected ?? [])
-        }, t2("parse.adoptSelected")),
-        h36("button", {
-          key: "reject-selected",
-          type: "button",
-          className: "mv-parse-mini-btn",
-          "data-queue-action": "reject-selected",
-          disabled: busy || !Array.isArray(state?.selected) || state.selected.length === 0,
-          title: t2("parse.rejectSelected"),
-          onClick: () => actions?.reject?.(state?.selected ?? [])
-        }, t2("parse.rejectSelected")),
-        h36("button", {
           key: "undo",
           type: "button",
           className: "mv-parse-icon-btn",
@@ -26236,7 +27472,7 @@ function renderQueue(t2, state, actions) {
           title: t2("parse.undoHint"),
           "aria-label": t2("parse.undo"),
           onClick: () => actions?.undo?.()
-        }, "↶"),
+        }, h36(GlyphIcon, { name: "undo", size: 14 })),
         h36("button", {
           key: "redo",
           type: "button",
@@ -26246,8 +27482,64 @@ function renderQueue(t2, state, actions) {
           title: t2("parse.redoHint"),
           "aria-label": t2("parse.redo"),
           onClick: () => actions?.redo?.()
-        }, "↷")
+        }, h36(GlyphIcon, { name: "redo", size: 14 })),
+        h36("button", {
+          key: "clear-all",
+          type: "button",
+          className: "mv-parse-mini-btn danger",
+          "data-action": "clear-all",
+          disabled: busy || total === 0,
+          title: t2("parse.clearQueueHint"),
+          "aria-label": t2("parse.clearQueue"),
+          onClick: () => actions?.clearAll?.()
+        }, t2("parse.clearQueue"))
       ])
+    ]),
+    h36("div", { key: "tools", className: "mv-parse-queue-tools", role: "group", "aria-label": t2("parse.filterLabel") }, [
+      h36("button", {
+        key: "pending",
+        type: "button",
+        className: "mv-parse-mini-btn",
+        "data-queue-action": "select-pending",
+        disabled: busy || pending === 0,
+        title: t2("parse.selectPending"),
+        onClick: () => actions?.select?.(pendingIds)
+      }, t2("parse.selectPending")),
+      selectedCount > 0 ? h36("button", {
+        key: "clear-sel",
+        type: "button",
+        className: "mv-parse-mini-btn",
+        "data-queue-action": "clear-selection",
+        disabled: busy,
+        title: t2("parse.clearSelection"),
+        onClick: () => actions?.select?.([])
+      }, t2("parse.clearSelection")) : h36("button", {
+        key: "adopt-all",
+        type: "button",
+        className: "mv-parse-mini-btn accent",
+        "data-queue-action": "adopt-all-pending",
+        disabled: busy || pending === 0,
+        title: t2("parse.adoptAllPending"),
+        onClick: () => actions?.adopt?.(pendingIds)
+      }, t2("parse.adoptAllPending")),
+      h36("button", {
+        key: "adopt-selected",
+        type: "button",
+        className: `mv-parse-mini-btn${selectedCount > 0 ? " accent" : ""}`,
+        "data-queue-action": "adopt-selected",
+        disabled: busy || selectedCount === 0,
+        title: t2("parse.adoptSelected"),
+        onClick: () => actions?.adopt?.(selectedIds)
+      }, selectedCount > 0 ? `${t2("parse.adoptSelected")} (${selectedCount})` : t2("parse.adoptSelected")),
+      h36("button", {
+        key: "reject-selected",
+        type: "button",
+        className: `mv-parse-mini-btn${selectedCount > 0 ? " danger" : ""}`,
+        "data-queue-action": "reject-selected",
+        disabled: busy || selectedCount === 0,
+        title: t2("parse.rejectSelected"),
+        onClick: () => actions?.reject?.(selectedIds)
+      }, selectedCount > 0 ? `${t2("parse.rejectSelected")} (${selectedCount})` : t2("parse.rejectSelected"))
     ]),
     h36("div", { key: "rows", className: "mv-parse-rows", role: "list", "aria-label": t2("parse.queueLabel") }, rows.length > 0 ? rows.map((candidate) => renderRow(t2, state, actions, candidate)) : h36("div", { role: "listitem", className: "mv-parse-empty" }, t2("parse.queueEmpty")))
   ]);
@@ -26256,29 +27548,31 @@ function renderExport(t2, state, actions, ui) {
   const busy = state?.busy === true;
   const scope = ui.exportScope === "all" ? "all" : "accepted";
   const count = exportCount(state, scope);
+  const acceptedCount = exportCount(state, "accepted");
+  const totalCount = exportCount(state, "all");
   const disabled = busy || count === 0;
   return h36("div", { className: "mv-parse-export", "data-row": "export" }, [
-    h36("div", { key: "scope", className: "mv-parse-export-row", role: "group", "aria-label": t2("parse.exportScopeLabel") }, [
+    h36("div", { key: "scope", className: "mv-parse-seg", role: "group", "aria-label": t2("parse.exportScopeLabel") }, [
       h36("button", {
         key: "accepted",
         type: "button",
         "data-export-scope": "accepted",
         "aria-pressed": scope === "accepted",
-        className: `mv-parse-chip${scope === "accepted" ? " on" : ""}`,
+        className: `mv-parse-seg-btn${scope === "accepted" ? " on" : ""}`,
         disabled: busy,
         title: t2("parse.filterAccepted"),
         onClick: () => ui.setExportScope("accepted")
-      }, t2("parse.filterAccepted")),
+      }, `${t2("parse.filterAccepted")} (${acceptedCount})`),
       h36("button", {
         key: "all",
         type: "button",
         "data-export-scope": "all",
         "aria-pressed": scope === "all",
-        className: `mv-parse-chip${scope === "all" ? " on" : ""}`,
+        className: `mv-parse-seg-btn${scope === "all" ? " on" : ""}`,
         disabled: busy,
         title: t2("parse.filterAllQueue"),
         onClick: () => ui.setExportScope("all")
-      }, t2("parse.filterAllQueue"))
+      }, `${t2("parse.filterAllQueue")} (${totalCount})`)
     ]),
     count === 0 && Number(state?.counts?.total) > 0 ? h36("div", { key: "need", className: "mv-parse-note" }, t2("parse.exportNeedAccept")) : null,
     h36("div", { key: "do", className: "mv-parse-export-row" }, h36("button", {
@@ -26300,6 +27594,13 @@ function useWorkbenchUi(t2, state, actions) {
   const [customDraft, setCustomDraft] = import_react42.default.useState("");
   const [customError, setCustomError] = import_react42.default.useState(false);
   const [exportScope, setExportScope] = import_react42.default.useState("accepted");
+  const [, setClock] = import_react42.default.useState(0);
+  import_react42.default.useEffect(() => {
+    if (state?.busy !== true || !(state?.startedAt > 0)) return void 0;
+    const timer = setInterval(() => setClock((n) => (n + 1) % 1e4), 500);
+    return () => clearInterval(timer);
+  }, [state?.busy, state?.startedAt]);
+  const elapsed = state?.busy === true && state?.startedAt > 0 ? Math.max(0, Math.round((Date.now() - state.startedAt) / 1e3)) : 0;
   const toggleSettings = () => setSettingsOpen((open) => !open);
   const openCustom = () => {
     setCustomOpen(true);
@@ -26332,7 +27633,8 @@ function useWorkbenchUi(t2, state, actions) {
     closeCustom,
     submitCustom,
     exportScope,
-    setExportScope
+    setExportScope,
+    elapsed
   };
 }
 function ParseWorkbench({ t: t2, state, actions }) {
@@ -26344,7 +27646,7 @@ function ParseWorkbench({ t: t2, state, actions }) {
     renderScope(translate2, state, actions),
     renderClasses(translate2, state, actions, ui),
     renderRun(translate2, state, actions),
-    renderStatus(translate2, state),
+    renderStatus(translate2, state, ui.elapsed),
     renderError(translate2, state, actions),
     renderQueue(translate2, state, actions),
     renderExport(translate2, state, actions, ui)
@@ -26774,29 +28076,514 @@ function createAnnotationStore({ now = Date.now, idPrefix = "A" } = {}) {
 
 // src/client/scene/instance-preview.js
 function createInstancePreview() {
-  let entity, owner;
+  const entities = [];
+  let owner = null;
   function clear() {
-    if (entity && !owner?.isDestroyed?.()) {
-      owner.entities.remove(entity);
+    if (entities.length > 0 && !owner?.isDestroyed?.()) {
+      for (const entity of entities) {
+        try {
+          owner.entities.remove(entity);
+        } catch {
+        }
+      }
       owner.scene?.requestRender?.();
     }
-    entity = owner = null;
+    entities.length = 0;
+    owner = null;
+  }
+  function showAll(viewer, Cesium, features, activeId = null) {
+    clear();
+    if (!viewer?.entities?.add || !Array.isArray(features) || features.length === 0) return;
+    owner = viewer;
+    for (const feature of features) {
+      const ring = feature?.geometry?.coordinates?.[0];
+      if (feature?.geometry?.type !== "Polygon" || !ring?.length) continue;
+      const hex = feature.properties?.color;
+      const color = Cesium.Color.fromCssColorString(/^#[0-9a-f]{6}$/i.test(hex) ? hex : "#38bdf8");
+      const active = activeId != null && feature.properties?.id === activeId;
+      const positions = Cesium.Cartesian3.fromDegreesArray(ring.flatMap(([x, y]) => [x, y]));
+      const classificationType = Cesium?.ClassificationType?.BOTH;
+      const entity = viewer.entities.add({
+        polygon: {
+          hierarchy: new Cesium.PolygonHierarchy(positions),
+          material: color.withAlpha(active ? 0.24 : 0.11),
+          ...classificationType !== void 0 ? { classificationType } : {}
+        },
+        polyline: { positions, width: active ? 4 : 2.5, clampToGround: true, material: color }
+      });
+      if (entity) entities.push(entity);
+    }
+    if (entities.length > 0) viewer.scene?.requestRender?.();
+    else owner = null;
   }
   function show(viewer, Cesium, feature) {
-    clear();
-    const ring = feature?.geometry?.coordinates?.[0];
-    if (!viewer?.entities?.add || feature?.geometry?.type !== "Polygon" || !ring?.length) return;
-    const hex = feature.properties?.color;
-    const color = Cesium.Color.fromCssColorString(/^#[0-9a-f]{6}$/i.test(hex) ? hex : "#38bdf8");
-    const positions = Cesium.Cartesian3.fromDegreesArray(ring.flatMap(([x, y]) => [x, y]));
-    owner = viewer;
-    entity = viewer.entities.add({
-      polygon: { hierarchy: new Cesium.PolygonHierarchy(positions), material: color.withAlpha(0.12) },
-      polyline: { positions, width: 3, clampToGround: true, material: color }
-    });
-    viewer.scene?.requestRender?.();
+    showAll(viewer, Cesium, feature ? [feature] : [], feature?.properties?.id ?? null);
   }
-  return { show, clear };
+  return { show, showAll, clear };
+}
+
+// src/client/scene/sam-worker-source.js
+function buildSamWorkerSource() {
+  return `
+let ort = null
+let encoderSession = null
+let decoderSession = null
+let activeProvider = 'wasm'
+let encoderMode = null // 'hwc-raw' | 'nchw-norm'
+let initOpts = null
+let currentEmbedding = null
+let currentMeta = null
+
+const MEAN = [123.675, 116.28, 103.53]
+const STD = [58.395, 57.12, 57.375]
+
+async function createSessionsWithProviders(cleanBase, opts, providersList) {
+  let lastErr = null
+  for (const eps of providersList) {
+    try {
+      const sessionOpts = { executionProviders: eps }
+      encoderSession = await ort.InferenceSession.create(cleanBase + opts.encoderFile, sessionOpts)
+      decoderSession = await ort.InferenceSession.create(cleanBase + opts.decoderFile, sessionOpts)
+      activeProvider = eps[0]
+      encoderMode = encoderSession.inputNames[0] === 'input_image' ? 'hwc-raw' : 'nchw-norm'
+      return { provider: activeProvider }
+    } catch (err) {
+      lastErr = err
+      encoderSession = null
+      decoderSession = null
+    }
+  }
+  throw lastErr || new Error('Failed to initialize ONNX SAM sessions')
+}
+
+async function initSessions(opts) {
+  if (encoderSession && decoderSession) return { provider: activeProvider }
+  initOpts = opts
+  const cleanBase = opts.baseUrl.endsWith('/') ? opts.baseUrl : opts.baseUrl + '/'
+  ort = await import(cleanBase + opts.runtimeEntry)
+  ort.env.wasm.wasmPaths = cleanBase
+  ort.env.wasm.proxy = false
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, self.navigator?.hardwareConcurrency || 2) : 1
+
+  const attempts = opts.provider === 'webgpu'
+    ? (typeof self.navigator?.gpu !== 'undefined' ? [['webgpu', 'wasm'], ['wasm']] : [['wasm']])
+    : [['wasm']]
+  return createSessionsWithProviders(cleanBase, opts, attempts)
+}
+
+function buildHwcRawTensor(rgba, width, height) {
+  const scale = Math.min(1, 1024 / Math.max(width, height))
+  const inW = Math.max(1, Math.round(width * scale))
+  const inH = Math.max(1, Math.round(height * scale))
+  const data = new Float32Array(inH * inW * 3)
+  for (let y = 0; y < inH; y += 1) {
+    const sy = scale === 1 ? y : Math.min(height - 1, Math.floor((y + 0.5) / scale))
+    for (let x = 0; x < inW; x += 1) {
+      const sx = scale === 1 ? x : Math.min(width - 1, Math.floor((x + 0.5) / scale))
+      const srcIdx = (sy * width + sx) * 4
+      const dstIdx = (y * inW + x) * 3
+      data[dstIdx] = rgba[srcIdx]
+      data[dstIdx + 1] = rgba[srcIdx + 1]
+      data[dstIdx + 2] = rgba[srcIdx + 2]
+    }
+  }
+  return {
+    tensor: new ort.Tensor('float32', data, [inH, inW, 3]),
+    inW,
+    inH,
+    samScale: 1024 / Math.max(inW, inH),
+  }
+}
+
+function buildNchwNormTensor(rgba, width, height) {
+  const scale = 1024 / Math.max(width, height)
+  const scaledW = Math.max(1, Math.min(1024, Math.round(width * scale)))
+  const scaledH = Math.max(1, Math.min(1024, Math.round(height * scale)))
+  const planeSize = 1024 * 1024
+  const data = new Float32Array(3 * planeSize)
+  for (let y = 0; y < scaledH; y += 1) {
+    const sy = Math.min(height - 1, Math.floor((y + 0.5) / scale))
+    for (let x = 0; x < scaledW; x += 1) {
+      const sx = Math.min(width - 1, Math.floor((x + 0.5) / scale))
+      const srcIdx = (sy * width + sx) * 4
+      const dstIdx = y * 1024 + x
+      data[dstIdx] = (rgba[srcIdx] - MEAN[0]) / STD[0]
+      data[planeSize + dstIdx] = (rgba[srcIdx + 1] - MEAN[1]) / STD[1]
+      data[planeSize * 2 + dstIdx] = (rgba[srcIdx + 2] - MEAN[2]) / STD[2]
+    }
+  }
+  return {
+    tensor: new ort.Tensor('float32', data, [1, 3, 1024, 1024]),
+    inW: width,
+    inH: height,
+    scaledW,
+    scaledH,
+    samScale: scale,
+  }
+}
+
+async function runEncoderOnce(rgba, width, height) {
+  const inputName = encoderSession.inputNames[0]
+  const prep = encoderMode === 'hwc-raw'
+    ? buildHwcRawTensor(rgba, width, height)
+    : buildNchwNormTensor(rgba, width, height)
+  const out = await encoderSession.run({ [inputName]: prep.tensor })
+  const outName = encoderSession.outputNames.includes('image_embeddings')
+    ? 'image_embeddings'
+    : encoderSession.outputNames[0]
+  currentEmbedding = out[outName]
+  currentMeta = {
+    width,
+    height,
+    inW: prep.inW,
+    inH: prep.inH,
+    scaledW: prep.scaledW ?? Math.round(prep.inW * prep.samScale),
+    scaledH: prep.scaledH ?? Math.round(prep.inH * prep.samScale),
+    samScale: prep.samScale,
+  }
+}
+
+async function encodeTile({ rgbaBuffer, width, height }) {
+  const rgba = new Uint8ClampedArray(rgbaBuffer)
+  try {
+    await runEncoderOnce(rgba, width, height)
+  } catch (err) {
+    const msg = String(err?.message || err)
+    if (/rank/i.test(msg)) {
+      encoderMode = encoderMode === 'hwc-raw' ? 'nchw-norm' : 'hwc-raw'
+      await runEncoderOnce(rgba, width, height)
+      return
+    }
+    if (activeProvider === 'webgpu' && initOpts && initOpts.provider !== 'webgpu') {
+      const cleanBase = initOpts.baseUrl.endsWith('/') ? initOpts.baseUrl : initOpts.baseUrl + '/'
+      try { await encoderSession?.release?.() } catch {}
+      try { await decoderSession?.release?.() } catch {}
+      encoderSession = null
+      decoderSession = null
+      await createSessionsWithProviders(cleanBase, initOpts, [['wasm']])
+      await runEncoderOnce(rgba, width, height)
+      return
+    }
+    throw err
+  }
+}
+
+async function decodeBoxes({ boxes }) {
+  if (!currentEmbedding || !currentMeta) throw new Error('Tile not encoded')
+  const { inW, inH, scaledW, scaledH, samScale } = currentMeta
+  const inputNames = new Set(decoderSession.inputNames)
+  const results = []
+  const maskInput = new ort.Tensor('float32', new Float32Array(256 * 256), [1, 1, 256, 256])
+  const hasMaskInput = new ort.Tensor('float32', new Float32Array([0]), [1])
+
+  for (const item of boxes) {
+    const [xmin, ymin, xmax, ymax] = item.box
+    const x1 = (xmin / 1000) * inW * samScale
+    const y1 = (ymin / 1000) * inH * samScale
+    const x2 = (xmax / 1000) * inW * samScale
+    const y2 = (ymax / 1000) * inH * samScale
+    const cx = (x1 + x2) / 2
+    const cy = (y1 + y2) / 2
+
+    const feeds = {
+      image_embeddings: currentEmbedding,
+      point_coords: new ort.Tensor('float32', new Float32Array([x1, y1, x2, y2, cx, cy]), [1, 3, 2]),
+      point_labels: new ort.Tensor('float32', new Float32Array([2, 3, 1]), [1, 3]),
+      mask_input: maskInput,
+      has_mask_input: hasMaskInput,
+    }
+    if (inputNames.has('orig_im_size')) {
+      const maskScale = Math.min(1, 320 / Math.max(inW, inH))
+      const targetW = Math.max(64, Math.round(inW * maskScale))
+      const targetH = Math.max(64, Math.round(inH * maskScale))
+      feeds.orig_im_size = new ort.Tensor('float32', new Float32Array([targetH, targetW]), [2])
+    }
+
+    const out = await decoderSession.run(feeds)
+    const maskName = decoderSession.outputNames.includes('masks')
+      ? 'masks'
+      : decoderSession.outputNames.includes('low_res_masks')
+        ? 'low_res_masks'
+        : decoderSession.outputNames[0]
+    const iouName = decoderSession.outputNames.includes('iou_predictions')
+      ? 'iou_predictions'
+      : decoderSession.outputNames[1]
+
+    const maskTensor = out[maskName]
+    const iouTensor = iouName ? out[iouName] : null
+    const dims = maskTensor.dims
+    const numMasks = dims.length === 4 ? dims[1] : 1
+    const maskH = dims[dims.length - 2]
+    const maskW = dims[dims.length - 1]
+    const stride = maskH * maskW
+    const logits = maskTensor.data
+    const isLowRes256 = !inputNames.has('orig_im_size') && maskW === 256 && maskH === 256 && (inW !== 256 || inH !== 256)
+    const validW = isLowRes256 ? Math.max(2, Math.round(scaledW / 4)) : maskW
+    const validH = isLowRes256 ? Math.max(2, Math.round(scaledH / 4)) : maskH
+
+    let bestIdx = 0
+    let bestScore = iouTensor ? Number(iouTensor.data[0] ?? 0.8) : 0.8
+    if (numMasks > 1) {
+      const bx1 = Math.max(0, Math.floor((xmin / 1000) * validW))
+      const by1 = Math.max(0, Math.floor((ymin / 1000) * validH))
+      const bx2 = Math.min(validW - 1, Math.ceil((xmax / 1000) * validW))
+      const by2 = Math.min(validH - 1, Math.ceil((ymax / 1000) * validH))
+      const boxArea = Math.max(1, (bx2 - bx1 + 1) * (by2 - by1 + 1))
+      let bestRank = -1
+      for (let m = 0; m < numMasks; m += 1) {
+        const s = Number(iouTensor?.data?.[m] ?? 0.5)
+        const mOff = m * stride
+        let inside = 0
+        let total = 0
+        for (let y = 0; y < validH; y += 1) {
+          const rowOff = mOff + y * maskW
+          const inY = y >= by1 && y <= by2
+          for (let x = 0; x < validW; x += 1) {
+            if (logits[rowOff + x] > 0) {
+              total += 1
+              if (inY && x >= bx1 && x <= bx2) inside += 1
+            }
+          }
+        }
+        const union = boxArea + total - inside
+        const boxIoU = union > 0 ? inside / union : 0
+        const rank = s * (0.35 + 0.65 * boxIoU)
+        if (rank > bestRank) { bestRank = rank; bestIdx = m; bestScore = s }
+      }
+    }
+
+    const offset = bestIdx * stride
+    const binary = new Uint8Array(validW * validH)
+    for (let y = 0; y < validH; y += 1) {
+      const rowOff = offset + y * maskW
+      const dstOff = y * validW
+      for (let x = 0; x < validW; x += 1) {
+        if (logits[rowOff + x] > 0) binary[dstOff + x] = 1
+      }
+    }
+    results.push({ classId: item.classId, box: item.box, score: bestScore, width: validW, height: validH, mask: binary })
+  }
+  return results
+}
+
+self.onmessage = async (event) => {
+  const { id, type, payload } = event.data || {}
+  try {
+    if (type === 'init') {
+      const info = await initSessions(payload)
+      self.postMessage({ id, ok: true, result: info })
+    } else if (type === 'encode') {
+      await encodeTile(payload)
+      self.postMessage({ id, ok: true })
+    } else if (type === 'decode') {
+      const masks = await decodeBoxes(payload)
+      const transfers = masks.map((m) => m.mask.buffer)
+      self.postMessage({ id, ok: true, result: masks }, transfers)
+    } else if (type === 'dispose') {
+      currentEmbedding = null
+      currentMeta = null
+      try { await encoderSession?.release?.() } catch {}
+      try { await decoderSession?.release?.() } catch {}
+      encoderSession = null
+      decoderSession = null
+      self.postMessage({ id, ok: true })
+    }
+  } catch (err) {
+    self.postMessage({ id, ok: false, error: err?.message || String(err) })
+  }
+}
+`;
+}
+
+// src/client/scene/sam-refiner.js
+var MIN_MASK_SCORE = 0.28;
+async function decodeImageToRgba(dataUrl) {
+  if (typeof fetch !== "function" || typeof createImageBitmap !== "function" || typeof document === "undefined") {
+    throw new Error("Browser image decoding APIs are unavailable.");
+  }
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(bitmap, 0, 0);
+    const imgData = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+    return { rgbaBuffer: imgData.data.buffer, width: bitmap.width, height: bitmap.height };
+  } finally {
+    bitmap.close?.();
+  }
+}
+function clipPolygonToBox(polygon, box) {
+  const [xmin, ymin, xmax, ymax] = box;
+  const pad = 35;
+  return polygon.every(([x, y]) => x >= xmin - pad && x <= xmax + pad && y >= ymin - pad && y <= ymax + pad);
+}
+function createSamRefiner({
+  baseUrl,
+  runtimeEntry = "ort.webgpu.min.mjs",
+  encoderFile = "encoder.onnx",
+  decoderFile = "decoder.onnx",
+  provider = "auto"
+} = {}) {
+  if (!baseUrl || typeof Worker !== "function" || typeof Blob !== "function") return null;
+  const absBaseUrl = typeof window !== "undefined" && window.location?.href ? new URL(baseUrl, window.location.href).href : baseUrl;
+  let worker = null;
+  let blobUrl = null;
+  let seq = 0;
+  let queue = Promise.resolve();
+  const pending = /* @__PURE__ */ new Map();
+  let activeProvider = null;
+  let encodedImage = null;
+  const inFlightPreEncodes = /* @__PURE__ */ new Map();
+  function ensureWorker() {
+    if (worker) return worker;
+    const blob = new Blob([buildSamWorkerSource()], { type: "text/javascript" });
+    blobUrl = URL.createObjectURL(blob);
+    worker = new Worker(blobUrl, { type: "module" });
+    worker.onmessage = (event) => {
+      const { id, ok, result, error } = event.data || {};
+      const entry2 = pending.get(id);
+      if (!entry2) return;
+      pending.delete(id);
+      if (ok) entry2.resolve(result);
+      else entry2.reject(new Error(error || "SAM worker error"));
+    };
+    worker.onerror = (err) => {
+      for (const entry2 of pending.values()) entry2.reject(new Error(err?.message || "SAM worker crashed"));
+      pending.clear();
+    };
+    return worker;
+  }
+  function callWorker(type, payload, transfers = []) {
+    const id = ++seq;
+    const target = ensureWorker();
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      target.postMessage({ id, type, payload }, transfers);
+    });
+  }
+  const serialized = (fn) => {
+    const next = queue.then(fn, fn);
+    queue = next.catch(() => {
+    });
+    return next;
+  };
+  async function init() {
+    if (activeProvider) return activeProvider;
+    const info = await callWorker("init", {
+      baseUrl: absBaseUrl,
+      runtimeEntry,
+      encoderFile,
+      decoderFile,
+      provider
+    });
+    activeProvider = info?.provider || "wasm";
+    return activeProvider;
+  }
+  function preEncode(image, signal = null) {
+    if (!image || signal?.aborted) return Promise.resolve(false);
+    if (encodedImage === image) return Promise.resolve(true);
+    const existing = inFlightPreEncodes.get(image);
+    if (existing) return existing;
+    const p = (async () => {
+      const decoded = await decodeImageToRgba(image);
+      if (signal?.aborted) return false;
+      return await serialized(async () => {
+        if (signal?.aborted) return false;
+        if (encodedImage === image) return true;
+        await init();
+        await callWorker("encode", decoded, [decoded.rgbaBuffer]);
+        encodedImage = image;
+        return true;
+      });
+    })().catch(() => false).finally(() => {
+      inFlightPreEncodes.delete(image);
+    });
+    inFlightPreEncodes.set(image, p);
+    return p;
+  }
+  async function segmentBoxes({ image, boxes, signal }) {
+    if (!Array.isArray(boxes) || boxes.length === 0) return { instances: [], fallbackBoxes: [] };
+    if (signal?.aborted) throw Object.assign(new Error("cancelled"), { name: "AbortError" });
+    const pre = inFlightPreEncodes.get(image);
+    if (pre) await pre;
+    const decoded = encodedImage === image ? null : await decodeImageToRgba(image);
+    if (signal?.aborted) throw Object.assign(new Error("cancelled"), { name: "AbortError" });
+    const maskResults = await serialized(async () => {
+      if (signal?.aborted) throw Object.assign(new Error("cancelled"), { name: "AbortError" });
+      await init();
+      if (encodedImage !== image) {
+        const img = decoded || await decodeImageToRgba(image);
+        await callWorker("encode", img, [img.rgbaBuffer]);
+        encodedImage = image;
+      }
+      if (signal?.aborted) throw Object.assign(new Error("cancelled"), { name: "AbortError" });
+      return await callWorker("decode", { boxes });
+    });
+    const instances = [];
+    const fallbackBoxes = [];
+    for (let i = 0; i < maskResults.length; i += 1) {
+      if (i > 0 && i % 8 === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (signal?.aborted) throw Object.assign(new Error("cancelled"), { name: "AbortError" });
+      }
+      const item = maskResults[i];
+      if (!(item.score >= MIN_MASK_SCORE)) {
+        fallbackBoxes.push({ classId: item.classId, box: item.box });
+        continue;
+      }
+      const contours = extractMaskPolygons(item.mask, item.width, item.height, {
+        minPixels: 8,
+        maxVertices: 24,
+        maxComponents: 2,
+        smooth: true,
+        minEpsilon: 6e-3,
+        normalize: true
+      });
+      const best = contours.find((c) => clipPolygonToBox(c.polygon, item.box)) ?? contours[0];
+      if (!best || best.polygon.length < 3) {
+        fallbackBoxes.push({ classId: item.classId, box: item.box });
+        continue;
+      }
+      instances.push({ classId: item.classId, polygon: best.polygon });
+    }
+    return { instances, fallbackBoxes };
+  }
+  async function dispose() {
+    if (!worker) return;
+    try {
+      await callWorker("dispose", {});
+    } catch {
+    }
+    try {
+      worker.terminate();
+    } catch {
+    }
+    if (blobUrl) {
+      try {
+        URL.revokeObjectURL(blobUrl);
+      } catch {
+      }
+    }
+    worker = null;
+    blobUrl = null;
+    activeProvider = null;
+    encodedImage = null;
+    inFlightPreEncodes.clear();
+  }
+  function warmup() {
+    return serialized(() => init()).catch(() => null);
+  }
+  return {
+    provider: () => activeProvider,
+    warmup,
+    preEncode,
+    segmentBoxes,
+    dispose
+  };
 }
 
 // src/client/scene/aoi.js
@@ -26846,8 +28633,30 @@ function bindParseSnapshot({ store, getCounts, onRestored }) {
 // src/client/ui/parse-controller.js
 var FILTERS = /* @__PURE__ */ new Set(["all", "pending", "accepted", "rejected"]);
 var EXPORT_SCOPES = /* @__PURE__ */ new Set(["accepted", "all"]);
-var isNumber3 = (value) => typeof value === "number" && Number.isFinite(value);
+var DEFAULT_GENERAL_KEYS = /* @__PURE__ */ new Set(["building", "vegetation", "road"]);
+var PARSE_CONCURRENCY = 4;
+var LOCATORS = /* @__PURE__ */ new Set(["onnx", "fast", "joint", "names", "separate"]);
+var isNumber4 = (value) => typeof value === "number" && Number.isFinite(value);
 var round13 = (value) => Math.round(value * 10) / 10;
+function groundAltitude(viewer, Cesium, lon, lat) {
+  const scene = viewer?.scene;
+  if (!scene) return 0;
+  const carto = typeof Cesium?.Cartographic?.fromDegrees === "function" ? Cesium.Cartographic.fromDegrees(lon, lat) : { longitude: lon * Math.PI / 180, latitude: lat * Math.PI / 180, height: 0 };
+  const readHeight = (fn) => {
+    try {
+      const value = fn?.(carto);
+      return isNumber4(value) && value > -500 && value < 9e3 ? value : null;
+    } catch {
+      return null;
+    }
+  };
+  return readHeight((c) => scene.sampleHeight?.(c)) ?? readHeight((c) => scene.globe?.getHeight?.(c)) ?? 0;
+}
+function defaultSelectedKeys(profile) {
+  if (profile === "sports") return new Set(SPORTS_CLASSES.map((entry2) => entry2.key));
+  const keys = DEFAULT_CLASSES.filter((entry2) => DEFAULT_GENERAL_KEYS.has(entry2.key)).map((entry2) => entry2.key);
+  return new Set(keys.length > 0 ? keys : DEFAULT_CLASSES.map((entry2) => entry2.key));
+}
 function reportOf(report) {
   if (!report || typeof report !== "object") return null;
   return {
@@ -26859,7 +28668,8 @@ function reportOf(report) {
     failedWindows: Array.isArray(report.failedWindows) ? report.failedWindows.length : Number(report.failedWindows) || 0,
     complete: report.complete === true,
     instances: Number(report.instances) || 0,
-    durationMs: Number(report.durationMs) || 0
+    durationMs: Number(report.durationMs) || 0,
+    ...typeof report.lastDetail === "string" && report.lastDetail ? { lastDetail: report.lastDetail } : {}
   };
 }
 function failText(t2, code) {
@@ -26890,7 +28700,7 @@ function failText(t2, code) {
 }
 function ringOf(selection, Cesium) {
   if (Array.isArray(selection?.ring) && selection.ring.length >= 3) {
-    const ring = selection.ring.filter((point) => Array.isArray(point) && isNumber3(point[0]) && isNumber3(point[1])).map((point) => [point[0], point[1]]);
+    const ring = selection.ring.filter((point) => Array.isArray(point) && isNumber4(point[0]) && isNumber4(point[1])).map((point) => [point[0], point[1]]);
     return ring.length >= 3 ? ring : null;
   }
   const positions = Array.isArray(selection?.positions) ? selection.positions : [];
@@ -26898,7 +28708,7 @@ function ringOf(selection, Cesium) {
   try {
     const ring = positions.map((position) => {
       const carto = Cesium.Cartographic.fromCartesian(position);
-      if (!carto || !isNumber3(carto.longitude) || !isNumber3(carto.latitude)) throw new Error("no ground point");
+      if (!carto || !isNumber4(carto.longitude) || !isNumber4(carto.latitude)) throw new Error("no ground point");
       return [Cesium.Math.toDegrees(carto.longitude), Cesium.Math.toDegrees(carto.latitude)];
     });
     return ring.length >= 3 ? ring : null;
@@ -26915,7 +28725,7 @@ function bboxOf(ring) {
   for (const point of ring) {
     const lon = Array.isArray(point) ? point[0] : NaN;
     const lat = Array.isArray(point) ? point[1] : NaN;
-    if (!isNumber3(lon) || !isNumber3(lat) || lon < -180 || lon > 180 || lat < -90 || lat > 90) return null;
+    if (!isNumber4(lon) || !isNumber4(lat) || lon < -180 || lon > 180 || lat < -90 || lat > 90) return null;
     west = Math.min(west, lon);
     east = Math.max(east, lon);
     south = Math.min(south, lat);
@@ -26928,6 +28738,7 @@ function createParseController(ctx) {
   let context = ctx;
   const store = createAnnotationStore();
   const preview = createInstancePreview();
+  const extractionFrame = createExtractionFrame();
   const listeners = /* @__PURE__ */ new Set();
   const t2 = (key, vars) => typeof context.t === "function" ? context.t(key, vars) : key;
   const toast = (message2) => {
@@ -26939,12 +28750,26 @@ function createParseController(ctx) {
   let profile = "general";
   const presets = () => profile === "sports" ? SPORTS_CLASSES : DEFAULT_CLASSES;
   const customLabels = [];
-  let selectedKeys = new Set(DEFAULT_CLASSES.map((entry2) => entry2.key));
+  let selectedKeys = defaultSelectedKeys(profile);
   let phase = "idle";
   let modelSaving = false;
   let reuse = true;
-  let locator = "joint";
+  let locator = "fast";
+  let locatorExplicit = false;
+  let locatorWanted = null;
+  let onnxModel = null;
+  let activeModel = "";
+  let refinerConfig = { mode: "off", modelId: "tinysam-v1", provider: "auto" };
+  let runConcurrency = PARSE_CONCURRENCY;
+  let samRefiner = null;
+  let samRefinerKey = "";
+  let probedMetaKey = "";
   let multiScale = false;
+  let narrowFov = false;
+  let panelActive = false;
+  let frameInfo = null;
+  let moveEndOff = null;
+  let runStartedAt = 0;
   let busy = false;
   let progress = null;
   let report = null;
@@ -26969,7 +28794,16 @@ function createParseController(ctx) {
       }
     }
   };
+  const refreshFrame = () => {
+    if (!panelActive || busy || disposed) return;
+    try {
+      frameInfo = extractionFrame.showPreview(viewerOf(), cesiumOf(), { scope, aoi, narrowFov });
+    } catch {
+      frameInfo = null;
+    }
+  };
   const changed = () => {
+    refreshFrame();
     emit();
   };
   const catalog = () => buildClassCatalog(customLabels, presets(), isChinese() ? "zh" : "en");
@@ -27000,7 +28834,7 @@ function createParseController(ctx) {
       classKey: typeof properties.class_key === "string" ? properties.class_key : "",
       className: typeof properties.class_name === "string" ? properties.class_name : "",
       color: typeof properties.color === "string" ? properties.color : "",
-      area_m2: isNumber3(properties.area_m2) ? round13(properties.area_m2) : null,
+      area_m2: isNumber4(properties.area_m2) ? round13(properties.area_m2) : null,
       clippedAtTileEdge: properties.clippedAtTileEdge === true,
       status: properties.status ?? "pending"
     };
@@ -27013,10 +28847,16 @@ function createParseController(ctx) {
       phase,
       reuse,
       locator,
+      activeModel,
+      onnxReady: onnxModel?.ready === true,
       multiScale,
+      narrowFov,
+      frameInfo,
       visionConfigUrl: context.getMeta?.()?.visionConfigUrl,
+      visionModelsUrl: context.getMeta?.()?.visionModelsUrl,
       sessionId: context.getSession?.(),
       busy,
+      startedAt: busy ? runStartedAt : 0,
       progress,
       classes: {
         profile,
@@ -27035,7 +28875,7 @@ function createParseController(ctx) {
       scope,
       aoi: {
         ready: aoiReady(),
-        area_m2: isNumber3(aoi?.area_m2) ? round13(aoi.area_m2) : null,
+        area_m2: isNumber4(aoi?.area_m2) ? round13(aoi.area_m2) : null,
         drawing: Boolean(drawing)
       },
       candidates: candidateRows(),
@@ -27052,8 +28892,12 @@ function createParseController(ctx) {
       primaryLabel: busy ? t2("parse.stop") : counts.total > 0 ? t2("parse.rerun") : t2("parse.start")
     };
   }
+  const pendingFeatures = () => store.all().filter((feature) => (feature?.properties?.status ?? "pending") === "pending");
   const syncOverlay = () => {
-    preview.clear();
+    try {
+      preview.showAll(viewerOf(), cesiumOf(), pendingFeatures(), activeId);
+    } catch {
+    }
     try {
       context.onSyncParse?.({ type: "FeatureCollection", features: store.accepted() }, t2("parse.layerName"));
     } catch {
@@ -27080,7 +28924,7 @@ function createParseController(ctx) {
     const ring = ringOf(selection, cesiumOf());
     const bbox = ring ? bboxOf(ring) : null;
     if (!bbox) return false;
-    aoi = { bbox, ring, area_m2: isNumber3(selection?.area_m2) ? round13(selection.area_m2) : null };
+    aoi = { bbox, ring, area_m2: isNumber4(selection?.area_m2) ? round13(selection.area_m2) : null };
     return true;
   };
   const onSelection = (event) => {
@@ -27112,7 +28956,84 @@ function createParseController(ctx) {
       changed();
     }
   };
+  const syncVisionState = ({ config, probe, model } = {}) => {
+    const wasReady = onnxModel?.ready === true && refinerConfig.mode === "onnx-sam";
+    if (model !== void 0) onnxModel = model;
+    if (config && typeof config === "object") {
+      if (config.refiner && typeof config.refiner === "object") {
+        refinerConfig = { ...refinerConfig, ...config.refiner };
+      }
+      if (config.mode === "openai-compat" && Number.isFinite(Number(config.openaiCompat?.concurrency))) {
+        runConcurrency = Math.max(1, Math.min(6, Math.round(Number(config.openaiCompat.concurrency))));
+      } else {
+        runConcurrency = PARSE_CONCURRENCY;
+      }
+      activeModel = probe?.model || (config.mode === "openai-compat" ? config.openaiCompat?.model : config.dshModel?.model) || (config.mode === "dsh-default" ? t2("parse.mode.dsh-default") : "");
+    } else if (probe?.model) {
+      activeModel = probe.model;
+    }
+    const ready = onnxModel?.ready === true && refinerConfig.mode === "onnx-sam";
+    if (ready && (!locatorExplicit || locatorWanted === "onnx" || !wasReady)) locator = "onnx";
+    else if (!ready && locator === "onnx") locator = "fast";
+    emit();
+  };
+  const probeMetaCapabilities = () => {
+    const meta = context.getMeta?.();
+    const cfgUrl = meta?.visionConfigUrl;
+    const modelsUrl = meta?.visionModelsUrl;
+    if (typeof fetch !== "function" || !cfgUrl && !modelsUrl) return;
+    const key = `${cfgUrl || ""}|${modelsUrl || ""}`;
+    if (key === probedMetaKey) return;
+    probedMetaKey = key;
+    const sess = context.getSession?.();
+    const pCfg = cfgUrl ? fetch(cfgUrl, { credentials: "same-origin", headers: { "x-dsh-panel": "vision-config", ...sess ? { "x-dsh-session": sess } : {} } }).then((r) => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+    const pMod = modelsUrl ? fetch(modelsUrl, { credentials: "same-origin", headers: { "x-dsh-panel": "vision-config" } }).then((r) => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+    void Promise.all([pCfg, pMod]).then(([cfgRes, modRes]) => {
+      if (disposed) return;
+      if (cfgRes?.config || modRes?.model) syncVisionState({ config: cfgRes?.config, probe: cfgRes?.probe, model: modRes?.model });
+    });
+  };
+  const ensureRefiner = () => {
+    if (locator !== "onnx" || onnxModel?.ready !== true || !onnxModel?.baseUrl) return null;
+    const nextKey = `${onnxModel.baseUrl}|${refinerConfig.provider}`;
+    if (samRefiner && samRefinerKey === nextKey) return samRefiner;
+    void samRefiner?.dispose?.();
+    samRefiner = createSamRefiner({
+      baseUrl: onnxModel.baseUrl,
+      runtimeEntry: onnxModel.runtimeEntry,
+      encoderFile: onnxModel.encoderFile,
+      decoderFile: onnxModel.decoderFile,
+      provider: refinerConfig.provider
+    });
+    samRefinerKey = nextKey;
+    return samRefiner;
+  };
+  const bindMoveEnd = () => {
+    try {
+      moveEndOff?.();
+    } catch {
+    }
+    moveEndOff = null;
+    const moveEnd = viewerOf()?.camera?.moveEnd;
+    if (typeof moveEnd?.addEventListener === "function") {
+      const onEnd = () => {
+        if (panelActive && !busy && !disposed) {
+          refreshFrame();
+          emit();
+        }
+      };
+      moveEnd.addEventListener(onEnd);
+      moveEndOff = () => {
+        try {
+          moveEnd.removeEventListener?.(onEnd);
+        } catch {
+        }
+      };
+    }
+  };
   const attach = () => {
+    probeMetaCapabilities();
+    if (panelActive) bindMoveEnd();
     try {
       unsubscribe2?.();
       unsubscribe2 = subscribeSelection(viewerOf(), onSelection);
@@ -27148,6 +29069,8 @@ function createParseController(ctx) {
       return;
     }
     preview.clear();
+    extractionFrame.clear();
+    runStartedAt = Date.now();
     busy = true;
     phase = "capturing";
     progress = null;
@@ -27157,17 +29080,30 @@ function createParseController(ctx) {
     emit();
     const controller = typeof AbortController === "function" ? new AbortController() : null;
     abort = controller;
-    let failedWindows = 0;
+    let activeCaptureRing = null;
+    let subdivided = 0;
+    let liveStage = null;
     try {
+      const activeRefiner = ensureRefiner();
+      const useOnnx = locator === "onnx" && Boolean(activeRefiner);
+      if (useOnnx) void activeRefiner?.warmup?.();
       const result = await segmentInstances({
         viewer,
         Cesium,
         meta,
         sessionId: context.getSession?.(),
         multiScale,
+        grounded: locator === "fast" ? false : useOnnx ? true : void 0,
         namedLabels: locator === "names",
         separateClasses: locator === "separate",
         reuse,
+        concurrency: runConcurrency,
+        resolutionScale: 1,
+        tileSize: useOnnx ? 1024 : 768,
+        halo: useOnnx ? 48 : 80,
+        batchTrace: false,
+        narrowFov,
+        refiner: activeRefiner,
         bbox: scope === "aoi" ? aoi?.bbox ?? null : null,
         classes: entries.map((entry2) => ({
           id: entry2.id,
@@ -27177,14 +29113,34 @@ function createParseController(ctx) {
           color: entry2.color
         })),
         signal: controller?.signal ?? null,
+        onCaptured: (event) => {
+          if (disposed) return;
+          phase = "segmenting";
+          activeCaptureRing = (scope === "aoi" ? aoi?.ring : null) || event?.ring || bboxToRing(event?.bbox);
+          if (activeCaptureRing) extractionFrame.showActive(viewer, Cesium, activeCaptureRing, null);
+          const total = Number(event?.total) || 0;
+          progress = { done: 0, total, subdivided: 0 };
+          report = { calls: 0, windows: total, failedWindows: 0, complete: false, instances: 0, durationMs: 0 };
+          emit();
+        },
         onProgress: (event) => {
           if (disposed) return;
           phase = "segmenting";
+          liveStage = null;
           const done = Number(event?.done) || 0;
-          progress = { done, total: Number(event?.total) || 0 };
-          if (event?.error) failedWindows += 1;
-          report = { calls: done, windows: Number(event?.total) || 0, failedWindows, complete: false, instances: Number(event?.found) || 0, durationMs: 0 };
+          progress = { done, total: Number(event?.total) || 0, subdivided, stage: null };
+          report = { calls: done, windows: Number(event?.total) || 0, failedWindows: 0, complete: false, instances: Number(event?.found) || 0, durationMs: 0 };
           emit();
+        },
+        onScanTile: (tileRing, liveFeatures, retrying, stage) => {
+          if (retrying) subdivided += 1;
+          if (disposed) return;
+          if (stage) {
+            liveStage = stage;
+            progress = { ...progress || { done: 0, total: 1 }, subdivided, stage: liveStage };
+            emit();
+          }
+          if (activeCaptureRing) extractionFrame.showActive(viewer, Cesium, activeCaptureRing, tileRing, liveFeatures);
         }
       });
       if (disposed) return;
@@ -27209,6 +29165,7 @@ function createParseController(ctx) {
       });
       if (result?.cancelled === true) {
         if (prepared.length > 0) addCandidates(prepared, { replace: false });
+        else report = null;
         error = null;
         phase = store.getState().candidates.length > 0 ? "review" : "idle";
         progress = null;
@@ -27216,7 +29173,8 @@ function createParseController(ctx) {
         return;
       }
       if (prepared.length === 0 && report?.complete === false) {
-        error = { code: "partial_failed", message: t2("parse.partialFailed") };
+        const base = t2("parse.partialFailed");
+        error = { code: "partial_failed", message: report?.lastDetail ? `${base} (${report.lastDetail})` : base };
         phase = "error";
         progress = null;
         return;
@@ -27239,7 +29197,9 @@ function createParseController(ctx) {
         toast(t2("parse.cancelled"));
       } else {
         const code = typeof failure?.code === "string" && failure.code !== "" ? failure.code : "model_failed";
-        error = { code, message: failText(t2, code) };
+        const base = failText(t2, code);
+        const detail = typeof failure?.detail === "string" ? failure.detail.trim() : "";
+        error = { code, message: detail && detail !== code ? `${base} (${detail})` : base };
         phase = "error";
         progress = null;
       }
@@ -27248,6 +29208,8 @@ function createParseController(ctx) {
       if (!disposed) {
         busy = false;
         if (error === null && phase !== "review") phase = store.getState().candidates.length > 0 ? "review" : "idle";
+        if (panelActive) refreshFrame();
+        else extractionFrame.clear();
         emit();
       }
     }
@@ -27300,6 +29262,9 @@ function createParseController(ctx) {
       modelSaving = on === true;
       emit();
     },
+    onVisionConfigSync(payload) {
+      syncVisionState(payload);
+    },
     setReuse(on) {
       if (!busy) {
         reuse = on === true;
@@ -27307,15 +29272,22 @@ function createParseController(ctx) {
       }
     },
     setLocator(mode) {
-      if (!busy && ["joint", "names", "separate"].includes(mode)) {
-        locator = mode;
-        emit();
-      }
+      if (busy || !LOCATORS.has(mode)) return;
+      if (mode === "onnx" && onnxModel?.ready !== true) return;
+      locator = mode;
+      locatorExplicit = true;
+      emit();
     },
     setMultiScale(on) {
       if (!busy) {
         multiScale = on === true;
         emit();
+      }
+    },
+    setNarrowFov(on) {
+      if (!busy) {
+        narrowFov = on === true;
+        changed();
       }
     },
     setScope(next) {
@@ -27376,7 +29348,7 @@ function createParseController(ctx) {
     setClassProfile(next) {
       if (busy || !["general", "sports"].includes(next) || next === profile) return;
       profile = next;
-      selectedKeys = new Set(presets().map((entry2) => entry2.key));
+      selectedKeys = defaultSelectedKeys(profile);
       confirmRerun = false;
       changed();
     },
@@ -27412,7 +29384,7 @@ function createParseController(ctx) {
     resetClasses() {
       if (busy) return;
       customLabels.length = 0;
-      selectedKeys = new Set(presets().map((entry2) => entry2.key));
+      selectedKeys = defaultSelectedKeys(profile);
       confirmRerun = false;
       changed();
     },
@@ -27454,13 +29426,16 @@ function createParseController(ctx) {
     activate(id) {
       if (busy) return;
       activeId = typeof id === "string" ? id : null;
-      const feature = store.getState().candidates.find((item) => item.properties?.id === activeId);
-      preview.show(viewerOf(), cesiumOf(), feature);
+      preview.showAll(viewerOf(), cesiumOf(), pendingFeatures(), activeId);
       emit();
     },
     deactivate() {
+      panelActive = false;
+      moveEndOff?.();
+      moveEndOff = null;
       stopDrawing();
       preview.clear();
+      extractionFrame.clear();
     },
     adopt(ids) {
       setStatus(ids, "accepted", "parse.adopted");
@@ -27492,17 +29467,20 @@ function createParseController(ctx) {
       const Cesium = cesiumOf();
       if (!viewer || !Cesium) return;
       const ring = store.getState().candidates.find((item) => item.properties?.id === id)?.geometry?.coordinates?.[0];
-      const lons = Array.isArray(ring) ? ring.map((point) => point?.[0]).filter(isNumber3) : [];
-      const lats = Array.isArray(ring) ? ring.map((point) => point?.[1]).filter(isNumber3) : [];
+      const lons = Array.isArray(ring) ? ring.map((point) => point?.[0]).filter(isNumber4) : [];
+      const lats = Array.isArray(ring) ? ring.map((point) => point?.[1]).filter(isNumber4) : [];
       if (lons.length < 2 || lats.length < 2) return;
       const [minLon, maxLon] = [Math.min(...lons), Math.max(...lons)];
       const [minLat, maxLat] = [Math.min(...lats), Math.max(...lats)];
       if (!(maxLon > minLon) || !(maxLat > minLat)) return;
-      const altitude = Math.max(150, Math.min(6e3, (maxLon - minLon + (maxLat - minLat)) * 111320 * 2.2));
+      const centerLon = (minLon + maxLon) / 2;
+      const centerLat = (minLat + maxLat) / 2;
+      const aglAltitude = Math.max(180, Math.min(6e3, (maxLon - minLon + (maxLat - minLat)) * 111320 * 2.5));
+      const altitude = groundAltitude(viewer, Cesium, centerLon, centerLat) + aglAltitude;
       actions.activate(id);
       try {
         viewer.camera?.flyTo?.({
-          destination: Cesium.Cartesian3.fromDegrees((minLon + maxLon) / 2, (minLat + maxLat) / 2, altitude),
+          destination: Cesium.Cartesian3.fromDegrees(centerLon, centerLat, altitude),
           orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
           duration: 0.9
         });
@@ -27538,6 +29516,7 @@ function createParseController(ctx) {
       selected = [];
       error = null;
       phase = store.getState().candidates.length > 0 ? "review" : "idle";
+      syncOverlay();
       changed();
     }
   });
@@ -27548,7 +29527,7 @@ function createParseController(ctx) {
   const restoreSnapshot = (payload) => {
     if (!payload || typeof payload !== "object") return false;
     profile = payload?.profile === "sports" ? "sports" : "general";
-    selectedKeys = new Set(presets().map((entry2) => entry2.key));
+    selectedKeys = defaultSelectedKeys(profile);
     const labels = Array.isArray(payload?.customClasses) ? payload.customClasses.map((label) => sanitizeCustomLabel(label)).filter((label) => label !== "") : [];
     customLabels.length = 0;
     customLabels.push(...labels.slice(0, TAXONOMY_LIMITS.maxClasses));
@@ -27558,7 +29537,12 @@ function createParseController(ctx) {
       selectedKeys = new Set(payload.selectedKeys.filter((key) => known.has(key)));
     }
     reuse = payload?.reuse !== false;
-    locator = ["names", "separate"].includes(payload?.locator) ? payload.locator : "joint";
+    if (LOCATORS.has(payload?.locator)) {
+      locatorWanted = payload.locator;
+      locator = payload.locator === "onnx" && onnxModel?.ready !== true ? "fast" : payload.locator;
+    } else {
+      locator = onnxModel?.ready === true && refinerConfig.mode === "onnx-sam" ? "onnx" : "fast";
+    }
     multiScale = payload?.multiScale === true;
     const restored = snapshotBridge.restoreSnapshot(payload);
     if (payload?.scope === "aoi" || payload?.scope === "view") scope = payload.scope;
@@ -27578,12 +29562,19 @@ function createParseController(ctx) {
     },
     actions,
     refresh() {
+      panelActive = true;
       attach();
       changed();
     },
     dispose() {
       disposed = true;
+      panelActive = false;
+      moveEndOff?.();
+      moveEndOff = null;
       preview.clear();
+      extractionFrame.clear();
+      void samRefiner?.dispose?.();
+      samRefiner = null;
       try {
         abort?.abort?.();
       } catch {
@@ -31809,12 +33800,14 @@ function createVectorRenderer({ getState, getVector, t: t2, markSceneDirty, sync
           isPerPos3d ? Cesium.Cartesian3.fromDegreesArrayHeights(flat3d(ring)) : Cesium.Cartesian3.fromDegreesArray(flat2d(ring))
         )
       );
+      const classificationType = !isPerPos3d && !isExtruded ? Cesium?.ClassificationType?.BOTH : void 0;
       const polygonSpec = {
         hierarchy: new Cesium.PolygonHierarchy(outer, holes),
         material: polyColor.withAlpha(isExtruded || isPerPos3d ? 0.36 : 0.26),
         outline: isExtruded || isPerPos3d,
         ...isExtruded || isPerPos3d ? { outlineColor: polyColor.withAlpha(0.95) } : {},
         perPositionHeight: isPerPos3d,
+        ...classificationType !== void 0 ? { classificationType } : {},
         ...isExtruded ? { height: volume.baseHeight, extrudedHeight: volume.extrudedHeight } : {}
       };
       add({ polygon: polygonSpec });

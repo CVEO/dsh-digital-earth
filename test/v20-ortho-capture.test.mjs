@@ -292,6 +292,19 @@ test('captureOrtho 按 bbox 居中并自动拟合相机高度', async () => {
     assert.equal(huge.cameraHeight, 6000)
     huge.restore()
 
+    // Elevated inland city / 3D Tiles (e.g. 365 m): AGL 80 m must stack on top of
+    // ground elevation (445 m) instead of placing the camera underground at 80 m.
+    const highlandViewer = makeViewer({ cameraHeight: 500 })
+    highlandViewer.scene.sampleHeight = () => 365
+    Cesium.Cartographic.fromDegrees = (lon, lat) => ({ longitude: deg(lon), latitude: deg(lat), height: 0 })
+    const highland = await captureOrtho({
+      viewer: highlandViewer,
+      Cesium,
+      bbox: { west: 3.1205, south: 45.7687, east: 3.1208, north: 45.7689 },
+    })
+    assert.equal(highland.cameraHeight, 445)
+    highland.restore()
+
     await assert.rejects(
       captureOrtho({ viewer: makeViewer(), Cesium, bbox: { west: 114.31, south: 30.49, east: 114.29, north: 30.51 } }),
       (error) => error.code === 'invalid_request',
@@ -419,17 +432,26 @@ test('restore 幂等：分辨率、相机与输入锁各恢复一次', async () 
   try {
     const Cesium = makeCesium()
     const viewer = makeViewer()
+    viewer.scene.screenSpaceCameraController.enableCollisionDetection = true
+    viewer.camera.positionWC = { x: 4512345.0, y: 245678.0, z: 4480000.0 }
     const capture = await captureOrtho({ viewer, Cesium })
     assert.equal(viewer.resolutionScale, 1.2)
+    assert.equal(viewer.scene.screenSpaceCameraController.enableCollisionDetection, false)
     assert.equal(capture.source.isValid(), true)
-    // A programmatic camera move invalidates the frozen pixel mapping.
+    // Gimbal-lock nadir heading wrap (0 <-> 2pi) and sub-millimeter ECEF jitter must stay valid.
+    viewer.camera.heading = Math.PI * 2 - 1e-12
+    viewer.camera.positionWC = { x: 4512345.0005, y: 245678.0, z: 4480000.0 }
+    assert.equal(capture.source.isValid(), true)
+    // A programmatic camera move invalidates the frozen pixel mapping with exact diagnostics.
     viewer.camera.heading = 0.4
     assert.equal(capture.source.isValid(), false)
+    assert.match(capture.source.invalidReason(), /^camera\.heading:/)
     viewer.camera.heading = 0
     assert.equal(capture.source.isValid(), true)
     capture.restore()
     capture.restore()
     capture.restore()
+    assert.equal(viewer.scene.screenSpaceCameraController.enableCollisionDetection, true)
     assert.equal(viewer.camera.setViewCalls.length, 2)
     assert.equal(viewer.resolutionScale, 1)
     assert.equal(viewer.camera.pitch, -Math.PI / 3)
@@ -479,4 +501,84 @@ test('输入不合法时在移动相机之前失败', async () => {
   } finally {
     dom.restore()
   }
+})
+
+test('captureOrtho 当前画面模式保留用户朝向并返回四角 ring，AOI 模式保持正北', async () => {
+  const dom = installFakeDocument()
+  try {
+    const Cesium = makeCesium()
+    const viewer = makeViewer()
+    viewer.camera.heading = 2.5
+    const viewCap = await captureOrtho({ viewer, Cesium })
+    try {
+      closeTo(viewer.camera.setViewCalls[0].orientation.heading, 2.5)
+      assert.equal(viewCap.ring?.length, 4)
+      assert.equal(viewCap.source.ring?.length, 4)
+    } finally {
+      viewCap.restore()
+    }
+    const aoiCap = await captureOrtho({
+      viewer, Cesium, bbox: { west: 114.299, south: 30.499, east: 114.301, north: 30.501 },
+    })
+    try {
+      assert.equal(viewer.camera.setViewCalls[2].orientation.heading, 0)
+    } finally {
+      aoiCap.restore()
+    }
+  } finally {
+    dom.restore()
+  }
+})
+
+test('createExtractionFrame 预览待提取范围与扫描高亮框', async () => {
+  const { createExtractionFrame } = await import('../src/client/scene/extraction-frame.js')
+  const added = []
+  const dataSourcesAdded = []
+  const dataSourcesRemoved = []
+  const Cesium = {
+    Cartesian2: class { constructor(x, y) { this.x = x; this.y = y } },
+    Cartesian3: { fromDegreesArray: (coords) => coords },
+    Cartographic: { fromCartesian: (c) => ({ longitude: (c.lon * Math.PI) / 180, latitude: (c.lat * Math.PI) / 180, height: c.height || 0 }) },
+    PolygonHierarchy: class { constructor(p) { this.p = p } },
+    Color: { fromCssColorString: (s) => ({ css: s, withAlpha: (a) => ({ css: s, a }) }) },
+    CustomDataSource: class {
+      constructor(name) {
+        this.name = name
+        this.list = []
+        this.entities = {
+          add: (spec) => { added.push(spec); this.list.push(spec); return spec },
+          removeAll: () => { this.list.length = 0 },
+        }
+      }
+    },
+  }
+  const viewer = {
+    canvas: { clientWidth: 800, clientHeight: 600, width: 800, height: 600 },
+    camera: {
+      heading: Math.PI,
+      pitch: -Math.PI / 4,
+      positionCartographic: { longitude: (114.3 * Math.PI) / 180, latitude: (30.5 * Math.PI) / 180, height: 500 },
+      frustum: { fov: Math.PI / 3, aspectRatio: 800 / 600 },
+      getPickRay: (p) => ({ p }),
+    },
+    scene: {
+      pickPositionSupported: false,
+      globe: { pick: () => ({ lon: 114.3, lat: 30.5, height: 0 }) },
+      requestRender() {},
+    },
+    dataSources: {
+      add(ds) { dataSourcesAdded.push(ds); return ds },
+      remove(ds) { dataSourcesRemoved.push(ds) },
+    },
+  }
+  const frame = createExtractionFrame()
+  const info = frame.showPreview(viewer, Cesium, { scope: 'view', aoi: null, narrowFov: false })
+  assert.ok(info && info.widthM > 0 && info.heightM > 0)
+  assert.equal(info.tilted, true)
+  assert.equal(dataSourcesAdded.length, 1)
+  assert.equal(added.length, 1)
+  frame.showActive(viewer, Cesium, [[114.299, 30.501], [114.301, 30.501], [114.301, 30.499], [114.299, 30.499]], [[114.2995, 30.5005], [114.3005, 30.5005], [114.3005, 30.4995], [114.2995, 30.4995]])
+  assert.equal(added.length, 3)
+  frame.clear()
+  assert.equal(dataSourcesRemoved.length, 2)
 })

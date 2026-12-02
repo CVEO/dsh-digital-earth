@@ -339,12 +339,16 @@ test('AOI：无选区时 canRun=false，提交选区后记录 bbox 面积；跨 
   }
 })
 
-test('自定义类别追加并选中，重置恢复默认 8 类', () => {
+test('自定义类别追加并选中，重置恢复默认勾选 3 类（建筑/植被/道路）', () => {
   const { controller, cleanup } = setup()
   try {
     const initial = controller.getState()
     assert.equal(initial.classes.catalog.length, 8, '默认 8 类')
-    assert.ok(initial.classes.catalog.every((entry) => entry.on === true))
+    assert.deepEqual(
+      initial.classes.catalog.filter((entry) => entry.on).map((entry) => entry.key),
+      ['building', 'vegetation', 'road'],
+      '默认仅勾选建筑/植被/道路 3 类',
+    )
     assert.equal(initial.classes.custom.length, 0)
 
     controller.actions.addCustomClass('温室')
@@ -363,7 +367,11 @@ test('自定义类别追加并选中，重置恢复默认 8 类', () => {
     controller.actions.resetClasses()
     const reset = controller.getState()
     assert.deepEqual(reset.classes.custom, [])
-    assert.ok(reset.classes.catalog.every((entry) => entry.custom === false && entry.on === true))
+    assert.ok(reset.classes.catalog.every((entry) => entry.custom === false))
+    assert.deepEqual(
+      reset.classes.catalog.filter((entry) => entry.on).map((entry) => entry.key),
+      ['building', 'vegetation', 'road'],
+    )
   } finally {
     cleanup()
   }
@@ -464,6 +472,73 @@ test('类别载荷与范围传给真实提取管线；视图过滤只影响展�
     assert.equal(state.candidates.length, controller.getState().candidates.length, '筛选不改队列')
   } finally {
     fetchStub.restore()
+    cleanup()
+  }
+})
+
+test('全部 pending 预览叠加到场景、flyTo 基于地形高程、定位模式可在 fast 与 joint 间切换', async () => {
+  const { controller, viewer, Cesium, cleanup } = setup({
+    meta: { visionInstancesUrl: '/api/vision-instances/token', visionGroundedInstances: true },
+  })
+  const added = []
+  const flewTo = []
+  Cesium.Cartesian3.fromDegreesArray = (coords) => coords
+  viewer.entities = { add: (item) => { added.push(item); return item }, remove: () => {} }
+  viewer.scene.sampleHeight = () => 365
+  viewer.camera.flyTo = (opts) => flewTo.push(opts)
+
+  const secondInstance = { classId: 2, polygon: [[200, 200], [700, 200], [700, 700], [200, 700]] }
+  const fetchStub = installFetch(({ body }) => (body.mode === 'polygon'
+    ? okResponse([INSTANCE, secondInstance])
+    : { ok: true, json: async () => ({ ok: true, boxes: [] }) }))
+  try {
+    assert.equal(controller.getState().locator, 'fast', '默认应使用快速单次提取')
+    controller.actions.run()
+    await waitFor(controller, (state) => !state.busy && state.phase === 'review')
+    assert.equal(fetchStub.requests[0].body.mode, 'polygon')
+
+    const state = controller.getState()
+    assert.ok(state.candidates.length >= 2)
+    assert.equal(added.length, state.candidates.length, '全部 pending 候选应在完成时同时绘制到预览层')
+
+    added.length = 0
+    controller.actions.activate(state.candidates[1].id)
+    assert.equal(added.length, state.candidates.length)
+    assert.equal(added[0].polyline.width, 2.5)
+    assert.equal(added[1].polyline.width, 4)
+
+    controller.actions.flyTo(state.candidates[0].id)
+    assert.equal(flewTo.length, 1)
+    assert.ok(flewTo[0].destination.height >= 365 + 180, 'flyTo 应叠加地形高程，避免扎入 365m 地面下方')
+
+    fetchStub.requests.length = 0
+    controller.actions.setLocator('joint')
+    controller.actions.run()
+    controller.actions.confirmRun()
+    await waitFor(controller, (next) => !next.busy && next.phase === 'review')
+    assert.equal(fetchStub.requests[0].body.mode, 'locate', '切到 joint 后应走两阶段 grounded locate')
+  } finally {
+    fetchStub.restore()
+    cleanup()
+  }
+})
+
+test('ONNX 精修就绪时自动切换默认定位为 onnx，且仍支持手动切换回 fast/joint', () => {
+  const { controller, cleanup } = setup()
+  try {
+    assert.equal(controller.getState().locator, 'fast')
+    controller.actions.onVisionConfigSync({
+      config: { mode: 'openai-compat', openaiCompat: { concurrency: 2 }, refiner: { mode: 'onnx-sam', provider: 'auto' } },
+      model: { ready: true, baseUrl: '/api/3dviewer/models/tok/tinysam-v1/', runtimeEntry: 'ort.webgpu.min.mjs', encoderFile: 'encoder.onnx', decoderFile: 'decoder.onnx' },
+    })
+    assert.equal(controller.getState().onnxReady, true)
+    assert.equal(controller.getState().locator, 'onnx')
+
+    controller.actions.setLocator('fast')
+    assert.equal(controller.getState().locator, 'fast')
+    controller.actions.setLocator('joint')
+    assert.equal(controller.getState().locator, 'joint')
+  } finally {
     cleanup()
   }
 })

@@ -54,7 +54,7 @@ test('budget exhaustion and a crop-frame echo never insert proposal rectangles',
   assert.equal(result.report.failedWindows[0].reason,'invalid_instances')
 })
 
-test('a rectangular field is retained when a rotated view independently traces its tilted corners',async()=>{
+test('a rectangular field is retained without a rotated probe when the box already matches the proposal',async()=>{
   const square=[[200,200],[800,200],[800,800],[200,800]]
   const rotated=square.map(([x,y])=>[
     Math.round(500+(x-500)*Math.cos(TRACE_ANGLE)-(y-500)*Math.sin(TRACE_ANGLE)),
@@ -67,16 +67,67 @@ test('a rectangular field is retained when a rotated view independently traces i
     if(body.mode==='locate') return reply({boxes:[boxes[0]]})
     return reply({instances:[{classId:7,polygon:body.image==='rotated'?rotated:square}]})
   },8,{readTurned:()=> 'rotated'})
-  assert.deepEqual(log,['crop','crop','rotated'])
+  assert.deepEqual(log,['crop','crop'])
   assert.equal(result.report.complete,true)
   assert.equal(result.collection.features.length,1)
 })
 
-test('parallel diagonal parcels sharing a bounding box remain separate',()=>{
+test('nested same-class footprint inside a larger polygon is deduplicated while parallel strips stay separate',()=>{
   const a={pixels:[[0,0],[2,0],[12,10],[10,10]],bbox:{top:0,bottom:10},areaPx:20,windowId:'a'}
   const b={pixels:[[3,0],[5,0],[15,10],[13,10]],bbox:a.bbox,areaPx:20,windowId:'b'}
   assert.equal(sameFootprint(a,b,.55),false)
   assert.equal(sameFootprint(a,{...a,windowId:'b'},.55),true)
+  const outer={pixels:[[0,0],[100,0],[100,100],[0,100]],bbox:{top:0,bottom:100},areaPx:10000,windowId:'w1/o1'}
+  const inner={pixels:[[10,10],[30,10],[30,30],[10,30]],bbox:{top:10,bottom:30},areaPx:400,windowId:'w1/o2'}
+  assert.equal(sameFootprint(outer,inner,.55),true)
+})
+
+test('AOI bbox crops tiling region and concurrency runs multiple requests in parallel', async () => {
+  const frameBBox = { west: 0, south: -1, east: 2, north: 0 }
+  const rects = []
+  let active = 0
+  let maxActive = 0
+  const aoiResult = await segmentInstances({
+    classes,
+    bbox: { west: 0.7, south: -0.7, east: 1.3, north: -0.3 },
+    meta: { visionInstancesUrl: '/vision' },
+    captureFrame: async () => ({
+      width: 1600,
+      height: 1000,
+      bbox: frameBBox,
+      source: {
+        read: (rect) => { rects.push(rect); return 'crop' },
+        lonLat: (x, y) => ({ lon: (x / 1600) * 2, lat: -(y / 1000) }),
+      },
+    }),
+    fetchImpl: async () => ({ ok: true, json: async () => ({ ok: true, instances: [] }) }),
+  })
+  assert.equal(aoiResult.report.windows, 1, 'small centered AOI should fit in 1 cropped window instead of scanning full frame')
+  assert.ok(rects[0].width < 800 && rects[0].height < 800)
+
+  const concurrent = await segmentInstances({
+    classes,
+    concurrency: 4,
+    meta: { visionInstancesUrl: '/vision' },
+    captureFrame: async () => ({
+      width: 1600,
+      height: 1000,
+      bbox: frameBBox,
+      source: {
+        read: () => 'crop',
+        lonLat: (x, y) => ({ lon: (x / 1600) * 2, lat: -(y / 1000) }),
+      },
+    }),
+    fetchImpl: async () => {
+      active += 1
+      if (active > maxActive) maxActive = active
+      await new Promise((r) => setTimeout(r, 15))
+      active -= 1
+      return { ok: true, json: async () => ({ ok: true, instances: [] }) }
+    },
+  })
+  assert.equal(concurrent.report.complete, true)
+  assert.ok(maxActive >= 2, `expected concurrent requests >= 2, got ${maxActive}`)
 })
 
 

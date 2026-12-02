@@ -13,10 +13,11 @@ function intervals(ring, y) {
 export function sameFootprint(a, b, minimumOverlap) {
   const minArea = Math.min(a.areaPx, b.areaPx)
   const maxArea = Math.max(a.areaPx, b.areaPx)
+  if (!(minArea > 0) || !(maxArea > 0)) return false
   const nearSeam = a.windowId !== b.windowId && (a.clipped || b.clipped)
-  if (!nearSeam && minArea < maxArea * 0.55) return false
   const top = Math.max(a.bbox.top, b.bbox.top)
   const bottom = Math.min(a.bbox.bottom, b.bbox.bottom)
+  if (!(bottom > top)) return false
   const step = (bottom - top) / 24
   let area = 0
   for (let row = 0; row < 24; row++) {
@@ -29,5 +30,9 @@ export function sameFootprint(a, b, minimumOverlap) {
       else j += 2
     }
   }
+  // A smaller polygon almost completely inside a larger same-class polygon is
+  // a nested/partial duplicate trace of the same roof or patch.
+  if (area >= minArea * 0.85) return true
+  if (!nearSeam && minArea < maxArea * 0.55) return false
   return area > minArea * (a.windowId === b.windowId ? 0.9 : minimumOverlap)
 }

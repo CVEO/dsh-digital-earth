@@ -161,30 +161,45 @@ function normalizeVerticesWithSpace(polygon, options = {}, point = null) {
 }
 
 function douglasPeucker(points, epsilon) {
-  if (points.length <= 2) return points
-  let maxDist = -1
-  let split = 0
-  const start = points[0]
-  const end = points[points.length - 1]
-  for (let i = 1; i < points.length - 1; i += 1) {
-    const dist = pointSegmentDistance(points[i], start, end)
-    if (dist > maxDist) {
-      maxDist = dist
-      split = i
+  const n = points.length
+  if (n <= 2) return points
+  const keep = new Uint8Array(n)
+  keep[0] = 1
+  keep[n - 1] = 1
+  const stack = [[0, n - 1]]
+  while (stack.length > 0) {
+    const [first, last] = stack.pop()
+    if (last - first <= 1) continue
+    const start = points[first]
+    const end = points[last]
+    let maxDist = -1
+    let split = first
+    for (let i = first + 1; i < last; i += 1) {
+      const dist = pointSegmentDistance(points[i], start, end)
+      if (dist > maxDist) {
+        maxDist = dist
+        split = i
+      }
+    }
+    if (maxDist > epsilon) {
+      keep[split] = 1
+      stack.push([first, split], [split, last])
     }
   }
-  if (maxDist > epsilon) {
-    const left = douglasPeucker(points.slice(0, split + 1), epsilon)
-    const right = douglasPeucker(points.slice(split), epsilon)
-    return left.slice(0, -1).concat(right)
+  const out = []
+  for (let i = 0; i < n; i += 1) {
+    if (keep[i]) out.push(points[i])
   }
-  return [start, end]
+  return out
 }
 
-export function simplifyRingToLimit(ring, maxVertices = 32) {
+export function simplifyRingToLimit(ring, maxVertices = 32, minEpsilon = 0.001) {
   if (ring.length <= maxVertices) return { ring, simplified: false }
-  const closed = [...ring, ring[0]]
-  for (const eps of [0.001, 0.002, 0.004, 0.008, 0.015, 0.025, 0.04, 0.06]) {
+  const preStride = ring.length > 512 ? Math.ceil(ring.length / 512) : 1
+  const base = preStride > 1 ? ring.filter((_, idx) => idx % preStride === 0) : ring
+  const closed = [...base, base[0]]
+  for (const eps of [0.001, 0.002, 0.004, 0.006, 0.01, 0.015, 0.025, 0.04, 0.06]) {
+    if (eps < minEpsilon) continue
     const reduced = douglasPeucker(closed, eps)
     const open = reduced.length > 1 ? reduced.slice(0, -1) : reduced
     if (open.length >= 3 && open.length <= maxVertices) {
@@ -192,8 +207,8 @@ export function simplifyRingToLimit(ring, maxVertices = 32) {
     }
   }
   // Uniform stride fallback if every epsilon collapsed or kept too many points.
-  const stride = Math.ceil(ring.length / maxVertices)
-  const sampled = ring.filter((_, index) => index % stride === 0).slice(0, maxVertices)
+  const stride = Math.ceil(base.length / maxVertices)
+  const sampled = base.filter((_, index) => index % stride === 0).slice(0, maxVertices)
   return { ring: sampled, simplified: true }
 }
 

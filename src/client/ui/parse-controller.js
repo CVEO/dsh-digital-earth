@@ -11,7 +11,9 @@ import { buildGeoJsonExport, suggestedFilename } from '../scene/annotation-expor
 import { createAnnotationStore } from '../scene/annotation-store.js'
 import { downloadText } from '../scene/download.js'
 import { createInstancePreview } from '../scene/instance-preview.js'
+import { createExtractionFrame, bboxToRing } from '../scene/extraction-frame.js'
 import { segmentInstances } from '../scene/instance-segment.js'
+import { createSamRefiner } from '../scene/sam-refiner.js'
 import { getSelectionTool, peekSelection, subscribeSelection } from '../scene/selection-tools.js'
 import { bboxFromSelection, isAoiSelectionCapable } from '../scene/aoi.js'
 import { DEFAULT_CLASSES, SPORTS_CLASSES, TAXONOMY_LIMITS, buildClassCatalog, sanitizeCustomLabel } from '../../shared/taxonomy.js'
@@ -20,8 +22,34 @@ import { bindParseSnapshot } from './parse-snapshot.js'
 
 const FILTERS = new Set(['all', 'pending', 'accepted', 'rejected'])
 const EXPORT_SCOPES = new Set(['accepted', 'all'])
+const DEFAULT_GENERAL_KEYS = new Set(['building', 'vegetation', 'road'])
+const PARSE_CONCURRENCY = 4
+const LOCATORS = new Set(['onnx', 'fast', 'joint', 'names', 'separate'])
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value)
 const round1 = (value) => Math.round(value * 10) / 10
+
+function groundAltitude(viewer, Cesium, lon, lat) {
+  const scene = viewer?.scene
+  if (!scene) return 0
+  const carto = typeof Cesium?.Cartographic?.fromDegrees === 'function'
+    ? Cesium.Cartographic.fromDegrees(lon, lat)
+    : { longitude: (lon * Math.PI) / 180, latitude: (lat * Math.PI) / 180, height: 0 }
+  const readHeight = (fn) => {
+    try {
+      const value = fn?.(carto)
+      return isNumber(value) && value > -500 && value < 9000 ? value : null
+    } catch { return null }
+  }
+  return readHeight((c) => scene.sampleHeight?.(c))
+    ?? readHeight((c) => scene.globe?.getHeight?.(c))
+    ?? 0
+}
+
+function defaultSelectedKeys(profile) {
+  if (profile === 'sports') return new Set(SPORTS_CLASSES.map((entry) => entry.key))
+  const keys = DEFAULT_CLASSES.filter((entry) => DEFAULT_GENERAL_KEYS.has(entry.key)).map((entry) => entry.key)
+  return new Set(keys.length > 0 ? keys : DEFAULT_CLASSES.map((entry) => entry.key))
+}
 
 /** Normalise one run report: the UI needs the counters, not the window list. */
 function reportOf(report) {
@@ -36,6 +64,7 @@ function reportOf(report) {
     complete: report.complete === true,
     instances: Number(report.instances) || 0,
     durationMs: Number(report.durationMs) || 0,
+    ...(typeof report.lastDetail === 'string' && report.lastDetail ? { lastDetail: report.lastDetail } : {}),
   }
 }
 
@@ -102,6 +131,7 @@ export function createParseController(ctx) {
   let context = ctx
   const store = createAnnotationStore()
   const preview = createInstancePreview()
+  const extractionFrame = createExtractionFrame()
   const listeners = new Set()
   const t = (key, vars) => (typeof context.t === 'function' ? context.t(key, vars) : key)
   const toast = (message) => { try { context.showToast?.(message) } catch { /* toast is best effort */ } }
@@ -109,12 +139,26 @@ export function createParseController(ctx) {
   let profile = 'general'
   const presets = () => profile === 'sports' ? SPORTS_CLASSES : DEFAULT_CLASSES
   const customLabels = []
-  let selectedKeys = new Set(DEFAULT_CLASSES.map((entry) => entry.key))
+  let selectedKeys = defaultSelectedKeys(profile)
   let phase = 'idle'
   let modelSaving = false
   let reuse = true
-  let locator = 'joint'
+  let locator = 'fast'
+  let locatorExplicit = false
+  let locatorWanted = null
+  let onnxModel = null
+  let activeModel = ''
+  let refinerConfig = { mode: 'off', modelId: 'tinysam-v1', provider: 'auto' }
+  let runConcurrency = PARSE_CONCURRENCY
+  let samRefiner = null
+  let samRefinerKey = ''
+  let probedMetaKey = ''
   let multiScale = false
+  let narrowFov = false
+  let panelActive = false
+  let frameInfo = null
+  let moveEndOff = null
+  let runStartedAt = 0
   let busy = false
   let progress = null
   let report = null
@@ -133,7 +177,11 @@ export function createParseController(ctx) {
   const viewerOf = () => context.getViewer?.() ?? null
   const cesiumOf = () => context.getCesium?.() ?? null
   const emit = () => { if (!disposed) for (const listener of listeners) { try { listener() } catch { /* isolation */ } } }
-  const changed = () => { emit() }
+  const refreshFrame = () => {
+    if (!panelActive || busy || disposed) return
+    try { frameInfo = extractionFrame.showPreview(viewerOf(), cesiumOf(), { scope, aoi, narrowFov }) } catch { frameInfo = null }
+  }
+  const changed = () => { refreshFrame(); emit() }
   const catalog = () => buildClassCatalog(customLabels, presets(), isChinese() ? 'zh' : 'en')
   const selectedEntries = () => catalog().filter((entry) => selectedKeys.has(entry.key))
   const aoiReady = () => Boolean(aoi && aoi.bbox)
@@ -179,10 +227,16 @@ export function createParseController(ctx) {
       phase,
       reuse,
       locator,
+      activeModel,
+      onnxReady: onnxModel?.ready === true,
       multiScale,
+      narrowFov,
+      frameInfo,
       visionConfigUrl: context.getMeta?.()?.visionConfigUrl,
+      visionModelsUrl: context.getMeta?.()?.visionModelsUrl,
       sessionId: context.getSession?.(),
       busy,
+      startedAt: busy ? runStartedAt : 0,
       progress,
       classes: {
         profile,
@@ -219,9 +273,10 @@ export function createParseController(ctx) {
     }
   }
 
-  /** Only accepted candidates reach the annotation overlay: one layer, replaced. */
+  /** Accepted rows go to the persistent overlay; pending rows render in live preview. */
+  const pendingFeatures = () => store.all().filter((feature) => (feature?.properties?.status ?? 'pending') === 'pending')
   const syncOverlay = () => {
-    preview.clear()
+    try { preview.showAll(viewerOf(), cesiumOf(), pendingFeatures(), activeId) } catch { /* preview is best effort */ }
     try {
       context.onSyncParse?.({ type: 'FeatureCollection', features: store.accepted() }, t('parse.layerName'))
     } catch { /* overlay sync must never break the queue */ }
@@ -283,7 +338,83 @@ export function createParseController(ctx) {
     }
   }
 
+  const syncVisionState = ({ config, probe, model } = {}) => {
+    const wasReady = onnxModel?.ready === true && refinerConfig.mode === 'onnx-sam'
+    if (model !== undefined) onnxModel = model
+    if (config && typeof config === 'object') {
+      if (config.refiner && typeof config.refiner === 'object') {
+        refinerConfig = { ...refinerConfig, ...config.refiner }
+      }
+      if (config.mode === 'openai-compat' && Number.isFinite(Number(config.openaiCompat?.concurrency))) {
+        runConcurrency = Math.max(1, Math.min(6, Math.round(Number(config.openaiCompat.concurrency))))
+      } else {
+        runConcurrency = PARSE_CONCURRENCY
+      }
+      activeModel = probe?.model
+        || (config.mode === 'openai-compat' ? config.openaiCompat?.model : config.dshModel?.model)
+        || (config.mode === 'dsh-default' ? t('parse.mode.dsh-default') : '')
+    } else if (probe?.model) {
+      activeModel = probe.model
+    }
+    const ready = onnxModel?.ready === true && refinerConfig.mode === 'onnx-sam'
+    if (ready && (!locatorExplicit || locatorWanted === 'onnx' || !wasReady)) locator = 'onnx'
+    else if (!ready && locator === 'onnx') locator = 'fast'
+    emit()
+  }
+
+  const probeMetaCapabilities = () => {
+    const meta = context.getMeta?.()
+    const cfgUrl = meta?.visionConfigUrl
+    const modelsUrl = meta?.visionModelsUrl
+    if (typeof fetch !== 'function' || (!cfgUrl && !modelsUrl)) return
+    const key = `${cfgUrl || ''}|${modelsUrl || ''}`
+    if (key === probedMetaKey) return
+    probedMetaKey = key
+    const sess = context.getSession?.()
+    const pCfg = cfgUrl
+      ? fetch(cfgUrl, { credentials: 'same-origin', headers: { 'x-dsh-panel': 'vision-config', ...(sess ? { 'x-dsh-session': sess } : {}) } })
+          .then(r => (r.ok ? r.json() : null)).catch(() => null)
+      : Promise.resolve(null)
+    const pMod = modelsUrl
+      ? fetch(modelsUrl, { credentials: 'same-origin', headers: { 'x-dsh-panel': 'vision-config' } })
+          .then(r => (r.ok ? r.json() : null)).catch(() => null)
+      : Promise.resolve(null)
+    void Promise.all([pCfg, pMod]).then(([cfgRes, modRes]) => {
+      if (disposed) return
+      if (cfgRes?.config || modRes?.model) syncVisionState({ config: cfgRes?.config, probe: cfgRes?.probe, model: modRes?.model })
+    })
+  }
+
+  const ensureRefiner = () => {
+    if (locator !== 'onnx' || onnxModel?.ready !== true || !onnxModel?.baseUrl) return null
+    const nextKey = `${onnxModel.baseUrl}|${refinerConfig.provider}`
+    if (samRefiner && samRefinerKey === nextKey) return samRefiner
+    void samRefiner?.dispose?.()
+    samRefiner = createSamRefiner({
+      baseUrl: onnxModel.baseUrl,
+      runtimeEntry: onnxModel.runtimeEntry,
+      encoderFile: onnxModel.encoderFile,
+      decoderFile: onnxModel.decoderFile,
+      provider: refinerConfig.provider,
+    })
+    samRefinerKey = nextKey
+    return samRefiner
+  }
+
+  const bindMoveEnd = () => {
+    try { moveEndOff?.() } catch { /* ignore */ }
+    moveEndOff = null
+    const moveEnd = viewerOf()?.camera?.moveEnd
+    if (typeof moveEnd?.addEventListener === 'function') {
+      const onEnd = () => { if (panelActive && !busy && !disposed) { refreshFrame(); emit() } }
+      moveEnd.addEventListener(onEnd)
+      moveEndOff = () => { try { moveEnd.removeEventListener?.(onEnd) } catch { /* ignore */ } }
+    }
+  }
+
   const attach = () => {
+    probeMetaCapabilities()
+    if (panelActive) bindMoveEnd()
     try {
       unsubscribe?.()
       unsubscribe = subscribeSelection(viewerOf(), onSelection)
@@ -309,6 +440,8 @@ export function createParseController(ctx) {
       return
     }
     preview.clear()
+    extractionFrame.clear()
+    runStartedAt = Date.now()
     busy = true
     phase = 'capturing'
     progress = null
@@ -318,30 +451,59 @@ export function createParseController(ctx) {
     emit()
     const controller = typeof AbortController === 'function' ? new AbortController() : null
     abort = controller
-    let failedWindows = 0
+    let activeCaptureRing = null
+    let subdivided = 0
+    let liveStage = null
     try {
+      const activeRefiner = ensureRefiner()
+      const useOnnx = locator === 'onnx' && Boolean(activeRefiner)
+      if (useOnnx) void activeRefiner?.warmup?.()
       const result = await segmentInstances({
         viewer,
         Cesium,
         meta,
         sessionId: context.getSession?.(),
         multiScale,
+        grounded: locator === 'fast' ? false : (useOnnx ? true : undefined),
         namedLabels: locator === 'names',
         separateClasses: locator === 'separate',
         reuse,
+        concurrency: runConcurrency,
+        resolutionScale: 1,
+        tileSize: useOnnx ? 1024 : 768,
+        halo: useOnnx ? 48 : 80,
+        batchTrace: false,
+        narrowFov,
+        refiner: activeRefiner,
         bbox: scope === 'aoi' ? aoi?.bbox ?? null : null,
         classes: entries.map((entry) => ({
           id: entry.id, name: entry.name, definition: entry.definition, key: entry.key, color: entry.color,
         })),
         signal: controller?.signal ?? null,
+        onCaptured: (event) => {
+          if (disposed) return
+          phase = 'segmenting'
+          activeCaptureRing = (scope === 'aoi' ? aoi?.ring : null) || event?.ring || bboxToRing(event?.bbox)
+          if (activeCaptureRing) extractionFrame.showActive(viewer, Cesium, activeCaptureRing, null)
+          const total = Number(event?.total) || 0
+          progress = { done: 0, total, subdivided: 0 }
+          report = { calls: 0, windows: total, failedWindows: 0, complete: false, instances: 0, durationMs: 0 }
+          emit()
+        },
         onProgress: (event) => {
           if (disposed) return
           phase = 'segmenting'
+          liveStage = null
           const done = Number(event?.done) || 0
-          progress = { done, total: Number(event?.total) || 0 }
-          if (event?.error) failedWindows += 1
-          report = { calls: done, windows: Number(event?.total) || 0, failedWindows, complete: false, instances: Number(event?.found) || 0, durationMs: 0 }
+          progress = { done, total: Number(event?.total) || 0, subdivided, stage: null }
+          report = { calls: done, windows: Number(event?.total) || 0, failedWindows: 0, complete: false, instances: Number(event?.found) || 0, durationMs: 0 }
           emit()
+        },
+        onScanTile: (tileRing, liveFeatures, retrying, stage) => {
+          if (retrying) subdivided += 1
+          if (disposed) return
+          if (stage) { liveStage = stage; progress = { ...(progress || { done: 0, total: 1 }), subdivided, stage: liveStage }; emit() }
+          if (activeCaptureRing) extractionFrame.showActive(viewer, Cesium, activeCaptureRing, tileRing, liveFeatures)
         },
       })
       if (disposed) return
@@ -366,6 +528,7 @@ export function createParseController(ctx) {
       })
       if (result?.cancelled === true) {
         if (prepared.length > 0) addCandidates(prepared, { replace: false })
+        else report = null
         error = null
         phase = store.getState().candidates.length > 0 ? 'review' : 'idle'
         progress = null
@@ -373,7 +536,8 @@ export function createParseController(ctx) {
         return
       }
       if (prepared.length === 0 && report?.complete === false) {
-        error = { code: 'partial_failed', message: t('parse.partialFailed') }
+        const base = t('parse.partialFailed')
+        error = { code: 'partial_failed', message: report?.lastDetail ? `${base} (${report.lastDetail})` : base }
         phase = 'error'
         progress = null
         return
@@ -396,7 +560,9 @@ export function createParseController(ctx) {
         toast(t('parse.cancelled'))
       } else {
         const code = typeof failure?.code === 'string' && failure.code !== '' ? failure.code : 'model_failed'
-        error = { code, message: failText(t, code) }
+        const base = failText(t, code)
+        const detail = typeof failure?.detail === 'string' ? failure.detail.trim() : ''
+        error = { code, message: detail && detail !== code ? `${base} (${detail})` : base }
         phase = 'error'
         progress = null
       }
@@ -405,6 +571,8 @@ export function createParseController(ctx) {
       if (!disposed) {
         busy = false
         if (error === null && (phase !== 'review')) phase = store.getState().candidates.length > 0 ? 'review' : 'idle'
+        if (panelActive) refreshFrame()
+        else extractionFrame.clear()
         emit()
       }
     }
@@ -450,9 +618,17 @@ export function createParseController(ctx) {
 
   const actions = {
     setModelSaving(on) { modelSaving = on === true; emit() },
+    onVisionConfigSync(payload) { syncVisionState(payload) },
     setReuse(on) { if (!busy) { reuse = on === true; emit() } },
-    setLocator(mode) { if (!busy && ['joint','names','separate'].includes(mode)) { locator = mode; emit() } },
+    setLocator(mode) {
+      if (busy || !LOCATORS.has(mode)) return
+      if (mode === 'onnx' && onnxModel?.ready !== true) return
+      locator = mode
+      locatorExplicit = true
+      emit()
+    },
     setMultiScale(on) { if (!busy) { multiScale = on === true; emit() } },
+    setNarrowFov(on) { if (!busy) { narrowFov = on === true; changed() } },
     setScope(next) {
       if (busy) return
       confirmRerun = false
@@ -498,7 +674,7 @@ export function createParseController(ctx) {
     setClassProfile(next) {
       if (busy || !['general','sports'].includes(next) || next === profile) return
       profile = next
-      selectedKeys = new Set(presets().map(entry => entry.key))
+      selectedKeys = defaultSelectedKeys(profile)
       confirmRerun = false
       changed()
     },
@@ -524,7 +700,7 @@ export function createParseController(ctx) {
     resetClasses() {
       if (busy) return
       customLabels.length = 0
-      selectedKeys = new Set(presets().map((entry) => entry.key))
+      selectedKeys = defaultSelectedKeys(profile)
       confirmRerun = false
       changed()
     },
@@ -559,11 +735,10 @@ export function createParseController(ctx) {
     activate(id) {
       if (busy) return
       activeId = typeof id === 'string' ? id : null
-      const feature = store.getState().candidates.find(item => item.properties?.id === activeId)
-      preview.show(viewerOf(), cesiumOf(), feature)
+      preview.showAll(viewerOf(), cesiumOf(), pendingFeatures(), activeId)
       emit()
     },
-    deactivate() { stopDrawing(); preview.clear() },
+    deactivate() { panelActive = false; moveEndOff?.(); moveEndOff = null; stopDrawing(); preview.clear(); extractionFrame.clear() },
     adopt(ids) { setStatus(ids, 'accepted', 'parse.adopted') },
     reject(ids) { setStatus(ids, 'rejected') },
     restore(ids) { setStatus(ids, 'pending') },
@@ -590,11 +765,14 @@ export function createParseController(ctx) {
       const [minLon, maxLon] = [Math.min(...lons), Math.max(...lons)]
       const [minLat, maxLat] = [Math.min(...lats), Math.max(...lats)]
       if (!(maxLon > minLon) || !(maxLat > minLat)) return
-      const altitude = Math.max(150, Math.min(6000, ((maxLon - minLon) + (maxLat - minLat)) * 111320 * 2.2))
+      const centerLon = (minLon + maxLon) / 2
+      const centerLat = (minLat + maxLat) / 2
+      const aglAltitude = Math.max(180, Math.min(6000, ((maxLon - minLon) + (maxLat - minLat)) * 111320 * 2.5))
+      const altitude = groundAltitude(viewer, Cesium, centerLon, centerLat) + aglAltitude
       actions.activate(id)
       try {
         viewer.camera?.flyTo?.({
-          destination: Cesium.Cartesian3.fromDegrees((minLon + maxLon) / 2, (minLat + maxLat) / 2, altitude),
+          destination: Cesium.Cartesian3.fromDegrees(centerLon, centerLat, altitude),
           orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
           duration: 0.9,
         })
@@ -628,6 +806,7 @@ export function createParseController(ctx) {
       selected = []
       error = null
       phase = store.getState().candidates.length > 0 ? 'review' : 'idle'
+      syncOverlay()
       changed()
     },
   })
@@ -640,7 +819,7 @@ export function createParseController(ctx) {
   const restoreSnapshot = (payload) => {
     if (!payload || typeof payload !== 'object') return false
     profile = payload?.profile === 'sports' ? 'sports' : 'general'
-    selectedKeys = new Set(presets().map(entry => entry.key))
+    selectedKeys = defaultSelectedKeys(profile)
     const labels = Array.isArray(payload?.customClasses)
       ? payload.customClasses.map((label) => sanitizeCustomLabel(label)).filter((label) => label !== '')
       : []
@@ -652,7 +831,12 @@ export function createParseController(ctx) {
       selectedKeys = new Set(payload.selectedKeys.filter(key => known.has(key)))
     }
     reuse = payload?.reuse !== false
-    locator = ['names','separate'].includes(payload?.locator) ? payload.locator : 'joint'
+    if (LOCATORS.has(payload?.locator)) {
+      locatorWanted = payload.locator
+      locator = payload.locator === 'onnx' && onnxModel?.ready !== true ? 'fast' : payload.locator
+    } else {
+      locator = onnxModel?.ready === true && refinerConfig.mode === 'onnx-sam' ? 'onnx' : 'fast'
+    }
     multiScale = payload?.multiScale === true
     const restored = snapshotBridge.restoreSnapshot(payload)
     if (payload?.scope === 'aoi' || payload?.scope === 'view') scope = payload.scope
@@ -671,10 +855,15 @@ export function createParseController(ctx) {
       return () => listeners.delete(listener)
     },
     actions,
-    refresh() { attach(); changed() },
+    refresh() { panelActive = true; attach(); changed() },
     dispose() {
       disposed = true
+      panelActive = false
+      moveEndOff?.(); moveEndOff = null
       preview.clear()
+      extractionFrame.clear()
+      void samRefiner?.dispose?.()
+      samRefiner = null
       try { abort?.abort?.() } catch { /* best effort */ }
       stopDrawing()
       try { unsubscribe?.() } catch { /* best effort */ }

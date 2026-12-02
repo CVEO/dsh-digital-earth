@@ -8,7 +8,7 @@ import { promises as fs } from 'node:fs'
 import { Readable, pipeline } from 'node:stream'
 import { createPlaceHandler } from './place-search.js'
 import { ABOUT } from './about.js'
-import { API, BRIDGE_ROUTE, CAPTURE_ROUTE, CESIUM_DIR, CESIUM_ROUTE, DIRECTORIES_ROUTE, EXPORT_ROUTE, EXPORT_VECTOR_CHAT_ROUTE, EXPORT_VECTOR_ROUTE, FILES_ROUTE, INJECT_ROUTE, INSPECT_ROUTE, MAX_REMOTE_QUERY, PANEL_HEADER, REMOTE_PROXY_MAX_BYTES, REMOTE_PROXY_TIMEOUT_MS, REMOTE_ROUTE, REPORT_ROUTE, SCENE_ROUTE, SOURCES_ROUTE, TILES_ROUTE, TOKEN, VISION_CONFIG_ROUTE } from './constants.js'
+import { API, BRIDGE_ROUTE, CAPTURE_ROUTE, CESIUM_DIR, CESIUM_ROUTE, DIRECTORIES_ROUTE, EXPORT_ROUTE, EXPORT_VECTOR_CHAT_ROUTE, EXPORT_VECTOR_ROUTE, FILES_ROUTE, INJECT_ROUTE, INSPECT_ROUTE, MAX_REMOTE_QUERY, MODELS_DIR, MODELS_ROUTE, PANEL_HEADER, REMOTE_PROXY_MAX_BYTES, REMOTE_PROXY_TIMEOUT_MS, REMOTE_ROUTE, REPORT_ROUTE, SCENE_ROUTE, SOURCES_ROUTE, TILES_ROUTE, TOKEN, VISION_CONFIG_ROUTE, VISION_MODELS_ROUTE } from './constants.js'
 import { blockedHost, decodeSegment, fromB64, isFilesystemRoot, isSafeOpenedDirectory, isUncPath, realPathOr, segments, toB64 } from './paths.js'
 import { bridgeHandler } from './bridge.js'
 import { captureHandler, capturesHandler, reportHandler } from './storage.js'
@@ -16,6 +16,7 @@ import { evidenceExportHandler, vectorChatHandler, vectorExportHandler } from '.
 import { directoriesHandler } from './directories.js'
 import { injectHandler } from './inject.js'
 import { createVisionBatchHandler, createVisionConfigHandler, createVisionHandler, createVisionInstancesHandler } from './vision.js'
+import { createModelCacheManager, createVisionModelsHandler } from './vision/model-cache.js'
 import { createSelectionQuestionHandler } from './selection-question.js'
 import { inspectHandler } from './inspect/handler.js'
 import { requestPath, requestQuery, sendJson, sendText, serveFile, subPath } from './http.js'
@@ -73,6 +74,8 @@ function metaHandler(req, res) {
     visionInstancesUrl: `${API}/vision-instances/${TOKEN}`,
     // Page-only standalone vision backend configuration (decoupled from sources.json).
     visionConfigUrl: `${VISION_CONFIG_ROUTE}/${TOKEN}`,
+    visionModelsUrl: `${VISION_MODELS_ROUTE}/${TOKEN}`,
+    modelsBase: `${MODELS_ROUTE}/${TOKEN}/`,
     placesUrl: `${API}/places/${TOKEN}`,
     questionUrl: `${API}/selection-question/${TOKEN}`,
     // Scene reports are written by the host under DSH_HOME/exports.
@@ -101,6 +104,20 @@ function cesiumHandler(req, res) {
   const relPath = decodeSegment(raw)
   if (relPath === null) return sendText(res, 400, 'bad path')
   serveFile(req, res, resolve(CESIUM_DIR), relPath, 'public, max-age=86400')
+}
+
+function modelsHandler(req, res) {
+  const raw = subPath(requestPath(req), MODELS_ROUTE)
+  if (raw === null) return sendText(res, 403, 'forbidden')
+  const parts = segments(raw)
+  if (parts[0] !== TOKEN || parts.length < 2) return sendText(res, 403, 'forbidden')
+  const relParts = []
+  for (const part of parts.slice(1)) {
+    const decoded = decodeSegment(part)
+    if (decoded === null || decoded.includes('\0') || decoded === '..') return sendText(res, 403, 'forbidden')
+    relParts.push(decoded)
+  }
+  serveFile(req, res, resolve(MODELS_DIR), relParts.join(sep), 'public, max-age=3600')
 }
 
 export async function tilesHandler(req, res, allowedDirs) {
@@ -387,10 +404,12 @@ export function registerRoutes(ctx, { allowedDirs, bridge, directories, getServi
       },
     })
 
+  const modelCache = createModelCacheManager()
   ctx.effect(() => {
     const disposers = [
       register('exact', `${API}/meta`, metaHandler),
       register('prefix', CESIUM_ROUTE, cesiumHandler),
+      register('prefix', MODELS_ROUTE, modelsHandler),
       register('prefix', TILES_ROUTE, (req, res) => tilesHandler(req, res, allowedDirs)),
       register('prefix', REMOTE_ROUTE, remoteHandler),
       register('exact', `${API}/scan`, (req, res) => scanHandler(req, res, allowedDirs, directories.rememberScannedDirectory)),
@@ -406,6 +425,7 @@ export function registerRoutes(ctx, { allowedDirs, bridge, directories, getServi
       register('exact', `${API}/vision-batch/${TOKEN}`, createVisionBatchHandler(ctx, { getService })),
       register('exact', `${API}/vision-instances/${TOKEN}`, createVisionInstancesHandler(ctx, { getService })),
       register('exact', `${VISION_CONFIG_ROUTE}/${TOKEN}`, createVisionConfigHandler(ctx, { getService })),
+      register('exact', `${VISION_MODELS_ROUTE}/${TOKEN}`, createVisionModelsHandler(modelCache)),
       register('exact', `${API}/places/${TOKEN}`, createPlaceHandler()),
       register('exact', `${API}/selection-question/${TOKEN}`, createSelectionQuestionHandler(ctx, { getService })),
       register('exact', `${REPORT_ROUTE}/${TOKEN}`, reportHandler),

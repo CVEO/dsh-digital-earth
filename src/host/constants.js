@@ -65,6 +65,9 @@ export const PLACE_KEY_FILE = join(STATE_DIR, 'place-search.json')
 export const SOURCES_FILE = join(STATE_DIR, 'sources.json')
 export const VISION_CONFIG_FILE = join(STATE_DIR, 'vision.json')
 export const VISION_CONFIG_ROUTE = `${API}/vision-config`
+export const VISION_MODELS_ROUTE = `${API}/vision-models`
+export const MODELS_DIR = resolve(STATE_DIR, 'models')
+export const MODELS_ROUTE = `${API}/models`
 export const MAX_VISION_CONFIG_BODY = 32 * 1024
 // Folders the user opened in the panel, remembered across DSH restarts so the
 // agent may load the same data again without another panel gesture.
@@ -161,6 +164,7 @@ export const MIME = {
   '.i3dm': 'application/octet-stream',
   '.cmpt': 'application/octet-stream',
   '.spz': 'application/octet-stream',
+  '.onnx': 'application/octet-stream',
   '.geojson': 'application/geo+json',
   '.ndjson': 'application/x-ndjson',
 }

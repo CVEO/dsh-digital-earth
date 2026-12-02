@@ -2,7 +2,7 @@
  * scene/viewer-input-lock.js — lock camera input while a capture/segmentation
  * run is reading pixels, with nesting so overlapping frames cannot unlock early.
  */
-const cameraFlags = ['enableInputs', 'enableRotate', 'enableTranslate', 'enableZoom', 'enableTilt', 'enableLook']
+const cameraFlags = ['enableInputs', 'enableRotate', 'enableTranslate', 'enableZoom', 'enableTilt', 'enableLook', 'enableCollisionDetection']
 
 // Capturing a frame must not move the camera while a model request is in flight.
 // Save the six controller flags once per controller and restore them when the

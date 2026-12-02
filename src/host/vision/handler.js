@@ -379,7 +379,7 @@ export function createVisionBatchHandler(ctx, options = {}) {
 export function createVisionInstancesHandler(ctx, options = {}) {
   return makeVisionRouteHandler(ctx, {
     panelHeader: 'vision-instances',
-    maxConcurrent: 1,
+    maxConcurrent: 4,
     timeoutMs: 90000,
     ...options,
     validate: validateVisionInstancesRequest,

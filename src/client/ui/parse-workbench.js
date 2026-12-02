@@ -10,6 +10,7 @@
 import React from 'react'
 
 import { ParseModelSettings } from './parse-model-settings.js'
+import { GlyphIcon } from './icons.js'
 import { formatArea } from '../format.js'
 
 const h = React.createElement
@@ -105,8 +106,10 @@ function renderHeader(t, state, ui) {
 function renderSettings(t, state, actions) {
   const catalog = Array.isArray(state?.classes?.catalog) ? state.classes.catalog : []
   return h('div', { className: 'mv-parse-settings', 'data-row': 'settings' }, [
-    state?.visionConfigUrl ? h(ParseModelSettings, { key: 'model', t, url: state.visionConfigUrl,
-      sessionId: state.sessionId, busy: state.busy, actions }) : null,
+    state?.visionConfigUrl ? h(ParseModelSettings, {
+      key: 'model', t, url: state.visionConfigUrl, modelsUrl: state.visionModelsUrl,
+      sessionId: state.sessionId, busy: state.busy, actions,
+    }) : null,
     h('label', { key: 'scale', className: 'mv-parse-scale' }, [
       h('input', { key: 'toggle', type: 'checkbox', checked: state?.multiScale === true, disabled: state?.busy,
         onChange: event => actions?.setMultiScale?.(event.target.checked) }),
@@ -115,8 +118,10 @@ function renderSettings(t, state, actions) {
     h('span', { key: 'scale-detail', className: 'mv-parse-note' }, t('parse.multiScaleHint')),
     h('label', { key: 'locator', className: 'mv-parse-profile', title:t('parse.locatorHint') }, [
       t('parse.locator'),
-      h('select', { key:'select', className:'mv-parse-select', value:state?.locator ?? 'joint', disabled:state?.busy,
+      h('select', { key:'select', className:'mv-parse-select', value:state?.locator ?? 'fast', disabled:state?.busy,
         'aria-label':t('parse.locator'), onChange:e=>actions?.setLocator?.(e.target.value) }, [
+        h('option',{key:'onnx',value:'onnx',disabled:state?.onnxReady !== true},t('parse.onnx')),
+        h('option',{key:'fast',value:'fast'},t('parse.fast')),
         h('option',{key:'joint',value:'joint'},t('parse.joint')),
         h('option',{key:'names',value:'names'},t('parse.namedLabels')),
         h('option',{key:'separate',value:'separate'},t('parse.separate')),
@@ -184,14 +189,49 @@ function renderRun(t, state, actions) {
   }
   if (!busy && typeof state?.reason === 'string' && state.reason !== '') {
     rows.push(h('div', { key: 'reason', className: 'mv-parse-reason' }, state.reason))
+  } else if (typeof state?.activeModel === 'string' && state.activeModel !== '') {
+    const modeKey = state?.locator === 'onnx' ? 'parse.onnx' : state?.locator === 'joint' ? 'parse.joint' : state?.locator === 'names' ? 'parse.namedLabels' : state?.locator === 'separate' ? 'parse.separate' : 'parse.fast'
+    rows.push(h('div', { key: 'model-hint', className: 'mv-parse-note' }, `${t('parse.activeModel', { name: state.activeModel })} · ${t(modeKey)}`))
   }
   return h('div', { className: 'mv-parse-run', 'data-row': 'run' }, rows)
 }
 
-function renderStatus(t, state) {
-  return h('div', {
-    className: 'mv-parse-status', role: 'status', 'aria-live': 'polite', 'data-row': 'status',
-  }, statusText(t, state))
+function renderStatus(t, state, elapsed = 0) {
+  const line = statusText(t, state)
+  if (state?.busy !== true) {
+    return h('div', {
+      className: 'mv-parse-status', role: 'status', 'aria-live': 'polite', 'data-row': 'status',
+    }, line)
+  }
+  const done = Number(state?.progress?.done) || 0
+  const total = Number(state?.progress?.total) || 0
+  const subdivided = Number(state?.progress?.subdivided) || 0
+  const stage = state?.progress?.stage
+  const stageHint = stage?.step === 'refining'
+    ? t('parse.stageRefining', { count: Number(stage.count) || 0 })
+    : stage?.step === 'locating'
+      ? t('parse.stageLocating')
+      : null
+  const stageFrac = stage?.step === 'refining' ? 0.62 : stage?.step === 'locating' ? 0.22 : 0.08
+  const knownTotal = state?.phase === 'segmenting' && total > 0
+  const pct = knownTotal
+    ? Math.max(8, Math.min(100, Math.round(((done + (done < total ? stageFrac : 0)) / total) * 100)))
+    : 0
+  return h('div', { className: 'mv-parse-progress', role: 'status', 'aria-live': 'polite', 'data-row': 'status' }, [
+    h('div', { key: 'head', className: 'mv-parse-progress-head' }, [
+      h('span', { key: 'line' }, line),
+      h('span', { key: 'time' }, `${knownTotal ? `${pct}% · ` : ''}${t('parse.progressElapsed', { s: elapsed })}`),
+    ]),
+    h('div', {
+      key: 'track', className: 'mv-parse-progress-track', role: 'progressbar',
+      'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': knownTotal ? pct : 0,
+    }, h('div', {
+      className: `mv-parse-progress-bar${knownTotal ? '' : ' is-indet'}`,
+      ...(knownTotal ? { style: { width: `${pct}%` } } : {}),
+    })),
+    stageHint ? h('div', { key: 'stage', className: 'mv-parse-note' }, stageHint) : null,
+    subdivided > 0 ? h('div', { key: 'sub', className: 'mv-parse-note' }, t('parse.progressSubdivided', { s: subdivided })) : null,
+  ])
 }
 
 function renderError(t, state, actions) {
@@ -250,6 +290,12 @@ function renderScope(t, state, actions) {
         ? t('parse.aoiReadyLabel', { area: Number.isFinite(aoi.area_m2) ? formatArea(aoi.area_m2) : '—' })
         : t('parse.needAoi')),
     ]))
+  } else {
+    const info = state?.frameInfo
+    const hint = info && info.widthM > 0
+      ? t(info.tilted ? 'parse.scopeViewTilted' : 'parse.scopeViewExact', { w: info.widthM, h: info.heightM })
+      : t('parse.scopeViewHint')
+    rows.push(h('div', { key: 'view-hint', className: 'mv-parse-note' }, hint))
   }
   return h('div', { className: 'mv-parse-sec', 'data-row': 'scope' }, rows)
 }
@@ -319,34 +365,34 @@ function renderRow(t, state, actions, candidate) {
   const active = state?.activeId === id
   const status = candidate?.status ?? 'pending'
   const classText = candidate?.className || candidate?.classKey || t('parse.class.other')
-  const icon = (key, action, glyph, label, run) => h('button', {
-    key, type: 'button', className: 'mv-parse-icon-btn', 'data-id': id, 'data-row-action': action,
+  const icon = (key, action, iconName, label, run) => h('button', {
+    key, type: 'button', className: `mv-parse-icon-btn is-${action}`, 'data-id': id, 'data-row-action': action,
     disabled: busy, title: label, 'aria-label': label,
     onClick: (event) => press(event, run),
-  }, glyph)
+  }, h(GlyphIcon, { name: iconName, size: 14 }))
   const buttons = []
   if (status === 'pending') {
     buttons.push(
-      icon('adopt', 'adopt', '✓', t('parse.adopt'), () => actions?.adopt?.([id])),
-      icon('reject', 'reject', '✕', t('parse.reject'), () => actions?.reject?.([id])),
+      icon('adopt', 'adopt', 'adopt', t('parse.adopt'), () => actions?.adopt?.([id])),
+      icon('reject', 'reject', 'reject', t('parse.reject'), () => actions?.reject?.([id])),
     )
   } else if (status === 'accepted') {
     buttons.push(
-      icon('restore', 'restore', '↺', t('parse.restore'), () => actions?.restore?.([id])),
-      icon('reject', 'reject', '✕', t('parse.reject'), () => actions?.reject?.([id])),
+      icon('restore', 'restore', 'restore', t('parse.restore'), () => actions?.restore?.([id])),
+      icon('reject', 'reject', 'reject', t('parse.reject'), () => actions?.reject?.([id])),
     )
   } else {
     buttons.push(
-      icon('adopt', 'adopt', '✓', t('parse.adopt'), () => actions?.adopt?.([id])),
-      icon('restore', 'restore', '↺', t('parse.restore'), () => actions?.restore?.([id])),
+      icon('adopt', 'adopt', 'adopt', t('parse.adopt'), () => actions?.adopt?.([id])),
+      icon('restore', 'restore', 'restore', t('parse.restore'), () => actions?.restore?.([id])),
     )
   }
   buttons.push(
-    icon('remove', 'remove', '⌫', t('parse.remove'), () => actions?.remove?.([id])),
-    icon('fly', 'fly', '⌖', t('parse.flyTo'), () => actions?.flyTo?.(id)),
+    icon('remove', 'remove', 'remove', t('parse.remove'), () => actions?.remove?.([id])),
+    icon('fly', 'fly', 'fly', t('parse.flyTo'), () => actions?.flyTo?.(id)),
   )
   return h('div', { key: id, role: 'listitem', className: 'mv-parse-item-wrap', 'data-id': id }, h('div', {
-    className: `mv-parse-row mv-parse-item${selected ? ' on' : ''}${active ? ' active' : ''}`,
+    className: `mv-parse-row mv-parse-item is-${status}${selected ? ' on' : ''}${active ? ' active' : ''}`,
     'data-item-id': id,
     onClick: () => { if (!busy) actions?.activate?.(id) },
   }, [
@@ -378,13 +424,19 @@ function renderQueue(t, state, actions) {
   const busy = state?.busy === true
   const rows = visibleCandidates(state)
   const counts = state?.counts ?? {}
+  const total = Number(counts.total) || 0
   const pending = Number(counts.pending) || 0
-  return h('div', { className: 'mv-parse-queue', 'data-row': 'queue' }, [
+  const selectedIds = Array.isArray(state?.selected) ? state.selected : []
+  const selectedCount = selectedIds.length
+  const pendingIds = (state?.candidates ?? [])
+    .filter((candidate) => candidate?.status === 'pending')
+    .map((candidate) => candidate.id)
+  return h('div', { className: `mv-parse-queue${busy ? ' is-busy' : ''}`, 'data-row': 'queue' }, [
     h('div', { key: 'head', className: 'mv-parse-queue-head' }, [
       h('span', { key: 'counts', className: 'mv-parse-queue-counts' }, t('parse.queueCounts', {
-        n: Number(counts.total) || 0, pending, accepted: Number(counts.accepted) || 0,
+        n: total, pending, accepted: Number(counts.accepted) || 0,
       })),
-      h('span', { key: 'tools', className: 'mv-parse-queue-tools', role: 'group', 'aria-label': t('parse.filterLabel') }, [
+      h('span', { key: 'view', className: 'mv-parse-queue-view' }, [
         h('select', {
           key: 'filter', className: 'mv-parse-select', 'data-filter-select': '1', value: state?.filter ?? 'all',
           'aria-label': t('parse.filterLabel'), title: t('parse.filterLabel'),
@@ -392,31 +444,51 @@ function renderQueue(t, state, actions) {
           onChange: (event) => actions?.setFilter?.(event?.target?.value ?? 'all'),
         }, filterEntries(t).map((entry) => h('option', { key: entry.id, value: entry.id }, entry.label))),
         h('button', {
-          key: 'pending', type: 'button', className: 'mv-parse-mini-btn', 'data-queue-action': 'select-pending',
-          disabled: busy || pending === 0, title: t('parse.selectPending'),
-          onClick: () => actions?.select?.(
-            (state?.candidates ?? []).filter((candidate) => candidate?.status === 'pending').map((candidate) => candidate.id),
-          ),
-        }, t('parse.selectPending')),
-        h('button', {
-          key: 'adopt-selected', type: 'button', className: 'mv-parse-mini-btn', 'data-queue-action': 'adopt-selected',
-          disabled: busy || !Array.isArray(state?.selected) || state.selected.length === 0,
-          title: t('parse.adoptSelected'), onClick: () => actions?.adopt?.(state?.selected ?? []),
-        }, t('parse.adoptSelected')),
-        h('button', {
-          key: 'reject-selected', type: 'button', className: 'mv-parse-mini-btn', 'data-queue-action': 'reject-selected',
-          disabled: busy || !Array.isArray(state?.selected) || state.selected.length === 0,
-          title: t('parse.rejectSelected'), onClick: () => actions?.reject?.(state?.selected ?? []),
-        }, t('parse.rejectSelected')),
-        h('button', {
           key: 'undo', type: 'button', className: 'mv-parse-icon-btn', 'data-action': 'undo',
           disabled: busy, title: t('parse.undoHint'), 'aria-label': t('parse.undo'), onClick: () => actions?.undo?.(),
-        }, '↶'),
+        }, h(GlyphIcon, { name: 'undo', size: 14 })),
         h('button', {
           key: 'redo', type: 'button', className: 'mv-parse-icon-btn', 'data-action': 'redo',
           disabled: busy, title: t('parse.redoHint'), 'aria-label': t('parse.redo'), onClick: () => actions?.redo?.(),
-        }, '↷'),
+        }, h(GlyphIcon, { name: 'redo', size: 14 })),
+        h('button', {
+          key: 'clear-all', type: 'button', className: 'mv-parse-mini-btn danger', 'data-action': 'clear-all',
+          disabled: busy || total === 0, title: t('parse.clearQueueHint'), 'aria-label': t('parse.clearQueue'),
+          onClick: () => actions?.clearAll?.(),
+        }, t('parse.clearQueue')),
       ]),
+    ]),
+    h('div', { key: 'tools', className: 'mv-parse-queue-tools', role: 'group', 'aria-label': t('parse.filterLabel') }, [
+      h('button', {
+        key: 'pending', type: 'button', className: 'mv-parse-mini-btn', 'data-queue-action': 'select-pending',
+        disabled: busy || pending === 0, title: t('parse.selectPending'),
+        onClick: () => actions?.select?.(pendingIds),
+      }, t('parse.selectPending')),
+      selectedCount > 0
+        ? h('button', {
+            key: 'clear-sel', type: 'button', className: 'mv-parse-mini-btn', 'data-queue-action': 'clear-selection',
+            disabled: busy, title: t('parse.clearSelection'),
+            onClick: () => actions?.select?.([]),
+          }, t('parse.clearSelection'))
+        : h('button', {
+            key: 'adopt-all', type: 'button', className: 'mv-parse-mini-btn accent', 'data-queue-action': 'adopt-all-pending',
+            disabled: busy || pending === 0, title: t('parse.adoptAllPending'),
+            onClick: () => actions?.adopt?.(pendingIds),
+          }, t('parse.adoptAllPending')),
+      h('button', {
+        key: 'adopt-selected', type: 'button',
+        className: `mv-parse-mini-btn${selectedCount > 0 ? ' accent' : ''}`,
+        'data-queue-action': 'adopt-selected',
+        disabled: busy || selectedCount === 0,
+        title: t('parse.adoptSelected'), onClick: () => actions?.adopt?.(selectedIds),
+      }, selectedCount > 0 ? `${t('parse.adoptSelected')} (${selectedCount})` : t('parse.adoptSelected')),
+      h('button', {
+        key: 'reject-selected', type: 'button',
+        className: `mv-parse-mini-btn${selectedCount > 0 ? ' danger' : ''}`,
+        'data-queue-action': 'reject-selected',
+        disabled: busy || selectedCount === 0,
+        title: t('parse.rejectSelected'), onClick: () => actions?.reject?.(selectedIds),
+      }, selectedCount > 0 ? `${t('parse.rejectSelected')} (${selectedCount})` : t('parse.rejectSelected')),
     ]),
     h('div', { key: 'rows', className: 'mv-parse-rows', role: 'list', 'aria-label': t('parse.queueLabel') }, rows.length > 0
       ? rows.map((candidate) => renderRow(t, state, actions, candidate))
@@ -430,19 +502,21 @@ function renderExport(t, state, actions, ui) {
   const busy = state?.busy === true
   const scope = ui.exportScope === 'all' ? 'all' : 'accepted'
   const count = exportCount(state, scope)
+  const acceptedCount = exportCount(state, 'accepted')
+  const totalCount = exportCount(state, 'all')
   const disabled = busy || count === 0
   return h('div', { className: 'mv-parse-export', 'data-row': 'export' }, [
-    h('div', { key: 'scope', className: 'mv-parse-export-row', role: 'group', 'aria-label': t('parse.exportScopeLabel') }, [
+    h('div', { key: 'scope', className: 'mv-parse-seg', role: 'group', 'aria-label': t('parse.exportScopeLabel') }, [
       h('button', {
         key: 'accepted', type: 'button', 'data-export-scope': 'accepted', 'aria-pressed': scope === 'accepted',
-        className: `mv-parse-chip${scope === 'accepted' ? ' on' : ''}`, disabled: busy,
+        className: `mv-parse-seg-btn${scope === 'accepted' ? ' on' : ''}`, disabled: busy,
         title: t('parse.filterAccepted'), onClick: () => ui.setExportScope('accepted'),
-      }, t('parse.filterAccepted')),
+      }, `${t('parse.filterAccepted')} (${acceptedCount})`),
       h('button', {
         key: 'all', type: 'button', 'data-export-scope': 'all', 'aria-pressed': scope === 'all',
-        className: `mv-parse-chip${scope === 'all' ? ' on' : ''}`, disabled: busy,
+        className: `mv-parse-seg-btn${scope === 'all' ? ' on' : ''}`, disabled: busy,
         title: t('parse.filterAllQueue'), onClick: () => ui.setExportScope('all'),
-      }, t('parse.filterAllQueue')),
+      }, `${t('parse.filterAllQueue')} (${totalCount})`),
     ]),
     count === 0 && Number(state?.counts?.total) > 0
       ? h('div', { key: 'need', className: 'mv-parse-note' }, t('parse.exportNeedAccept'))
@@ -463,6 +537,15 @@ function useWorkbenchUi(t, state, actions) {
   const [customDraft, setCustomDraft] = React.useState('')
   const [customError, setCustomError] = React.useState(false)
   const [exportScope, setExportScope] = React.useState('accepted')
+  const [, setClock] = React.useState(0)
+  React.useEffect(() => {
+    if (state?.busy !== true || !(state?.startedAt > 0)) return undefined
+    const timer = setInterval(() => setClock((n) => (n + 1) % 10000), 500)
+    return () => clearInterval(timer)
+  }, [state?.busy, state?.startedAt])
+  const elapsed = state?.busy === true && state?.startedAt > 0
+    ? Math.max(0, Math.round((Date.now() - state.startedAt) / 1000))
+    : 0
 
   const toggleSettings = () => setSettingsOpen((open) => !open)
   const openCustom = () => { setCustomOpen(true); setCustomError(false) }
@@ -479,7 +562,7 @@ function useWorkbenchUi(t, state, actions) {
     settingsOpen, toggleSettings,
     customOpen, customDraft, customError,
     setCustomDraft, openCustom, closeCustom, submitCustom,
-    exportScope, setExportScope,
+    exportScope, setExportScope, elapsed,
   }
 }
 
@@ -494,7 +577,7 @@ export function ParseWorkbench({ t, state, actions }) {
     renderScope(translate, state, actions),
     renderClasses(translate, state, actions, ui),
     renderRun(translate, state, actions),
-    renderStatus(translate, state),
+    renderStatus(translate, state, ui.elapsed),
     renderError(translate, state, actions),
     renderQueue(translate, state, actions),
     renderExport(translate, state, actions, ui),

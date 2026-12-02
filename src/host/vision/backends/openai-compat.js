@@ -16,6 +16,11 @@ function chatCompletionsUrl(baseUrl) {
   return `${clean}/chat/completions`
 }
 
+function modelsUrl(baseUrl) {
+  const clean = String(baseUrl || '').replace(/\/+$/, '').replace(/\/chat\/completions$/i, '')
+  return `${clean}/models`
+}
+
 function extractMessageText(payload) {
   const choice = Array.isArray(payload?.choices) ? payload.choices[0] : null
   const content = choice?.message?.content
@@ -49,8 +54,10 @@ async function postChatCompletion({ endpoint, apiKey, body, signal, fetchImpl })
   return parsed
 }
 
-async function runOpenAiVisionCall(cfg, { system, userText, input, maxTokens, signal, fetchImpl }) {
+async function runOpenAiVisionCall(cfg, { system, userText, input, maxTokens, signal, fetchImpl, thinkingHints }) {
   const endpoint = chatCompletionsUrl(cfg.baseUrl)
+  const hintKey = `${endpoint}|${cfg.model}`
+  const useNoThinking = Boolean(thinkingHints && (thinkingHints.has(hintKey) || (/^qwen3/i.test(cfg.model) && !thinkingHints.has(`skip:${hintKey}`))))
   const dataUrl = `data:${input.mediaType};base64,${input.data.toString('base64')}`
   const image = { type: 'image_url', image_url: { url: dataUrl } }
   const instruction = { type: 'text', text: userText }
@@ -66,6 +73,7 @@ async function runOpenAiVisionCall(cfg, { system, userText, input, maxTokens, si
     max_tokens: maxTokens,
     temperature: 0,
     stream: false,
+    ...(useNoThinking ? { enable_thinking: false } : {}),
   }
 
   // Servers that need a chat-template switch (for example a model whose reasoning
@@ -81,9 +89,18 @@ async function runOpenAiVisionCall(cfg, { system, userText, input, maxTokens, si
     responseJson = await postChatCompletion({ endpoint, apiKey: cfg.apiKey, body, signal, fetchImpl })
   } catch (error) {
     const classified = classifyProviderError(error)
-    if (classified.retryableParamError && !signal?.aborted) {
+    const msg = String(error?.message || '')
+    const needsNonStreamThinkingOff = Number(error?.status) === 400 && /\benable_thinking\b/i.test(msg)
+    const rejectsEnableThinking = Number(error?.status) === 400 && useNoThinking && /\benable_thinking\b/i.test(msg)
+    if (rejectsEnableThinking && !signal?.aborted) {
+      thinkingHints?.add?.(`skip:${hintKey}`)
       const retryBody = { ...body }
-      delete retryBody.temperature
+      delete retryBody.enable_thinking
+      responseJson = await postChatCompletion({ endpoint, apiKey: cfg.apiKey, body: retryBody, signal, fetchImpl })
+    } else if ((classified.retryableParamError || needsNonStreamThinkingOff) && !signal?.aborted) {
+      const retryBody = { ...body }
+      if (classified.retryableParamError) delete retryBody.temperature
+      if (needsNonStreamThinkingOff) { retryBody.enable_thinking = false; thinkingHints?.add?.(hintKey) }
       responseJson = await postChatCompletion({ endpoint, apiKey: cfg.apiKey, body: retryBody, signal, fetchImpl })
     } else {
       throw Object.assign(visionError(classified.code), {
@@ -96,22 +113,41 @@ async function runOpenAiVisionCall(cfg, { system, userText, input, maxTokens, si
     }
   }
 
-  const text = extractMessageText(responseJson)
+  let text = extractMessageText(responseJson)
+  let finishReason = responseJson?.choices?.[0]?.finish_reason ?? null
+  const hasReasoning = Boolean(responseJson?.choices?.[0]?.message?.reasoning_content)
+  if (hasReasoning) thinkingHints?.add?.(hintKey)
+  if ((!text || finishReason === 'length') && hasReasoning && body.enable_thinking !== false && !signal?.aborted) {
+    try {
+      const retryJson = await postChatCompletion({
+        endpoint,
+        apiKey: cfg.apiKey,
+        body: { ...body, enable_thinking: false, max_tokens: Math.max(maxTokens, 2048) },
+        signal,
+        fetchImpl,
+      })
+      const retryText = extractMessageText(retryJson)
+      if (retryText) {
+        responseJson = retryJson
+        text = retryText
+        finishReason = retryJson?.choices?.[0]?.finish_reason ?? null
+      }
+    } catch { /* keep original response diagnostics if endpoint rejects enable_thinking */ }
+  }
   if (!text) {
-    const finishReason = responseJson?.choices?.[0]?.finish_reason ?? 'unknown'
     throw Object.assign(visionError('model_failed'), {
       stage: 'parse',
       backend: 'openai-compat',
       provider: 'openai-compat',
       model: cfg.model,
       usage: responseJson?.usage,
-      detail: sanitizeDiagnosticDetail(`Empty content from endpoint (finish_reason=${finishReason}).`),
+      detail: sanitizeDiagnosticDetail(`Empty content from endpoint (finish_reason=${finishReason ?? 'unknown'}).`),
     })
   }
-  return { text, usage: responseJson?.usage ?? null, finish: responseJson?.choices?.[0]?.finish_reason ?? null }
+  return { text, usage: responseJson?.usage ?? null, finish: finishReason }
 }
 
-export function createOpenAiCompatBackend({ config, fetchImpl = globalThis.fetch }) {
+export function createOpenAiCompatBackend({ config, fetchImpl = globalThis.fetch, thinkingHints = null }) {
   const cfg = config?.openaiCompat ?? {}
 
   function assertConfigured() {
@@ -135,15 +171,67 @@ export function createOpenAiCompatBackend({ config, fetchImpl = globalThis.fetch
 
   return {
     id: 'openai-compat',
-    async probe() {
+    async probe(signal) {
       assertConfigured()
-      return {
-        ok: true,
-        backend: 'openai-compat',
-        provider: 'openai-compat',
-        model: cfg.model,
-        capability: 'unknown',
-        warnings: ['external_endpoint'],
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(visionError('timeout')), 3500)
+      timer.unref?.()
+      const onParentAbort = () => controller.abort(signal.reason)
+      signal?.addEventListener?.('abort', onParentAbort, { once: true })
+      try {
+        const headers = {}
+        if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`
+        const response = await fetchImpl(modelsUrl(cfg.baseUrl), { method: 'GET', headers, signal: controller.signal })
+        if (!response || !response.ok) {
+          if (response?.status === 401 || response?.status === 403) {
+            throw Object.assign(visionError('unavailable'), {
+              stage: 'probe',
+              backend: 'openai-compat',
+              provider: 'openai-compat',
+              model: cfg.model,
+              detail: `Endpoint rejected credentials (HTTP ${response.status}).`,
+            })
+          }
+          // Some OpenAI-compatible proxies omit /models (404/405); keep optimistic availability.
+          return {
+            ok: true,
+            backend: 'openai-compat',
+            provider: 'openai-compat',
+            model: cfg.model,
+            capability: 'unknown',
+            warnings: ['external_endpoint'],
+          }
+        }
+        const json = await response.json().catch(() => null)
+        const list = Array.isArray(json?.data) ? json.data : Array.isArray(json?.models) ? json.models : []
+        const availableModels = list
+          .map((item) => (typeof item === 'string' ? item : item?.id || item?.model || item?.name || ''))
+          .filter((name) => typeof name === 'string' && name.trim() !== '')
+          .slice(0, 64)
+        const modelListed = availableModels.length === 0 || availableModels.includes(cfg.model)
+        return {
+          ok: true,
+          backend: 'openai-compat',
+          provider: 'openai-compat',
+          model: cfg.model,
+          availableModels,
+          modelListed,
+          capability: 'unknown',
+          warnings: modelListed ? ['external_endpoint'] : ['external_endpoint', 'model_not_listed'],
+        }
+      } catch (error) {
+        if (error?.code === 'unavailable') throw error
+        const detail = sanitizeDiagnosticDetail(error?.message || 'Unable to reach OpenAI-compatible endpoint.')
+        throw Object.assign(visionError('unavailable'), {
+          stage: 'probe',
+          backend: 'openai-compat',
+          provider: 'openai-compat',
+          model: cfg.model,
+          detail,
+        })
+      } finally {
+        clearTimeout(timer)
+        signal?.removeEventListener?.('abort', onParentAbort)
       }
     },
     async extractSingle(input, signal) {
@@ -192,6 +280,7 @@ export function createOpenAiCompatBackend({ config, fetchImpl = globalThis.fetch
         maxTokens: input.maxTokens ?? (input.mode === 'trace' ? 768 : input.mode === 'trace_batch' ? 1100 : Math.max(cfg.maxTokens || 4096, 2400)),
         signal,
         fetchImpl,
+        thinkingHints,
       })
       try {
         if (finish === 'length') throw visionError('invalid_result', { stage:'parse', detail:'Instance answer reached the token limit.' })

@@ -56,7 +56,7 @@ const EXTRACT_PARAMETERS = {
       type: 'integer',
       minimum: 1,
       maximum: 40,
-      description: 'Maximum model calls (tiles) for this run; lower is faster. Default 16.',
+      description: 'Maximum model calls (tiles) for this run; lower is faster. Default 24: a grounded run locates and then traces, so a small budget exhausts on localization alone.',
     },
   },
   additionalProperties: false,
@@ -143,7 +143,7 @@ export function createExtractTool(bridge) {
       const request = {
         clear: action === 'clear',
         max_features: normalizeFeatures(args?.max_features),
-        max_calls: Math.max(1, Math.min(40, Math.round(Number(args?.max_calls) || 16))),
+        max_calls: Math.max(1, Math.min(40, Math.round(Number(args?.max_calls) || 24))),
       }
       if (action === 'extract') {
         if (args?.separate_classes === true) request.separate_classes = true

@@ -129,6 +129,34 @@ function fitNadirHeight(bbox, camera, cssWidth, cssHeight) {
   return clamp(Math.round(raw), MIN_CAMERA_HEIGHT, MAX_CAMERA_HEIGHT)
 }
 
+/**
+ * Estimate ground/roof elevation (metres above WGS84 ellipsoid) for an AOI
+ * centre so `fitNadirHeight` (AGL) never places the camera underground on
+ * inland cities or elevated 3D Tiles (e.g. 365 m Clermont-Ferrand).
+ */
+function aoiGroundElevation(viewer, Cesium, lon, lat, cssWidth, cssHeight) {
+  const scene = viewer?.scene
+  const usable = (value) => isNumber(value) && value >= -500 && value <= 9000
+  if (typeof Cesium?.Cartographic?.fromDegrees === 'function') {
+    const carto = Cesium.Cartographic.fromDegrees(lon, lat)
+    if (typeof scene?.sampleHeight === 'function') {
+      try {
+        const sampled = scene.sampleHeight(carto)
+        if (usable(sampled)) return sampled
+      } catch { /* sampleHeight unavailable on this scene */ }
+    }
+    if (typeof scene?.globe?.getHeight === 'function') {
+      try {
+        const terrain = scene.globe.getHeight(carto)
+        if (usable(terrain)) return terrain
+      } catch { /* terrain height unavailable */ }
+    }
+  }
+  const viewportGround = groundCartographic(viewer, Cesium, new Cesium.Cartesian2(cssWidth / 2, cssHeight / 2), true)
+  if (usable(viewportGround?.height)) return viewportGround.height
+  return 0
+}
+
 function validateBbox(bbox) {
   if (bbox == null) return null
   if (typeof bbox !== 'object') throw visionError('invalid_request', { stage: 'ortho_capture', detail: 'bbox must be an object.' })
@@ -154,16 +182,21 @@ function saveCameraView(camera, Cesium) {
   } catch {
     snapshot = position
   }
+  const fov = isNumber(camera?.frustum?.fov) ? camera.frustum.fov : null
   return {
     position: snapshot ?? null,
     heading: camera.heading,
     pitch: camera.pitch,
     roll: camera.roll,
+    fov,
   }
 }
 
 function applyCameraView(camera, view) {
   if (!view || !view.position) return
+  if (isNumber(view.fov) && camera?.frustum && 'fov' in camera.frustum) {
+    try { camera.frustum.fov = view.fov } catch { /* read-only frustum in mock */ }
+  }
   const orientation = { heading: view.heading, pitch: view.pitch, roll: view.roll }
   if (typeof camera.setView === 'function') {
     camera.setView({ destination: view.position, orientation })
@@ -174,6 +207,20 @@ function applyCameraView(camera, view) {
   if (isNumber(orientation.heading)) camera.heading = orientation.heading
   if (isNumber(orientation.pitch)) camera.pitch = orientation.pitch
   if (isNumber(orientation.roll)) camera.roll = orientation.roll
+}
+
+/** True when every visible primitive with a `tilesLoaded` flag (3D Tilesets) is settled. */
+function tilesetsLoaded(scene) {
+  const primitives = scene?.primitives
+  if (!primitives) return true
+  const count = Number(primitives.length)
+  if (!Number.isFinite(count) || count <= 0 || typeof primitives.get !== 'function') return true
+  for (let index = 0; index < count; index += 1) {
+    const item = primitives.get(index)
+    if (!item || item.show === false) continue
+    if (typeof item.tilesLoaded === 'boolean' && item.tilesLoaded === false) return false
+  }
+  return true
 }
 
 /** Resolve the ground centre the current (possibly oblique) camera is looking at. */
@@ -259,29 +306,68 @@ function cameraSignature(viewer, camera) {
   ]
 }
 
-function sameSignature(left, right) {
-  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false
-  return left.every((value, index) => {
-    const other = right[index]
-    if (Object.is(value, other)) return true
-    if (isNumber(value) && isNumber(other)) return Math.abs(value - other) <= 1e-9
-    return false
-  })
+const SIGNATURE_FIELDS = [
+  { name: 'canvas.width', tol: 0 },
+  { name: 'canvas.height', tol: 0 },
+  { name: 'canvas.clientWidth', tol: 0 },
+  { name: 'canvas.clientHeight', tol: 0 },
+  { name: 'resolutionScale', tol: 1e-6 },
+  { name: 'scene.mode', tol: 0 },
+  { name: 'scene.morphTime', tol: 1e-6 },
+  { name: 'camera.heading', tol: 1e-4, angular: true },
+  { name: 'camera.pitch', tol: 1e-4, angular: true },
+  { name: 'camera.roll', tol: 1e-4, angular: true },
+  { name: 'position.x', tol: 1e-2 },
+  { name: 'position.y', tol: 1e-2 },
+  { name: 'position.z', tol: 1e-2 },
+  { name: 'position.lon', tol: 1e-7 },
+  { name: 'position.lat', tol: 1e-7 },
+  { name: 'position.height', tol: 1e-2 },
+]
+
+function angularDiff(a, b) {
+  const twoPi = Math.PI * 2
+  const diff = Math.abs(a - b) % twoPi
+  return diff > Math.PI ? twoPi - diff : diff
 }
 
-/** Framing bbox of the captured frame, from the four lonLat corners. */
-function framingBbox(source) {
+function signatureMismatch(left, right) {
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return 'signature'
+  for (let index = 0; index < left.length; index += 1) {
+    const a = left[index]
+    const b = right[index]
+    if (Object.is(a, b)) continue
+    const spec = SIGNATURE_FIELDS[index] ?? { name: `field_${index}`, tol: 1e-6 }
+    if (isNumber(a) && isNumber(b)) {
+      const delta = spec.angular ? angularDiff(a, b) : Math.abs(a - b)
+      if (delta <= spec.tol) continue
+    }
+    return `${spec.name}: ${String(a)} -> ${String(b)}`
+  }
+  return ''
+}
+
+function sameSignature(left, right) {
+  return signatureMismatch(left, right) === ''
+}
+
+/** Four corner lon/lat points of the captured frame, or null when any misses ground. */
+function framingRing(source) {
   const lastX = Math.max(0, source.width - 1)
   const lastY = Math.max(0, source.height - 1)
   const corners = [[0, 0], [lastX, 0], [lastX, lastY], [0, lastY]]
   const points = []
   for (const [x, y] of corners) {
     const point = source.lonLat(x, y)
-    // One corner over the horizon means the framing rectangle is not a bbox:
-    // report null instead of a rectangle that would silently clip valid data.
     if (!point) return null
     points.push(point)
   }
+  return points
+}
+
+/** Framing bbox of the captured frame, from the four lonLat corners. */
+function framingBboxFromPoints(points) {
+  if (!points) return null
   return {
     west: Math.min(...points.map((point) => point.lon)),
     south: Math.min(...points.map((point) => point.lat)),
@@ -314,7 +400,9 @@ function framingBbox(source) {
  * }>}
  * @throws code `not_ready` | `invalid_request` | `too_large`
  */
-export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEFAULT_RESOLUTION_SCALE, signal } = {}) {
+const NARROW_ORTHO_FOV = (26 * Math.PI) / 180
+
+export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEFAULT_RESOLUTION_SCALE, narrowFov = false, signal } = {}) {
   const scene = viewer?.scene
   const canvas = viewer?.canvas
   if (!viewer || !scene || !canvas || viewer.isDestroyed?.()) throw visionError('not_ready', { stage: 'ortho_capture' })
@@ -359,19 +447,38 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
   try {
     const scale = isNumber(resolutionScale) && resolutionScale > 0 ? Math.max(1, resolutionScale) : DEFAULT_RESOLUTION_SCALE
     let target = null
+    let groundHeight = 0
     if (requestedBbox) {
-      cameraHeight = fitNadirHeight(requestedBbox, camera, cssWidth, cssHeight)
+      const centerLon = (requestedBbox.west + requestedBbox.east) / 2
+      const centerLat = (requestedBbox.south + requestedBbox.north) / 2
+      const aglHeight = fitNadirHeight(requestedBbox, camera, cssWidth, cssHeight)
+      groundHeight = aoiGroundElevation(viewer, Cesium, centerLon, centerLat, cssWidth, cssHeight)
+      cameraHeight = Math.round(groundHeight + aglHeight)
       target = {
-        lon: (requestedBbox.west + requestedBbox.east) / 2,
-        lat: (requestedBbox.south + requestedBbox.north) / 2,
+        lon: centerLon,
+        lat: centerLat,
         altitude: cameraHeight,
       }
     } else {
       const centre = currentNadirTarget(viewer, Cesium, canvas)
       if (!centre) throw visionError('not_ready', { stage: 'ortho_capture', detail: 'Camera centre cannot be resolved on the globe.' })
+      groundHeight = aoiGroundElevation(viewer, Cesium, centre.lon, centre.lat, cssWidth, cssHeight)
       // Keep the altitude the user framed with; only the orientation changes.
       cameraHeight = isNumber(centre.altitude) && centre.altitude > 0 ? centre.altitude : MIN_CAMERA_HEIGHT
       target = { lon: centre.lon, lat: centre.lat, altitude: cameraHeight }
+    }
+
+    // Narrow-FOV telephoto framing reduces roof perspective lean on elevated 3D Tiles.
+    let captureFov = savedView.fov
+    if (narrowFov === true && isNumber(savedView.fov) && savedView.fov > NARROW_ORTHO_FOV + 0.05) {
+      const agl = Math.max(MIN_CAMERA_HEIGHT, target.altitude - groundHeight)
+      const ratio = Math.tan(savedView.fov / 2) / Math.tan(NARROW_ORTHO_FOV / 2)
+      const telephotoAgl = Math.round(agl * ratio)
+      if (Number.isFinite(telephotoAgl) && telephotoAgl <= MAX_CAMERA_HEIGHT) {
+        captureFov = NARROW_ORTHO_FOV
+        cameraHeight = Math.round(groundHeight + telephotoAgl)
+        target = { ...target, altitude: cameraHeight }
+      }
     }
 
     viewer.resolutionScale = scale
@@ -383,13 +490,18 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
     } catch { /* a custom viewer may not expose resize */ }
     applyCameraView(camera, {
       position: Cesium.Cartesian3.fromDegrees(target.lon, target.lat, target.altitude),
-      heading: 0,
+      // Keep the user's heading in viewport mode so the map never spins upside down;
+      // AOI cropping requires north-up alignment (`heading: 0`).
+      heading: requestedBbox ? 0 : (isNumber(savedView.heading) ? savedView.heading : 0),
       pitch: -Math.PI / 2,
       roll: 0,
+      fov: captureFov,
     })
     await settleFrames(viewer, 2)
     const deadline = Date.now() + 8000
-    while (scene.globe?.tilesLoaded === false) {
+    const viewMoved = Boolean(requestedBbox) || narrowFov === true || !isNumber(savedView.pitch) || savedView.pitch > (-78 * Math.PI) / 180
+    const tilesetDeadline = Date.now() + (viewMoved ? 6000 : 500)
+    while (scene.globe?.tilesLoaded === false || (!tilesetsLoaded(scene) && Date.now() < tilesetDeadline)) {
       if (signal?.aborted) throw visionError('cancelled')
       if (Date.now() >= deadline || document.visibilityState === 'hidden') {
         throw visionError('not_ready', { stage: 'ortho_capture', detail: 'Imagery has not finished loading.' })
@@ -431,11 +543,14 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
       cameraLocked: true,
       /** False once restored, the camera/view moved, or the viewport resized. */
       isValid() {
-        if (restored) return false
+        return this.invalidReason() === ''
+      },
+      invalidReason() {
+        if (restored) return 'restored'
         try {
-          return sameSignature(initialSignature, cameraSignature(viewer, camera))
+          return signatureMismatch(initialSignature, cameraSignature(viewer, camera))
         } catch {
-          return false
+          return 'signature_error'
         }
       },
       /**
@@ -443,7 +558,7 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
        * The host accepts images up to 1024 px and ~1.5 MB decoded, so the rect
        * edge (MAX_READ_EDGE) and the data URL length are guarded here.
        */
-      read(rect, minLongEdge = 0) {
+      read(rect, minLongEdge = 0, maxLongEdge = 0) {
         if (restored) {
           throw visionError('not_ready', { stage: 'ortho_read', detail: 'Capture was restored; read() is no longer valid.' })
         }
@@ -455,7 +570,10 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
           })
         }
         const panel = document.createElement('canvas')
-        const scale = Math.max(1, Math.min(MAX_READ_EDGE, minLongEdge) / Math.max(crop.width, crop.height))
+        const longEdge = Math.max(crop.width, crop.height)
+        const minScale = minLongEdge > 0 ? Math.min(MAX_READ_EDGE, minLongEdge) / longEdge : 1
+        const maxScale = maxLongEdge > 0 ? Math.min(MAX_READ_EDGE, maxLongEdge) / longEdge : Infinity
+        const scale = Math.min(maxScale, Math.max(1, minScale))
         panel.width = Math.max(1, Math.round(crop.width * scale))
         panel.height = Math.max(1, Math.round(crop.height * scale))
         const panelContext = panel.getContext('2d')
@@ -516,14 +634,21 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
         const cssY = clamp(py, 0, height - 1e-6) * cssScaleY
         const carto = groundCartographic(viewer, Cesium, new Cesium.Cartesian2(cssX, cssY), true)
         if (!carto) return null
-        return { lon: toDegrees(carto.longitude), lat: toDegrees(carto.latitude) }
+        return {
+          lon: toDegrees(carto.longitude),
+          lat: toDegrees(carto.latitude),
+          ...(isNumber(carto.height) ? { height: carto.height } : {}),
+        }
       },
       restore,
     }
-    const bboxOut = framingBbox(source)
+    const cornerPoints = framingRing(source)
+    const ringOut = cornerPoints ? cornerPoints.map((point) => [point.lon, point.lat]) : null
+    const bboxOut = framingBboxFromPoints(cornerPoints)
     source.bbox = bboxOut
+    source.ring = ringOut
 
-    return { source, restore, width, height, bbox: bboxOut, cameraHeight }
+    return { source, restore, width, height, bbox: bboxOut, ring: ringOut, cameraHeight }
   } catch (error) {
     restore()
     throw error

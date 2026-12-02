@@ -108,6 +108,16 @@ test('实例解析：空结果 {"o":[]} 是合法的“本块无匹配”', () =
   assert.deepEqual(parseInstanceAnswer('{"o":[]}', CLASSES), [])
 })
 
+test('实例解析：单行损坏只丢弃该行，其余可用实例保留', () => {
+  const text = answer([
+    [1, [[100, 200], [300, 200], [300, 400], [100, 400]]],
+    [9, [[0, 0], [100, 0], [100, 100]]], // unknown classId is dropped on its own
+    [2, [[500, 500], [700, 550], [650, 700], [480, 650]]],
+  ])
+  const instances = parseInstanceAnswer(text, CLASSES)
+  assert.deepEqual(instances.map((item) => item.classId), [1, 2])
+})
+
 test('实例解析：坏 JSON 或缺少 o 数组都返回 invalid_result', () => {
   for (const text of ['not json at all', '{"instances":[]}', '{"o":"nope"}', '[1,2,3]', '']) {
     assert.throws(() => parseInstanceAnswer(text, CLASSES), { code: 'invalid_result' }, text)
@@ -399,4 +409,62 @@ test('the host reports measured tokens for an unparsable external response', asy
   assert.equal(r.json().ok,false)
   assert.equal(r.json().code,'invalid_result')
   assert.deepEqual(r.json().usage,{total_tokens:119})
+})
+
+test('openai-compat 后端：非流式被要求关闭思考或 thinking 耗尽 token 时自动带 enable_thinking=false 重试', async () => {
+  const bodies = []
+  let round = 0
+  const backend = createOpenAiCompatBackend({
+    config: { openaiCompat: { baseUrl: 'https://example.test/v1', model: 'qwen3.8-flash' } },
+    fetchImpl: async (_url, opts) => {
+      round += 1
+      const body = JSON.parse(opts.body)
+      bodies.push(body)
+      if (round === 1) {
+        return {
+          ok: false,
+          status: 400,
+          text: async () => JSON.stringify({ error: { message: 'parameter.enable_thinking must be set to false for non-streaming calls' } }),
+        }
+      }
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: '[{"bbox_2d":[100,100,300,300],"label":"水体"}]' } }] }),
+      }
+    },
+  })
+  const located = await backend.extractInstances({ data: Buffer.from('jpg'), mediaType: 'image/jpeg', width: 64, height: 64, mode: 'locate', classes: [CLASSES[0]] }, new AbortController().signal)
+  assert.equal(located.boxes.length, 1)
+  assert.equal(bodies.length, 2)
+  assert.equal(bodies[0].enable_thinking, undefined)
+  assert.equal(bodies[1].enable_thinking, false)
+
+  const bodies2 = []
+  let round2 = 0
+  const backend2 = createOpenAiCompatBackend({
+    config: { openaiCompat: { baseUrl: 'https://example.test/v1', model: 'qwen3.8-flash' } },
+    fetchImpl: async (_url, opts) => {
+      round2 += 1
+      const body = JSON.parse(opts.body)
+      bodies2.push(body)
+      if (round2 === 1) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify({ choices: [{ finish_reason: 'length', message: { content: '', reasoning_content: 'thinking forever...' } }] }),
+        }
+      }
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: '{"polygon":[[100,100],[900,100],[900,900],[100,900]]}' } }] }),
+      }
+    },
+  })
+  const traced = await backend2.extractInstances({ data: Buffer.from('jpg'), mediaType: 'image/jpeg', width: 64, height: 64, mode: 'trace', classes: [CLASSES[0]] }, new AbortController().signal)
+  assert.equal(traced.instances.length, 1)
+  assert.equal(bodies2.length, 2)
+  assert.equal(bodies2[1].enable_thinking, false)
+  assert.ok(bodies2[1].max_tokens >= 2048)
 })

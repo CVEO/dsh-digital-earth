@@ -20,6 +20,7 @@ const factories = new Map([
 
 export function createVisionBackendRegistry(extra = null) {
   const local = new Map(factories)
+  const thinkingHints = new Set()
   if (extra && typeof extra === 'object') {
     for (const [mode, factory] of Object.entries(extra)) {
       if (typeof factory === 'function') local.set(mode, factory)
@@ -35,7 +36,7 @@ export function createVisionBackendRegistry(extra = null) {
     resolve({ ctx, getService, config, fetchImpl }) {
       const mode = config?.mode && local.has(config.mode) ? config.mode : 'dsh-default'
       const factory = local.get(mode)
-      return factory({ ctx, getService, config, fetchImpl })
+      return factory({ ctx, getService, config, fetchImpl, thinkingHints })
     },
   }
 }

@@ -12,6 +12,17 @@ const configCache = new Map()
 
 export const VISION_MODES = new Set(['dsh-default', 'dsh-model', 'openai-compat'])
 export const COORD_SPACES = new Set(['auto', 'unit', 'percent', 'thousand', 'pixel'])
+export const REFINER_MODES = new Set(['off', 'onnx-sam'])
+export const REFINER_PROVIDERS = new Set(['auto', 'webgpu', 'wasm'])
+
+function isLoopbackUrl(value) {
+  try {
+    const host = new URL(value).hostname.toLowerCase()
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]'
+  } catch {
+    return false
+  }
+}
 
 export function defaultVisionConfig() {
   return {
@@ -27,7 +38,13 @@ export function defaultVisionConfig() {
       model: '',
       coordSpace: 'auto',
       maxTokens: 4096,
+      concurrency: 4,
       chatTemplateKwargs: {},
+    },
+    refiner: {
+      mode: 'off',
+      modelId: 'tinysam-v1',
+      provider: 'auto',
     },
   }
 }
@@ -73,6 +90,13 @@ function cleanMaxTokens(value, fallback = 4096) {
   return Math.max(256, Math.min(16384, Math.round(num)))
 }
 
+function cleanConcurrency(value, baseUrl) {
+  const fallback = isLoopbackUrl(baseUrl) ? 2 : 4
+  const num = Number(value)
+  if (!Number.isFinite(num) || num <= 0) return fallback
+  return Math.max(1, Math.min(6, Math.round(num)))
+}
+
 export function normalizeVisionConfig(raw, existing = null) {
   const base = defaultVisionConfig()
   const prev = existing && typeof existing === 'object' ? existing : base
@@ -103,10 +127,18 @@ export function normalizeVisionConfig(raw, existing = null) {
     model: cleanStr(oaRaw.model, 160),
     coordSpace: COORD_SPACES.has(oaRaw.coordSpace) ? oaRaw.coordSpace : 'auto',
     maxTokens: cleanMaxTokens(oaRaw.maxTokens, 4096),
+    concurrency: cleanConcurrency(oaRaw.concurrency, baseUrl),
     chatTemplateKwargs: cleanChatTemplateKwargs(oaRaw.chatTemplateKwargs),
   }
 
-  return { mode, allowUnverifiedModalities, dshModel, openaiCompat }
+  const refRaw = input.refiner && typeof input.refiner === 'object' ? input.refiner : {}
+  const refiner = {
+    mode: REFINER_MODES.has(refRaw.mode) ? refRaw.mode : base.refiner.mode,
+    modelId: cleanStr(refRaw.modelId, 64) || base.refiner.modelId,
+    provider: REFINER_PROVIDERS.has(refRaw.provider) ? refRaw.provider : base.refiner.provider,
+  }
+
+  return { mode, allowUnverifiedModalities, dshModel, openaiCompat, refiner }
 }
 
 function maskKey(key) {
@@ -127,10 +159,12 @@ export function redactVisionConfig(config) {
       model: safe.openaiCompat.model,
       coordSpace: safe.openaiCompat.coordSpace,
       maxTokens: safe.openaiCompat.maxTokens,
+      concurrency: safe.openaiCompat.concurrency,
       chatTemplateKwargs: { ...safe.openaiCompat.chatTemplateKwargs },
       hasApiKey: safe.openaiCompat.apiKey !== '',
       apiKeyHint: maskKey(safe.openaiCompat.apiKey),
     },
+    refiner: { ...safe.refiner },
   }
 }
 
