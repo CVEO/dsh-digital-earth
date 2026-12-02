@@ -84,9 +84,9 @@ test('OBB 包围体用 up 轴支撑近似垂直范围', () => {
 test('五个预设保持现代配色与可读性线索，且仍只改 diffuse/alpha', () => {
   const cues = {
     'height-false-color': [/dot\(material\.diffuse, vec3\(0\.2126, 0\.7152, 0\.0722\)\)/, /mix\(material\.diffuse, ramp, 0\.72\)/],
-    contour: [/spacing \* 5\.0/, /lineColor = mix\(vec3\(0\.62, 0\.86, 1\.0\)/],
+    clay: [/material.roughness/], hillshade: [/dFdx/],
     scan: [/exp\(-distanceToBand \* 18\.0\)/, /1\.0 - smoothstep\(0\.0, 0\.045, distanceToBand\)/, /material\.diffuse \*= 0\.72/],
-    water: [/vec3 local = fsInput\.attributes\.positionWC - u_center/, /fwidth\(position\)/, /u_waterMask/, /smoothstep\(5\.0, 40\.0, footprint\)/],
+    water: [/vec3 local = fsInput\.attributes\.positionWC - u_center/, /fwidth\(position\)/, /u_waterHeight/, /smoothstep\(5\.0, 40\.0, footprint\)/],
     'water-depth': [/shore = 1\.0 - smoothstep/, /submerged/],
   }
   for (const [preset, patterns] of Object.entries(cues)) {
@@ -97,12 +97,12 @@ test('五个预设保持现代配色与可读性线索，且仍只改 diffuse/al
     assert.doesNotMatch(source, /void main\s*\(|gl_Position|attribute |varying /)
   }
   // 等高线单用时不能引用只在高程/扫描预设存在的 uniform。
-  assert.doesNotMatch(SHADER_FRAGMENT_SOURCES.contour, /u_minHeight|u_maxHeight/)
+  assert.doesNotMatch(SHADER_FRAGMENT_SOURCES.clay, /u_minHeight|u_maxHeight/)
 })
 
 test('源码注释与卡片缩略图同步保留（可读的调色说明）', () => {
   const presets = readRepoFile('src/client/shader/presets.js')
   assert.match(presets, /photogrammetry textures already bake in roof\/wall shading/i)
-  const cards = readRepoFile('src/client/ui/cards.js')
+  const cards = readRepoFile('src/client/ui/cards.js') + readRepoFile('src/client/ui/shader-thumbnail.js')
   assert.match(cards, /mv-thumb-ramp/)
 })

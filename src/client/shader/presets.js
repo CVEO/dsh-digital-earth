@@ -1,3 +1,4 @@
+import { MODEL_EFFECTS } from '../../shared/terrain-effect.js'
 /**
  * shader/presets.js — authored module of the Digital Earth client half.
  *
@@ -10,17 +11,10 @@ import { cachedElevationRange } from './elevation-range.js'
     //#region shader core ------------------------------------------------------
     // B3 shader presets. The model and the workbench can only pick from this
     // white list; no arbitrary GLSL ever reaches Cesium. Every preset modifies
-    // only the fragment material (diffuse/alpha), so lighting and geometry stay
+    // only the fragment material, so model geometry stays
     // untouched and a broken shader cannot corrupt the scene.
-    const SHADER_PRESETS = ['height-false-color', 'contour', 'scan', 'water', 'water-depth']
-    /**
-     * Contract-compatibility grouping only: the workbench now offers the four
-     * primary looks. `contour` stays in the tool whitelist (frozen preset enum)
-     * but is no longer presented in the UI — on a 3D mesh it renders as jagged
-     * bands, so the meeting asked to drop it from the product surface.
-     */
-    const SHADER_PRIMARY_PRESETS = ['height-false-color', 'scan', 'water', 'water-depth']
-    const SHADER_ADVANCED_PRESETS = ['contour']
+    const SHADER_PRESETS = MODEL_EFFECTS
+    const SHADER_PRIMARY_PRESETS = ['height-false-color', 'clay', 'hillshade']
     /** D-17: at most three presets may be stacked into one composed shader. */
     const SHADER_MAX_STACK = 3
     /** Hard cap from the B3 contract: one preset source stays well under 8 KB. */
@@ -30,7 +24,6 @@ import { cachedElevationRange } from './elevation-range.js'
     const SHADER_PARAM_LIMITS = {
       min_height: [-1000, 9000],
       max_height: [-1000, 9000],
-      interval: [1, 500],
       speed: [0.1, 10],
       amplitude: [0.1, 5],
       opacity: [0.05, 1],
@@ -39,17 +32,17 @@ import { cachedElevationRange } from './elevation-range.js'
     }
     const SHADER_PRESET_PARAMS = {
       'height-false-color': ['min_height', 'max_height'],
-      contour: ['interval'],
+      clay: [], hillshade: [],
       scan: ['speed'],
-      water: ['speed', 'amplitude', 'opacity'],
+      water: ['speed', 'amplitude', 'opacity', 'water_height'],
       'water-depth': ['water_height', 'depth_max'],
     }
     const SHADER_PRESET_DEFAULTS = {
       'height-false-color': {},
-      contour: { interval: 20 },
+      clay: {}, hillshade: {},
       scan: { speed: 1 },
       water: { speed: 1, amplitude: 1, opacity: 0.75 },
-      'water-depth': { water_height: 0, depth_max: 50 },
+      'water-depth': {},
     }
 
     const shaderClamp = (value, minimum, maximum) => Math.min(Math.max(value, minimum), maximum)
@@ -64,6 +57,10 @@ import { cachedElevationRange } from './elevation-range.js'
      */
     function shaderValidateRequest(args = {}) {
       const raw = args && typeof args === 'object' && !Array.isArray(args) ? args : {}
+      if (raw.surface === 'model') {
+        const { surface, ...args } = raw
+        return shaderValidateRequest(args)
+      }
       const action = typeof raw.action === 'string' ? raw.action.trim() : ''
       if (action !== 'apply' && action !== 'reset' && action !== 'list') {
         return shaderFail(`不支持的操作 "${String(raw.action)}"。`, '使用 apply / reset / list。')
@@ -99,7 +96,7 @@ import { cachedElevationRange } from './elevation-range.js'
         if (!SHADER_PRESETS.includes(preset)) {
           return shaderFail(
             `不支持的预设 "${String(preset)}"。`,
-            '使用 height-false-color / contour / scan / water / water-depth。',
+            '使用 height-false-color / clay / hillshade / scan / water / water-depth。',
           )
         }
       }
@@ -278,9 +275,6 @@ import { cachedElevationRange } from './elevation-range.js'
         uniforms.u_minHeight = { type: Cesium.UniformType.FLOAT, value: range.minimum }
         uniforms.u_maxHeight = { type: Cesium.UniformType.FLOAT, value: range.maximum }
       }
-      if (presets.includes('contour')) {
-        uniforms.u_interval = { type: Cesium.UniformType.FLOAT, value: params.interval ?? 20 }
-      }
       if (presets.includes('scan') || presets.includes('water')) {
         uniforms.u_speed = { type: Cesium.UniformType.FLOAT, value: params.speed ?? 1 }
         uniforms.u_time = { type: Cesium.UniformType.FLOAT, value: 0 }
@@ -288,12 +282,11 @@ import { cachedElevationRange } from './elevation-range.js'
       if (presets.includes('water')) {
         uniforms.u_amplitude = { type: Cesium.UniformType.FLOAT, value: params.amplitude ?? 1 }
         uniforms.u_opacity = { type: Cesium.UniformType.FLOAT, value: params.opacity ?? 0.75 }
-        uniforms.u_waterMask = { type: Cesium.UniformType.FLOAT, value: presets.includes('water-depth') ? 1 : 0 }
-        uniforms.u_waterHeight = { type: Cesium.UniformType.FLOAT, value: params.water_height ?? 0 }
+        uniforms.u_waterHeight = { type: Cesium.UniformType.FLOAT, value: params.water_height ?? (range.minimum + range.maximum) / 2 }
       }
       if (presets.includes('water-depth')) {
-        uniforms.u_waterHeight = { type: Cesium.UniformType.FLOAT, value: params.water_height ?? 0 }
-        uniforms.u_depthMax = { type: Cesium.UniformType.FLOAT, value: params.depth_max ?? 50 }
+        uniforms.u_waterHeight = { type: Cesium.UniformType.FLOAT, value: params.water_height ?? (range.minimum + range.maximum) / 2 }
+        uniforms.u_depthMax = { type: Cesium.UniformType.FLOAT, value: params.depth_max ?? shaderClamp((range.maximum - range.minimum) / 2, 0.5, 500) }
       }
       return uniforms
     }
@@ -360,27 +353,16 @@ import { cachedElevationRange } from './elevation-range.js'
   // luminance keeps the volume that a flat colour would erase.
   float lum = clamp(dot(material.diffuse, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
   ramp *= 0.74 + 0.52 * lum;
-  // Faint topographic bands: readable as elevation without looking like a poster.
-  float shade = abs(fract(t * 8.0) - 0.5) * 2.0;
-  ramp *= 0.95 + 0.05 * shade;
   material.diffuse = mix(material.diffuse, ramp, 0.72);
 }`,
-      contour: `void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
-  float height = length(fsInput.attributes.positionWC) - length(u_center) + u_centerHeight;
-  float spacing = max(u_interval, 1.0);
-  float band = fract(height / spacing);
-  float edge = min(band, 1.0 - band);
-  // Two line weights: a crisp 1x grid plus a brighter 5x "major" contour.
-  float minor = 1.0 - smoothstep(0.0, 0.050, edge);
-  float majorBand = fract(height / (spacing * 5.0));
-  float majorEdge = min(majorBand, 1.0 - majorBand);
-  float major = 1.0 - smoothstep(0.0, 0.022, majorEdge);
-  // Cool instrument tint instead of a yellow wash; imagery detail stays visible.
-  float tint = 0.5 + 0.5 * sin(height * 0.0026);
-  vec3 base = mix(vec3(0.07, 0.15, 0.26), vec3(0.13, 0.30, 0.40), tint);
-  vec3 lineColor = mix(vec3(0.62, 0.86, 1.0), vec3(0.97, 1.0, 1.0), major);
-  material.diffuse = mix(material.diffuse, base, 0.22);
-  material.diffuse = mix(material.diffuse, lineColor, clamp(minor * 0.5 + major * 0.5, 0.0, 1.0));
+      clay: `void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
+  material.diffuse = vec3(0.84, 0.82, 0.78);
+  material.roughness = 1.0;
+}`,
+      hillshade: `void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
+  vec3 n = normalize(cross(dFdx(fsInput.attributes.positionEC), dFdy(fsInput.attributes.positionEC)));
+  float light = 0.35 + 0.65 * abs(dot(n, normalize(vec3(-0.45, 0.65, 0.6))));
+  material.diffuse = mix(material.diffuse, vec3(light), 0.72);
 }`,
       scan: `void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
   float height = length(fsInput.attributes.positionWC) - length(u_center) + u_centerHeight;
@@ -425,7 +407,7 @@ import { cachedElevationRange } from './elevation-range.js'
   float glint = pow(clamp(ripple, 0.0, 1.0), 3.0) * 0.32;
   waterColor += vec3(0.55, 0.75, 0.77) * glint;
   float height = length(fsInput.attributes.positionWC) - length(u_center) + u_centerHeight;
-  float coverage = mix(1.0, 1.0 - smoothstep(u_waterHeight - 0.3, u_waterHeight + 0.3, height), u_waterMask);
+  float coverage = 1.0 - smoothstep(u_waterHeight - 0.3, u_waterHeight + 0.3, height);
   material.diffuse = mix(material.diffuse, waterColor, u_opacity * coverage * 0.72);
 }`,
       // D-17: colour geometry by how deep it sits below a chosen water plane; the
@@ -439,9 +421,6 @@ import { cachedElevationRange } from './elevation-range.js'
   vec3 mid = vec3(0.10, 0.52, 0.72);
   vec3 deep = vec3(0.02, 0.07, 0.22);
   vec3 ramp = t < 0.5 ? mix(shallow, mid, t / 0.5) : mix(mid, deep, (t - 0.5) / 0.5);
-  // Faint depth bands every 20% of the ramp plus a brighter shoreline edge.
-  float bands = abs(fract(t * 5.0) - 0.5) * 2.0;
-  ramp *= 0.93 + 0.07 * bands;
   float shore = 1.0 - smoothstep(0.0, 0.035, abs(depth) / max(u_depthMax, 0.5));
   ramp = mix(ramp, vec3(0.86, 1.0, 1.0), shore * 0.5);
   material.diffuse = mix(material.diffuse, ramp, submerged * 0.86);
@@ -450,4 +429,4 @@ import { cachedElevationRange } from './elevation-range.js'
     }
     //#endregion shader core
 
-export { SHADER_PRESETS, SHADER_PRIMARY_PRESETS, SHADER_ADVANCED_PRESETS, SHADER_MAX_STACK, samePresetStack, SHADER_SOURCE_LIMIT, SHADER_HEIGHT_FLOOR, SHADER_HEIGHT_CEILING, SHADER_PARAM_LIMITS, SHADER_PRESET_PARAMS, SHADER_PRESET_DEFAULTS, shaderClamp, shaderFinite, shaderFail, shaderValidateRequest, shaderTilesetExtensions, shaderGaussianLayer, shaderTilesetExtent, shaderHeightRange, shaderUniforms, shaderFragmentSource, SHADER_FRAGMENT_SOURCES }
+export { SHADER_PRESETS, SHADER_PRIMARY_PRESETS, SHADER_MAX_STACK, samePresetStack, SHADER_SOURCE_LIMIT, SHADER_HEIGHT_FLOOR, SHADER_HEIGHT_CEILING, SHADER_PARAM_LIMITS, SHADER_PRESET_PARAMS, SHADER_PRESET_DEFAULTS, shaderClamp, shaderFinite, shaderFail, shaderValidateRequest, shaderTilesetExtensions, shaderGaussianLayer, shaderTilesetExtent, shaderHeightRange, shaderUniforms, shaderFragmentSource, SHADER_FRAGMENT_SOURCES }

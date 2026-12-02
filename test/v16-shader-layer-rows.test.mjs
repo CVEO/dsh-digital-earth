@@ -23,15 +23,15 @@ test('formFromShaderEntry：图层 id、叠加顺序与参数回填成工作台�
   const form = formFromShaderEntry({
     layer: 'Tiles',
     layerId: 'L1',
-    preset: ['contour', 'scan'],
-    params: { interval: 25, speed: 2.5 },
+    preset: ['height-false-color', 'scan'],
+    params: { min_height: 25, speed: 2.5 },
   })
   assert.equal(form.layerId, 'L1')
-  assert.deepEqual(form.preset, ['contour', 'scan'], '叠加顺序必须保留')
-  assert.equal(form.interval, '25')
+  assert.deepEqual(form.preset, ['height-false-color', 'scan'], '叠加顺序必须保留')
+  assert.equal(form.minHeight, '25')
   assert.equal(form.speed, '2.5')
   assert.equal(form.amplitude, SHADER_FORM_DEFAULTS.amplitude)
-  assert.equal(form.minHeight, '')
+  assert.equal(form.maxHeight, '')
 
   const single = formFromShaderEntry({ layerId: 'L2', preset: 'water', params: { opacity: 0.4 } })
   assert.equal(single.preset, 'water')
@@ -40,10 +40,10 @@ test('formFromShaderEntry：图层 id、叠加顺序与参数回填成工作台�
 })
 
 test('shaderEntrySummary：悬浮提示包含图层、预设与参数；无参数时说明默认值', () => {
-  const text = shaderEntrySummary(t, { layer: 'Tiles', preset: ['contour', 'scan'], params: { interval: 20, speed: 1 } })
+  const text = shaderEntrySummary(t, { layer: 'Tiles', preset: ['height-false-color', 'scan'], params: { min_height: 20, speed: 1 } })
   assert.match(text, /layer=Tiles/)
-  assert.match(text, /presets=shader\.preset\.contour \+ shader\.preset\.scan/)
-  assert.match(text, /params=shader\.param\.interval 20 · shader\.param\.speed 1/)
+  assert.match(text, /presets=shader\.preset\.height-false-color \+ shader\.preset\.scan/)
+  assert.match(text, /params=shader\.param\.minHeight 20 · shader\.param\.speed 1/)
   assert.match(shaderEntrySummary(t, { layer: 'A', preset: 'water', params: {} }), /shader\.entryNoParams/)
 })
 

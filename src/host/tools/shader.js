@@ -1,3 +1,4 @@
+import { MODEL_EFFECTS, TERRAIN_EFFECTS, terrainEffectRequest } from '../../shared/terrain-effect.js'
 /**
  * earth_shader: whitelisted presets, argument enforcement, renderer and factory.
  *
@@ -16,9 +17,9 @@ const SHADER_TOOL_NAME = 'earth_shader'
 // ---------------------------------------------------------------------------
 
 export const SHADER_ACTIONS = ['apply', 'reset', 'list']
-export const SHADER_PRESETS = ['height-false-color', 'contour', 'scan', 'water', 'water-depth']
+export const SHADER_PRESETS = MODEL_EFFECTS
 const SHADER_PARAMETER_NAMES = new Set([
-  'action',
+  'action', 'surface',
   'layer',
   'preset',
   'min_height',
@@ -32,9 +33,9 @@ const SHADER_PARAMETER_NAMES = new Set([
 ])
 const SHADER_PRESET_PARAMETERS = {
   'height-false-color': new Set(['min_height', 'max_height']),
-  contour: new Set(['interval']),
+  clay: new Set(), hillshade: new Set(),
   scan: new Set(['speed']),
-  water: new Set(['speed', 'amplitude', 'opacity']),
+  water: new Set(['speed', 'amplitude', 'opacity', 'water_height']),
   'water-depth': new Set(['water_height', 'depth_max']),
 }
 const SHADER_MIN_HEIGHT = -1000
@@ -53,21 +54,18 @@ const SHADER_MAX_OPACITY = 1
 const SHADER_DEFAULT_OPACITY = 0.75
 const SHADER_MIN_DEPTH_MAX = 0.5
 const SHADER_MAX_DEPTH_MAX = 500
-const SHADER_DEFAULT_DEPTH_MAX = 50
-const SHADER_DEFAULT_WATER_HEIGHT = 0
 /** D-17: one shader command may compose at most this many presets. */
 const SHADER_MAX_STACK = 3
 /** Defaults per preset (composition merges them in array order, then explicit values win). */
 const SHADER_PRESET_DEFAULTS = {
-  contour: { interval: SHADER_DEFAULT_INTERVAL },
   scan: { speed: SHADER_DEFAULT_SPEED },
   water: { speed: SHADER_DEFAULT_SPEED, amplitude: SHADER_DEFAULT_AMPLITUDE, opacity: SHADER_DEFAULT_OPACITY },
-  'water-depth': { water_height: SHADER_DEFAULT_WATER_HEIGHT, depth_max: SHADER_DEFAULT_DEPTH_MAX },
 }
 
 const SHADER_PARAMETERS = {
   type: 'object',
   properties: {
+    surface: { type: 'string', enum: ['model', 'terrain'], description: 'Defaults to model. Terrain supports elevation, contour, slope, aspect and hillshade on the globe.' },
     action: {
       type: 'string',
       enum: SHADER_ACTIONS,
@@ -79,7 +77,7 @@ const SHADER_PARAMETERS = {
     },
     preset: {
       oneOf: [
-        { type: 'string', enum: SHADER_PRESETS },
+        { type: 'string', enum: [...new Set([...SHADER_PRESETS, ...TERRAIN_EFFECTS])] },
         {
           type: 'array',
           items: { type: 'string', enum: SHADER_PRESETS },
@@ -88,7 +86,7 @@ const SHADER_PARAMETERS = {
           uniqueItems: true,
         },
       ],
-      description: 'apply: one whitelisted look preset, or an ordered array of up to three presets to compose (no duplicates). One preset: height-false-color (elevation color ramp); contour (height isolines); scan (moving height band); water (translucent animated water surface); water-depth (fixed depth ramp below a water plane). Stacking an array applies the fragment bodies in order.',
+      description: 'apply: one whitelisted look preset, or an ordered array of up to three presets to compose (no duplicates). One preset: height-false-color (elevation color ramp); clay (neutral model), hillshade (relief shading); scan (moving height band); water (translucent animated water surface); water-depth (fixed depth ramp below a water plane). Stacking an array applies the fragment bodies in order.',
     },
     min_height: {
       type: 'number',
@@ -122,21 +120,21 @@ const SHADER_PARAMETERS = {
     },
     opacity: {
       type: 'number',
-      minimum: SHADER_MIN_OPACITY,
+      minimum: 0,
       maximum: SHADER_MAX_OPACITY,
-      description: `water: surface opacity, ${SHADER_MIN_OPACITY}..${SHADER_MAX_OPACITY}; default ${SHADER_DEFAULT_OPACITY}.`,
+      description: `terrain: opacity 0..1; water: surface opacity, ${SHADER_MIN_OPACITY}..${SHADER_MAX_OPACITY}; default ${SHADER_DEFAULT_OPACITY}.`,
     },
     water_height: {
       type: 'number',
       minimum: SHADER_MIN_HEIGHT,
       maximum: SHADER_MAX_HEIGHT,
-      description: `water-depth: water plane height in meters, ${SHADER_MIN_HEIGHT}..${SHADER_MAX_HEIGHT}; default ${SHADER_DEFAULT_WATER_HEIGHT}.`,
+      description: `water-depth: water plane height in meters, ${SHADER_MIN_HEIGHT}..${SHADER_MAX_HEIGHT}; default: midpoint of layer range.`,
     },
     depth_max: {
       type: 'number',
       minimum: SHADER_MIN_DEPTH_MAX,
       maximum: SHADER_MAX_DEPTH_MAX,
-      description: `water-depth: depth in meters mapped to the deepest colour, ${SHADER_MIN_DEPTH_MAX}..${SHADER_MAX_DEPTH_MAX}; default ${SHADER_DEFAULT_DEPTH_MAX}.`,
+      description: `water-depth: depth in meters mapped to the deepest colour, ${SHADER_MIN_DEPTH_MAX}..${SHADER_MAX_DEPTH_MAX}; default: half of layer range.`,
     },
   },
   required: ['action'],
@@ -144,10 +142,10 @@ const SHADER_PARAMETERS = {
 }
 
 const SHADER_DESCRIPTION = [
-  'Apply one of five whitelisted look presets to a loaded 3D Tiles layer: height-false-color (elevation color ramp), contour (height isolines), scan (moving height band), water (animated water surface) and water-depth (depth ramp below a water plane).',
+  'Apply one of six whitelisted look presets to a loaded 3D Tiles layer: height-false-color (elevation color ramp), clay (neutral model), hillshade (relief shading), scan (moving height band), water (animated water surface) and water-depth (depth ramp below a water plane).',
   'apply adds or replaces the single shader on the chosen layer; applying again to the same layer replaces its shader. "preset" also accepts an ordered array of up to three presets to compose them (no duplicates; parameters are shared). reset clears one layer or every active shader; list reports active shaders and presets.',
   'No custom GLSL is accepted; only these presets exist. Load 3D Tiles first: with no loaded 3D Tiles layer, or on 3DGS splats and unsupported layers, apply returns an error instead of a partial shader.',
-  'Parameters use meters and seconds: height-false-color min_height/max_height, contour interval (20), scan speed (1), water speed/amplitude/opacity (1/1/0.75), water-depth water_height/depth_max (0/50).',
+  'Parameters use meters and seconds: height-false-color min_height/max_height, terrain contour interval (20), scan speed (1), water speed/amplitude/opacity (1/1/0.75), water-depth water_height/depth_max (automatic from layer range).',
   'Returns compact text plus JSON with operation, preset, layer, active and presets; call earth_capture if the user should see the shaded view.',
 ].join('\n')
 
@@ -214,6 +212,15 @@ function rejectShaderKeys(input, action, allowed) {
 export function normalizeShaderRequest(raw) {
   const input = raw === null || raw === undefined ? {} : raw
   if (!isPlainObject(input)) throw shaderError('the arguments must be an object.')
+  if (input.surface === 'terrain') {
+    try { return { args: terrainEffectRequest(input) } }
+    catch (error) { throw shaderError(error.message.replace(/^shader: /, ''), 'check the parameters for the selected terrain effect.') }
+  }
+  if (input.surface === 'model') {
+    const { surface, ...model } = input
+    return normalizeShaderRequest(model)
+  }
+  if (input.surface !== undefined) throw shaderError('unknown surface')
   for (const key of Object.keys(input)) {
     if (key !== 'action' && !SHADER_PARAMETER_NAMES.has(key)) {
       throw shaderError(
@@ -259,7 +266,7 @@ export function normalizeShaderRequest(raw) {
     if (!SHADER_PRESETS.includes(preset)) {
       throw shaderError(
         `unknown preset "${String(preset)}"; presets are ${SHADER_PRESETS.join(', ')}.`,
-        'choose height-false-color, contour, scan, water or water-depth.',
+        'choose height-false-color, clay, hillshade, scan, water or water-depth.',
       )
     }
   }
@@ -345,6 +352,9 @@ function renderShaderResult(value) {
     lines.push('Shader list.')
   } else {
     lines.push(`Shader command (${operation}) completed.`)
+  }
+  if (value.range && Number.isFinite(value.range.minimum) && Number.isFinite(value.range.maximum)) {
+    lines.push(`Height range (${value.range.mode}): ${value.range.minimum}–${value.range.maximum} m.`)
   }
   lines.push(active.length > 0 ? `Active shaders: ${active.join(', ')}.` : 'Active shaders: none.')
   lines.push(`Available presets: ${presets.length > 0 ? presets.join(', ') : 'unknown'}.`)

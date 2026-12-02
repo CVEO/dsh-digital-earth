@@ -20,7 +20,6 @@ const comparisonSessions = new WeakMap()
  * @param {Function} deps.setShaderActive React state setter for the workbench list
  */
 export function createShaderEngine(deps) {
-  // Same-name shims keep the moved block byte-for-byte identical to the old one.
   const cesiumRef = { get current() { return deps.getCesium() } }
   const viewerRef = { get current() { return deps.getViewer() } }
   const layersRef = { get current() { return deps.getLayers() } }
@@ -217,14 +216,14 @@ export function createShaderEngine(deps) {
         }
         // Applying a look ends any original-look comparison on this layer.
         finishCompare(layer.id)
-        // The contract fallback for a not-yet-loaded tileset is 0..200, not the
-        // camera altitude: the dataset centre must not depend on where we look.
         const range = shaderHeightRange(Cesium, layer.tileset, null)
         if (request.params.min_height !== undefined) range.minimum = request.params.min_height
         if (request.params.max_height !== undefined) range.maximum = request.params.max_height
         if (!(range.maximum > range.minimum)) {
           throw shaderFail(`高程范围无效（${range.minimum}..${range.maximum}）。`, '传入 min_height < max_height。')
         }
+        const appliedRange = { minimum: range.minimum, maximum: range.maximum,
+          mode: request.params.min_height == null && request.params.max_height == null ? 'auto' : 'custom' }
         const existing = shaderEntriesRef.current.get(layer.id)
         // Slider previews re-apply the same stack constantly. Updating the uniforms
         // of the compiled CustomShader avoids a GLSL recompile per keystroke and
@@ -238,7 +237,7 @@ export function createShaderEngine(deps) {
           }
           existing.params = { ...request.params }
           refreshShaderActive()
-          return shaderResult('apply', request.preset, layer.name)
+          return { ...shaderResult('apply', request.preset, layer.name), range: appliedRange, surface: 'model' }
         }
         const options = {
           uniforms: shaderUniforms(Cesium, request.presets ?? request.preset, request.params, range),
@@ -299,7 +298,7 @@ export function createShaderEngine(deps) {
         })
         ensureShaderTick()
         refreshShaderActive()
-        return shaderResult('apply', request.preset, layer.name)
+        return { ...shaderResult('apply', request.preset, layer.name), range: appliedRange, surface: 'model' }
       }
 
       function resetShader(layerToken) {

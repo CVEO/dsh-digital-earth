@@ -36,8 +36,7 @@ test('高程采样不足不写入虚假范围，水波与水深叠加时使用�
     assert.equal(cachedElevationRange(tileset), null)
   } finally { globalThis.requestAnimationFrame = previousFrame }
   const range = {center: Cesium.Cartesian3.UNIT_X, centerHeight: 0, minimum: 0, maximum: 100}
-  assert.equal(shaderUniforms(Cesium, 'water', {}, range).u_waterMask.value, 0)
+  assert.equal(shaderUniforms(Cesium, 'water', {}, range).u_waterHeight.value, (range.maximum + range.minimum) / 2)
   const masked = shaderUniforms(Cesium, ['water', 'water-depth'], {water_height: 84}, range)
-  assert.equal(masked.u_waterMask.value, 1)
   assert.equal(masked.u_waterHeight.value, 84)
 })

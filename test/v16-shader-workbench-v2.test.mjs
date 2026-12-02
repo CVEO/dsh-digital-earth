@@ -15,25 +15,25 @@ import {
 import { samePresetStack } from '../src/client/shader/presets.js'
 import { readRepoFile } from './helpers/source.mjs'
 
-const form = (extra = {}) => ({ layerId: '', preset: ['contour', 'scan'], interval: '20', speed: '1', amplitude: '1', opacity: '0.75', waterHeight: '', depthMax: '', minHeight: '', maxHeight: '', ...extra })
+const form = (extra = {}) => ({ layerId: '', preset: ['clay', 'scan'], interval: '20', speed: '1', amplitude: '1', opacity: '0.75', waterHeight: '', depthMax: '', minHeight: '', maxHeight: '', ...extra })
 const t = (key, params) => (params ? `${key}:${Object.values(params).join(',')}` : key)
 const layer = (id, extra = {}) => ({ id, name: id.toUpperCase(), visible: true, ...extra })
 
 test('samePresetStack：字符串与有序数组的比较', () => {
-  assert.equal(samePresetStack('contour', 'contour'), true)
-  assert.equal(samePresetStack('contour', ['contour']), true)
-  assert.equal(samePresetStack(['contour', 'scan'], ['contour', 'scan']), true)
-  assert.equal(samePresetStack(['contour', 'scan'], ['scan', 'contour']), false, '顺序不同即不同')
-  assert.equal(samePresetStack('contour', ['contour', 'scan']), false)
+  assert.equal(samePresetStack('clay', 'clay'), true)
+  assert.equal(samePresetStack('clay', ['clay']), true)
+  assert.equal(samePresetStack(['clay', 'scan'], ['clay', 'scan']), true)
+  assert.equal(samePresetStack(['clay', 'scan'], ['scan', 'clay']), false, '顺序不同即不同')
+  assert.equal(samePresetStack('clay', ['clay', 'scan']), false)
   assert.equal(samePresetStack(undefined, []), true)
 })
 
 test('moveShaderPreset：在叠加里上下移动，边界不动，单预设不变', () => {
-  assert.deepEqual(moveShaderPreset(form(), 'scan', -1).preset, ['scan', 'contour'])
-  assert.deepEqual(moveShaderPreset(form(), 'contour', 1).preset, ['scan', 'contour'])
-  assert.equal(moveShaderPreset(form(), 'contour', -1).preset.join(), 'contour,scan', '首位上移无效')
-  assert.equal(moveShaderPreset(form(), 'scan', 1).preset.join(), 'contour,scan', '末位下移无效')
-  assert.equal(moveShaderPreset(form({ preset: 'contour' }), 'contour', 1).preset, 'contour')
+  assert.deepEqual(moveShaderPreset(form(), 'scan', -1).preset, ['scan', 'clay'])
+  assert.deepEqual(moveShaderPreset(form(), 'clay', 1).preset, ['scan', 'clay'])
+  assert.equal(moveShaderPreset(form(), 'clay', -1).preset.join(), 'clay,scan', '首位上移无效')
+  assert.equal(moveShaderPreset(form(), 'scan', 1).preset.join(), 'clay,scan', '末位下移无效')
+  assert.equal(moveShaderPreset(form({ preset: 'clay' }), 'clay', 1).preset, 'clay')
 })
 
 test('resolveWorkbenchTarget：显式选择优先，自动选择跳过隐藏层与 3DGS', () => {
@@ -55,7 +55,7 @@ test('wiring：实时预览是静默且合并的；显式应用才 toast', async
   const calls = []
   const toasts = []
   const w = createWorkbenchWiring({
-    getForm: () => form({ preset: ['contour'], interval: '30' }),
+    getForm: () => form({ preset: ['clay'], interval: '30' }),
     getLayers: () => [layer('a')],
     setShaderForm: (updater) => {
       if (typeof updater === 'function') updater(form())
@@ -73,7 +73,7 @@ test('wiring：实时预览是静默且合并的；显式应用才 toast', async
   w.preview()
   await new Promise((resolve) => setTimeout(resolve, 260))
   assert.equal(calls.length, 1, '连续预览合并成一次 apply')
-  assert.equal(calls[0].interval, 30)
+  assert.equal(calls[0].interval, undefined)
   assert.deepEqual(toasts, [], '预览不弹 toast')
 
   await w.apply()
@@ -131,14 +131,14 @@ test('engine：同预设走 uniform 快路径；对比在应用/重置/移除时
 })
 
 test('cards：缩略图、目标行、顺序控件、滑杆、实时预览、对比与应用状态齐全', () => {
-  const cards = readRepoFile('src/client/ui/cards.js')
+  const cards = readRepoFile('src/client/ui/cards.js') + readRepoFile('src/client/ui/shader-thumbnail.js')
   for (const marker of [
-    'const thumb = (preset) =>',
+    'function shaderThumbnail(preset)',
     'className: \'thumb-svg\'',
     'shader.targetAuto',
     'shader.orderLabel',
     'onPresetMove(preset, -1)',
-    'sliderField(\'interval\'',
+    'TerrainEffectControls',
     'type: \'range\'',
     'shader.livePreview',
     'shader.compareOn',

@@ -15,7 +15,6 @@ import assert from 'node:assert/strict'
 import { register } from 'node:module'
 
 import {
-  SHADER_ADVANCED_PRESETS,
   SHADER_FRAGMENT_SOURCES,
   SHADER_MAX_STACK,
   SHADER_PRESETS,
@@ -35,13 +34,11 @@ const { createShaderEngine } = await import('../src/client/scene/shader-engine.j
 // ---------------------------------------------------------------------------
 
 test('契约冻结：earth_shader 仍是五个白名单预设，PRIMARY/ADVANCED 只是 UI 分组', () => {
-  assert.deepEqual([...HOST_SHADER_PRESETS], ['height-false-color', 'contour', 'scan', 'water', 'water-depth'])
+  assert.deepEqual([...HOST_SHADER_PRESETS], ['height-false-color', 'clay', 'hillshade', 'scan', 'water', 'water-depth'])
   assert.deepEqual([...SHADER_PRESETS], [...HOST_SHADER_PRESETS])
   assert.deepEqual([...SHADER_ACTIONS], ['apply', 'reset', 'list'])
   assert.equal(SHADER_MAX_STACK, 3, '1..3 叠加能力必须保留')
-  assert.deepEqual([...SHADER_PRIMARY_PRESETS], ['height-false-color', 'scan', 'water', 'water-depth'])
-  assert.deepEqual([...SHADER_ADVANCED_PRESETS], ['contour'])
-  assert.deepEqual([...SHADER_PRIMARY_PRESETS, ...SHADER_ADVANCED_PRESETS].sort(), [...SHADER_PRESETS].sort())
+  assert.deepEqual([...SHADER_PRIMARY_PRESETS], ['height-false-color', 'clay', 'hillshade'])
 })
 
 // ---------------------------------------------------------------------------
@@ -60,7 +57,7 @@ test('water：波纹空间频率约 0.06（≈50–100 m 波长），fwidth 淡�
   assert.match(water, /\(u_amplitude \/ \(1\.0 \+ u_amplitude\)\) \* 3\.0/, '默认幅度下必须可见')
   assert.match(water, /clamp\(0\.5 \+ ripple \* 0\.5, 0\.0, 1\.0\)/)
   assert.match(water, /mix\(material\.diffuse, waterColor, u_opacity \* coverage \* 0\.72\)/)
-  assert.match(water, /u_waterMask/)
+  assert.match(water, /u_waterHeight/)
   // 近景淡出靠 fwidth 阈值，避免高密度闪烁：阈值下限必须明显大于旧值 0.35。
   assert.ok(water.includes('smoothstep(5.0, 40.0'), '淡出区间必须移到城市尺度')
   assert.ok(water.length <= 8 * 1024, 'water 源码超 8 KB')
@@ -303,7 +300,8 @@ test('cards/css：只展示四个主效果，等高线入口与高级区已移�
   assert.match(cards, /t\('shader\.singleHint'\)/)
   // 高程渐变默认使用可见表面采样范围，而不是包围体范围（避免整片平色）。
   assert.match(cards, /elevation\.range\?\.source === 'visible_surface'/)
-  assert.match(cards, /String\(sampledRange\.minimum\)/)
+  assert.match(cards, /const automaticRange = form.minHeight === '' && form.maxHeight === ''/)
+  assert.doesNotMatch(cards, /onField\('minHeight', String\(sampledRange/, '自动采样不能锁定用户自定义范围')
   // 应用 / 重置 / 对比逻辑保持。
   for (const marker of ['runApply', 'runResetLayer', 'runResetAll', 'toggleCompare', 'onPreset(preset)']) {
     assert.ok(cards.includes(marker), `工作台缺少 ${marker}`)
