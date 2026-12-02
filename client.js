@@ -23091,7 +23091,7 @@ var import_react30 = __toESM(require("react"), 1);
 // src/client/ui/layer-row.js
 var import_react27 = __toESM(require("react"), 1);
 var h22 = import_react27.default.createElement;
-function RowEye({ t: t2, visible, onToggle }) {
+function RowEye({ t: t2, visible, onToggle, disabled = false }) {
   return h22(
     "button",
     {
@@ -23100,7 +23100,8 @@ function RowEye({ t: t2, visible, onToggle }) {
       title: visible ? t2("btn.hidden") : t2("btn.visible"),
       "aria-label": visible ? t2("btn.hidden") : t2("btn.visible"),
       "aria-pressed": !visible,
-      onClick: onToggle
+      disabled,
+      onClick: disabled ? void 0 : onToggle
     },
     h22(EyeIcon, { size: 15, off: !visible })
   );
@@ -23544,6 +23545,7 @@ function LayersEntities({
     id: rowId(row2),
     name: row2.label,
     meta: row2.detail,
+    off: row2.hidden === true,
     lead: h24(
       import_react30.default.Fragment,
       null,
@@ -23553,9 +23555,15 @@ function LayersEntities({
     trail: flyButton(row2),
     menu: [
       { key: "fly", label: t2("btn.flyTo"), onClick: () => onFlyAgentOverlay?.(row2.kind, row2.index) },
+      onToggleOverlayVisible ? {
+        key: "visible",
+        label: t2("btn.visible"),
+        checked: row2.hidden !== true,
+        onClick: () => onToggleOverlayVisible(row2.kind, row2.index, row2.hidden === true)
+      } : null,
       { key: "sep", sep: true },
       { key: "remove", label: t2("layers.removeFromScene"), danger: true, onClick: () => onRemoveAgentOverlay?.(row2.kind, row2.index) }
-    ],
+    ].filter(Boolean),
     menuOpen: rowMenu.openId === rowId(row2),
     onMenuToggle: rowMenu.setOpenId,
     onNameClick: () => onFlyAgentOverlay?.(row2.kind, row2.index),
@@ -23632,6 +23640,38 @@ function LayersEntities({
       onNameDoubleClick: () => onOpenLayerProperties?.({ kind: "3d", id: layer.id })
     });
   };
+  const overlayGroupEye = (rows) => {
+    const anyVisible = rows.some((row2) => row2.hidden !== true);
+    const disabled = rows.length === 0 || !onToggleOverlayVisible;
+    return h24(RowEye, {
+      t: t2,
+      visible: rows.length === 0 ? true : anyVisible,
+      disabled,
+      onToggle: () => {
+        const nextVisible = !anyVisible;
+        for (const row2 of rows) {
+          if (row2.hidden !== true !== nextVisible) {
+            onToggleOverlayVisible?.(row2.kind, row2.index, nextVisible);
+          }
+        }
+      }
+    });
+  };
+  const contentLayers = Array.isArray(layers2) ? layers2 : [];
+  const anyContentVisible = contentLayers.some((layer) => layer.visible !== false);
+  const contentGroupEye = h24(RowEye, {
+    t: t2,
+    visible: contentLayers.length === 0 ? true : anyContentVisible,
+    disabled: contentLayers.length === 0 || !onToggleLayer,
+    onToggle: () => {
+      const nextVisible = !anyContentVisible;
+      for (const layer of contentLayers) {
+        if (layer.visible !== false !== nextVisible) {
+          onToggleLayer?.(layer.id);
+        }
+      }
+    }
+  });
   return h24(
     "div",
     { key: "list-3d", className: "mv-layer-list", ref: rowMenu.ref },
@@ -23647,6 +23687,7 @@ function LayersEntities({
         actions: h24(
           import_react30.default.Fragment,
           null,
+          overlayGroupEye(annotations),
           onQuickAnnotate ? action("pen", t2("annotation.quickDraw"), onQuickAnnotate) : null,
           clearButton(t2("layers.clearAnnotations"), annotations.length, annotations.length === 0, onClearAnnotations)
         ),
@@ -23666,6 +23707,7 @@ function LayersEntities({
         actions: h24(
           import_react30.default.Fragment,
           null,
+          overlayGroupEye(measurements),
           onOpenMeasure ? action("ruler", t2("btn.measure"), onOpenMeasure) : null,
           clearButton(t2("layers.clearMeasurements"), measurements.length, measurements.length === 0, onClearMeasurements)
         ),
@@ -23679,18 +23721,19 @@ function LayersEntities({
         t: t2,
         id: "content",
         title: t2("layers.content"),
-        count: groupCount(layers2),
+        count: groupCount(contentLayers),
         open: openContent,
         onToggle: toggleContent,
         actions: h24(
           import_react30.default.Fragment,
           null,
-          layers2.length > 0 ? action("frame", t2("layers.frameAll"), onFrameAll) : null,
+          contentGroupEye,
+          contentLayers.length > 0 ? action("frame", t2("layers.frameAll"), onFrameAll) : null,
           action("add", t2("layers.addLayer"), () => onAddLayer?.("3d"))
         ),
         empty: t2("layers.contentEmpty")
       },
-      layers2.length > 0 ? layers2.map(contentRow) : null
+      contentLayers.length > 0 ? contentLayers.map(contentRow) : null
     )
   );
 }
@@ -23885,6 +23928,69 @@ function LayersSurface({
   const imagerySummary = settings?.imagery == null ? t2("layers.imageryNone") : activeImagerySource?.name ?? String(settings.imagery);
   const activeTerrainSource = terrainActive == null ? null : terrainSources.find((source) => source.id === terrainActive) ?? null;
   const terrainSummary = terrainActive == null ? t2("layers.terrainNone") : activeTerrainSource?.name ?? String(terrainActive);
+  const lastImageryRef = import_react32.default.useRef?.(null) ?? { current: null };
+  const lastTerrainRef = import_react32.default.useRef?.(null) ?? { current: null };
+  if (settings?.imagery != null) lastImageryRef.current = settings.imagery;
+  if (terrainActive != null) lastTerrainRef.current = terrainActive;
+  else if (settings?.terrain != null) lastTerrainRef.current = settings.terrain;
+  const anyImportsVisible = imports.some((row2) => row2.hidden !== true);
+  const vectorGroupEye = h26(RowEye, {
+    t: t2,
+    visible: imports.length === 0 ? true : anyImportsVisible,
+    disabled: imports.length === 0 || !onToggleOverlayVisible,
+    onToggle: () => {
+      const nextVisible = !anyImportsVisible;
+      for (const row2 of imports) {
+        if (row2.hidden !== true !== nextVisible) {
+          onToggleOverlayVisible?.(row2.kind, row2.index, nextVisible);
+        }
+      }
+    }
+  });
+  const anyRasterVisible = overlays.some((overlay) => overlay.visible !== false);
+  const rasterGroupEye = h26(RowEye, {
+    t: t2,
+    visible: overlays.length === 0 ? true : anyRasterVisible,
+    disabled: overlays.length === 0 || !onOverlayVisible,
+    onToggle: () => {
+      const nextVisible = !anyRasterVisible;
+      for (const overlay of overlays) {
+        if (overlay.visible !== false !== nextVisible) {
+          onOverlayVisible?.(overlay.id, nextVisible);
+        }
+      }
+    }
+  });
+  const imageryVisible = settings?.imagery != null;
+  const fallbackImageryId = lastImageryRef.current ?? imagerySources[0]?.id ?? null;
+  const imageryGroupEye = h26(RowEye, {
+    t: t2,
+    visible: imageryVisible,
+    disabled: !onSelectImagery || !imageryVisible && fallbackImageryId === null,
+    onToggle: () => {
+      if (imageryVisible) {
+        lastImageryRef.current = settings.imagery;
+        onSelectImagery?.(null);
+      } else if (fallbackImageryId !== null) {
+        onSelectImagery?.(fallbackImageryId);
+      }
+    }
+  });
+  const terrainVisible = terrainActive !== null && terrainActive !== void 0;
+  const fallbackTerrainId = lastTerrainRef.current ?? terrainSources[0]?.id ?? null;
+  const terrainGroupEye = h26(RowEye, {
+    t: t2,
+    visible: terrainVisible,
+    disabled: !onSelectTerrain || !terrainVisible && fallbackTerrainId === null,
+    onToggle: () => {
+      if (terrainVisible) {
+        lastTerrainRef.current = terrainActive;
+        onSelectTerrain?.(null);
+      } else if (fallbackTerrainId !== null) {
+        onSelectTerrain?.(fallbackTerrainId);
+      }
+    }
+  });
   const radioRow = (key, label, active, onClick) => h26(
     "button",
     { key, type: "button", className: `mv-layer mv-choice${active ? " on" : ""}`, "aria-pressed": active, onClick },
@@ -24115,6 +24221,7 @@ function LayersSurface({
         actions: h26(
           import_react32.default.Fragment,
           null,
+          vectorGroupEye,
           onAddLayer ? action("import", t2("layers.importVector"), () => onAddLayer("vector")) : null,
           vectorExport ? h26(
             "button",
@@ -24143,7 +24250,12 @@ function LayersSurface({
         count: groupCount(overlays),
         open: openRaster,
         onToggle: toggleRaster,
-        actions: onAddLayer ? action("add", t2("layers.addLayer"), () => onAddLayer("raster")) : null,
+        actions: h26(
+          import_react32.default.Fragment,
+          null,
+          rasterGroupEye,
+          onAddLayer ? action("add", t2("layers.addLayer"), () => onAddLayer("raster")) : null
+        ),
         empty: t2("layers.emptyRaster")
       },
       overlays.length > 0 ? overlays.map(overlayRow) : null
@@ -24157,6 +24269,7 @@ function LayersSurface({
         count: groupCount(imagerySources),
         open: openImagery,
         onToggle: toggleImagery,
+        actions: imageryGroupEye,
         hint: openImagery ? null : `${t2("layers.imageryCurrent")} ${imagerySummary}`
       },
       h26(
@@ -24185,6 +24298,7 @@ function LayersSurface({
         title: t2("layers.terrain"),
         open: openTerrain,
         onToggle: toggleTerrain,
+        actions: terrainGroupEye,
         hint: openTerrain ? null : `${t2("layers.terrainCurrent")} ${terrainSummary}`
       },
       h26(
