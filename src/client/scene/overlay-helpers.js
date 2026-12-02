@@ -18,15 +18,15 @@ export function agentOverlayColor(Cesium, style) {
   }
 }
 
-/** Surface height at a lon/lat when terrain is loaded, otherwise 0. */
+/** Surface height at a lon/lat when terrain is loaded, otherwise null. */
 export function agentSurfaceHeight(Cesium, viewer, lon, lat) {
   try {
     const height = viewer.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(lon, lat))
     if (Number.isFinite(height)) return height
   } catch {
-    // No terrain provider: the ellipsoid surface is height 0.
+    // The globe can be unavailable while the scene is restoring.
   }
-  return 0
+  return null
 }
 
 /** Label text for a feature: its name, else the command caption, else ''. */

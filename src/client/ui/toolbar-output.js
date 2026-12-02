@@ -46,7 +46,7 @@ export function outputMenuItems({
   if (sessionId || typeof onOpenBeside === 'function') {
     items.push(h('i', { key: 'sep2', className: 'mv-sep', style: MENU_SEP }))
   }
-  if (sessionId) {
+  if (typeof onAskAgent === 'function') {
     items.push(h(MenuItem, { key: 'ask', icon: icon('chat'), onClick: run(onAskAgent) }, t('btn.askAgent')))
   }
   // The docked tab is already beside the conversation, so only the main panel

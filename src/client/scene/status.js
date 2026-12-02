@@ -5,6 +5,7 @@
  * their names/semantics, new keys (render quality, raster_overlays) explain the
  * scene state the Agent reads. Refs arrive as getters, so no stale viewer is held.
  */
+import { earthworkSites } from './agent-overlays.js'
 import { describeRasterFrames, resolveSourceFrames } from './raster-time.js'
 
 export function createSceneStatus(deps) {
@@ -88,6 +89,7 @@ export function createSceneStatus(deps) {
           // sees null unless the user explicitly armed distance/area/height/pick.
           measureTool: toolRef.current === 'identify' ? null : toolRef.current,
           annotations: {
+            earthwork_sites: earthworkSites(agentOverlayRef.current).map(({ id, name }) => ({ id, name })),
             drawn_features: agentOverlayRef.current.drawnFeatures,
             measured_points: agentOverlayRef.current.measuredCount,
             overlays: agentOverlayRef.current.draw.length + agentOverlayRef.current.measure.length,

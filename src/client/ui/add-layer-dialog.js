@@ -13,6 +13,7 @@
  * preset kind, so the user lands on the right step and can still go back.
  */
 import React from 'react'
+import { ResourceConnectionFields } from './ion-source.js'
 
 import { normalizeOverlayDraft } from '../scene/overlay-layers.js'
 import { parseTemporalDraft } from '../scene/raster-time.js'
@@ -49,6 +50,7 @@ export function AddLayerDialog({
   onClose,
   onOpenLocal,
   onOpenUrl,
+  onOpenIon,
   recentDirs,
   onOpenRecent,
   onPickLocalTiles,
@@ -60,6 +62,7 @@ export function AddLayerDialog({
   const [draft, setDraft] = React.useState(EMPTY_DRAFT)
   const [error, setError] = React.useState('')
   const [vectorError, setVectorError] = React.useState('')
+  const [ion, setIon] = React.useState(null)
   const [busy, setBusy] = React.useState(false)
   const fileRef = React.useRef(null)
   const requestClose = () => onClose?.()
@@ -69,6 +72,7 @@ export function AddLayerDialog({
     if (!open) return
     setKind(request?.kind ?? null)
     setDraft(EMPTY_DRAFT)
+    setIon(null)
     setError('')
     setVectorError('')
   }, [open, request?.kind, request?.token])
@@ -185,6 +189,11 @@ export function AddLayerDialog({
           h('span', null, h('b', null, t('btn.openUrl')), h('em', null, t('menu.add3dUrlHint'))),
         ),
       ),
+      ion
+        ? h('div', { className: 'mv-form' }, h(ResourceConnectionFields, { kind: 'tiles3d', source: ion, onChange: setIon, t }),
+            h('button', { type: 'button', className: 'mv-cta primary', disabled: !Number.isSafeInteger(ion.assetId) || ion.assetId < 1,
+              onClick: () => { onClose?.(); onOpenIon?.(ion) } }, t('ion.load3d')))
+        : h('button', { type: 'button', className: 'mv-cta', onClick: () => setIon({ type: 'ion', connectionId: 'ion' }) }, t('ion.load3d')),
       Array.isArray(recentDirs) && recentDirs.length > 0
         ? h(
             'div',

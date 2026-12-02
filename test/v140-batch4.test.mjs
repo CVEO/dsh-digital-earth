@@ -124,9 +124,9 @@ const codeFences = (text) => (text.match(/^```/gm) ?? []).length
 test('B4 版本：package.json 为合法 semver，未新增依赖/未改 scripts 与入口', () => {
   assert.equal(pkg.name, '@cveo/dsh-digital-earth')
   assert.match(pkg.version, /^\d+\.\d+\.\d+$/)
-  assert.equal(pkg.dependencies, undefined, '不得新增 runtime dependencies')
-  // v1.5：只允许构建期 esbuild（client.js 由 src/client 构建）。
-  assert.deepEqual(Object.keys(pkg.devDependencies ?? {}), ['esbuild'], 'devDependencies 只允许 esbuild')
+  assert.deepEqual(Object.keys(pkg.dependencies ?? {}).sort(), ['gcoord', 'undici'], '宿主坐标转换与网络代理使用运行时依赖')
+  // v1.5：只允许构建期打包依赖（client.js 由 src/client 构建）。
+  assert.deepEqual(Object.keys(pkg.devDependencies ?? {}), ['esbuild', 'geographiclib-geodesic'], '仅构建时安装打包依赖')
   assert.equal(pkg.optionalDependencies, undefined)
   assert.equal(pkg.peerDependencies, undefined)
   assert.equal(pkg.license, 'MIT')
@@ -408,7 +408,7 @@ test('B4 模型面回归：提示词 ≤1600 六工具名与完整 action 清单
   for (const name of TOOL_NAMES) assert.ok(prompt.includes(name), `提示词缺少 ${name}`)
   assert.match(prompt, /Seven tools drive it/)
   assert.match(prompt, /earth_scene actions: status, list, load, remove, visible, basemap, terrain, fly, reset, pick, inspect, report, frame\./)
-  assert.match(prompt, /earth_analyze runs one analysis at a time \(profile, flood, sunlight, clip or skyline\)/)
+  assert.match(prompt, /earth_analyze runs one analysis at a time \(profile, flood, sunlight, clip, earthwork or skyline\)/)
   assert.doesNotMatch(prompt, /authorize/i)
 
   const region = sceneSource.slice(sceneSource.indexOf('const SCENE_DESCRIPTION = ['))

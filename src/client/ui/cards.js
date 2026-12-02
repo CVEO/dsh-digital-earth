@@ -1,3 +1,7 @@
+import { FeatureHighlight } from './feature-highlight.js'
+import { shaderThumbnail as thumb } from './shader-thumbnail.js'
+import { EARTHWORK_COLORS } from '../analysis/earthwork-preview.js'
+import { TerrainEffectControls } from './terrain-effect-controls.js'
 /**
  * ui/cards.js — authored module of the Digital Earth client half.
  *
@@ -69,6 +73,7 @@ const h = React.createElement
       const warningKeyByCode = {
         surface_height_from_tiles: 'profile.warning.tilesSurface',
         tiles_height_unavailable: 'profile.warning.tilesUnavailable',
+        rendered_terrain_resolution: 'earthwork.loadedResolution',
         terrain_height_unavailable: 'profile.warning.terrainUnavailable',
         sample_budget_truncated: 'profile.warning.budgetTruncated',
       }
@@ -122,6 +127,22 @@ const h = React.createElement
             t('profile.endpoints'),
             `${Number(result.from[0]).toFixed(4)}, ${Number(result.from[1]).toFixed(4)} → ${Number(result.to[0]).toFixed(4)}, ${Number(result.to[1]).toFixed(4)}`,
           )
+        }
+      } else if (operation === 'earthwork') {
+        const zones = Number.isFinite(result.design_height) ? ['cut', 'fill', 'level', 'missing'] : ['level', 'missing']
+        row('legend', t('earthwork.legend'), zones.map(zone => h('span', { key: zone, style: { whiteSpace: 'nowrap', marginInlineEnd: '0.4em' } },
+          h('span', { 'aria-hidden': true, style: { color: EARTHWORK_COLORS[zone] } }, '■ '),
+          t(`earthwork.zone.${zone === 'level' && Number.isFinite(result.design_height) ? 'equal' : zone}`))))
+        row('datum', t('earthwork.datum'), t('earthwork.ellipsoid'))
+        row('footprint', t('earthwork.footprint'), `${analysisMetric(result.footprint_m2, 2)} m²`)
+        row('surface', t('earthwork.surface'), `${analysisMetric(result.terrain_surface_m2, 2)} m²`)
+        row('coverage', t('earthwork.coverage'), `${analysisMetric(result.coverage_ratio * 100, 1)}%`)
+        row('missing', t('flood.unknownArea'), `${analysisMetric(result.missing_m2, 2)} m²`)
+        row('samples', t('analysis.samples'), `${result.samples_with_data} / ${result.samples_total}`)
+        row('edge', t('earthwork.spacing'), formatDistance(result.max_edge_m))
+        if (Number.isFinite(result.design_height)) {
+          row('design', t('earthwork.design'), formatHeight(result.design_height))
+          for (const key of ['cut', 'fill', 'net_cut']) row(key, t(`earthwork.${key}`), `${analysisMetric(result[`${key}_m3`], 2)} m³`)
         }
       } else if (operation === 'flood') {
         row('water', t('analysis.waterHeight'), formatHeight(result.water_height ?? 0))
@@ -360,6 +381,7 @@ const h = React.createElement
       onClose,
       onLayer,
       onPreset,
+      terrainEffect, terrainRange, terrainCommand, terrainSupported, initialSurface, floodLevel, imageryLayer, imageryTone, onTone,
       onPresetMove,
       onField,
       onPreview,
@@ -396,10 +418,8 @@ const h = React.createElement
       const selectedPresets = Array.isArray(form.preset) ? form.preset : [form.preset]
       const presetLabel = (value) =>
         (Array.isArray(value) ? value : [value]).map((item) => t(`shader.preset.${item}`)).join(' + ')
-      // The workbench presents the four everyday looks. `contour` stays in the
-      // tool whitelist for contract compatibility but is not offered here: on a
-      // 3D mesh it renders as jagged bands, and the meeting asked to drop it.
-      const [live, setLive] = React.useState(false)
+      const [surface, setSurface] = React.useState(() => initialSurface ?? (layers.length ? 'model' : 'terrain'))
+      const [live, setLive] = React.useState(true)
       const [comparing, setComparing] = React.useState(false)
       const comparingRef = React.useRef(false)
       // Leaving the card must never leave the layer in "original look" mode.
@@ -410,20 +430,17 @@ const h = React.createElement
         [],
       )
       const targetName = target?.layer?.name ?? ''
-      const elevation = useShaderElevation(target, getScene)
-      // The engine's default range comes from the tileset bounding volume, which
-      // can span far beyond the visible roofs and flatten the ramp into one colour.
-      // Once the visible-surface sampling finishes, seed the form with that range
-      // so the default look matches what the user sees (the button can resample).
-      const sampledRange = elevation.range?.source === 'visible_surface' ? elevation.range : null
-      const heightPreset = selectedPresets.includes('height-false-color')
-      const sampledRangeKey = sampledRange ? `${sampledRange.minimum}|${sampledRange.maximum}` : ''
+      const elevation = useShaderElevation(surface === 'model' ? target : null, getScene)
+      const automaticRange = form.minHeight === '' && form.maxHeight === ''
+      // An early Apply may precede the first depth samples. Refresh only the
+      // matching automatic effect when that target's samples become available.
       React.useEffect(() => {
-        if (!sampledRange || !heightPreset) return
-        if (form.minHeight !== '' || form.maxHeight !== '') return
-        onField('minHeight', String(sampledRange.minimum))
-        onField('maxHeight', String(sampledRange.maximum))
-      }, [sampledRangeKey, heightPreset, form.minHeight, form.maxHeight])
+        const entry = active.find((item) => item.layerId === target?.layer?.id)
+        if (elevation.range?.source === 'visible_surface' && automaticRange &&
+            entry && entry.params?.min_height == null && entry.params?.max_height == null &&
+            JSON.stringify(entry.preset) === JSON.stringify(form.preset)) onPreview()
+      }, [elevation.range])
+      const currentDepth = Math.min(500, Math.max(0.5, ((elevation.range?.maximum ?? 200) - (elevation.range?.minimum ?? 0)) / 2))
       const bounds = elevationSliderBounds(elevation.range, form)
       const rangeMinimum = form.minHeight === '' ? elevation.range?.minimum ?? 0 : Number(form.minHeight)
       const rangeMaximum = form.maxHeight === '' ? elevation.range?.maximum ?? 200 : Number(form.maxHeight)
@@ -513,131 +530,33 @@ const h = React.createElement
       const paramRows = []
       if (selectedPresets.includes('height-false-color')) {
         paramRows.push(
-          sliderField('minHeight', 'shader.param.minHeight', bounds.min, bounds.max, bounds.step, String(rangeMinimum)),
-          sliderField('maxHeight', 'shader.param.maxHeight', bounds.min, bounds.max, bounds.step, String(rangeMaximum)),
+          h('label', { key: 'range-mode' }, t('shader.rangeMode'), h('select', { value: automaticRange ? 'auto' : 'custom', onChange: (event) => {
+            const automatic = event.target.value === 'auto'
+            onField('minHeight', automatic ? '' : String(rangeMinimum))
+            onField('maxHeight', automatic ? '' : String(rangeMaximum))
+            if (live) onPreview()
+          } }, h('option', { value: 'auto' }, t('shader.param.auto')), h('option', { value: 'custom' }, t('shader.rangeCustom')))),
+          !automaticRange && sliderField('minHeight', 'shader.param.minHeight', bounds.min, bounds.max, bounds.step, String(rangeMinimum)),
+          !automaticRange && sliderField('maxHeight', 'shader.param.maxHeight', bounds.min, bounds.max, bounds.step, String(rangeMaximum)),
         )
       }
-      if (selectedPresets.includes('contour')) paramRows.push(sliderField('interval', 'shader.param.interval', 1, 500, 1, '20'))
       if (selectedPresets.includes('scan') || selectedPresets.includes('water')) {
         paramRows.push(sliderField('speed', 'shader.param.speed', 0.1, 10, 0.1, '1'))
       }
       if (selectedPresets.includes('water')) {
         paramRows.push(sliderField('amplitude', 'shader.param.amplitude', 0.1, 5, 0.1, '1'), sliderField('opacity', 'shader.param.opacity', 0.05, 1, 0.05, '0.75'))
       }
+      if (selectedPresets.includes('water') || selectedPresets.includes('water-depth')) {
+        if (Number.isFinite(floodLevel)) paramRows.push(h('button', { key: 'use-flood', type: 'button', onClick: () => changeField('waterHeight', String(floodLevel)) }, t('shader.useFlood', { level: floodLevel })))
+        paramRows.push(h('p', { key: 'water-help', className: 'hint' }, t('shader.waterGuide')))
+        paramRows.push(sliderField('waterHeight', 'shader.param.waterHeight', bounds.min, bounds.max, bounds.step, String((rangeMinimum + rangeMaximum) / 2)))
+      }
       if (selectedPresets.includes('water-depth')) {
-        paramRows.push(sliderField('waterHeight', 'shader.param.waterHeight', bounds.min, bounds.max, bounds.step, '0'), sliderField('depthMax', 'shader.param.depthMax', 0.5, Math.max(50, Math.min(500, Number(form.depthMax) || 50, (elevation.range?.maximum ?? 50) - (elevation.range?.minimum ?? 0))), 0.5, '50'))
+        const depth = form.depthMax === '' ? currentDepth : Number(form.depthMax)
+        paramRows.push(h('p', { key: 'depth-legend', className: 'hint' }, t('shader.depthScale', { mid: (depth / 2).toFixed(1), max: depth.toFixed(1) })))
+        paramRows.push(sliderField('depthMax', 'shader.param.depthMax', 0.5, 500, 0.5, String(currentDepth)))
       }
       const params = paramRows.length > 0 ? h('div', { className: 'params' }, ...paramRows) : null
-
-      // At-a-glance previews: colour ramp / isolines / moving band / ripples / depth.
-      const thumb = (preset) => {
-        const viewBox = '0 0 96 40'
-        const common = { viewBox, preserveAspectRatio: 'none', className: 'thumb-svg', 'aria-hidden': true }
-        if (preset === 'height-false-color') {
-          return h(
-            'svg',
-            common,
-            h(
-              'defs',
-              null,
-              h(
-                'linearGradient',
-                { id: 'mv-thumb-ramp', x1: '0', y1: '0', x2: '1', y2: '0' },
-                h('stop', { offset: '0', stopColor: '#172466' }),
-                h('stop', { offset: '0.28', stopColor: '#157db3' }),
-                h('stop', { offset: '0.52', stopColor: '#3dcc99' }),
-                h('stop', { offset: '0.78', stopColor: '#fcc951' }),
-                h('stop', { offset: '1', stopColor: '#f05c4d' }),
-              ),
-            ),
-            h('rect', { width: '96', height: '40', fill: 'url(#mv-thumb-ramp)', opacity: '0.9' }),
-            h('path', { d: 'M0 34 L18 22 L34 28 L52 12 L70 18 L96 6 L96 40 L0 40 Z', fill: 'rgba(8,14,24,.35)' }),
-          )
-        }
-        if (preset === 'contour') {
-          return h(
-            'svg',
-            common,
-            h('rect', { width: '96', height: '40', fill: '#0e1620' }),
-            ...[0, 1, 2, 3].map((index) =>
-              h('path', {
-                key: index,
-                d: `M0 ${10 + index * 7} C 16 ${4 + index * 8}, 32 ${18 + index * 6}, 48 ${10 + index * 7} S 80 ${2 + index * 9}, 96 ${12 + index * 6}`,
-                fill: 'none',
-                stroke: '#9fdcff',
-                strokeWidth: '1.4',
-                opacity: 0.85 - index * 0.12,
-              }),
-            ),
-          )
-        }
-        if (preset === 'scan') {
-          return h(
-            'svg',
-            common,
-            h('rect', { width: '96', height: '40', fill: '#0b1119' }),
-            ...[0, 1, 2, 3, 4].map((index) =>
-              h('line', { key: index, x1: '0', y1: 8 + index * 8, x2: '96', y2: 8 + index * 8, stroke: '#243244', strokeWidth: '0.5' }),
-            ),
-            h(
-              'defs',
-              null,
-              h(
-                'linearGradient',
-                { id: 'mv-thumb-scan', x1: '0', y1: '0', x2: '1', y2: '0' },
-                h('stop', { offset: '0', stopColor: 'rgba(55,230,255,0)' }),
-                h('stop', { offset: '0.5', stopColor: 'rgba(55,230,255,.85)' }),
-                h('stop', { offset: '1', stopColor: 'rgba(55,230,255,0)' }),
-              ),
-            ),
-            h('rect', { x: '30', y: '14', width: '36', height: '12', fill: 'url(#mv-thumb-scan)' }),
-          )
-        }
-        if (preset === 'water') {
-          return h(
-            'svg',
-            common,
-            h(
-              'defs',
-              null,
-              h(
-                'linearGradient',
-                { id: 'mv-thumb-water', x1: '0', y1: '0', x2: '0', y2: '1' },
-                h('stop', { offset: '0', stopColor: '#0b2b52' }),
-                h('stop', { offset: '1', stopColor: '#1b6fae' }),
-              ),
-            ),
-            h('rect', { width: '96', height: '40', fill: 'url(#mv-thumb-water)' }),
-            ...[0, 1, 2].map((index) =>
-              h('path', {
-                key: index,
-                d: `M0 ${14 + index * 8} Q 12 ${8 + index * 8}, 24 ${14 + index * 8} T 48 ${14 + index * 8} T 72 ${14 + index * 8} T 96 ${14 + index * 8}`,
-                fill: 'none',
-                stroke: '#9fd7ff',
-                strokeWidth: '1.3',
-                opacity: 0.5,
-              }),
-            ),
-          )
-        }
-        return h(
-          'svg',
-          common,
-          h(
-            'defs',
-            null,
-            h(
-              'linearGradient',
-              { id: 'mv-thumb-depth', x1: '0', y1: '0', x2: '0', y2: '1' },
-              h('stop', { offset: '0', stopColor: '#67e8f9' }),
-              h('stop', { offset: '0.55', stopColor: '#0e7490' }),
-              h('stop', { offset: '1', stopColor: '#0b1e4b' }),
-            ),
-          ),
-          h('rect', { width: '96', height: '40', fill: 'url(#mv-thumb-depth)' }),
-          h('line', { x1: '0', y1: '16', x2: '96', y2: '16', stroke: 'rgba(255,255,255,.65)', strokeWidth: '0.8' }),
-        )
-      }
 
       // One chip per preset; primary and advanced sections share the same behaviour
       // (toggle inside the ordered stack, order badge).
@@ -650,9 +569,10 @@ const h = React.createElement
             key: preset,
             type: 'button',
             className: `preset${selected ? ' on' : ''}`,
+            disabled: !target?.layer || target?.gaussianOnly,
             title: t(`shader.preset.${preset}`),
             'aria-pressed': selected,
-            onClick: () => onPreset(preset),
+            onClick: () => { onPreset(preset); if (live) onPreview() },
           },
           h('span', { className: 'thumb' }, thumb(preset)),
           h('span', { className: 'preset-name' }, t(`shader.preset.${preset}`)),
@@ -702,7 +622,7 @@ const h = React.createElement
           floating.headerProps,
           floating.dragHandle,
           h('span', { className: 'title' }, t('shader.title')),
-          h('span', { className: 'subtitle' }, targetName !== '' ? t('shader.targetChip', { name: targetName }) : t('shader.targetNone')),
+          h('span', { className: 'subtitle' }, surface === 'terrain' ? t('shader.globe') : targetName !== '' ? t('shader.targetChip', { name: targetName }) : t('shader.targetNone')),
           floating.resetButton,
           h(
             'button',
@@ -711,7 +631,10 @@ const h = React.createElement
           ),
         ),
         floating.liveRegion,
-        h(
+        h('label', { className: 'field' }, t('shader.surface'), h('select', { 'aria-label': t('shader.surface'), value: surface, onChange: e => {
+          stopCompare(); setSurface(e.target.value)
+        } }, h('option', { value: 'model' }, '3D Tiles'), h('option', { value: 'terrain' }, t('shader.globe')))),
+        surface === 'terrain' ? h(TerrainEffectControls, { t, applied: terrainEffect, range: terrainRange, command: terrainCommand, supported: terrainSupported, imageryLayer, imageryTone, onTone }) : h(
           'div',
           { className: 'body' },
           h(
@@ -723,11 +646,11 @@ const h = React.createElement
               {
                 id: 'mv-shader-layer',
                 value: form.layerId,
-                disabled: visibleLayers.length === 0,
+                disabled: eligibleCount === 0,
                 onChange: (event) => onLayer(event.target.value),
               },
               h('option', { value: '' }, targetName !== '' ? t('shader.layerAutoNamed', { name: targetName }) : t('shader.layerAuto')),
-              ...visibleLayers.map((layer) => h('option', { key: layer.id, value: layer.id }, layer.name)),
+              ...eligibleLayers.map((layer) => h('option', { key: layer.id, value: layer.id }, layer.name)),
             ),
             h(
               'p',
@@ -749,9 +672,12 @@ const h = React.createElement
               { className: 'presets primary' },
               ...SHADER_PRIMARY_PRESETS.map((preset) => presetChip(preset)),
             ),
+            h('details', null, h('summary', null, t('shader.waterGroup')), h('div', { className: 'presets primary' }, presetChip('water'), presetChip('water-depth'))),
+            h('details', null, h('summary', null, t('shader.demoGroup')), h('div', { className: 'presets primary' }, presetChip('scan'))),
             h('p', { className: 'hint' }, t('shader.stackHint')),
             h('p', { className: 'hint single-hint' }, t('shader.singleHint')),
           ),
+          target?.layer && !target.gaussianOnly && h(FeatureHighlight, { key: target.layer.id, target: target.layer.tileset, t, getScene }),
           orderList,
           selectedPresets.includes('height-false-color') ? h(ElevationLegend, { range: elevation.range, minimum: rangeMinimum, maximum: rangeMaximum, t, busy: elevation.busy, onFit: fitRange }) : null,
           selectedPresets.includes('water') ? h('p', { className: 'hint' }, t(selectedPresets.includes('water-depth') ? 'shader.waterMasked' : 'shader.waterPurpose')) : null,
@@ -781,7 +707,7 @@ const h = React.createElement
               {
                 type: 'button',
                 className: `mv-cta${comparing ? ' on' : ''}`,
-                disabled: visibleLayers.length === 0,
+                disabled: eligibleCount === 0,
                 'aria-pressed': comparing,
                 title: t('shader.compareHint'),
                 onClick: toggleCompare,

@@ -26,10 +26,10 @@ const kids = (node) => {
 }
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8')
 
-test('顶栏标题：目的地名来自当前页签，收起时沿用最后一个', () => {
+test('顶栏标题：目的地名来自当前页签，收起后隐藏', () => {
   assert.equal(consoleHeader({ t, activeTab: 'tools' }).panelLabel, 'tools.title')
-  assert.equal(consoleHeader({ t, activeTab: null, lastTab: 'result' }).panelLabel, 'panel.tab.result')
-  assert.equal(consoleHeader({ t, activeTab: null, lastTab: null }).panelLabel, 'layers.title')
+  assert.equal(consoleHeader({ t, activeTab: null, lastTab: 'result' }).panelLabel, '')
+  assert.equal(consoleHeader({ t, activeTab: null, lastTab: null }).panelLabel, '')
   assert.equal(consoleHeader({ t, activeTab: 'unknown' }).panelLabel, 'dock.title')
 })
 
@@ -107,7 +107,7 @@ test('顶栏结构：左标题 / 右动作，返回箭头只在详情时出现',
 test('菜单在左、面板组在中、设置与隐藏按钮在右，隐藏/显示按钮使用同一套定位变量', () => {
   const topbar = read('src/client/ui/topbar.js')
   const css = read('src/client/ui/css.js')
-  const order = ["menu(\n        'data'", "menu('view'", "menu('output'", "className: 'mv-quick'", 'h(ToolbarSettings', 'mv-chrome-hide']
+  const order = ["'data',", "className: 'mv-quick'", "menu('more'", "key: 'settings'"]
   let cursor = -1
   for (const marker of order) {
     const next = topbar.indexOf(marker)

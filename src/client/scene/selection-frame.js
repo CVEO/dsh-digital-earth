@@ -32,7 +32,12 @@ export function captureSelectionFrame(viewer, screenRing = []) {
     }
     const imageUrl = image.toDataURL('image/jpeg', 0.85)
     if (imageUrl.length > 2_000_000) return null
-    return { image: imageUrl, width: image.width, height: image.height, ring, captured_at: new Date().toISOString() }
+    const camera = viewer.camera
+    const position = camera?.positionCartographic
+    const degrees = angle => Number.isFinite(angle) ? Number((angle * 180 / Math.PI).toFixed(6)) : undefined
+    const cameraPose = position ? { lon: degrees(position.longitude), lat: degrees(position.latitude), height_m: position.height,
+      heading_deg: degrees(camera.heading), pitch_deg: degrees(camera.pitch), roll_deg: degrees(camera.roll) } : undefined
+    return { image: imageUrl, camera: cameraPose, width: image.width, height: image.height, ring, captured_at: new Date().toISOString() }
   } catch { return null }
 }
 

@@ -7,6 +7,8 @@
  */
 import React from 'react'
 
+import { EarthworkTool } from './earthwork-tool.js'
+import { SpatialTool } from './spatial-tool.js'
 import { SunTimeline } from './sun-timeline.js'
 import { ToolsBookmarks } from './tools-bookmarks.js'
 import { SelectionTool } from './selection-tool.js'
@@ -27,7 +29,13 @@ export const MEASURE_TOOLS = [
   ['height', 'tool.height'],
 ]
 
-export function MeasureBody({ t, tool, onStartTool, onClearMeasure, onStartProfile }) {
+export function MeasureBody({ t, tool, onStartTool, onClearMeasure, measureBasis }) {
+  const [bases, setBases] = React.useState({ distance: 'geodesic', area: 'horizontal' })
+  const options = tool === 'distance' ? ['geodesic', 'spatial'] : tool === 'area' ? ['horizontal', 'face', 'ellipsoid'] : []
+  const changeBasis = (basis) => {
+    setBases(current => ({ ...current, [tool]: basis }))
+    onStartTool(tool, basis)
+  }
   return h(
     React.Fragment,
     null,
@@ -42,25 +50,15 @@ export function MeasureBody({ t, tool, onStartTool, onClearMeasure, onStartProfi
             type: 'button',
             className: `mv-cta${tool === mode ? ' primary' : ''}`,
             'aria-pressed': tool === mode,
-            onClick: () => onStartTool(tool === mode ? null : mode),
+            onClick: () => onStartTool(tool === mode ? null : mode, bases[mode]),
           },
           t(labelKey),
         ),
       ),
-      typeof onStartProfile === 'function'
-        ? h(
-            'button',
-            {
-              key: 'profile-shortcut',
-              type: 'button',
-              className: `mv-cta${tool === 'profile' ? ' primary' : ''}`,
-              'aria-pressed': tool === 'profile',
-              onClick: () => onStartProfile(),
-            },
-            t('profile.draw'),
-          )
-        : null,
     ),
+    options.length ? h('label', { className: 'mv-field' }, t('measure.basis'),
+      h('select', { value: measureBasis ?? bases[tool], onChange: e => changeBasis(e.target.value) },
+        ...options.map(basis => h('option', { value: basis, key: basis }, t(`measure.${basis}`))))) : null,
     h('button', { type: 'button', className: 'mv-cta', onClick: onClearMeasure }, t('tool.clear')),
     h('p', { className: 'mv-none' }, t('tools.measureHint')),
   )
@@ -76,34 +74,32 @@ export function SelectBody({
   getOverlayRows,
   onRemoveOverlayRows,
   onActivateSelection,
-  onAskSelection,
+  onAskSelection, getSceneLayers,
   onParseSelection,
 }) {
   return h(
     React.Fragment,
     null,
-    h(SelectionTool, { t, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, onParseSelection }),
+    h(SelectionTool, { t, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, onParseSelection }),
     // Ask Agent lives in the top toolbar only: one entry point for "hand the view
     // to the conversation", instead of a second one hiding inside the toolbox.
     h('p', { className: 'mv-none' }, t('tools.selectHint')),
   )
 }
 
-export function AnalysisBody({ t, analysis, onStartProfile, onClearAnalysis, getCesium, getViewer, getLayers, showToast }) {
-  const [source, setSource] = React.useState('tiles')
+export function ProfileBody({ t, analysis, onStartProfile, onClearAnalysis, getTerrainActive, getLayers, openRequest, runAnalysis, showToast }) {
+  const [source, setSource] = React.useState(getLayers?.()?.some(layer => layer.visible !== false && layer.kind !== '3dgs') ? 'tiles' : getTerrainActive?.() ? 'terrain' : 'tiles')
   const [samples, setSamples] = React.useState('auto')
-  // A6: the sun timeline and a sunlight analysis own the same scene state
-  // (lighting/shadow/clock), so only a previous sunlight result is replaced —
-  // and it is announced. Profile/flood/clip/skyline results survive untouched.
-  const handleSunEnable = () => {
-    if (analysis?.operation !== 'sunlight') return
-    onClearAnalysis()
-    if (typeof showToast === 'function') showToast(t('toast.sunReplacesAnalysis'))
-  }
   return h(
     React.Fragment,
     null,
     h('button', { type: 'button', className: 'mv-cta primary', onClick: () => onStartProfile({ source, samples: samples === 'auto' ? undefined : samples }) }, t('profile.draw')),
+    Array.isArray(openRequest?.path) && h('button', { type: 'button', className: 'mv-cta primary', onClick: async () => {
+      const path = openRequest.path
+      try { await runAnalysis({ action: 'profile', from: path[0], to: path[path.length - 1], path, source,
+        ...(samples === 'auto' ? {} : { samples }) }) }
+      catch (error) { showToast?.(error.message ?? String(error)) }
+    } }, t('profile.useLine')),
     h('p', { className: 'mv-none' }, t('profile.subtitle')),
     h(
       'div',
@@ -145,7 +141,7 @@ export function AnalysisBody({ t, analysis, onStartProfile, onClearAnalysis, get
         ),
       ),
     ),
-    analysis
+    analysis?.operation === 'profile'
       ? h(
           'div',
           { className: 'mv-layer' },
@@ -161,10 +157,14 @@ export function AnalysisBody({ t, analysis, onStartProfile, onClearAnalysis, get
           h('button', { type: 'button', className: 'mv-icon-btn', title: t('layers.analysisClear'), 'aria-label': t('layers.analysisClear'), onClick: onClearAnalysis }, '✕'),
         )
       : null,
-    h('p', { className: 'mv-none' }, t('tools.analysisHint')),
-    h('div', { className: 'mv-group-title' }, t('tools.sun')),
-    h(SunTimeline, { t, getCesium, getViewer, getLayers, onBeforeEnable: handleSunEnable, active: true }),
   )
+}
+
+export function SunBody({ t, analysis, onClearAnalysis, getCesium, getViewer, getLayers, active }) {
+  const beforeEnable = () => {
+    if (analysis?.operation === 'sunlight') onClearAnalysis()
+  }
+  return h(SunTimeline, { t, getCesium, getViewer, getLayers, onBeforeEnable: beforeEnable, active })
 }
 
 export function EffectsBody({ t, shaderActive, onOpenShader, onResetAllShaders }) {
@@ -267,7 +267,10 @@ export function ToolBody({ entryId, ...rest }) {
   if (entryId === 'select') return h(SelectBody, rest)
   if (entryId === 'annotation') return h(AnnotationBody, rest)
   if (entryId === 'parse') return h(ParseBody, rest)
-  if (entryId === 'analysis') return h(AnalysisBody, rest)
+  if (entryId === 'profile') return h(ProfileBody, rest)
+  if (entryId === 'sunlight') return h(SunBody, rest)
+  if (['clip', 'skyline', 'flood'].includes(entryId)) return h(SpatialTool, { key: entryId, operation: entryId, ...rest })
+  if (entryId === 'earthwork') return h(EarthworkTool, rest)
   if (entryId === 'compare') return h(ComparePanel, rest)
   if (entryId === 'effects') return h(EffectsBody, rest)
   if (entryId === 'view') return h(ViewBody, rest)

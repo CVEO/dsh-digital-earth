@@ -7,7 +7,6 @@
 
 import { VECTOR_CSS } from './vector-css.js'
 import { VISION_CSS } from './vision-css.js'
-import { SELECTION_QUESTION_CSS } from './selection-question-css.js'
 import { PARSE_CSS } from './parse-css.js'
 import { RASTER_TIMELINE_CSS } from './raster-timeline-css.js'
 import { COMPARE_CSS } from './compare-css.js'
@@ -88,7 +87,10 @@ import { LAYERS_CSS } from './layers-css.js'
 .mv-provider-form .mv-field-hint{font-size:10.5px;line-height:1.45;color:var(--mv-dim);font-style:normal}
 .mv-provider-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .mv-provider-foot .mv-field-hint{flex:1 1 auto}
-.mv-provider-actions{display:flex;gap:8px;justify-content:flex-end}
+.mv-provider-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.mv-provider-actions[role="group"]{justify-content:flex-start}
+.mv-provider-form .mv-field>label{display:grid;gap:4px}
+.mv-provider-form textarea{box-sizing:border-box;max-width:100%;resize:vertical;width:100%}
 .mv-provider-state{font-size:11px;color:var(--mv-dim);margin:0}
 .mv-provider-state.danger{color:var(--mv-danger)}
 .mv-providers-add{justify-self:start}
@@ -130,6 +132,10 @@ import { LAYERS_CSS } from './layers-css.js'
 .mv-menu-panel{position:absolute;top:calc(100% + 6px);right:0;min-width:206px;padding:4px;border-radius:11px;z-index:26;display:flex;flex-direction:column;gap:1px;background:color-mix(in srgb,var(--mv-glass-strong) 96%,transparent)}
 .mv-data-menu .mv-menu-panel{left:auto;right:4px;box-sizing:border-box;width:min(260px,calc(100vw - 24px));min-width:0;max-height:min(360px,55vh);overflow:auto;overscroll-behavior:contain}
 .mv-data-menu .mv-menu-panel>*{flex-shrink:0}
+/* Pinned footer row: 设置 stays visible at the bottom edge even when the list
+   scrolls, so the入口 never depends on where the user stopped scrolling. */
+.mv-menu-panel>.mv-menu-pin{position:sticky;bottom:0;display:flex;flex-direction:column;gap:1px;margin-top:2px;padding-top:2px;border-top:.5px solid var(--mv-line);background:inherit}
+.mv-menu-panel>.mv-menu-pin>.mv-menu-item{flex:1 1 auto}
 .mv-menu-item{appearance:none;border:0;background:transparent;color:var(--mv-text);font:inherit;font-size:12.5px;line-height:1.55;text-align:left;padding:8px 10px;border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
 .mv-menu-item:hover{background:color-mix(in srgb,var(--mv-lift) 80%,transparent)}
 .mv-menu-item:disabled{opacity:.42;cursor:default}
@@ -507,6 +513,11 @@ import { LAYERS_CSS } from './layers-css.js'
 .mv-overlay.dim:has(>.mv-empty>.mv-spinner){background:color-mix(in srgb,var(--mv-scrim) 42%,transparent)}
 .mv-overlay.dim>.mv-empty:has(>.mv-spinner){box-sizing:border-box;width:min(290px,100%);padding:30px 24px 26px;gap:22px;border-radius:22px;background:color-mix(in srgb,var(--mv-glass-strong) 94%,transparent);border-color:color-mix(in srgb,#8bb6dc 20%,transparent);box-shadow:0 12px 40px rgba(62,103,143,.1);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .mv-overlay.dim>.mv-empty:has(>.mv-spinner) p{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:12px;font-weight:500;line-height:1.6;letter-spacing:.02em;color:var(--mv-dim)}
+.mv-surface-style label,.mv-surface-style details[open]{display:grid;gap:4px}
+.mv-surface-style .actions{display:flex;flex-wrap:wrap;gap:6px}
+.mv-surface-style .actions button,.mv-surface-style details button{padding:4px 8px}
+.mv-add-hint button{pointer-events:auto}
+.mv-add-hint{pointer-events:none;position:absolute;top:calc(100% + 8px);right:4px;box-sizing:border-box;z-index:4;display:flex;align-items:center;gap:6px;width:max-content;max-width:min(225px,calc(100vw - 32px));padding:6px 9px;border-radius:8px;font-size:12px}
 .mv-overlay.dim>.mv-empty>.mv-spinner{position:relative;box-sizing:border-box;flex:0 0 80px;width:80px!important;height:80px!important;min-width:80px;min-height:80px;max-width:80px;max-height:80px;aspect-ratio:1;overflow:hidden;isolation:isolate;border:0;border-radius:50%!important;corner-shape:round!important;clip-path:circle(50%);background:#e2f2fd;box-shadow:none;animation:none}
 .mv-overlay.dim>.mv-empty>.mv-spinner::before,.mv-overlay.dim>.mv-empty>.mv-spinner::after{content:none}
 .mv-loading-globe{display:block;width:80px!important;height:80px!important;border:0;border-radius:50%!important;corner-shape:round!important;clip-path:circle(50%)}
@@ -826,9 +837,9 @@ import { LAYERS_CSS } from './layers-css.js'
 .mv-swipe.horiz .mv-swipe-badge.without{left:16px;top:10px}
 .mv-swipe-bar{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;pointer-events:auto;font-size:12px}
 .mv-swipe-title{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.mv-selection-strip{position:absolute;z-index:3;display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:7px;background:var(--mv-glass);color:var(--mv-text);border:1px solid var(--mv-line);box-shadow:var(--mv-shadow);font-size:12px}
 ${VECTOR_CSS}
 ${VISION_CSS}
-${SELECTION_QUESTION_CSS}
 ${PARSE_CSS}
 ${RASTER_TIMELINE_CSS}
 ${COMPARE_CSS}

@@ -1,14 +1,6 @@
-/**
- * v1.6 Phase 2 — scene status and "Ask Agent" are their own modules.
- *
- * `collectSceneStatus` output is a frozen additive contract the Agent reads, and
- * `askAgent` injects a textual scene summary even when capture/status fail. Both
- * used to live inside ViewerSurface; these tests drive them with fake deps.
- */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { createAskAgent } from '../src/client/scene/ask-agent.js'
 import { createSceneStatus } from '../src/client/scene/status.js'
 import { readRepoFile } from './helpers/source.mjs'
 
@@ -73,7 +65,7 @@ test('status：相机/图层统计/来源/叠加/render 加法字段齐全', asy
   })
   assert.deepEqual(status.snapshot, { includeHud: true })
   assert.equal(status.measureTool, 'distance')
-  assert.deepEqual(status.annotations, { drawn_features: 3, measured_points: 5, overlays: 3 })
+  assert.deepEqual(status.annotations, { earthwork_sites: [], drawn_features: 3, measured_points: 5, overlays: 3 })
   assert.equal(status.busy, 'loading')
 })
 
@@ -84,124 +76,10 @@ test('status：空闲时 fps=null，busy 缺省为空串', async () => {
   assert.equal(status.busy, '')
 })
 
-test('askAgent：注入文本包含相机/图层/叠加/分析/着色器/快照', async () => {
-  const calls = []
-  const originalFetch = globalThis.fetch
-  globalThis.fetch = async (url, options) => {
-    calls.push({ url, body: JSON.parse(options.body) })
-    return { ok: true, json: async () => ({ ok: true }) }
-  }
-  const toasts = []
-  try {
-    const service = createAskAgent({
-      getMeta: () => ({ injectUrl: 'https://host/inject', captureUrl: 'https://host/capture', token: 'tok' }),
-      getSession: () => 's1',
-      getAnalysis: () => ({ result: { operation: 'profile', length_m: 1000, stats: { relief_m: 10 }, samples: 32 } }),
-      showToast: (text) => toasts.push(text),
-      t,
-      captureScene: async () => ({ path: '/tmp/shot.jpg' }),
-      collectSceneStatus: async () => makeStatus(),
-      shaderActiveList: () => [{ layer: 'Tiles', preset: 'contour' }],
-      message: (error) => error?.message ?? String(error),
-    })
-    await service.askAgent()
-    assert.equal(calls.length, 1)
-    assert.equal(calls[0].url, 'https://host/inject')
-    assert.equal(calls[0].body.session, 's1')
-    const text = calls[0].body.text
-    assert.match(text, /\[Digital Earth scene context\]/)
-    assert.match(text, /Camera: lon=114\.3/)
-    assert.match(text, /Layers: Tiles\./)
-    assert.match(text, /Imagery: Esri; terrain: ArcGIS\./)
-    assert.match(text, /Analysis \(profile\): length=1000 m/)
-    assert.match(text, /Shaders: Tiles=contour\./)
-    assert.match(text, /Snapshot: \/tmp\/shot\.jpg/)
-    assert.ok(toasts.some((entry) => entry.includes('toast.askAgentSent')))
-  } finally {
-    globalThis.fetch = originalFetch
-  }
-})
-
-test('askAgent：截图失败诚实提示仅文字，近似区域保留 approximate', async () => {
-  const originalFetch = globalThis.fetch
-  const toasts = []
-  let sent
-  globalThis.fetch = async (url, options) => { sent = JSON.parse(options.body); return { ok: true, json: async () => ({ ok: true }) } }
-  try {
-    await createAskAgent({ getMeta: () => ({ injectUrl: '/inject' }), getSession: () => 's1', getAnalysis: () => null,
-      captureScene: async () => { throw new Error('capture failed') }, collectSceneStatus: async () => null,
-      getSelection: () => ({ kind: 'circle', ring: [[0, 0], [1, 0], [1, 1], [0, 0]], approximate: true }),
-      shaderActiveList: () => [], showToast: (text) => toasts.push(text), t, message: String }).askAgent()
-    assert.deepEqual(toasts, ['toast.askAgentTextOnly'])
-    assert.match(sent.text, /approximate=true/)
-    assert.doesNotMatch(sent.text, /Snapshot:/)
-  } finally { globalThis.fetch = originalFetch }
-})
-
-test('askAgent：无会话/无 injectUrl 只提示，不发请求', async () => {
-  let fetchCalls = 0
-  const originalFetch = globalThis.fetch
-  globalThis.fetch = async () => {
-    fetchCalls += 1
-    return { ok: true, json: async () => ({ ok: true }) }
-  }
-  const toasts = []
-  try {
-    await createAskAgent({
-      getMeta: () => ({}),
-      getSession: () => 's1',
-      getAnalysis: () => null,
-      showToast: (text) => toasts.push(text),
-      t,
-      captureScene: async () => ({}),
-      collectSceneStatus: async () => null,
-      shaderActiveList: () => [],
-      message: (error) => error?.message ?? String(error),
-    }).askAgent()
-    assert.equal(fetchCalls, 0)
-    assert.ok(toasts[0].includes('toast.askAgentNoSession'))
-  } finally {
-    globalThis.fetch = originalFetch
-  }
-})
-
-test('askAgent：采集与状态都失败时仍注入文字摘要；注入失败只 toast', async () => {
-  const toasts = []
-  let injectedBody = null
-  const originalFetch = globalThis.fetch
-  globalThis.fetch = async (_url, options) => {
-    injectedBody = JSON.parse(options.body)
-    return { ok: false, json: async () => ({ message: 'boom' }) }
-  }
-  try {
-    const service = createAskAgent({
-      getMeta: () => ({ injectUrl: 'https://host/inject' }),
-      getSession: () => 's2',
-      getAnalysis: () => null,
-      showToast: (text) => toasts.push(text),
-      t,
-      captureScene: async () => {
-        throw new Error('hidden')
-      },
-      collectSceneStatus: async () => {
-        throw new Error('cold')
-      },
-      shaderActiveList: () => [],
-      message: (error) => error?.message ?? String(error),
-    })
-    await service.askAgent()
-    assert.match(injectedBody.text, /\[Digital Earth scene context\]/)
-    assert.doesNotMatch(injectedBody.text, /Camera:/)
-    assert.ok(toasts.some((entry) => entry.includes('toast.askAgentFailed')))
-  } finally {
-    globalThis.fetch = originalFetch
-  }
-})
-
 test('拆分：ViewerSurface 只保留 status/ask 的接线', () => {
   const viewer = readRepoFile('src/client/viewer/ViewerSurface.js')
   // 必须是可提升的 function（接线早于其定义；TDZ 会导致白屏）。
-  assert.match(viewer, /function collectSceneStatus\(\) \{\n\s+return sceneStatus\.collectSceneStatus\(\)/)
+  assert.match(viewer, /function collectSceneStatus\(\) \{\r?\n\s+return sceneStatus\.collectSceneStatus\(\)/)
   assert.doesNotMatch(viewer, /const collectSceneStatus\s*=/) 
   assert.match(viewer, /const askAgent = \(\) => askAgentService\.askAgent\(\)/)
   assert.doesNotMatch(viewer, /async function collectSceneStatus\(\) \{/)

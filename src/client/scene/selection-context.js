@@ -1,0 +1,19 @@
+export function selectionContext(selection) {
+  if (!selection) throw Object.assign(new Error('missing_selection'), { code: 'missing_selection' })
+  const context = {
+    kind: selection.kind,
+    captured_at: selection.frame?.captured_at ?? selection.created_at,
+    approximate: selection.approximate === true,
+    complete: selection.complete === true,
+    height_reference: 'ellipsoid',
+  }
+  if (selection.kind === 'point') Object.assign(context, { lon: selection.lon, lat: selection.lat, height_m: selection.height })
+  else if (selection.kind === 'objects') context.overlays = (selection.rows ?? []).slice(0, 40).map((row) => ({ label: String(row.label ?? '').slice(0, 160), kind: row.kind, id: row.id }))
+  else if (selection.kind !== 'screen') Object.assign(context, {
+    ring: selection.ring?.length <= 129 ? selection.ring : undefined, area_m2_approx: selection.area_m2,
+    perimeter_m_approx: selection.perimeter_m, boundary_height_m: selection.heightRange,
+  })
+  context.image_selection = selection.frame?.ring
+  return context
+}
+

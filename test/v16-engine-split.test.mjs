@@ -62,7 +62,7 @@ test('拆分：shader 引擎也在自己的模块里，ViewerSurface 只保留�
   assert.match(shaderEngine, /export function createShaderEngine\(deps\)/)
   assert.match(shaderEngine, /\/\/#region shader engine/)
   assert.match(viewer, /import \{ createShaderEngine \} from '\.\.\/scene\/shader-engine\.js'/)
-  assert.match(viewer, /const shaderCommand = \(args = \{\}\) => shaderEngine\.command\(args\)/)
+  assert.match(readRepoFile('src/client/ui/use-surface-effects.js'), /if \(args\.surface !== 'terrain'\) return shaderEngine\.command\(args\)/)
   assert.match(viewer, /const releaseShaderTick = \(\) => shaderEngine\.releaseTick\(\)/)
   assert.ok(shaderEngine.split('\n').length < 400, `shader-engine 行数 ${shaderEngine.split('\n').length} 超过 400`)
 })

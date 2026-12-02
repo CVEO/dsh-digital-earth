@@ -57,9 +57,9 @@ test('B1 工具栏收敛：数据/视图/输出三个菜单 + 图层·工具·�
   assert.ok(topbar.includes('dataMenuItems('))
   assert.ok(topbar.includes('viewMenuItems('))
   assert.ok(topbar.includes('outputMenuItems('))
-  assert.ok(topbar.includes('ToolbarSettings'))
-  assert.equal((topbar.match(/\n\s+menu\(/g) ?? []).length, 3, '只有 数据/视图/输出 三个下拉菜单')
-  for (const marker of ['t(\'btn.data\')', 't(\'btn.view\')', 't(\'btn.output\')']) {
+  assert.ok(topbar.includes("t('btn.settings')"))
+  assert.equal((topbar.match(/\n\s+menu\(/g) ?? []).length, 2, '添加和更多各有一个菜单')
+  for (const marker of ["t('btn.add')", "t('menu.more')"]) {
     assert.ok(topbar.includes(marker), `顶层缺少 ${marker}`)
   }
 
@@ -83,7 +83,7 @@ test('B1 工具栏收敛：数据/视图/输出三个菜单 + 图层·工具·�
   assert.ok(!dataMenu.includes('menu.report'))
   assert.ok(!dataMenu.includes('tool.clear'))
   // 主题只有设置对话框一个入口。
-  assert.ok(readRepoFile('src/client/ui/toolbar-settings.js').includes("t('btn.settings')"))
+  assert.ok(topbar.includes("key: 'settings'"))
   assert.ok(!client.includes('ToolbarMenus'))
 })
 
@@ -142,7 +142,7 @@ test('B1 工具索引按域分组，目录顺序保持既有契约', () => {
   assert.ok(catalog.includes('export const TOOL_GROUPS'))
   assert.ok(catalog.includes('export function toolGroups'))
   const ids = [...catalog.matchAll(/id: '([a-z]+)'/g)].map((match) => match[1])
-  assert.deepEqual(ids.slice(0, 8), ['measure', 'select', 'annotation', 'parse', 'analysis', 'compare', 'effects', 'view'])
+  assert.deepEqual(ids, ['measure', 'select', 'annotation', 'parse', 'profile', 'sunlight', 'flood', 'clip', 'skyline', 'earthwork', 'compare', 'effects', 'view'])
   const panel = readRepoFile('src/client/ui/tools-panel.js')
   assert.ok(panel.includes('toolGroups()'))
   assert.ok(panel.includes('mv-tool-group-title'))
@@ -204,5 +204,5 @@ test('B5 工程门禁存在并接入 npm run check', () => {
   const messages = readRepoFile('src/client/messages.js')
   assert.ok(messages.includes(`version: '${pkg.version}'`), 'messages fallback follows package.json')
   assert.ok(readRepoFile('src/host/about.js').includes(`version: '${pkg.version}'`), 'about follows package.json')
-  assert.ok(readRepoFile('README.md').includes('输出 → 问 Agent'))
+  assert.ok(readRepoFile('README.md').includes('加入对话'))
 })

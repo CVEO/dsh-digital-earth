@@ -41,10 +41,6 @@ export function buildShaderFormArgs(form) {
     if (minimum !== undefined) args.min_height = minimum
     if (maximum !== undefined) args.max_height = maximum
   }
-  if (has('contour')) {
-    const interval = readNumber('interval')
-    if (interval !== undefined) args.interval = interval
-  }
   if (has('scan') || has('water')) {
     const speed = readNumber('speed')
     if (speed !== undefined) args.speed = speed
@@ -55,11 +51,11 @@ export function buildShaderFormArgs(form) {
     if (amplitude !== undefined) args.amplitude = amplitude
     if (opacity !== undefined) args.opacity = opacity
   }
-  if (has('water-depth')) {
+  if (has('water-depth') || has('water')) {
     const waterHeight = readNumber('waterHeight')
     const depthMax = readNumber('depthMax')
     if (waterHeight !== undefined) args.water_height = waterHeight
-    if (depthMax !== undefined) args.depth_max = depthMax
+    if (has('water-depth') && depthMax !== undefined) args.depth_max = depthMax
   }
   return args
 }
@@ -154,7 +150,6 @@ export function combinedShaderElevationRange(Cesium, layers, form, heightRangeFn
 export const SHADER_PARAM_FORM_KEYS = {
   min_height: 'minHeight',
   max_height: 'maxHeight',
-  interval: 'interval',
   speed: 'speed',
   amplitude: 'amplitude',
   opacity: 'opacity',
@@ -168,7 +163,6 @@ export const SHADER_FORM_DEFAULTS = {
   preset: 'height-false-color',
   minHeight: '',
   maxHeight: '',
-  interval: '20',
   speed: '1',
   amplitude: '1',
   opacity: '0.75',
@@ -234,6 +228,7 @@ export function createWorkbenchWiring({
   t,
   shaderCompare,
   getScene,
+  openIon,
   openLocal,
   openRecent,
   openUrl,
@@ -341,6 +336,7 @@ export function createWorkbenchWiring({
     /** Re-open a recently authorised directory from the 3D layer tab. */
     openRecent: (...args) => openRecent?.(...args),
     /** Open the online/local address bar from the 3D layer tab. */
+    openIon,
     openUrl: (...args) => openUrl?.(...args),
     /** Pick a local XYZ tile pyramid folder from the Map tab. */
     pickLocalTiles: (...args) => pickLocalTiles?.(...args),

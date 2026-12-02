@@ -56,11 +56,11 @@ test('关于页从 homepage 派生问题反馈链接', () => {
 
 test('空状态提示卡可以关闭，关闭后不再渲染', () => {
   // 卡片右上角的 ✕ 必须存在，并写入独立的 dismissed 状态。
-  assert.match(client, /className: 'mv-empty-close'/)
+  assert.match(client, /className: 'mv-add-hint mv-glass'/)
   assert.match(client, /t\('panel\.empty\.dismiss'\)/)
   assert.match(client, /setEmptyDismissed\(true\)/)
   // 渲染条件必须尊重该状态，否则关了还会再弹出来。
-  assert.match(client, /phase === 'ready' && layers\.length === 0 && !emptyDismissed/)
+  assert.match(client, /showAddHint: phase === 'ready' && !emptyDismissed/)
 })
 
 test('场景按会话快照持久化，重新挂载时恢复', () => {

@@ -226,9 +226,7 @@ test('客户端：runCommand 处理 draw / measure，并保留叠加层清理入
   // 清空必须真的从 viewer 上移除实体，否则再画会叠加出旧标注。
   assert.match(client, /viewer\.entities\.remove\(entity\)/)
   // 三种量测都要产出宿主渲染器认识的结果字段。
-  assert.match(client, /result\.distance_m = round\(distance\)/)
-  assert.match(client, /result\.area_m2 = round\(area\)/)
-  assert.match(client, /result\.height_m = round\(delta\)/)
+  assert.match(client, /measureResultOf\(Cesium, mode, positions, args\.basis\)/)
   // 绘制结果要带回 by_type / bbox，宿主的 renderDrawResult 依赖它们。
   assert.match(client, /by_type: byType,/)
   assert.match(client, /bbox: hasBox/)
@@ -300,7 +298,7 @@ test('宿主：系统提示词段落提到七个工具与完整 action 清单', 
   assert.match(host, /Seven tools drive it/)
   assert.match(host, /earth_draw adds GeoJSON/)
   assert.match(host, /earth_measure returns distance\/area\/height/)
-  assert.match(host, /earth_analyze \(profile\/flood\/sunlight\/clip\/skyline\)/)
+  assert.match(host, /earth_analyze \(profile\/flood\/sunlight\/clip\/skyline\/earthwork\)/)
   assert.match(host, /earth_analyze runs one analysis at a time/)
   assert.match(host, /earth_shader \(white-listed presets\)/)
   assert.match(host, /earth_shader applies whitelisted presets/)

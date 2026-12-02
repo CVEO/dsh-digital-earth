@@ -100,7 +100,7 @@ test('场景卡只做数据：三维=标注+量测+3D Tiles/3DGS，地表=矢量
 test('工具箱只做入口：目录表 + 一行一入口，具体控件在工具窗口里', () => {
   const catalog = toolCatalog()
   assert.match(catalog, /export const TOOL_ENTRIES/)
-  for (const id of ['measure', 'select', 'annotation', 'parse', 'analysis', 'effects', 'view']) {
+  for (const id of ['measure', 'select', 'annotation', 'parse', 'profile', 'sunlight', 'flood', 'clip', 'skyline', 'effects', 'view']) {
     assert.match(catalog, new RegExp(`id: '${id}'`), `工具目录缺少 ${id}`)
   }
   assert.match(catalog, /export function nextOpenTool/)
@@ -178,21 +178,16 @@ test('工具卡入口与 i18n：工具栏单一「工具」入口，中英文案
   assert.doesNotMatch(client, /menu\(\s*'measure'/)
 
   const messages = readRepoFile('src/client/messages-v18.js')
-  for (const key of ['btn.tools', 'tools.title', 'tools.measure', 'tools.analysis', 'tools.sun', 'tools.effects', 'tools.view']) {
+  for (const key of ['btn.tools', 'tools.title', 'tools.measure', 'tools.runAnalysis', 'tools.sun', 'tools.effects', 'tools.view']) {
     const hits = messages.match(new RegExp(`'${key.replaceAll('.', '\\.')}':`, 'g')) ?? []
     assert.equal(hits.length, 2, `缺少中英 ${key}`)
   }
 })
 
 test('工具栏只保留设置入口：主题并入设置对话框外观页', () => {
-  const settings = readRepoFile('src/client/ui/toolbar-settings.js')
-  assert.ok(settings.includes("t('btn.settings')"))
-  assert.ok(settings.includes('setSettingsOpen'))
-  // v1.8: the top strip is one TopBar component; ViewerSurface no longer assembles
-  // the gear/menus inline, so the single settings entry must live in TopBar.
   const topbar = readRepoFile('src/client/ui/topbar.js')
-  assert.ok(topbar.includes('ToolbarSettings'))
-  assert.match(topbar, /h\(ToolbarSettings, \{[^}]*setSettingsOpen: onOpenSettings[^}]*\}\)/)
+  assert.ok(topbar.includes("t('btn.settings')"))
+  assert.ok(topbar.includes("key: 'settings'"))
   const surface = readRepoFile('src/client/viewer/ViewerSurface.js')
   assert.ok(surface.includes('h(TopBar, {'))
   assert.ok(!surface.includes('ThemeIcon'))
@@ -214,14 +209,8 @@ test('AI 看图单一入口：只在顶部工具栏，工具箱里不再重复�
   assert.ok(readRepoFile('src/client/ui/toolbar-output.js').includes("t('btn.askAgent')"))
 
   const ask = readRepoFile('src/client/scene/ask-agent.js')
-  assert.match(ask, /read_image on that snapshot/)
-  assert.match(ask, /Only draw with earth_draw when geographic anchors or verified geometry/)
-  assert.match(ask, /screen pixels alone cannot recover a precise building footprint/)
-  const messages = readRepoFile('src/client/messages-v18.js')
-  for (const key of ['tools.askAgentLook', 'tools.askAgentLookHint']) {
-    const hits = messages.match(new RegExp(`'${key.replaceAll('.', '\\.')}':`, 'g')) ?? []
-    assert.equal(hits.length, 2, `缺少中英 ${key}`)
-  }
+  assert.match(ask, /addSceneToComposer/)
+  assert.doesNotMatch(ask, /fetch\(|\.submit\(/)
 })
 
 test('工作台可缩放：右栏宽度 + 工具箱/窗口/图层/分析高度 + 着色器角手柄', () => {

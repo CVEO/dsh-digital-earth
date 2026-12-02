@@ -82,7 +82,7 @@ const floodBase = () => ({ action: 'flood', region: regionBase(), water_height: 
 
 test('normalizeAnalyzeRequest：导出、五动作枚举、返回对象只有 args 且字段与契约一致', () => {
   assert.equal(typeof normalizeAnalyzeRequest, 'function')
-  assert.deepEqual(ANALYZE_ACTIONS, ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear'])
+  assert.deepEqual(ANALYZE_ACTIONS, ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear', 'earthwork'])
 
   const profile = normalizeAnalyzeRequest(profileBase())
   assert.deepEqual(Object.keys(profile), ['args'])
@@ -243,7 +243,7 @@ test('normalizeAnalyzeRequest：clear 不接受其他参数，未知参数/缺�
     /use action "profile"/,
   )
   const unknown = rejectsAnalyze({ action: 'clear', zoom: 3 }, /it does not accept "zoom"; accepted arguments:/)
-  for (const name of ['action', 'layer', 'from', 'to', 'samples', 'region', 'water_height', 'grid', 'datetime', 'show_shadows']) {
+  for (const name of ['action', 'layer', 'from', 'to', 'samples', 'region', 'polygon', 'holes', 'annotation', 'design_height', 'water_height', 'grid', 'datetime', 'show_shadows']) {
     assert.match(unknown, new RegExp(name))
   }
 
@@ -284,11 +284,11 @@ test('normalizeAnalyzeRequest：所有拒绝都走统一 earth_analyze 错误前
 // Host：工具 schema / 描述 / 桥接 / 渲染 / 提示词
 // ---------------------------------------------------------------------------
 
-test('earth_analyze schema：注册于六工具集，13 个参数、required action、两处 additionalProperties:false', () => {
+test('earth_analyze schema：注册于六工具集，17 个参数、required action、两处 additionalProperties:false', () => {
   const params = block(analyzeSource, 'const ANALYZE_PARAMETERS = {', '\n}')
   const properties = [...params.matchAll(/^    ([a-z_]+): \{/gm)].map((match) => match[1])
   assert.deepEqual(properties, [
-    'action', 'layer', 'from', 'to', 'samples', 'region', 'water_height', 'grid', 'datetime', 'show_shadows', 'height', 'keep', 'source',
+    'action', 'layer', 'from', 'to', 'samples', 'region', 'polygon', 'holes', 'annotation', 'design_height', 'water_height', 'grid', 'datetime', 'show_shadows', 'height', 'keep', 'source',
   ])
   assert.match(params, /enum: ANALYZE_ACTIONS/)
   assert.match(params, /required: \['action'\]/)
@@ -330,7 +330,7 @@ test('earth_analyze 工具描述 ≤1200 字符，覆盖单活动/clear/单高�
   assert.ok(description.length <= 1200, `earth_analyze 描述超预算：${description.length} 字符`)
   assert.ok(description.length >= 500, `earth_analyze 描述过短：${description.length} 字符`)
 
-  assert.match(description, /One analysis at a time: profile, flood, sunlight, clip and skyline replace the previous active analysis; clear removes it/)
+  assert.match(description, /One analysis at a time: profile, flood, sunlight, clip, earthwork and skyline replace the previous active analysis; clear removes it/)
   assert.match(description, /reports what was cleared/)
   // v1.5.2: exactly one height source per run, never a per-sample mix.
   assert.match(description, /Height source is explicit and single per run/)
@@ -404,7 +404,7 @@ test('系统提示词：≤1600 字符、七工具名、analyze 一句，且不�
   // The action lists must match the shipped contract: report is a real earth_scene
   // action and skyline/clip are real earth_analyze actions (D-16).
   assert.match(prompt, /earth_scene actions: status, list, load, remove, visible, basemap, terrain, fly, reset, pick, inspect, report, frame\./)
-  assert.match(prompt, /earth_analyze runs one analysis at a time \(profile, flood, sunlight, clip or skyline\); clear removes it; it needs loaded height data and reports its height source plus warnings./)
+  assert.match(prompt, /earth_analyze runs one analysis at a time \(profile, flood, sunlight, clip, earthwork or skyline\); clear removes it; it needs loaded height data and reports its height source plus warnings./)
   // B1 语义保留。
   assert.match(prompt, /pass the absolute path directly to earth_scene load\/inspect/)
   assert.match(prompt, /one confirmation dialog/)
@@ -799,11 +799,11 @@ test('client i18n：analysis.* 49 个键中英对齐，关键文案都在', () =
   }
 })
 
-test('QA 不引入运行时依赖：dependencies 必须为空，devDependencies 只允许构建期 esbuild', () => {
+test('QA 依赖边界：宿主使用坐标转换与代理依赖，客户端测地算法在构建期内联', () => {
   const pkg = JSON.parse(packageText)
-  assert.equal(pkg.dependencies, undefined)
-  // v1.5：client.js 由 src/client 构建为单一产物，esbuild 是唯一的构建期依赖。
-  assert.deepEqual(Object.keys(pkg.devDependencies ?? {}), ['esbuild'])
+  assert.deepEqual(Object.keys(pkg.dependencies ?? {}).sort(), ['gcoord', 'undici'])
+  // v1.5：client.js 由 src/client 构建为单一产物，测地算法由 esbuild 内联。
+  assert.deepEqual(Object.keys(pkg.devDependencies ?? {}), ['esbuild', 'geographiclib-geodesic'])
   assert.equal(pkg.scripts.test, 'node --test')
   assert.match(pkg.scripts.check, /node --check index\.js/)
   assert.match(pkg.scripts.check, /node --check client\.js/)

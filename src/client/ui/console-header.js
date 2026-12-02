@@ -19,8 +19,9 @@ export function openToolIds(windows) {
 /**
  * @returns {{tab: string, panelLabel: string, panelDetail: string|null, toolId: string|null}}
  */
-export function consoleHeader({ t, activeTab = null, lastTab = null, windows = [], toolIndexShown = false }) {
-  const tab = activeTab ?? lastTab ?? 'layers'
+export function consoleHeader({ t, activeTab = null, windows = [], toolIndexShown = false }) {
+  if (!activeTab) return { tab: null, panelLabel: '', panelDetail: null, toolId: null }
+  const tab = activeTab
   const labelKey = PANEL_TAB_LABELS[tab]
   const ids = openToolIds(windows)
   const toolId = ids.length > 0 ? ids[ids.length - 1] : null

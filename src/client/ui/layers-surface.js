@@ -33,7 +33,7 @@ export function LayersSurface({
   settings,
   terrainActive,
   terrainError,
-  onSelectTerrain,
+  onSelectTerrain, onTerrainStyle, terrainStyle,
   onRetryTerrain,
   onSelectImagery,
   onOverlayAdd,
@@ -421,6 +421,7 @@ export function LayersSurface({
       h(
         React.Fragment,
         null,
+        onTerrainStyle && h('button', { className: 'mv-cta', type: 'button', onClick: onTerrainStyle }, t('shader.surfaceStyle') + (terrainStyle ? ' · ' + t('shader.preset.' + terrainStyle) : '')),
         radioRow('t-off', t('menu.terrainOff'), terrainActive === null, () => onSelectTerrain(null)),
         terrainSources.map((source) =>
           radioRow(`t-${source.id}`, source.name, settings?.terrain === source.id, () => onSelectTerrain(source.id)),

@@ -89,7 +89,7 @@ test('接线：叠加层增删改查都先写回 catalog，再 sync 实时图层
 
 test('接线：面板拿到矢量统计与分组清除动作，3D 行保留定位/显隐/移除，体检走属性对话框', () => {
   const client = clientSource()
-  assert.match(client, /annotations: \{\s*drawn_features: agentOverlayRef\.current\.drawnFeatures/)
+  assert.match(readRepoFile('src/client/scene/status.js'), /drawn_features: agentOverlayRef\.current\.drawnFeatures/)
   // v1.8: three scoped group ✕ actions replace the one "清空全部矢量" confirm;
   // their policy (confirm + counts + toast) lives in scene/overlay-actions.js.
   assert.match(client, /onClearAnnotations: overlayActions\.onClearAnnotations/)

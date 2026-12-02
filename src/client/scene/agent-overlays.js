@@ -255,6 +255,22 @@ export function overlayRowsWithEntities(state) {
   })
 }
 
+/** Enumerate addressable Polygon features. Stored Z values belong to the annotation, not the terrain being sampled. */
+export function earthworkSites(state) {
+  const sites = []
+  for (const command of state?.drawCommands ?? []) {
+    const data = command.geojson
+    const features = data?.type === 'FeatureCollection' ? data.features : [data]
+    for (const [index, feature] of (features ?? []).entries()) {
+      const geometry = feature?.geometry ?? feature
+      if (geometry?.type !== 'Polygon') continue
+      const id = `${commandId(command)}/${index}`
+      sites.push({ id, name: feature.properties?.name || command.caption || id, geometry })
+    }
+  }
+  return sites
+}
+
 export function resolveOverlayRows(selected, current) {
   const ids = new Set((Array.isArray(selected) ? selected : []).map((row) => row?.selectionId).filter(Boolean))
   return (Array.isArray(current) ? current : []).filter((row) => ids.has(row.selectionId))

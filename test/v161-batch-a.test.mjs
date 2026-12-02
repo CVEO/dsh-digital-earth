@@ -248,10 +248,10 @@ test('A5 水深配色不再自称淹没分析，且带非分析声明', () => {
 
 test('A6 时间轴只替换日照分析，其他分析结果保留并提示', () => {
   const client = clientSource()
-  assert.match(client, /const handleSunEnable = \(\) => \{/)
-  assert.match(client, /if \(analysis\?\.operation !== 'sunlight'\) return/)
-  assert.match(client, /onBeforeEnable: handleSunEnable/)
-  assert.match(client, /t\('toast\.sunReplacesAnalysis'\)/)
+  assert.match(client, /const beforeEnable = \(\) => \{/)
+  assert.match(client, /if \(analysis\?\.operation === 'sunlight'\) onClearAnalysis\(\)/)
+  assert.match(client, /onBeforeEnable: beforeEnable/)
+  assert.match(client, /onBeforeEnable: beforeEnable, active/)
   assert.doesNotMatch(client, /onBeforeEnable: onClearAnalysis/)
 })
 
@@ -260,7 +260,7 @@ test('A7 关闭工具窗会结束它拥有的画布工具', () => {
   assert.match(client, /const TOOL_WINDOW_OF_MODE = \{/)
   assert.match(client, /distance: 'measure'/)
   assert.match(client, /annotate: 'annotation'/)
-  assert.match(client, /profile: 'analysis'/)
+  assert.match(client, /profile: 'profile'/)
   assert.match(client, /if \(workspace\.windows\.some\(\(item\) => item\.id === owner\)\) return/)
   assert.match(client, /setToolMode\(null\)/)
 })

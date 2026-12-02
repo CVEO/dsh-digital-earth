@@ -24,7 +24,7 @@ const rejects = (raw, pattern) => {
 }
 
 test('skyline：动作枚举含 skyline，from/to 必填、采样默认 128、layer 可选', () => {
-  assert.deepEqual([...ANALYZE_ACTIONS], ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear'])
+  assert.deepEqual([...ANALYZE_ACTIONS], ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear', 'earthwork'])
   assert.deepEqual(args({ action: 'skyline', from: [114.3, 30.5], to: [114.31, 30.5] }), {
     action: 'skyline',
     from: [114.3, 30.5],

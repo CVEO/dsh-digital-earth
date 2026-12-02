@@ -23,6 +23,7 @@ const uiDir = join(root, 'src/client/ui')
 
 // Reviewed literal colours (lowercase, without the leading '#').
 const REVIEWED_COLORS = new Set([
+  'ffbf47', // shared earthwork boundary on the map and in the editor
   '000', '00000008', '0000001a', '0006',
   '0284c7', '04241a', '05080f', '07152914', '07152926', '07152933', '07152966',
   '092638', '0a0f15', '0a1018', '0b1119', '0b111a', '0b1320', '0b1512', '0b1e4b', '0b2b52',

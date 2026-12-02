@@ -9,6 +9,7 @@
 | 组件 | 版本 | 许可 | 说明 |
 | --- | --- | --- | --- |
 | CesiumJS | 1.147.0 | Apache-2.0 | 三维引擎，自托管于 `vendor/cesium/`。许可证全文见 `vendor/cesium/LICENSE.md`，Cesium 自身的第三方声明见 `vendor/cesium/ThirdParty/`；Cesium® 是 Cesium GS, Inc. 的注册商标，本项目与该公司的归属关系见 [NOTICE](NOTICE)。 |
+| GeographicLib geodesic | 2.2.0 | MIT | 椭球多边形面积。构建时内联到客户端，许可证全文见本页末。 |
 | Natural Earth II 纹理 | 随 CesiumJS 分发 | Public domain | 加载动画的陆地遮罩，源文件在 `vendor/cesium/Assets/Textures/NaturalEarthII/`，数据来自 https://www.naturalearthdata.com/ 。 |
 
 ## Build-time dependencies
@@ -56,3 +57,81 @@ README 与插件市场截图使用 **CRAIG 公开发布的法国克莱蒙费朗 
 ## Fonts and icons
 
 界面使用系统字体（`-apple-system`, `Segoe UI`, `PingFang SC`, `Microsoft YaHei` 等），不随包分发字体文件。插件图标与界面图标为项目内联 SVG，由武汉大学 CVEO 课题组创作（MIT）。
+
+## GeographicLib geodesic
+
+The MIT License (MIT).
+
+Copyright (c) 2011-2022, Charles Karney
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT.  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+## gcoord
+
+The host uses gcoord 1.0.7 to convert geocoder coordinates to WGS84.
+
+MIT License
+
+Copyright (c) 2018-present, Jiulong Hu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## undici
+
+The host uses undici for HTTP proxy transport.
+
+MIT License
+
+Copyright (c) Matteo Collina and Undici contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

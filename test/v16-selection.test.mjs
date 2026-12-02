@@ -333,12 +333,12 @@ test('接线：选择动作直连现有分析引擎与 Ask Agent，不新增工�
   const viewer = readRepoFile('src/client/viewer/ViewerSurface.js')
   assert.match(viewer, /runAnalysis: analyzeCommand,/)
   assert.match(viewer, /getTerrainActive: \(\) => Boolean\(sourcesRef\.current\?\.settings\?\.terrain\)/)
-  assert.match(viewer, /getSelection: \(\) => peekSelection\(viewerRef\.current\)/)
-
+  assert.match(viewer, /onAskSelection: \(selection\) => askAgentService.askSelection\(selection\)/)
   const ask = readRepoFile('src/client/scene/ask-agent.js')
-  assert.match(ask, /getSelection/)
-  assert.match(ask, /Selection \(\$\{selection\.kind/)
-  assert.match(ask, /ring=\$\{JSON\.stringify\(rounded\)\}/)
+  assert.match(ask, /selectionContext\(selection\)/)
+  assert.match(ask, /input\.insertQuote|input\?\.insertQuote/)
+  assert.doesNotMatch(ask, /fetch\(|\.submit\(/)
+
 })
 
 test('点选：单击取点得到经纬度/高程，导出 GeoJSON Point，可算天际线方向', () => {

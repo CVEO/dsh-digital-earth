@@ -1,3 +1,5 @@
+import { MAP_SOURCE_TYPES as SOURCE_TYPES } from '../../shared/map-sources.js'
+import { ResourceConnectionFields } from './ion-source.js'
 /**
  * ui/dialogs.js — authored module of the Digital Earth client half.
  *
@@ -23,11 +25,8 @@ const sourceFrameCount = (source) =>
 
     //#region sources dialog ---------------------------------------------------
 
-    const SOURCE_TYPES = {
-      imagery: ['xyz', 'arcgis', 'wms'],
-      terrain: ['arcgis', 'cesium'],
-    }
     const SOURCE_TYPE_KEY = {
+      ion: 'ion.type',
       xyz: 'settings.type.xyz',
       arcgis: 'settings.type.arcgis',
       wms: 'settings.type.wms',
@@ -42,7 +41,7 @@ const sourceFrameCount = (source) =>
       credit: '',
     })
 
-    function SourceForm({ kind, source, onPickLocal, onChange, onCancel, t }) {
+    function SourceForm({ kind, source, onManageConnections, onPickLocal, onChange, onCancel, t }) {
       const set = (patch) => onChange({ ...source, ...patch })
       const field = (label, input) => h('div', { className: 'mv-field' }, h('label', null, label), input)
       const pickTiles = async () => {
@@ -68,13 +67,14 @@ const sourceFrameCount = (source) =>
             t('settings.field.type'),
             h(
               'select',
-              { value: source.type, onChange: (event) => set({ type: event.target.value }) },
+              { value: source.type, onChange: (event) => set({ type: event.target.value, connectionId: event.target.value === 'ion' ? 'ion' : '', assetId: '' }) },
               SOURCE_TYPES[kind].map((type) => h('option', { key: type, value: type }, t(SOURCE_TYPE_KEY[type]))),
             ),
           ),
         ),
-        field(t('settings.field.url'), text('url', source.url, kind === 'imagery' ? 'https://…/{z}/{x}/{y}.png' : 'https://…')),
-        field(t('settings.field.credit'), text('credit', source.credit)),
+        h(ResourceConnectionFields, { kind, source, onChange, onManageConnections, t }),
+        source.type !== 'ion' && field(t('settings.field.url'), text('url', source.url, kind === 'imagery' ? 'https://…/{z}/{x}/{y}.png' : 'https://…')),
+        source.type !== 'ion' && field(t('settings.field.credit'), text('credit', source.credit)),
         kind === 'imagery' && source.type === 'xyz'
           ? h(
               'div',
@@ -182,11 +182,11 @@ const sourceFrameCount = (source) =>
       )
     }
 
-    function SourcesDialog({ config, defaults, environmentDark, themeMode, onPickLocal, onSave, onClose, messages, meta, bridgeOn, bridgeReload, askConfirm, notify }) {
+    function SourcesDialog({ initialProvider, config, defaults, environmentDark, themeMode, onPickLocal, onSave, onClose, messages, meta, bridgeOn, bridgeReload, askConfirm, notify }) {
       const t = messages
       const dialogRef = useDialogA11y({ open: true, onEscape: onClose })
       const [draft, setDraft] = React.useState(() => clone(config))
-      const [tab, setTab] = React.useState('imagery')
+      const [tab, setTab] = React.useState(initialProvider === undefined ? 'imagery' : 'places')
       const [editing, setEditing] = React.useState(null)
       // Local form-row helper: `field` is also defined inside SourceForm, but the
       // Appearance tab renders one here, outside that component's scope.
@@ -227,7 +227,8 @@ const sourceFrameCount = (source) =>
           if (
             draft[kind].some((source) => {
               const hasFrames = kind === 'imagery' && sourceFrameCount(source) > 0
-              return source.name.trim() === '' || (!hasFrames && source.url.trim() === '')
+              if (source.type === 'ion') return !source.name.trim() || !source.connectionId || !Number.isSafeInteger(source.assetId) || source.assetId < 1
+              return source.name.trim() === '' || (!hasFrames && !source.url?.trim())
             })
           ) {
             // Toast, not a blocking alert: the host window keeps focus.
@@ -262,6 +263,7 @@ const sourceFrameCount = (source) =>
                 source,
                 t,
                 onPickLocal,
+                onManageConnections: () => setTab('places'),
                 onChange: (next) => updateSource(kind, next),
                 onCancel: () => setEditing(null),
               })
@@ -284,7 +286,7 @@ const sourceFrameCount = (source) =>
                   'div',
                   { className: 'meta' },
                   h('b', null, source.name),
-                  h('span', null, source.url),
+                  h('span', null, source.type === 'ion' ? `${source.connectionId} · #${source.assetId}` : source.url),
                 ),
                 h('span', { className: 'badge' }, t(SOURCE_TYPE_KEY[source.type] ?? source.type)),
                 kind === 'imagery' && sourceFrameCount(source) >= 2
@@ -569,7 +571,7 @@ const sourceFrameCount = (source) =>
               : tab === 'appearance'
                 ? appearance
                 : tab === 'places'
-                  ? h(PlaceProvidersPanel, { t, url: meta?.placesUrl, askConfirm })
+                  ? h(PlaceProvidersPanel, { t, url: meta?.placesUrl, askConfirm, initialProvider })
                   : h(
                     React.Fragment,
                     null,

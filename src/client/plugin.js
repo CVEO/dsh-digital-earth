@@ -9,6 +9,8 @@ import { MESSAGES } from './messages.js'
 import { setAppCtx } from './runtime.js'
 import { digitalEarthClientApi } from './scene/extension-bridge.js'
 import { extractInitialSceneParam, normalizeInitialScene } from './scene/initial-scene.js'
+import { SceneDraft } from './ui/scene-draft.js'
+import { setPendingScene } from './scene/ask-agent.js'
 import { ViewerIcon } from './ui/icons.js'
 import { EarthTabBody, ViewerPanel } from './ui/layout.js'
 import { EarthToolRow, HeaderButton, ensureToolCss, openEarthPanel, openEarthPanelWithScene } from './ui/tool-row.js'
@@ -44,6 +46,11 @@ const h = React.createElement
             }
           }, 'dsh-digital-earth: client open handle')
         }
+        ctx.effect(() => () => setPendingScene(null), 'dsh-digital-earth: pending draft')
+        ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
+          name: 'conversation.composer.dock', id: 'digital-earth-draft', locale: NS,
+          inject: sessionId => ({ sessionId }),
+        }, SceneDraft))
         ctx.slots.inject('sidebar.panellist', () =>
           ctx.slots.register(
             {

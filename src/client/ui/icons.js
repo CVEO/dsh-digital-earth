@@ -213,6 +213,9 @@ const h = React.createElement
           h('path', { key: 'frame', d: 'M4 8V4h5M20 8V4h-5M4 16v4h5M20 16v4h-5', ...stroke }),
           h('path', { key: 'sparkle', d: 'M12 8.5l1.4 3.1 3.1 1.4-3.1 1.4L12 17.5l-1.4-3.1L7.5 13l3.1-1.4z', fill: 'currentColor', stroke: 'none' }),
         ]
+      } else if (kind === 'sun') {
+        shapes = [h('circle', { key: 'disk', cx: 12, cy: 12, r: 4, ...stroke }),
+          h('path', { key: 'rays', d: 'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2', ...stroke })]
       } else if (kind === 'analysis') {
         shapes = [
           h('path', { key: 'axes', d: 'M4 20V4M4 20h16', ...stroke }),

@@ -265,7 +265,7 @@ test('AnalysisCard（embedded）：剖面与非剖面分析均在主体中提供
   assert.equal(closed, 2)
 })
 
-test('RightStack：从量测/分析工具完成剖面时自动切到结果页，activate 请求不会反向折叠已打开页签', () => {
+test('RightStack：剖面工具完成时切到结果页，量测中收到外部剖面保留焦点，activate 请求不会反向折叠已打开页签', () => {
   const prevStorage = globalThis.localStorage
   const store = new Map()
   globalThis.localStorage = {
@@ -296,10 +296,14 @@ test('RightStack：从量测/分析工具完成剖面时自动切到结果页，
     r.rerender()
     assert.equal(activeTab, 'tools', 'mode=activate 不应反向收起当前页签')
 
-    // Completing a profile while measure tool is open switches straight to result.
     props.analysis = PROFILE_ANALYSIS
     r.rerender()
-    assert.equal(activeTab, 'result', '从量测工具完成剖面应自动切到结果页')
+    assert.equal(activeTab, 'tools', '外部剖面结果不能抢占量测工具')
+    props.openWindows = props.toolsPanel.openWindows = [{ id: 'profile' }]
+    r.rerender()
+    props.analysis = { ...PROFILE_ANALYSIS, result: { ...PROFILE_ANALYSIS.result } }
+    r.rerender()
+    assert.equal(activeTab, 'result', '纵断面工具完成剖面后显示结果')
   } finally {
     globalThis.localStorage = prevStorage
   }

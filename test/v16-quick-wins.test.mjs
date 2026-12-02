@@ -135,7 +135,7 @@ test('接线：面板显示当前分析并可一键清除', () => {
   assert.match(client, /t\('layers\.analysis'\)/)
   assert.match(client, /t\('layers\.analysisClear'\)/)
   // The hint moved with the analysis tool into the tools card (data/tools split).
-  assert.match(client, /t\('tools\.analysisHint'\)/)
+  assert.match(client, /t\('profile\.subtitle'\)/)
 })
 
 test('C1：截图结果以可执行的下一步结束（与 draw/measure/analyze 一致）', () => {

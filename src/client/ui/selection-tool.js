@@ -12,7 +12,6 @@ import { mergeDrawGeoJSON, resolveOverlayRows } from '../scene/agent-overlays.js
 import { destinationPoint } from '../scene/screen-geodesy.js'
 import { downloadText } from '../scene/download.js'
 import { getSelectionTool, selectionRegion, selectionWaterHeight } from '../scene/selection-tools.js'
-import { SelectionQuestion } from './selection-question.js'
 
 const h = React.createElement
 
@@ -32,7 +31,7 @@ function summaryText(t, selection) {
   return `${t('selection.area')}: ${area}; ${t('selection.perimeter')}: ${perimeter}; ${t('selection.vertices')}: ${verts}`
 }
 
-export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, onParseSelection }) {
+export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, onParseSelection }) {
   const [selection, setSelection] = React.useState(null)
   const [activeMode, setActiveMode] = React.useState(null)
   const toolRef = React.useRef(null)
@@ -46,7 +45,7 @@ export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis,
       getCesium,
       t,
       showToast,
-      getOverlayRows,
+      getOverlayRows, getSceneLayers,
       onActivate: onActivateSelection,
       onCommit: commit,
       onCancel: () => setActiveMode(null),
@@ -254,7 +253,7 @@ export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis,
       ? h(
           React.Fragment,
           null,
-          h(SelectionQuestion, { key: `${selection.created_at}-${selection.kind}`, selection, t, onAskSelection, showToast }),
+          h('button', { type: 'button', className: 'mv-cta primary', onClick: () => onAskSelection?.(selection) }, t('draft.add')),
           ...stats,
           selection.approximate && !isScreen ? h('p', { key: 'approx', className: 'mv-none' }, t(selection.kind === 'vision' ? 'vision.selectionApproximate' : selection.source === 'screen-visible-surface' ? 'selection.surfaceApproximate' : 'selection.approximate')) : null,
           selection.complete ? null : h('p', { key: 'partial', className: 'mv-none' }, t(isScreen ? 'selection.surfaceUnavailable' : 'selection.partial')),

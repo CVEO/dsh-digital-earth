@@ -75,7 +75,8 @@ test('网络超时：底图/地形/瓦片/叠加层请求都不会无限等待',
   assert.match(viewer, /const net = createNetwork\(\{ t \}\)/)
   assert.match(viewer, /await net\.withNetworkTimeout\(imageryProvider\(Cesium, source\)\)/)
   assert.match(viewer, /await net\.withNetworkTimeout\(terrainProvider\(Cesium, source\)\)/)
-  assert.match(viewer, /await net\.withNetworkTimeout\(Cesium\.Cesium3DTileset\.fromUrl\(url, tilesetOptions\), 15000\)/)
+  assert.match(viewer, /await net\.withNetworkTimeout\(tilesetResource\(Cesium, url\)\)/)
+  assert.match(viewer, /await net\.withNetworkTimeout\(Cesium\.Cesium3DTileset\.fromUrl\(resource, tilesetOptions\), 15000\)/)
   assert.match(viewer, /await net\.withNetworkTimeout\(Cesium\.Cesium3DTileset\.fromUrl\(proxyUrlFor\(url\), tilesetOptions\), 15000\)/)
   assert.match(viewer, /net\.withNetworkTimeout\(overlayLayersRef\.current\.sync\(/)
 

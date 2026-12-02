@@ -5,16 +5,24 @@
  * to the globe ray so the bare ellipsoid also returns a point. Kept as a module
  * so the measure/profile click loops share one implementation.
  */
-export function pickSurfaceAt(viewer, position) {
+export function pickSurfaceLocation(viewer, position, identify = true) {
   if (!viewer) return null
   if (viewer.scene.pickPositionSupported) {
     try {
       const picked = viewer.scene.pickPosition(position)
-      if (picked) return picked
+      if (picked) {
+        const hit = identify && viewer.scene.pick?.(position)
+        return { position: picked, source: hit ? 'scene_object' : 'globe' }
+      }
     } catch {
       /* fall through to the globe ray pick */
     }
   }
   const ray = viewer.camera.getPickRay(position)
-  return ray ? viewer.scene.globe.pick(ray, viewer.scene) ?? null : null
+  const world = ray && viewer.scene.globe.pick(ray, viewer.scene)
+  return world ? { position: world, source: 'globe' } : null
+}
+
+export function pickSurfaceAt(viewer, position) {
+  return pickSurfaceLocation(viewer, position, false)?.position ?? null
 }

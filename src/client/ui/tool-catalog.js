@@ -16,7 +16,12 @@ export const TOOL_ENTRIES = [
   { id: 'select', labelKey: 'tools.select', hintKey: 'tools.selectHint', icon: 'select' },
   { id: 'annotation', labelKey: 'annotation.tool', hintKey: 'annotation.toolHint', icon: 'annotation' },
   { id: 'parse', labelKey: 'tools.parse', hintKey: 'tools.parseHint', icon: 'parse' },
-  { id: 'analysis', labelKey: 'tools.analysis', hintKey: 'tools.analysisHint', icon: 'analysis' },
+  { id: 'profile', labelKey: 'analysis.title.profile', hintKey: 'profile.subtitle', icon: 'analysis' },
+  { id: 'sunlight', labelKey: 'tools.sun', hintKey: 'sun.hint', icon: 'sun' },
+  { id: 'flood', labelKey: 'analysis.title.flood', hintKey: 'tools.floodHint', icon: 'analysis' },
+  { id: 'clip', labelKey: 'analysis.title.clip', hintKey: 'tools.clipHint', icon: 'analysis' },
+  { id: 'skyline', labelKey: 'analysis.title.skyline', hintKey: 'tools.skylineHint', icon: 'analysis' },
+  { id: 'earthwork', labelKey: 'analysis.title.earthwork', hintKey: 'tools.earthworkHint', icon: 'analysis' },
   { id: 'compare', labelKey: 'tools.compare', hintKey: 'tools.compareHint', icon: 'compare' },
   { id: 'effects', labelKey: 'tools.effects', hintKey: 'tools.effectsHint', icon: 'effects' },
   { id: 'view', labelKey: 'tools.view', hintKey: 'tools.viewHint', icon: 'view' },
@@ -30,9 +35,10 @@ export const TOOL_IDS = TOOL_ENTRIES.map((entry) => entry.id)
  * so opening a tool from a heading never reorders the reducer's definition.
  */
 export const TOOL_GROUPS = [
-  { titleKey: 'tools.group.measure', ids: ['measure', 'select', 'annotation', 'parse'] },
-  { titleKey: 'tools.group.analysis', ids: ['analysis', 'compare'] },
-  { titleKey: 'tools.group.view', ids: ['effects', 'view'] },
+  { titleKey: 'tools.group.draw', ids: ['select', 'annotation', 'parse'] },
+  { titleKey: 'tools.group.measure', ids: ['measure'] },
+  { titleKey: 'tools.group.analysis', ids: ['profile', 'sunlight', 'flood', 'clip', 'skyline', 'earthwork'] },
+  { titleKey: 'tools.group.view', ids: ['effects', 'compare', 'view'] },
 ]
 
 /** TOOL_ENTRIES split into their headings, still in TOOL_IDS order. */

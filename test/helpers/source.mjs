@@ -17,6 +17,8 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 
+const readSource = path => readFileSync(path, 'utf8').replace(/\r\n/g, '\n')
+
 function walk(dir) {
   const found = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -38,8 +40,8 @@ function sourceOf(dirName, fallbackFile) {
       : []
   // During the v1.5 migration the directory may exist but still be empty, so an
   // empty authored tree must fall back to the monolith as well.
-  if (files.length === 0) return readFileSync(join(ROOT, fallbackFile), 'utf8')
-  return files.map((file) => `\n// ---- ${file.slice(ROOT.length)} ----\n${readFileSync(file, 'utf8')}`).join('\n')
+  if (files.length === 0) return readSource(join(ROOT, fallbackFile))
+  return files.map((file) => `\n// ---- ${file.slice(ROOT.length)} ----\n${readSource(file)}`).join('\n')
 }
 
 /** Authored Host source (all of src/host, or index.js before the split). */
@@ -49,7 +51,7 @@ export const hostSource = () => sourceOf('src/host', 'index.js')
 export const clientSource = () => sourceOf('src/client', 'client.js')
 
 /** Read one file relative to the repository root. */
-export const readRepoFile = (relativePath) => readFileSync(join(ROOT, relativePath), 'utf8')
+export const readRepoFile = (relativePath) => readSource(join(ROOT, relativePath))
 
 /** Repository root with a trailing separator. */
 export const repoRoot = () => ROOT

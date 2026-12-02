@@ -31,7 +31,7 @@ const rejects = (raw, pattern) => {
 }
 
 test('clip：动作枚举包含 clip，默认 keep=below，height 透传', () => {
-  assert.deepEqual([...ANALYZE_ACTIONS], ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear'])
+  assert.deepEqual([...ANALYZE_ACTIONS], ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear', 'earthwork'])
   assert.deepEqual(args({ action: 'clip', height: 320 }), { action: 'clip', height: 320, keep: 'below' })
   assert.deepEqual(args({ action: 'clip', height: -12.5, keep: 'above' }), { action: 'clip', height: -12.5, keep: 'above' })
   assert.deepEqual(args({ action: 'clip', height: 0, layer: '  A  ' }), { action: 'clip', height: 0, keep: 'below', layer: 'A' })

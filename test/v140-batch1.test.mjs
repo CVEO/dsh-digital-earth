@@ -447,11 +447,11 @@ test('client 窄宽 dock：420px 容器查询收起分隔符并收窄图层卡',
 // 依赖与脚本
 // ---------------------------------------------------------------------------
 
-test('QA 不引入运行时依赖：dependencies 必须为空，devDependencies 只允许构建期 esbuild', () => {
+test('QA 依赖边界：宿主使用坐标转换与代理依赖，客户端测地算法在构建期内联', () => {
   const pkg = JSON.parse(packageText)
-  assert.equal(pkg.dependencies, undefined)
-  // v1.5：client.js 由 src/client 构建为单一产物，esbuild 是唯一的构建期依赖。
-  assert.deepEqual(Object.keys(pkg.devDependencies ?? {}), ['esbuild'])
+  assert.deepEqual(Object.keys(pkg.dependencies ?? {}).sort(), ['gcoord', 'undici'])
+  // v1.5：client.js 由 src/client 构建为单一产物，测地算法由 esbuild 内联。
+  assert.deepEqual(Object.keys(pkg.devDependencies ?? {}), ['esbuild', 'geographiclib-geodesic'])
   assert.equal(pkg.scripts.test, 'node --test')
   assert.match(pkg.scripts.check, /node --check index\.js/)
   assert.match(pkg.scripts.check, /node --check client\.js/)

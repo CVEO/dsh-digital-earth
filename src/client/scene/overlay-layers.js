@@ -124,6 +124,7 @@ export function createOverlayLayers({ Cesium, viewer, providerFactory, onError =
     return (
       entry.source.type !== source.type ||
       entry.source.url !== source.url ||
+      entry.source.connectionId !== source.connectionId || entry.source.assetId !== source.assetId ||
       (entry.source.layers ?? '') !== (source.layers ?? '') ||
       temporalSignature(entry.source) !== temporalSignature(source)
     )
@@ -205,15 +206,16 @@ export function createOverlayLayers({ Cesium, viewer, providerFactory, onError =
      * Z-order, alpha, visibility, and active swipe splitDirection, and never
      * touches the camera or 3D scene. Rapid calls coalesce to the latest index.
      */
-    setFrame(id, nextIndex) {
+    setFrame(id, nextIndex, refreshConnection = false) {
       const seq = (frameSeqs.get(id) ?? 0) + 1
       frameSeqs.set(id, seq)
       return enqueue(async () => {
         if (frameSeqs.get(id) !== seq) return { ok: false, stale: true }
         const entry = entries.get(id)
-        if (!entry || entry.frames.length === 0) return { ok: false, reason: 'unavailable' }
+        if (!entry || (!refreshConnection && entry.frames.length === 0)) return { ok: false, reason: 'unavailable' }
         const targetIndex = clampFrameIndex(nextIndex, entry.frames)
-        if (targetIndex === entry.frameIndex) {
+        if (refreshConnection) entry.layer.show = false
+        if (!refreshConnection && targetIndex === entry.frameIndex) {
           return { ok: true, unchanged: true, frameIndex: targetIndex, frame: entry.frames[targetIndex] }
         }
         const effectiveSource = resolveFrameSource(entry.source, targetIndex)

@@ -501,8 +501,8 @@ test('P0 normalizeSceneSnapshot 接受 analysis {action:profile} 与 shaders [{l
   assert.match(normalizeSource, /SNAPSHOT_ANALYSIS_ACTIONS\.includes\(analysis\.action\)/)
   assert.ok(normalizeSource.includes('analysis: isSnapshotAnalysis(snapshot.analysis) ? snapshot.analysis : null,'))
   assert.ok(normalizeSource.includes('const shaders = Array.isArray(snapshot.shaders)'))
-  assert.ok(normalizeSource.includes('.filter(isSnapshotShader).map((item) => ({'))
-  assert.ok(normalizeSource.includes('params: item.params !== null && typeof item.params === \'object\' ? item.params : {},'))
+  assert.ok(normalizeSource.includes('.filter(isSnapshotShader).flatMap(migrateModelShader)'))
+  // Migrated parameters are checked by the phase-two snapshot test.
 
   const shaderGuard = sourceSlice(clientSource, 'const isSnapshotShader', 'function normalizeSceneSnapshot')
   assert.ok(shaderGuard.includes("typeof item.layer === 'string' && typeof item.preset === 'string'"))
@@ -511,10 +511,10 @@ test('P0 normalizeSceneSnapshot 接受 analysis {action:profile} 与 shaders [{l
 test('P0 currentSceneSnapshot 写入 analysisCommandRef.current 与 shaderEntriesRef 预设', () => {
   const current = sourceSlice(clientSource, 'const currentSceneSnapshot = () => {', 'const saveSceneSnapshot = (forceHost = false) => {')
   assert.ok(current.includes('analysis: analysisCommandRef.current,'))
-  assert.ok(current.includes('shaders: [...shaderEntriesRef.current.values()].map((entry) => ({'))
-  assert.ok(current.includes('layer: entry.layerName,'))
-  assert.ok(current.includes('preset: entry.preset,'))
-  assert.ok(current.includes('params: { ...entry.params },'))
+  assert.ok(current.includes('shaders: shaderEntriesRef.current'))
+  assert.ok(clientSource.includes('layer: entry.layerName,'))
+  assert.ok(clientSource.includes('preset: entry.preset,'))
+  assert.ok(clientSource.includes('params: { ...entry.params },'))
 })
 
 test('P0 restoreSceneSnapshot 重放 shaderCommand 与 analyzeCommand', () => {

@@ -1,140 +1,117 @@
-/**
- * scene/ask-agent.js — "Ask Agent": capture + inject a scene summary.
- *
- * Extracted from ViewerSurface in v1.6 Phase 2. The fresh snapshot is a bonus; the
- * textual summary (camera/layers/overlays/analysis/shaders) is what the Agent needs
- * and is built even when capture or status fail. Injection never wakes an idle
- * agent — it lands on the next step.
- */
-import { askSelectionQuestion } from './selection-question.js'
+import { service } from '../runtime.js'
+import { captureSelectionFrame } from './selection-frame.js'
+import { selectionContext } from './selection-context.js'
 
-export function createAskAgent(deps) {
-  const metaRef = { get current() { return deps.getMeta() } }
-  const sessionRef = { get current() { return deps.getSession() } }
-  const showToast = deps.showToast
-  const t = deps.t
-  const captureScene = deps.captureScene
-  const collectSceneStatus = deps.collectSceneStatus
-  const shaderActiveList = deps.shaderActiveList
-  const message = deps.message
-  const getSelection = deps.getSelection
+// A standalone map has no conversation owner. The user claims its staged view
+// in the destination composer. Scoped file fallbacks are visible only there.
+const staged = new Map()
+const subscribers = new Set()
+export const pendingScene = id => staged.get(id) ?? staged.get(null) ?? null
+export const subscribePendingScene = fn => { subscribers.add(fn); return () => subscribers.delete(fn) }
+export function setPendingScene(value) {
+  if (value) staged.set(value.session ?? null, value)
+  else staged.clear()
+  for (const notify of subscribers) notify()
+}
+export function dismissScene(draft) {
+  const id = draft.session ?? null
+  if (staged.get(id) !== draft) return
+  staged.delete(id)
+  for (const notify of subscribers) notify()
+}
 
-      async function askAgent() {
-        const analysis = deps.getAnalysis()
-        const meta = metaRef.current
-        const session = sessionRef.current
-        if (!meta?.injectUrl || typeof session !== 'string' || session === '') {
-          showToast(t('toast.askAgentNoSession'))
-          return
-        }
-        let snapshotPath = ''
-        let savedMetadata = null
-        try {
-          const saved = await captureScene({}, session)
-          snapshotPath = typeof saved.path === 'string' ? saved.path : ''
-          savedMetadata = saved?.metadata !== null && typeof saved?.metadata === 'object' ? saved.metadata : null
-        } catch {
-          // A fresh image is a bonus; the textual summary still helps.
-        }
-        let status = null
-        try {
-          status = await collectSceneStatus()
-        } catch {
-          status = null
-        }
-        const lines = [
-          '[Digital Earth scene context] The user is looking at this scene and will ask a follow-up about it.',
-        ]
-        if (typeof savedMetadata?.captured_at === 'string' && savedMetadata.captured_at !== '') {
-          lines.push(`Captured at: ${savedMetadata.captured_at}.`)
-        }
-        if (status !== null) {
-          const view =
-            savedMetadata?.camera !== null && typeof savedMetadata?.camera === 'object'
-              ? savedMetadata.camera
-              : status.view ?? {}
-          if (Number.isFinite(view.lon) && Number.isFinite(view.lat)) {
-            lines.push(
-              `Camera: lon=${view.lon}, lat=${view.lat}, height=${view.height} m, heading=${view.heading}°, pitch=${view.pitch}°.`,
-            )
-          }
-          const capturedLayers = Array.isArray(savedMetadata?.layers) && savedMetadata.layers.length > 0 ? savedMetadata.layers : status.layers
-          const layerText =
-            Array.isArray(capturedLayers) && capturedLayers.length > 0
-              ? capturedLayers.map((layer) => `${layer.name}${layer.visible === false ? ' (hidden)' : ''}`).join(', ')
-              : 'none'
-          lines.push(`Layers: ${layerText}.`)
-          lines.push(`Imagery: ${status.imagery?.name ?? 'none'}; terrain: ${status.terrain?.name ?? 'none'}.`)
-          const annotations = status.annotations ?? {}
-          lines.push(
-            `Agent overlays: ${annotations.drawn_features ?? 0} annotated features, ${annotations.measured_points ?? 0} measured points.`,
-          )
-        }
-        // A canvas selection is the user's current spatial context; send a compact
-        // ring so the Agent can reason about "this area" without asking for coords.
-        const selection = typeof getSelection === 'function' ? getSelection() : null
-        if (selection && selection.kind === 'point') {
-          lines.push(
-            `Selection (point): lon=${selection.lon}, lat=${selection.lat}, height=${selection.height ?? 'unknown'} m.`,
-          )
-        } else if (selection && selection.kind === 'objects' && Array.isArray(selection.rows)) {
-          lines.push(
-            `Selected overlays (${selection.rows.length}): ${selection.rows.map((row) => row.label).filter(Boolean).join('; ')}`,
-          )
-        } else if (selection && Array.isArray(selection.ring) && selection.ring.length >= 4) {
-          const rounded = selection.ring.map((point) => [Number(point[0].toFixed(6)), Number(point[1].toFixed(6))])
-          lines.push(
-            `Selection (${selection.kind ?? 'polygon'}): area=${Math.round(selection.area_m2 ?? 0)} m², perimeter=${Math.round(selection.perimeter_m ?? 0)} m, vertices=${Math.max(0, selection.ring.length - 1)}, complete=${selection.complete !== false}, approximate=${selection.approximate === true}; ring=${JSON.stringify(rounded)}`,
-          )
-        }
-        if (analysis !== null && analysis.result) {
-          const result = analysis.result
-          if (result.operation === 'profile' && result.stats) {
-            lines.push(
-              `Analysis (profile): length=${result.length_m} m, relief=${result.stats.relief_m} m, min=${result.stats.min_height} m, max=${result.stats.max_height} m, samples=${result.samples}.`,
-            )
-          } else if (result.operation === 'flood') {
-            lines.push(
-              `Analysis (flood): water=${result.water_height} m, area=${result.area_km2} km², inundated=${result.inundated_km2} km², ratio=${result.inundated_ratio}, max depth=${result.depth_max_m} m.`,
-            )
-          } else if (result.operation === 'sunlight') {
-            lines.push(
-              `Analysis (sunlight): datetime=${result.datetime}, altitude=${result.sun?.altitude_deg}°, azimuth=${result.sun?.azimuth_deg}°, shadows=${result.shadows_enabled === true ? 'on' : 'off'}.`,
-            )
-          } else if (result.operation === 'clip') {
-            lines.push(`Analysis (clip): height=${result.height} m, keep=${result.keep}.`)
-          } else if (result.operation === 'skyline') {
-            lines.push(`Analysis (skyline): max_angle=${result.max_angle_deg}°, max_distance=${result.max_distance_m} m, eye=${result.eye_height_m} m.`)
-          }
-        }
-        const shaders = shaderActiveList()
-        if (shaders.length > 0) {
-          lines.push(`Shaders: ${shaders.map((item) => `${item.layer}=${item.preset}`).join(', ')}.`)
-        }
-        if (snapshotPath !== '') {
-          lines.push(`Snapshot: ${snapshotPath}`)
-          // AI 圈选 through the normal Agent: the screenshot is a real file, so the
-          // Agent can read it and draw the result with the frozen earth_draw tool.
-          lines.push(
-            'If the user asks to identify, outline or locate what is visible, call read_image on that snapshot first. Only draw with earth_draw when geographic anchors or verified geometry support the coordinates; screen pixels alone cannot recover a precise building footprint. Ask for anchors when missing and label approximate regions. Never guess unseen geometry.',
-          )
-        }
-        lines.push('Answer from the scene state above; do not invent data that is not in it.')
-        try {
-          const response = await fetch(meta.injectUrl, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ session, text: lines.join('\n') }),
-          })
-          const data = await response.json().catch(() => null)
-          if (!response.ok || data?.ok !== true) throw new Error(data?.message ?? `HTTP ${response.status}`)
-          showToast(t(snapshotPath ? 'toast.askAgentSent' : 'toast.askAgentTextOnly'))
-        } catch (error) {
-          showToast(t('toast.askAgentFailed', { message: message(error) }))
-        }
-      }
+function composerFor(id) {
+  const scope = service('sessions')?.scope?.(id)
+  return scope?.get?.('conversation')?.input?.for(scope)
+}
 
+function pngBlob(dataUrl) {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onerror = () => reject(new Error('decode'))
+    image.onload = () => {
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = image.width
+        canvas.height = image.height
+        canvas.getContext('2d').drawImage(image, 0, 0)
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('encode')), 'image/png')
+      } catch (error) { reject(error) }
+    }
+    image.src = dataUrl
+  })
+}
 
-  return { askAgent, askSelection: (options) => askSelectionQuestion(deps, options) }
+function copyImage(image) {
+  // Start clipboard.write during the initiating gesture; decoding may finish later.
+  return navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob(image) })])
+}
+
+export async function addSceneToComposer(draft, id, t, {
+  resolveInput = composerFor, copy = copyImage, notify = () => {},
+} = {}) {
+  if (!id || (draft.session && draft.session !== id)) return false
+  const input = resolveInput(id)
+  if (!input?.insertQuote?.(draft.text)) { notify(t('draft.blocked')); return false }
+  dismissScene(draft)
+  input.focus()
+  if (!draft.image) { notify(t('draft.textOnly')); return true }
+  try {
+    await copy(draft.image)
+    input.notify('info', t('draft.paste'))
+  } catch {
+    setPendingScene({ ...draft, session: id, download: true })
+    input.notify('info', t('draft.manual'))
+  }
+  return true
+}
+
+export function describeScene(context, t) {
+  const kindKeys = { view: 'draft.kind.view', screen: 'draft.kind.screen', objects: 'draft.kind.objects', point: 'draft.kind.point' }
+  const lines = [t('draft.context') + ' · ' + t(kindKeys[context.kind] ?? 'draft.kind.region')]
+  if (context.captured_at) lines.push(t('draft.time') + ' ' + context.captured_at)
+  const camera = context.camera
+  if (Number.isFinite(camera?.lon) && Number.isFinite(camera.lat)) {
+    lines.push(t('draft.camera') + ' ' + [camera.lon, camera.lat, Number.isFinite(camera.height_m) ? Math.round(camera.height_m) + ' m' : '—'].join(', ')
+      + ' (' + [camera.heading_deg, camera.pitch_deg, camera.roll_deg].map(angle => Number.isFinite(angle) ? Math.round(angle) + '°' : '—').join(' / ') + ')')
+  }
+  if (context.visible_layers?.length) lines.push(t('draft.layers') + ' ' + context.visible_layers.join(', '))
+  if (context.kind === 'point') lines.push(t('selection.coordinates') + ' ' + [context.lon, context.lat].join(', ')
+    + (Number.isFinite(context.height_m) ? ' · ' + t('draft.ellipsoidHeight') + ' ' + context.height_m + ' m' : ''))
+  if (context.overlays?.length) lines.push(t('draft.kind.objects') + ' ' + context.overlays.map(row => row.label || row.id).join(', '))
+  if (Number.isFinite(context.area_m2_approx)) lines.push(t('selection.area') + ' ≈ ' + Math.round(context.area_m2_approx) + ' m²')
+  if (Number.isFinite(context.perimeter_m_approx)) lines.push(t('selection.perimeter') + ' ≈ ' + Math.round(context.perimeter_m_approx) + ' m')
+  if (context.ring?.length) lines.push(t('draft.bounds') + ' ' + JSON.stringify(context.ring))
+  return lines.join('\n')
+}
+
+export function createAskAgent({ getViewer, getLayers, getSession, openConversation, t, showToast }) {
+  const stage = async selection => {
+    const frame = selection ? selection.frame : captureSelectionFrame(getViewer())
+    if (!frame?.image && selection?.kind === 'screen') { showToast(t('draft.retake')); return }
+    const context = selection ? selectionContext(selection) : { kind: 'view' }
+    context.captured_at = frame?.captured_at ?? selection?.created_at ?? new Date().toISOString()
+    context.camera = frame?.camera
+    context.visible_layers = selection ? frame?.layers : getLayers()
+    const session = getSession()
+    const draft = { session, text: describeScene(context, t), image: frame?.image }
+    const leaveMapFullscreen = () => {
+      const doc = globalThis.document
+      if (doc?.fullscreenElement?.contains(getViewer()?.canvas)) void doc.exitFullscreen?.().catch(() => {})
+    }
+    if (!session) {
+      setPendingScene(draft)
+      leaveMapFullscreen()
+      openConversation()
+      showToast(t('draft.choose'))
+      return
+    }
+    try {
+      const transfer = addSceneToComposer(draft, session, t, { notify: showToast })
+      leaveMapFullscreen()
+      await transfer
+    }
+    catch { showToast(t('draft.blocked')) }
+  }
+  return { askAgent: () => stage(null), askSelection: stage }
 }

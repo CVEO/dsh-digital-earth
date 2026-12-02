@@ -67,8 +67,8 @@ function imageryHint(config, settings) {
   return hint ? textOf(hint) : null
 }
 
-test('工具目录：八个入口，顺序稳定、字段齐全、未知 id 不伪造', () => {
-  assert.deepEqual(catalog.TOOL_IDS, ['measure', 'select', 'annotation', 'parse', 'analysis', 'compare', 'effects', 'view'])
+test('工具目录：空间分析独立入口，顺序稳定、字段齐全、未知 id 不伪造', () => {
+  assert.deepEqual(catalog.TOOL_IDS, ['measure', 'select', 'annotation', 'parse', 'profile', 'sunlight', 'flood', 'clip', 'skyline', 'earthwork', 'compare', 'effects', 'view'])
   assert.equal(new Set(catalog.TOOL_IDS).size, catalog.TOOL_IDS.length)
   assert.deepEqual(catalog.TOOL_ENTRIES.map((entry) => entry.id), catalog.TOOL_IDS)
   for (const entry of catalog.TOOL_ENTRIES) {
@@ -76,8 +76,8 @@ test('工具目录：八个入口，顺序稳定、字段齐全、未知 id 不�
     assert.equal(typeof entry.hintKey, 'string')
     assert.equal(typeof entry.icon, 'string')
     // The annotation entry borrows the annotation.* copy it shares with its body.
-    assert.ok(/^(tools|annotation)\./.test(entry.labelKey))
-    assert.ok(/^(tools|annotation)\./.test(entry.hintKey))
+    assert.ok(/^(tools|annotation|analysis|profile|sun)\./.test(entry.labelKey))
+    assert.ok(/^(tools|annotation|analysis|profile|sun)\./.test(entry.hintKey))
   }
   assert.equal(catalog.toolEntry('measure'), catalog.TOOL_ENTRIES[0])
   assert.equal(catalog.toolEntry('nope'), null)
@@ -148,12 +148,12 @@ test('i18n：新文案中英齐全，五个分组标签不再带层级后缀', (
   const keys = [
     'tools.measure',
     'tools.select',
-    'tools.analysis',
+    'analysis.title.profile',
     'tools.effects',
     'tools.view',
     'tools.measureHint',
     'tools.selectHint',
-    'tools.analysisHint',
+    'tools.floodHint',
     'tools.effectsHint',
     'tools.viewHint',
     'tools.windowMinimize',

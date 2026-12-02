@@ -7,9 +7,27 @@ import { dataMenuItems } from './data-menu.js'
 import { outputMenuItems } from './toolbar-output.js'
 import { viewMenuItems } from './toolbar-view.js'
 import { ToolbarQuick } from './toolbar-quick.js'
-import { ToolbarSettings } from './toolbar-settings.js'
 
 const h = React.createElement
+
+/**
+ * The panel CSS caps dropdown height with a viewport guess (min(360px, 55vh)),
+ * but the console itself can be much shorter — and an over-tall panel is clipped
+ * by .mv-root, not scrolled. On open, measure the room actually left under the
+ * panel inside .mv-root and let the list use it, so a tall console shows every
+ * row (no scrolling needed) while a short one still scrolls.
+ */
+export function fitMenuPanel(el) {
+  if (!el || typeof el.getBoundingClientRect !== 'function') return
+  const rect = el.getBoundingClientRect()
+  if (!rect.height) return
+  const root = typeof el.closest === 'function' ? el.closest('.mv-root') : null
+  const bound = root && typeof root.getBoundingClientRect === 'function' ? root.getBoundingClientRect() : null
+  const limit = bound && bound.height ? bound.bottom : typeof window !== 'undefined' ? window.innerHeight : 0
+  if (!limit) return
+  const room = Math.floor(limit - rect.top - 12)
+  if (room >= 180) el.style.maxHeight = `${Math.min(room, 640)}px`
+}
 
 export function TopBar({
   t,
@@ -27,7 +45,8 @@ export function TopBar({
   closePanelLabel = '',
   closePanelDanger = false,
   onOpenSettings,
-  onToggleChrome,
+  showAddHint,
+  dismissAddHint,
 }) {
   const closeMenu = () => setOpenMenu(null)
   const menu = (id, label, items, icon) =>
@@ -44,20 +63,27 @@ export function TopBar({
           'aria-expanded': openMenu === id,
           'aria-label': label,
           title: label,
-          onClick: () => setOpenMenu(openMenu === id ? null : id),
+          onClick: () => {
+            if (id === 'data') dismissAddHint?.()
+            setOpenMenu(openMenu === id ? null : id)
+          },
         },
         icon ? h('span', { className: 'mv-btn-icon', 'aria-hidden': true }, icon) : null,
         h('span', { className: 'mv-btn-label' }, `${label} ▾`),
       ),
+      id === 'data' && showAddHint && !openMenu
+        ? h('aside', { className: 'mv-add-hint mv-glass' }, t('panel.empty.hint'),
+            h('button', { type: 'button', className: 'mv-icon-btn', onClick: dismissAddHint, 'aria-label': t('panel.empty.dismiss') }, '×'))
+        : null,
       openMenu === id
-        ? h('div', { className: 'mv-menu-panel mv-glass', role: 'menu', 'aria-label': label }, items)
+        ? h('div', { className: 'mv-menu-panel mv-glass', role: 'menu', 'aria-label': label, ref: fitMenuPanel }, items)
         : null,
     )
 
   return h(
     'div',
     { key: 'top', className: `mv-top${openMenu ? ' menu-open' : ''}` },
-    h(
+    panelLabel ? h(
       'div',
       { key: 'head', className: 'mv-top-head' },
       panelDetail && typeof onBack === 'function'
@@ -89,35 +115,27 @@ export function TopBar({
             '✕',
           )
         : null,
-    ),
+    ) : null,
     h(
       'div',
       { ref: menuRef, className: 'mv-actions' },
       menu(
         'data',
-        t('btn.data'),
+        t('btn.add'),
         dataMenuItems({ h, MenuItem, t, closeMenu, ...data }),
-        h(GlyphIcon, { name: 'folder' }),
+        h(GlyphIcon, { name: 'add' }),
       ),
-      menu('view', t('btn.view'), viewMenuItems({ h, MenuItem, t, closeMenu, ...view }), h(GlyphIcon, { name: 'view' })),
-      menu('output', t('btn.output'), outputMenuItems({ h, MenuItem, t, closeMenu, ...output }), h(GlyphIcon, { name: 'export' })),
-      h('i', { key: 's1', className: 'mv-sep' }),
       h('div', { key: 'quick', className: 'mv-quick', role: 'group', 'aria-label': t('panel.title') }, h(ToolbarQuick, { t, ...quick })),
-      h('i', { key: 's2', className: 'mv-sep' }),
-      h(ToolbarSettings, { t, setSettingsOpen: onOpenSettings }),
-      h(
-        'button',
-        {
-          key: 'hide-chrome',
-          type: 'button',
-          className: 'mv-icon-btn mv-chrome-hide',
-          title: `${t('dock.hideChrome')} (H)`,
-          'aria-label': t('dock.hideChrome'),
-          'aria-keyshortcuts': 'H',
-          onClick: onToggleChrome,
-        },
-        h(GlyphIcon, { name: 'hide' }),
-      ),
+      menu('more', t('menu.more'), [
+        h('span', { key: 'output-section', className: 'mv-menu-section' }, t('btn.output')),
+        ...outputMenuItems({ h, MenuItem, t, closeMenu, ...output }),
+        h('span', { key: 'view-section', className: 'mv-menu-section' }, t('btn.view')),
+        ...viewMenuItems({ h, MenuItem, t, closeMenu, ...view }),
+        h('span', { key: 'manage-section', className: 'mv-menu-section' }, t('menu.manage')),
+        data?.agentOverlayCount > 0 && h(MenuItem, { key: 'clearAgent', danger: true, onClick: () => { closeMenu(); data.onClearAgent() } }, t('menu.clearAgent')),
+        h('div', { key: 'settings-pin', className: 'mv-menu-pin', role: 'none' },
+          h(MenuItem, { key: 'settings', onClick: () => { closeMenu(); onOpenSettings() } }, t('btn.settings'))),
+      ], h('span', { 'aria-hidden': true }, '•••')),
     ),
   )
 }

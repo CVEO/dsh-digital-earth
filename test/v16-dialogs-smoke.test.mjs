@@ -1,3 +1,4 @@
+import { MAP_SOURCE_TYPES } from '../src/shared/map-sources.js'
 /**
  * v1.6 dialog render smoke — catches ReferenceError/TypeError that only happen when
  * a dialog is opened (the panel's main render never mounts them).
@@ -41,9 +42,9 @@ function loadDialogs() {
   source = source.replace(/^import[^\n]*\n/gm, '')
   source = source.replace(/export \{([^}]*)\}/, 'return { $1 }')
   // eslint-disable-next-line no-new-func
-  const factory = new Function('React', 'clone', 'FALLBACK_ABOUT', 'readAutoOpen', 'writeAutoOpen', 'useDialogA11y', source)
+  const factory = new Function('React', 'clone', 'FALLBACK_ABOUT', 'readAutoOpen', 'writeAutoOpen', 'useDialogA11y', 'SOURCE_TYPES', 'ResourceConnectionFields', source)
   // The shared hook returns a ref; the smoke test only needs a stable shape.
-  return factory(fakeReact(), clone, FALLBACK_ABOUT, () => false, () => {}, () => ({ current: null }))
+  return factory(fakeReact(), clone, FALLBACK_ABOUT, () => false, () => {}, () => ({ current: null }), MAP_SOURCE_TYPES, () => null)
 }
 
 const CONFIG = {

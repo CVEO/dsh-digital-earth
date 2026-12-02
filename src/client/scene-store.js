@@ -1,3 +1,5 @@
+import { normalizeTone } from './scene/imagery-tone.js'
+import { migrateModelShader, readTerrainEffect } from './shader/terrain-effect.js'
 /**
  * scene-store.js — authored module of the Digital Earth client half.
  *
@@ -44,7 +46,7 @@
       (typeof layer.source.path === 'string' || typeof layer.source.url === 'string')
 
     const SNAPSHOT_ANALYSIS_ACTIONS = ['profile', 'flood', 'sunlight']
-    const SNAPSHOT_EXTRA_ANALYSIS_ACTIONS = ['clip', 'skyline']
+    const SNAPSHOT_EXTRA_ANALYSIS_ACTIONS = ['clip', 'skyline', 'earthwork']
 
     const isSnapshotAnalysis = (analysis) =>
       analysis !== null &&
@@ -125,12 +127,10 @@
             (command) => command !== null && typeof command === 'object' && typeof command.mode === 'string' && Array.isArray(command.points),
           )
         : []
+      const retiredContours = Array.isArray(snapshot.shaders) && snapshot.shaders.some(item =>
+        isSnapshotShader(item) && [item.preset].flat().includes('contour'))
       const shaders = Array.isArray(snapshot.shaders)
-        ? snapshot.shaders.filter(isSnapshotShader).map((item) => ({
-            layer: item.layer,
-            preset: Array.isArray(item.preset) ? item.preset.slice() : item.preset,
-            params: item.params !== null && typeof item.params === 'object' ? item.params : {},
-          }))
+        ? snapshot.shaders.filter(isSnapshotShader).flatMap(migrateModelShader)
         : []
       const compaction = normalizeSnapshotCompaction(snapshot.compacted)
       const rasterFrames = normalizeSnapshotRasterFrames(snapshot.rasterFrames)
@@ -142,6 +142,9 @@
         layers,
         annotations: { draw, measure },
         analysis: isSnapshotAnalysis(snapshot.analysis) ? snapshot.analysis : null,
+        ...(snapshot.imageryTone ? { imageryTone: normalizeTone(snapshot.imageryTone) } : {}),
+        ...(retiredContours ? { retiredContours: true } : {}),
+        ...(readTerrainEffect(snapshot.terrainEffect) ? { terrainEffect: snapshot.terrainEffect } : {}),
         shaders,
       }
     }
@@ -208,6 +211,7 @@
       'note',
       'feature_id',
       'source',
+      'height_mode', 'height_datum', 'height_source', 'terrain_offset_m',
       'extruded',
       'height_m',
       'base_height_m',

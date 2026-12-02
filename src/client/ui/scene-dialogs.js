@@ -49,6 +49,7 @@ export function SceneDialogs({
       onClose: onCloseAdd,
       onOpenLocal: workbench?.openLocal,
       onOpenUrl: workbench?.openUrl,
+      onOpenIon: workbench?.openIon,
       recentDirs,
       onOpenRecent: workbench?.openRecent,
       onPickLocalTiles: () => workbench?.pickLocalTiles?.({ withMeta: true }),

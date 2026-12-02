@@ -32,6 +32,6 @@ export function ToolbarQuick({ t, showLayers, showTools, showPlaces, showResult,
     entry('tools', h(ToolsIcon), t('btn.tools'), onToggleTools, showTools, showTools ? t('btn.toolsHide') : t('btn.toolsShow')),
     entry('places', h(GlyphIcon, { name: 'search' }), t('places.title'), onTogglePlaces, showPlaces, showPlaces ? t('btn.panelHide') : t('btn.panelShow')),
     // D8: with nothing in the result tab the destination stays inert.
-    entry('result', h(ToolEntryIcon, { kind: 'analysis' }), t('panel.tab.result'), onOpenResult, showResult, resultDisabled ? t('btn.resultEmpty') : t('panel.tab.result'), resultDisabled, resultUnread && !resultDisabled),
+    !resultDisabled && entry('result', h(ToolEntryIcon, { kind: 'analysis' }), t('panel.tab.result'), onOpenResult, showResult, resultDisabled ? t('btn.resultEmpty') : t('panel.tab.result'), resultDisabled, resultUnread && !resultDisabled),
   )
 }

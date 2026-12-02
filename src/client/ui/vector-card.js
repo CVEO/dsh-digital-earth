@@ -23,7 +23,7 @@ const h = React.createElement
  * attributes / delete / export / send to chat) when the descriptor carries the
  * command + feature it came from.
  */
-export function VectorCard({ selection, onClose, onChange, onDelete, onExport, onSendToChat, t, embedded = false }) {
+export function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, onExport, onProfile, onSendToChat, t, embedded = false }) {
   const feature = selection?.feature ?? null
   const command = selection?.command ?? null
   const editable = Boolean(selection && feature && command)
@@ -43,6 +43,11 @@ export function VectorCard({ selection, onClose, onChange, onDelete, onExport, o
   const savedExtrusion = annotationExtrusionOf(feature)
   const savedAttrs = React.useMemo(() => extractCustomAttributes(feature), [feature])
 
+  const hasZ = positions => Array.isArray(positions) && positions.length > 0 && (Array.isArray(positions[0]) ? positions.every(hasZ) : Number.isFinite(positions[2]))
+  const savedMode = feature?.properties?.height_mode ?? (feature?.properties?.mode3d && hasZ(feature?.geometry?.coordinates) ? 'absolute' : 'legacy_ground')
+  const savedOffset = feature?.properties?.terrain_offset_m ?? 0
+  const [heightMode, setHeightMode] = React.useState(savedMode)
+  const [offsetInput, setOffsetInput] = React.useState(String(savedOffset))
   const [name, setName] = React.useState('')
   const [note, setNote] = React.useState('')
   const [kind, setKind] = React.useState('point')
@@ -63,6 +68,8 @@ export function VectorCard({ selection, onClose, onChange, onDelete, onExport, o
   })
 
   React.useEffect(() => {
+    setHeightMode(savedMode)
+    setOffsetInput(String(savedOffset))
     setName(savedName)
     setNote(savedNote)
     setKind(savedKind)
@@ -138,10 +145,10 @@ export function VectorCard({ selection, onClose, onChange, onDelete, onExport, o
 
   const dirty =
     editable &&
-    heightValid &&
+    heightValid && (heightMode !== 'terrain_offset' || (offsetInput.trim() && Number.isFinite(Number(offsetInput)))) &&
     coordsValid &&
     !attrsInvalid &&
-    (name.trim() !== savedName ||
+    (heightMode !== savedMode || (heightMode === 'terrain_offset' && Number(offsetInput) !== savedOffset) || name.trim() !== savedName ||
       note.trim() !== savedNote ||
       kind !== savedKind ||
       style !== savedStyle ||
@@ -166,6 +173,8 @@ export function VectorCard({ selection, onClose, onChange, onDelete, onExport, o
       kind,
       style,
     }
+    if (heightMode !== savedMode) patch.height_mode = heightMode
+    if (heightMode === 'terrain_offset') patch.terrain_offset_m = Number(offsetInput)
     if (isPolygon) {
       if (extruded) {
         patch.extruded = true
@@ -244,6 +253,13 @@ export function VectorCard({ selection, onClose, onChange, onDelete, onExport, o
       ? h(
           'div',
           { className: 'mv-vector-edit' },
+          h('label', null, h('span', null, t('annotation.heightMode')), h('select', { value: heightMode, onChange: e => setHeightMode(e.target.value) },
+            ...(savedMode === 'legacy_ground' ? ['legacy_ground', 'absolute', 'terrain', 'terrain_offset'] : ['absolute', 'terrain', 'terrain_offset']).map(mode => h('option', { key: mode, value: mode, disabled: mode === 'absolute' && !hasZ(feature.geometry.coordinates) }, t(`annotation.${mode}`))))),
+          !hasZ(feature.geometry.coordinates) && onSampleTerrain ? h('button', { type: 'button', className: 'mv-cta', disabled: busy || dirty, onClick: async () => {
+            setBusy(true)
+            try { await onSampleTerrain(feature.geometry) } finally { setBusy(false) }
+          } }, t('annotation.sampleTerrain')) : null,
+          heightMode === 'terrain_offset' ? h('label', null, h('span', null, t('annotation.offset')), h('input', { type: 'number', value: offsetInput, onChange: e => setOffsetInput(e.target.value) })) : null,
           h(
             'label',
             null,
@@ -484,6 +500,8 @@ export function VectorCard({ selection, onClose, onChange, onDelete, onExport, o
             },
             t('annotation.export'),
           ),
+          geomType === 'LineString' && typeof onProfile === 'function' &&
+            h('button', { type: 'button', className: 'mv-btn', onClick: () => onProfile(feature.geometry.coordinates) }, t('analysis.title.profile')),
           typeof onSendToChat === 'function'
             ? h(
                 'button',

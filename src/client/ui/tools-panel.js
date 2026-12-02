@@ -172,7 +172,6 @@ export function ToolsPanel({
             ]),
           ),
           h(ToolsExtensionHost, { key: 'extension', surfaceId, sessionId, docked, t }),
-          h('p', { className: 'mv-tools-hint' }, t('tools.independentHint')),
         ),
     indexMinimized
       ? null

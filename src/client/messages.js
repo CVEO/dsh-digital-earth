@@ -1,3 +1,5 @@
+import { ION_MESSAGES } from './messages-ion.js'
+import { EFFECT_MESSAGES } from './messages-effects.js'
 /**
  * messages.js — authored module of the Digital Earth client half.
  *
@@ -38,7 +40,7 @@ import { DOCK_MESSAGES } from './messages-dock.js'
         'btn.shaderHide': '关闭视觉特效',
         'btn.measure': '量测',
         'btn.screenshot': '截图',
-        'btn.askAgent': '问 Agent',
+        'btn.askAgent': '将当前视图加入对话',
         'btn.reset': '复位',
         'btn.settings': '设置',
         'btn.close': '关闭',
@@ -380,8 +382,8 @@ import { DOCK_MESSAGES } from './messages-dock.js'
         'shader.layerAuto': '最上可见图层（自动）',
         'shader.presetLabel': '效果',
         'shader.preset.height-false-color': '高程渐变',
-        'shader.preset.contour': '等高线（实验）',
-        'shader.preset.scan': '高度扫描',
+        'shader.preset.contour': '等高线',
+        'shader.preset.scan': '高度扫描（演示）',
         'shader.preset.water': '水面波纹',
         'shader.preset.water-depth': '水深配色',
         'shader.targetChip': '作用于 {name}',
@@ -417,9 +419,6 @@ import { DOCK_MESSAGES } from './messages-dock.js'
         'shader.noLayers': '先加载 3D Tiles 图层，再应用视觉特效。',
         'shader.singleHint': '每个图层只保留一个特效；应用后可在图层行查看或清除。',
         'toast.captureSaved': '已生成 {width}×{height} 截图：{path}',
-        'toast.askAgentSent': '截图与场景摘要已发送，请在对话中输入问题。',
-        'toast.askAgentFailed': '发送场景失败：{message}',
-        'toast.askAgentNoSession': '请先打开一个会话，再使用「问 Agent」。',
         'toast.reportSaved': '场景报告已保存：{path}',
         'toast.reportOpened': '场景报告已在右侧打开。',
         'toast.reportFailed': '导出报告失败：{message}',
@@ -439,6 +438,8 @@ import { DOCK_MESSAGES } from './messages-dock.js'
     ...ANNOTATION_MESSAGES.zh,
     ...EXPORT_MESSAGES.zh,
     ...PROFILE_MESSAGES.zh,
+    ...EFFECT_MESSAGES.zh,
+    ...ION_MESSAGES.zh,
       },
       en: {
         'panel.title': 'Digital Earth',
@@ -462,7 +463,7 @@ import { DOCK_MESSAGES } from './messages-dock.js'
         'btn.shaderHide': 'Close visual effects',
         'btn.measure': 'Measure',
         'btn.screenshot': 'Snapshot',
-        'btn.askAgent': 'Ask Agent',
+        'btn.askAgent': 'Add current view to chat',
         'btn.reset': 'Reset',
         'btn.settings': 'Settings',
         'btn.close': 'Close',
@@ -808,8 +809,8 @@ import { DOCK_MESSAGES } from './messages-dock.js'
         'shader.layerAuto': 'Top visible layer (auto)',
         'shader.presetLabel': 'Effect',
         'shader.preset.height-false-color': 'Elevation ramp',
-        'shader.preset.contour': 'Contours (experimental)',
-        'shader.preset.scan': 'Height scan',
+        'shader.preset.contour': 'Contours',
+        'shader.preset.scan': 'Height scan (demo)',
         'shader.preset.water': 'Water ripples',
         'shader.preset.water-depth': 'Depth ramp',
         'shader.targetChip': 'on {name}',
@@ -845,9 +846,6 @@ import { DOCK_MESSAGES } from './messages-dock.js'
         'shader.noLayers': 'Load a 3D Tiles layer before applying a visual effect.',
         'shader.singleHint': 'One effect per layer; view or clear it from the layer row after applying.',
         'toast.captureSaved': 'Saved {width}×{height} snapshot: {path}',
-        'toast.askAgentSent': 'Screenshot and scene summary sent. Enter your question in the chat.',
-        'toast.askAgentFailed': 'Could not send the scene: {message}',
-        'toast.askAgentNoSession': 'Open a conversation first to use Ask Agent.',
         'toast.reportSaved': 'Scene report saved: {path}',
         'toast.reportOpened': 'Scene report opened in the right panel.',
         'toast.reportFailed': 'Could not export the report: {message}',
@@ -867,6 +865,8 @@ import { DOCK_MESSAGES } from './messages-dock.js'
     ...ANNOTATION_MESSAGES.en,
     ...EXPORT_MESSAGES.en,
     ...PROFILE_MESSAGES.en,
+    ...EFFECT_MESSAGES.en,
+    ...ION_MESSAGES.en,
       },
     }
 

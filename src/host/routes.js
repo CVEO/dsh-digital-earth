@@ -6,7 +6,8 @@
 import { resolve, sep } from 'node:path'
 import { promises as fs } from 'node:fs'
 import { Readable, pipeline } from 'node:stream'
-import { createPlaceHandler } from './place-search.js'
+import { createPlaceHandler, fetchConnection, resolveConnection } from './place-search.js'
+import { createProviderResourceHandler, PROVIDER_RESOURCES } from './provider-resources.js'
 import { ABOUT } from './about.js'
 import { API, BRIDGE_ROUTE, CAPTURE_ROUTE, CESIUM_DIR, CESIUM_ROUTE, DIRECTORIES_ROUTE, EXPORT_ROUTE, EXPORT_VECTOR_CHAT_ROUTE, EXPORT_VECTOR_ROUTE, FILES_ROUTE, INJECT_ROUTE, INSPECT_ROUTE, MAX_REMOTE_QUERY, MODELS_DIR, MODELS_ROUTE, PANEL_HEADER, REMOTE_PROXY_MAX_BYTES, REMOTE_PROXY_TIMEOUT_MS, REMOTE_ROUTE, REPORT_ROUTE, SCENE_ROUTE, SOURCES_ROUTE, TILES_ROUTE, TOKEN, VISION_CONFIG_ROUTE, VISION_MODELS_ROUTE } from './constants.js'
 import { blockedHost, decodeSegment, fromB64, isFilesystemRoot, isSafeOpenedDirectory, isUncPath, realPathOr, segments, toB64 } from './paths.js'
@@ -17,7 +18,6 @@ import { directoriesHandler } from './directories.js'
 import { injectHandler } from './inject.js'
 import { createVisionBatchHandler, createVisionConfigHandler, createVisionHandler, createVisionInstancesHandler } from './vision.js'
 import { createModelCacheManager, createVisionModelsHandler } from './vision/model-cache.js'
-import { createSelectionQuestionHandler } from './selection-question.js'
 import { inspectHandler } from './inspect/handler.js'
 import { requestPath, requestQuery, sendJson, sendText, serveFile, subPath } from './http.js'
 import { saveSourcesHandler, sourcesHandler } from './sources.js'
@@ -76,8 +76,8 @@ function metaHandler(req, res) {
     visionConfigUrl: `${VISION_CONFIG_ROUTE}/${TOKEN}`,
     visionModelsUrl: `${VISION_MODELS_ROUTE}/${TOKEN}`,
     modelsBase: `${MODELS_ROUTE}/${TOKEN}/`,
+    providerResourceBase: PROVIDER_RESOURCES,
     placesUrl: `${API}/places/${TOKEN}`,
-    questionUrl: `${API}/selection-question/${TOKEN}`,
     // Scene reports are written by the host under DSH_HOME/exports.
     reportUrl: `${REPORT_ROUTE}/${TOKEN}`,
     // Page-only "take away" evidence-pack destination (never a model-facing URL).
@@ -412,6 +412,7 @@ export function registerRoutes(ctx, { allowedDirs, bridge, directories, getServi
       register('prefix', MODELS_ROUTE, modelsHandler),
       register('prefix', TILES_ROUTE, (req, res) => tilesHandler(req, res, allowedDirs)),
       register('prefix', REMOTE_ROUTE, remoteHandler),
+      register('prefix', PROVIDER_RESOURCES, createProviderResourceHandler({ lookup: resolveConnection, streamRemoteBody, fetchConnection })),
       register('exact', `${API}/scan`, (req, res) => scanHandler(req, res, allowedDirs, directories.rememberScannedDirectory)),
       register('exact', `${SOURCES_ROUTE}/${TOKEN}`, (req, res) =>
         req.method === 'GET' ? sourcesHandler(req, res) : req.method === 'PUT' ? saveSourcesHandler(req, res) : sendText(res, 405, 'method not allowed'),
@@ -427,7 +428,6 @@ export function registerRoutes(ctx, { allowedDirs, bridge, directories, getServi
       register('exact', `${VISION_CONFIG_ROUTE}/${TOKEN}`, createVisionConfigHandler(ctx, { getService })),
       register('exact', `${VISION_MODELS_ROUTE}/${TOKEN}`, createVisionModelsHandler(modelCache)),
       register('exact', `${API}/places/${TOKEN}`, createPlaceHandler()),
-      register('exact', `${API}/selection-question/${TOKEN}`, createSelectionQuestionHandler(ctx, { getService })),
       register('exact', `${REPORT_ROUTE}/${TOKEN}`, reportHandler),
       register('exact', `${EXPORT_ROUTE}/${TOKEN}`, evidenceExportHandler),
       register('exact', `${EXPORT_VECTOR_ROUTE}/${TOKEN}`, vectorExportHandler),

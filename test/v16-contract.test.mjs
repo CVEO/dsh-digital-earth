@@ -106,8 +106,8 @@ test('工具契约：仍是七个工具，scene 12 个 action，analyze 4 个，
   const sceneActions = [...sceneBlock[1].matchAll(/^\s{2}([a-z]+):/gm)].map((match) => match[1])
   assert.deepEqual(sceneActions, ['status', 'list', 'load', 'remove', 'visible', 'basemap', 'terrain', 'fly', 'reset', 'pick', 'inspect', 'report', 'frame'])
 
-  assert.deepEqual([...ANALYZE_ACTIONS], ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear'])
-  assert.deepEqual([...SHADER_PRESETS], ['height-false-color', 'contour', 'scan', 'water', 'water-depth'])
+  assert.deepEqual([...ANALYZE_ACTIONS], ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear', 'earthwork'])
+  assert.deepEqual([...SHADER_PRESETS], ['height-false-color', 'clay', 'hillshade', 'scan', 'water', 'water-depth'])
 })
 
 // ---------------------------------------------------------------------------

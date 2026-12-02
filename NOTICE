@@ -38,3 +38,8 @@ features the user starts send data out: AI 2D instance extraction and "send view
 to AI" upload a nadir panel capture to the chosen vision-model service (the DSH
 model or a custom OpenAI-compatible endpoint), and place search sends the typed
 query to the selected provider.
+
+Geocoder coordinate conversion uses gcoord 1.0.7, copyright (c) 2018-present,
+Jiulong Hu. HTTP proxy transport uses undici, copyright (c) Matteo Collina
+and Undici contributors. Both packages use the MIT License. Their license texts
+are reproduced in THIRD-PARTY.md and included with the installed dependencies.

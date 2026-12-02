@@ -107,6 +107,7 @@ function createSelectionSession(viewer) {
     }
   }
   const notifyCommit = (selection) => {
+    if (selection?.frame) selection.frame.layers = tool.deps?.getSceneLayers?.() ?? []
     tool.deps?.onCommit?.(selection)
     emit('commit', selection)
   }

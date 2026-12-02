@@ -109,11 +109,11 @@ export function RightStack({
   const prevResultRef = React.useRef(analysis?.result)
   const detailToolId = !showToolIndex ? activeToolId : null
   const lockedByTool = Boolean(detailToolId) && state.activeTab === 'tools'
-  const analysisInitiator = detailToolId === 'measure' || detailToolId === 'analysis'
+  const analysisInitiator = detailToolId === analysis?.operation
   React.useEffect(() => {
     const result = analysis?.result
     if (result && result !== prevResultRef.current) {
-      dispatch({ type: 'resultArrived', busy: busy || (lockedByTool && !analysisInitiator) })
+      dispatch({ type: 'resultArrived', busy: !analysisInitiator && (busy || lockedByTool) })
     }
     prevResultRef.current = result
   }, [analysis?.result, busy, lockedByTool, analysisInitiator])
@@ -182,6 +182,7 @@ export function RightStack({
               h(ToolBody, {
                 t,
                 ...(toolsPanel ?? {}),
+                active: !state.collapsed && state.activeTab === 'tools',
                 entryId: activeToolId,
                 openRequest: toolsPanel?.openRequest?.id === activeToolId ? toolsPanel.openRequest : null,
               }),

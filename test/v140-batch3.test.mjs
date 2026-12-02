@@ -95,9 +95,9 @@ const applyPreset = (preset, extra = {}) => ({ action: 'apply', preset, ...extra
 
 test('shader 常量：三个动作与五个预设的冻结顺序', () => {
   assert.deepEqual(SHADER_ACTIONS, ['apply', 'reset', 'list'])
-  assert.deepEqual(SHADER_PRESETS, ['height-false-color', 'contour', 'scan', 'water', 'water-depth'])
+  assert.deepEqual(SHADER_PRESETS, ['height-false-color', 'clay', 'hillshade', 'scan', 'water', 'water-depth'])
   assert.match(host, /export const SHADER_ACTIONS = \['apply', 'reset', 'list'\]/)
-  assert.match(host, /export const SHADER_PRESETS = \['height-false-color', 'contour', 'scan', 'water', 'water-depth'\]/)
+  assert.match(host, /export const SHADER_PRESETS = MODEL_EFFECTS/)
 })
 
 test('shader：list 只返回 action，reset 缺省/指定图层且 layer 去空白', () => {
@@ -123,12 +123,8 @@ test('shader：五预设默认值与显式边界值按契约透传', () => {
     min_height: -1000,
     max_height: 9000,
   })
-  assert.deepEqual(shaderArgs(applyPreset('contour')), { action: 'apply', preset: 'contour', interval: 20 })
-  assert.deepEqual(shaderArgs(applyPreset('contour', { interval: 500 })), {
-    action: 'apply',
-    preset: 'contour',
-    interval: 500,
-  })
+  rejectsShader(applyPreset('contour'), /unknown preset/)
+  assert.deepEqual(shaderArgs(applyPreset('clay')), { action: 'apply', preset: 'clay' })
   assert.deepEqual(shaderArgs(applyPreset('scan')), { action: 'apply', preset: 'scan', speed: 1 })
   assert.deepEqual(shaderArgs(applyPreset('scan', { speed: 0.1 })), { action: 'apply', preset: 'scan', speed: 0.1 })
   assert.deepEqual(shaderArgs(applyPreset('water')), {
@@ -149,8 +145,6 @@ test('shader：五预设默认值与显式边界值按契约透传', () => {
   assert.deepEqual(shaderArgs(applyPreset('water-depth')), {
     action: 'apply',
     preset: 'water-depth',
-    water_height: 0,
-    depth_max: 50,
   })
   assert.deepEqual(shaderArgs(applyPreset('water-depth', { water_height: 321.5, depth_max: 500 })), {
     action: 'apply',
@@ -179,8 +173,8 @@ test('shader：height-false-color 可只给单边界，同时给出必须 min<ma
 })
 
 test('shader：数值参数范围与有限数类型全部拒绝', () => {
-  rejectsShader(applyPreset('contour', { interval: 0.9 }), /outside 1\.\.500/)
-  rejectsShader(applyPreset('contour', { interval: 500.1 }), /outside 1\.\.500/)
+  assert.throws(() => shaderArgs({ surface: 'terrain', ...applyPreset('contour', { interval: 0.9 }) }), /1\.\.500/)
+  assert.throws(() => shaderArgs({ surface: 'terrain', ...applyPreset('contour', { interval: 500.1 }) }), /1\.\.500/)
   rejectsShader(applyPreset('scan', { speed: 0.09 }), /outside 0\.1\.\.10/)
   rejectsShader(applyPreset('scan', { speed: 10.1 }), /outside 0\.1\.\.10/)
   rejectsShader(applyPreset('water', { amplitude: 0.09 }), /outside 0\.1\.\.5/)
@@ -190,13 +184,13 @@ test('shader：数值参数范围与有限数类型全部拒绝', () => {
   rejectsShader(applyPreset('height-false-color', { min_height: -1000.1 }), /outside -1000\.\.9000/)
   rejectsShader(applyPreset('height-false-color', { max_height: 9000.1 }), /outside -1000\.\.9000/)
   for (const value of ['200', Number.NaN, Number.POSITIVE_INFINITY, true]) {
-    rejectsShader(applyPreset('contour', { interval: value }), /must be a finite number/)
+    assert.throws(() => shaderArgs({ surface: 'terrain', ...applyPreset('contour', { interval: value }) }), /interval/)
   }
 })
 
 test('shader：跨预设参数按预设白名单拒绝，并给出可执行 next:', () => {
-  rejectsShader(applyPreset('contour', { speed: 1 }), /action "apply" does not accept "speed"/)
-  rejectsShader(applyPreset('contour', { min_height: 0 }), /action "apply" does not accept "min_height"/)
+  rejectsShader(applyPreset('clay', { speed: 1 }), /action "apply" does not accept "speed"/)
+  rejectsShader(applyPreset('clay', { min_height: 0 }), /action "apply" does not accept "min_height"/)
   rejectsShader(applyPreset('water', { interval: 20 }), /action "apply" does not accept "interval"/)
   rejectsShader(applyPreset('scan', { amplitude: 1 }), /action "apply" does not accept "amplitude"/)
   rejectsShader(applyPreset('height-false-color', { interval: 20 }), /action "apply" does not accept "interval"/)
@@ -267,7 +261,7 @@ test('宿主：earth_shader schema 11 属性、required action、additionalPrope
   const params = block(shaderSource, 'const SHADER_PARAMETERS = {', '\n}')
   const properties = [...params.matchAll(/^    ([a-z_]+): \{/gm)].map((match) => match[1])
   assert.deepEqual(properties, [
-    'action', 'layer', 'preset', 'min_height', 'max_height', 'interval', 'speed', 'amplitude', 'opacity', 'water_height', 'depth_max',
+    'surface', 'action', 'layer', 'preset', 'min_height', 'max_height', 'interval', 'speed', 'amplitude', 'opacity', 'water_height', 'depth_max',
   ])
   assert.match(params, /enum: SHADER_ACTIONS/)
   assert.match(params, /enum: SHADER_PRESETS/)
@@ -295,8 +289,8 @@ test('宿主：earth_shader schema 11 属性、required action、additionalPrope
   assert.match(params, /default \$\{SHADER_DEFAULT_SPEED\}/)
   assert.match(params, /default \$\{SHADER_DEFAULT_AMPLITUDE\}/)
   assert.match(params, /default \$\{SHADER_DEFAULT_OPACITY\}/)
-  assert.match(params, /default \$\{SHADER_DEFAULT_WATER_HEIGHT\}/)
-  assert.match(params, /default \$\{SHADER_DEFAULT_DEPTH_MAX\}/)
+  assert.match(params, /midpoint of layer range/)
+  assert.match(params, /half of layer range/)
   // 模型面不得出现任意着色器源码字段。
   assert.doesNotMatch(params, /glsl|fragmentShader|vertexShader|shaderSource/i)
 })
@@ -334,7 +328,7 @@ test('系统提示词：≤1600、六工具名齐全、shader 一句，且无 Da
   assert.match(prompt, /Seven tools drive it/)
   assert.match(
     prompt,
-    /earth_shader applies whitelisted presets \(height-false-color, contour, scan, water, water-depth\), lists or resets; no custom GLSL\./,
+    /earth_shader applies whitelisted presets \(height-false-color, clay, hillshade, scan, water, water-depth\), lists or resets; no custom GLSL\./,
   )
   // B1/B2 语义必须保留，B3 只追加 shader 一句。
   assert.match(prompt, /pass the absolute path directly to earth_scene load\/inspect/)
@@ -359,7 +353,7 @@ test('回归：earth_scene 13 action（含 report/frame），earth_analyze 契�
   ])
   assert.doesNotMatch(scene, /authorize|skyline|shader/)
 
-  assert.deepEqual(ANALYZE_ACTIONS, ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear'])
+  assert.deepEqual(ANALYZE_ACTIONS, ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear', 'earthwork'])
   assert.equal(normalizeAnalyzeRequest({ action: 'clear' }).args.action, 'clear')
   assert.throws(
     () => normalizeAnalyzeRequest({ action: 'shader' }),
@@ -368,7 +362,7 @@ test('回归：earth_scene 13 action（含 report/frame），earth_analyze 契�
   assert.match(host, /const ANALYZE_TIMEOUT_MS = 30000/)
   assert.match(host, /scope\.tools\.register\(createAnalyzeTool\(bridge\)\)/)
   const analyzeParams = block(analyzeSource, 'const ANALYZE_PARAMETERS = {', '\n}')
-  assert.equal([...analyzeParams.matchAll(/^    ([a-z_]+): \{/gm)].length, 13)
+  assert.equal([...analyzeParams.matchAll(/^    ([a-z_]+): \{/gm)].length, 17)
   assert.doesNotMatch(analyzeParams, /preset|min_height|interval|amplitude|opacity/)
 })
 
@@ -419,25 +413,25 @@ test('client shader 校验：白名单/默认值/范围/跨预设/reset/list 多
   // 校验函数返回 Error 而不是 throw，调用方统一决定桥错误包装。
   assert.doesNotMatch(validate, /\bthrow\b/)
 
-  assert.match(client, /const SHADER_PRESETS = \['height-false-color', 'contour', 'scan', 'water', 'water-depth'\]/)
+  assert.match(client, /const SHADER_PRESETS = MODEL_EFFECTS/)
   assert.match(client, /const SHADER_PARAM_LIMITS = \{/)
   assert.match(client, /min_height: \[-1000, 9000\]/)
-  assert.match(client, /interval: \[1, 500\]/)
+  assert.doesNotMatch(readRepoFile('src/client/shader/presets.js'), /u_interval/)
   assert.match(client, /speed: \[0\.1, 10\]/)
   assert.match(client, /amplitude: \[0\.1, 5\]/)
   assert.match(client, /opacity: \[0\.05, 1\]/)
   assert.match(client, /water_height: \[-1000, 9000\]/)
   assert.match(client, /depth_max: \[0\.5, 500\]/)
   const defaults = block(client, 'const SHADER_PRESET_DEFAULTS = {', '\n    }')
-  assert.match(defaults, /contour: \{ interval: 20 \}/)
+  assert.match(defaults, /clay: \{\}/)
   assert.match(defaults, /scan: \{ speed: 1 \}/)
   assert.match(defaults, /water: \{ speed: 1, amplitude: 1, opacity: 0\.75 \}/)
-  assert.match(defaults, /'water-depth': \{ water_height: 0, depth_max: 50 \}/)
+  assert.match(defaults, /'water-depth': \{\}/)
 })
 
 test('client 五预设：仅片元 fragmentMain、只改 diffuse/alpha、源码 ≤8 KB、uniform 按预设齐全', () => {
   const sources = evalObjectLiteral(client, 'const SHADER_FRAGMENT_SOURCES = {', '//#endregion shader core')
-  assert.deepEqual(Object.keys(sources), ['height-false-color', 'contour', 'scan', 'water', 'water-depth'])
+  assert.deepEqual(Object.keys(sources), ['height-false-color', 'clay', 'hillshade', 'scan', 'water', 'water-depth'])
   for (const preset of SHADER_PRESETS) {
     const source = sources[preset]
     assert.equal(typeof source, 'string', `${preset} 源码必须是字符串`)
@@ -448,7 +442,7 @@ test('client 五预设：仅片元 fragmentMain、只改 diffuse/alpha、源码 
     assert.doesNotMatch(source, /attribute |varying |void vertexMain|gl_Position/)
   }
   assert.match(sources['height-false-color'], /length\(fsInput\.attributes\.positionWC\)/)
-  assert.match(sources.contour, /fract\(height \/ spacing\)/)
+  assert.equal(sources.contour, undefined)
   assert.match(sources.scan, /u_time/)
   assert.doesNotMatch(sources.water, /material\.alpha/)
   assert.match(client, /const SHADER_SOURCE_LIMIT = 8 \* 1024/)
@@ -462,7 +456,7 @@ test('client 五预设：仅片元 fragmentMain、只改 diffuse/alpha、源码 
   assert.match(uniforms, /presets\.includes\('height-false-color'\) \|\| presets\.includes\('scan'\)/)
   assert.match(uniforms, /uniforms\.u_minHeight/)
   assert.match(uniforms, /uniforms\.u_maxHeight/)
-  assert.match(uniforms, /uniforms\.u_interval = \{ type: Cesium\.UniformType\.FLOAT, value: params\.interval \?\? 20 \}/)
+  assert.doesNotMatch(uniforms, /u_interval/)
   assert.match(uniforms, /presets\.includes\('scan'\) \|\| presets\.includes\('water'\)/)
   assert.match(uniforms, /uniforms\.u_speed/)
   assert.match(uniforms, /uniforms\.u_time = \{ type: Cesium\.UniformType\.FLOAT, value: 0 \}/)
@@ -473,8 +467,8 @@ test('client 五预设：仅片元 fragmentMain、只改 diffuse/alpha、源码 
   assert.match(sources['water-depth'], /u_depthMax/)
   assert.match(sources['water-depth'], /submerged/)
   assert.match(uniforms, /presets\.includes\('water-depth'\)/)
-  assert.match(uniforms, /uniforms\.u_waterHeight = \{ type: Cesium\.UniformType\.FLOAT, value: params\.water_height \?\? 0 \}/)
-  assert.match(uniforms, /uniforms\.u_depthMax = \{ type: Cesium\.UniformType\.FLOAT, value: params\.depth_max \?\? 50 \}/)
+  assert.match(uniforms, /params\.water_height \?\? \(range\.minimum \+ range\.maximum\) \/ 2/)
+  assert.match(uniforms, /params\.depth_max \?\? shaderClamp/)
 })
 
 test('client 高程：positionWC 相对数据中心 ECEF、boundingSphere 估算、0..200 回退并夹到 -1000..9000', () => {
@@ -511,7 +505,7 @@ test('client 引擎：CustomShader 构造、同层覆盖保留最初 previous、
   assert.match(apply, /layer\.tileset\.customShader = previous \?\? undefined/)
   assert.match(apply, /shaderEntriesRef\.current\.set\(layer\.id, \{/)
   assert.match(apply, /ensureShaderTick\(\)/)
-  assert.match(apply, /return shaderResult\('apply', request\.preset, layer\.name\)/)
+  assert.match(apply, /shaderResult\('apply', request\.preset, layer\.name\)/)
   // 构造失败与赋值失败都必须带下一步，不允许留下半失效图层。
   assert.match(apply, /预设着色器构造失败/)
   assert.match(apply, /预设应用失败/)
@@ -583,11 +577,11 @@ test('client 工作台：可见图层/五预设可叠加/按预设并集参数/�
   assert.match(card, /t\('shader\.targetHint'\)/)
   assert.match(card, /t\(`shader\.preset\.\$\{preset\}`\)/)
   // v1.6 工作台 2.0：滑杆 + 缩略图 + 目标图层 + 顺序 + 实时预览 + 原图对比。
-  for (const key of ['minHeight', 'maxHeight', 'interval', 'speed', 'amplitude', 'opacity', 'waterHeight', 'depthMax']) {
+  for (const key of ['minHeight', 'maxHeight', 'speed', 'amplitude', 'opacity', 'waterHeight', 'depthMax']) {
     assert.match(card, new RegExp(`sliderField\\('${key}'`))
   }
-  assert.match(card, /const thumb = \(preset\) =>/)
-  assert.match(card, /className: 'thumb-svg'/)
+  assert.match(client, /function shaderThumbnail\(preset\)/)
+  assert.match(client, /className: 'thumb-svg'/)
   assert.match(card, /t\('shader\.targetAuto'/)
   assert.match(card, /t\('shader\.layerAutoNamed'/)
   assert.match(card, /t\('shader\.orderLabel'\)/)
@@ -616,7 +610,7 @@ test('client 工作台：可见图层/五预设可叠加/按预设并集参数/�
   const form = block(client, 'const [shaderForm, setShaderForm] = React.useState({', '\n      })')
   assert.match(form, /layerId: ''/)
   assert.match(form, /preset: 'height-false-color'/)
-  assert.match(form, /interval: '20'/)
+  assert.doesNotMatch(form, /interval: /)
   assert.match(form, /speed: '1'/)
   assert.match(form, /amplitude: '1'/)
   assert.match(form, /opacity: '0\.75'/)
@@ -629,7 +623,7 @@ test('client 工作台：可见图层/五预设可叠加/按预设并集参数/�
   assert.match(wiring, /const selected = Array\.isArray\(form\.preset\) \? form\.preset : \[form\.preset\]/)
   assert.match(wiring, /const has = \(preset\) => selected\.includes\(preset\)/)
   assert.match(wiring, /if \(has\('height-false-color'\)\)/)
-  assert.match(wiring, /if \(has\('water-depth'\)\)/)
+  assert.match(wiring, /if \(has\('water-depth'\) \|\| has\('water'\)\)/)
   assert.match(wiring, /const result = await shaderCommand\(buildShaderFormArgs\(getForm\(\)\)\)/)
   assert.match(wiring, /shaderCommand\(\{ action: 'reset', layer: resolved\.id \}\)/)
   assert.match(wiring, /export function moveShaderPreset\(form, preset, delta\)/)
@@ -731,11 +725,11 @@ test('client 接线与 i18n：七 toolview 含 earth_shader、摘要键、shader
 // QA 边界
 // ---------------------------------------------------------------------------
 
-test('QA 边界：不新增依赖，分析/着色器状态进入持久化场景快照', () => {
+test('QA 边界：依赖范围明确，分析/着色器状态进入持久化场景快照', () => {
   const pkg = JSON.parse(packageText)
-  assert.equal(pkg.dependencies, undefined)
-  // v1.5：client.js 由 src/client 构建为单一产物，esbuild 是唯一的构建期依赖。
-  assert.deepEqual(Object.keys(pkg.devDependencies ?? {}), ['esbuild'])
+  assert.deepEqual(Object.keys(pkg.dependencies ?? {}).sort(), ['gcoord', 'undici'])
+  // v1.5：client.js 由 src/client 构建为单一产物，测地算法由 esbuild 内联。
+  assert.deepEqual(Object.keys(pkg.devDependencies ?? {}), ['esbuild', 'geographiclib-geodesic'])
   assert.equal(pkg.scripts.test, 'node --test')
   assert.match(pkg.scripts.check, /node --check index\.js/)
   assert.match(pkg.scripts.check, /node --check client\.js/)
@@ -744,8 +738,8 @@ test('QA 边界：不新增依赖，分析/着色器状态进入持久化场景�
   // so a remounted panel redraws them; only the command, never the entities.
   const snapshot = block(client, 'const currentSceneSnapshot = () => {', 'const saveSceneSnapshot')
   assert.match(snapshot, /analysis: analysisCommandRef\.current/)
-  assert.match(snapshot, /shaders: \[\.\.\.shaderEntriesRef\.current\.values\(\)\]/)
-  assert.match(snapshot, /preset: entry\.preset/)
+  assert.match(snapshot, /shaders: shaderEntriesRef\.current/)
+  assert.match(client, /preset: entry\.preset/)
   assert.match(client, /const saveSceneSnapshot = \(forceHost = false\) => \{/)
   assert.match(client, /restoreSceneSnapshot\(snapshot\)/)
   assert.match(client, /await shaderCommand\(\{ action: 'apply', preset: item\.preset, layer: item\.layer/)

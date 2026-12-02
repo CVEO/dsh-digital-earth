@@ -69,6 +69,7 @@ export function ViewerDialogs({
     settingsOpen && sources && defaults
       ? h(SourcesDialog, {
           key: 'settings',
+          initialProvider: settingsOpen?.provider,
           config: sources,
           defaults,
           environmentDark,

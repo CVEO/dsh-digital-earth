@@ -150,7 +150,7 @@ test('the Data menu shows address actions and history before recent folders and 
   })
   // v1.8：菜单按 添加 / 最近 / 管理 分组，组标签是本地化 key。
   const groupLabels = items.filter((item) => item.type === 'span').map((item) => item.children[0])
-  assert.deepEqual(groupLabels, ['menu.recent', 'menu.manage'])
+  assert.deepEqual(groupLabels, ['menu.recent'])
   // “加载地址…”是显式动作，必须排在“最近”分组之前，历史只做快捷方式。
   const openUrlIndex = items.findIndex((item) => item.children?.[0] === 'menu.loadAddress')
   const recentLabelIndex = items.findIndex((item) => item.type === 'span' && item.children?.[0] === 'menu.recent')
@@ -167,10 +167,9 @@ test('the Data menu shows address actions and history before recent folders and 
   // B1 数据菜单瘦身：场景报告移到「输出」，数据菜单只管数据。
   assert.ok(!items.some((item) => item.children?.[0] === 'menu.report'))
   assert.ok(!items.some((item) => item.children?.[0] === 'tool.clear'))
-  const clear = items.find((item) => item.children?.[0] === 'menu.clearAgent')
-  clear.props.onClick()
-  assert.deepEqual(calls.slice(-2), ['close', 'clearAgent'])
-  assert.ok(items.some((item) => item.type === 'i'), 'the separator survives the extraction')
+  assert.ok(!items.some(item => item.children?.[0] === 'menu.clearAgent'))
+  assert.ok(readRepoFile('src/client/ui/topbar.js').includes("key: 'clearAgent'"))
+
 })
 
 test('ViewerSurface remembers only remotely loaded addresses and the data menu shows the recent group label', () => {
