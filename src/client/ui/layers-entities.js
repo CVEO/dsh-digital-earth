@@ -294,6 +294,7 @@ export function LayersEntities({
       id: rowId(row),
       name: row.label,
       meta: row.detail,
+      off: row.hidden === true,
       lead: h(
         React.Fragment,
         null,
@@ -303,9 +304,17 @@ export function LayersEntities({
       trail: flyButton(row),
       menu: [
         { key: 'fly', label: t('btn.flyTo'), onClick: () => onFlyAgentOverlay?.(row.kind, row.index) },
+        onToggleOverlayVisible
+          ? {
+              key: 'visible',
+              label: t('btn.visible'),
+              checked: row.hidden !== true,
+              onClick: () => onToggleOverlayVisible(row.kind, row.index, row.hidden === true),
+            }
+          : null,
         { key: 'sep', sep: true },
         { key: 'remove', label: t('layers.removeFromScene'), danger: true, onClick: () => onRemoveAgentOverlay?.(row.kind, row.index) },
-      ],
+      ].filter(Boolean),
       menuOpen: rowMenu.openId === rowId(row),
       onMenuToggle: rowMenu.setOpenId,
       onNameClick: () => onFlyAgentOverlay?.(row.kind, row.index),
@@ -390,6 +399,40 @@ export function LayersEntities({
     })
   }
 
+  const overlayGroupEye = (rows) => {
+    const anyVisible = rows.some((row) => row.hidden !== true)
+    const disabled = rows.length === 0 || !onToggleOverlayVisible
+    return h(RowEye, {
+      t,
+      visible: rows.length === 0 ? true : anyVisible,
+      disabled,
+      onToggle: () => {
+        const nextVisible = !anyVisible
+        for (const row of rows) {
+          if ((row.hidden !== true) !== nextVisible) {
+            onToggleOverlayVisible?.(row.kind, row.index, nextVisible)
+          }
+        }
+      },
+    })
+  }
+
+  const contentLayers = Array.isArray(layers) ? layers : []
+  const anyContentVisible = contentLayers.some((layer) => layer.visible !== false)
+  const contentGroupEye = h(RowEye, {
+    t,
+    visible: contentLayers.length === 0 ? true : anyContentVisible,
+    disabled: contentLayers.length === 0 || !onToggleLayer,
+    onToggle: () => {
+      const nextVisible = !anyContentVisible
+      for (const layer of contentLayers) {
+        if ((layer.visible !== false) !== nextVisible) {
+          onToggleLayer?.(layer.id)
+        }
+      }
+    },
+  })
+
   return h(
     'div',
     { key: 'list-3d', className: 'mv-layer-list', ref: rowMenu.ref },
@@ -405,6 +448,7 @@ export function LayersEntities({
         actions: h(
           React.Fragment,
           null,
+          overlayGroupEye(annotations),
           onQuickAnnotate ? action('pen', t('annotation.quickDraw'), onQuickAnnotate) : null,
           clearButton(t('layers.clearAnnotations'), annotations.length, annotations.length === 0, onClearAnnotations),
         ),
@@ -424,6 +468,7 @@ export function LayersEntities({
         actions: h(
           React.Fragment,
           null,
+          overlayGroupEye(measurements),
           onOpenMeasure ? action('ruler', t('btn.measure'), onOpenMeasure) : null,
           clearButton(t('layers.clearMeasurements'), measurements.length, measurements.length === 0, onClearMeasurements),
         ),
@@ -437,18 +482,19 @@ export function LayersEntities({
         t,
         id: 'content',
         title: t('layers.content'),
-        count: groupCount(layers),
+        count: groupCount(contentLayers),
         open: openContent,
         onToggle: toggleContent,
         actions: h(
           React.Fragment,
           null,
-          layers.length > 0 ? action('frame', t('layers.frameAll'), onFrameAll) : null,
+          contentGroupEye,
+          contentLayers.length > 0 ? action('frame', t('layers.frameAll'), onFrameAll) : null,
           action('add', t('layers.addLayer'), () => onAddLayer?.('3d')),
         ),
         empty: t('layers.contentEmpty'),
       },
-      layers.length > 0 ? layers.map(contentRow) : null,
+      contentLayers.length > 0 ? contentLayers.map(contentRow) : null,
     ),
   )
 }

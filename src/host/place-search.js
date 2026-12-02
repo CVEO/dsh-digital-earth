@@ -258,8 +258,9 @@ export function validateProviders(entries) {
   return out
 }
 
-export function createPlaceHandler({ fetchImpl = fetch, env = process.env, keyFile = PLACE_KEY_FILE, now = Date.now } = {}) {
+export function createPlaceService({ fetchImpl = fetch, env = process.env, keyFile = PLACE_KEY_FILE, now = Date.now } = {}) {
   const cache = new Map()
+  let configRevision = 0
   let nextNominatim = 0
   let proxyAgent
   const managedToken = label(env.TIANDITU_TOKEN)
@@ -342,7 +343,47 @@ export function createPlaceHandler({ fetchImpl = fetch, env = process.env, keyFi
     return { url, cacheKey: url.href, parse: osmResults }
   }
 
-  return async function places(req, res) {
+  async function search(body, requestSignal) {
+    const startedAtRevision = configRevision
+    const query = typeof body?.query === 'string' ? body.query.trim() : ''
+    if (!query || query.length > 160) throw fail(400, 'input')
+    const language = body.language === 'zh' ? 'zh' : 'en'
+    const config = await readConfig()
+    const wanted = body?.provider === undefined || body?.provider === '' ? '' : label(body.provider)
+    if (wanted && !config.providers.some((entry) => entry.id === wanted)) throw fail(400, 'input')
+    const resolved = wanted || defaultProvider(config)
+    const entry = config.providers.find((item) => item.id === resolved)
+    // Only enabled providers are queried; the panel also filters its list, so
+    // this is the guard for a stale client or a hand-written request.
+    if (!entry || !entry.enabled) throw fail(400, 'disabled')
+    // Region refine is adapter specific: Tianditu takes a 9-digit adcode, Amap a 6-digit city code.
+    const regionText = body.region == null || body.region === '' ? null : String(body.region)
+    if (regionText && !(entry.type === 'tianditu' ? /^\d{9}$/.test(regionText) : entry.type === 'amap' ? /^\d{6}$/.test(regionText) : false)) throw fail(400, 'input')
+    const { url, cacheKey, parse } = requestUrl(entry, query, regionText, language)
+    const hit = cache.get(cacheKey)
+    if (hit && hit.expires > now()) return { provider: entry.id, type: entry.type, results: hit.rows }
+    if (entry.type === 'nominatim') {
+      if (now() < nextNominatim) throw fail(429, 'rate')
+      nextNominatim = now() + 1100
+    }
+    const proxy = await proxyDispatcher(entry.type)
+    const headers = { 'User-Agent': USER_AGENT, Accept: 'application/json' }
+    const timeout = AbortSignal.timeout(12000)
+    const signal = requestSignal ? AbortSignal.any([requestSignal, timeout]) : timeout
+    const response = await fetchImpl(url, { ...(proxy && { dispatcher: proxy }), headers, redirect: 'error', signal })
+    if (response.status === 429) throw fail(429, 'rate')
+    if (NEEDS_KEY.has(entry.type) && [401, 403].includes(response.status)) throw fail(403, 'denied')
+    if (NEEDS_KEY.has(entry.type) && response.status === 400) throw fail(400, 'rejected')
+    if (!response.ok) throw fail(502, 'provider')
+    const rows = parse(await response.json())
+    if (startedAtRevision === configRevision) {
+      cache.set(cacheKey, { rows, expires: now() + 86400000 })
+      if (cache.size > 256) cache.delete(cache.keys().next().value)
+    }
+    return { provider: entry.id, type: entry.type, results: rows }
+  }
+
+  async function places(req, res) {
     if (req.headers?.[PANEL_HEADER] !== '1') return sendJson(res, 403, { error: 'forbidden' })
     try {
       if (req.method === 'GET') return sendJson(res, 200, describe(await readConfig()))
@@ -393,43 +434,29 @@ export function createPlaceHandler({ fetchImpl = fetch, env = process.env, keyFi
         }
         if (!changed) throw fail(400, 'input')
         await writeJsonAtomic(keyFile, next, { mode: 0o600 })
+        configRevision += 1
+        cache.clear()
         return sendJson(res, 200, describe(next))
       }
 
-      const query = typeof body?.query === 'string' ? body.query.trim() : ''
-      if (!query || query.length > 160) throw fail(400, 'input')
-      const language = body.language === 'zh' ? 'zh' : 'en'
-      const config = await readConfig()
-      const wanted = body?.provider === undefined || body?.provider === '' ? '' : label(body.provider)
-      if (wanted && !config.providers.some((entry) => entry.id === wanted)) throw fail(400, 'input')
-      const resolved = wanted || defaultProvider(config)
-      const entry = config.providers.find((item) => item.id === resolved)
-      // Only enabled providers are queried; the panel also filters its list, so
-      // this is the guard for a stale client or a hand-written request.
-      if (!entry || !entry.enabled) throw fail(400, 'disabled')
-      // Region refine is adapter specific: Tianditu takes a 9-digit adcode, Amap a 6-digit city code.
-      const regionText = body.region == null || body.region === '' ? null : String(body.region)
-      if (regionText && !(entry.type === 'tianditu' ? /^\d{9}$/.test(regionText) : entry.type === 'amap' ? /^\d{6}$/.test(regionText) : false)) throw fail(400, 'input')
-      const { url, cacheKey, parse } = requestUrl(entry, query, regionText, language)
-      const hit = cache.get(cacheKey)
-      if (hit && hit.expires > now()) return sendJson(res, 200, { results: hit.rows })
-      if (entry.type === 'nominatim') {
-        if (now() < nextNominatim) throw fail(429, 'rate')
-        nextNominatim = now() + 1100
-      }
-      const proxy = await proxyDispatcher(entry.type)
-      const headers = { 'User-Agent': USER_AGENT, Accept: 'application/json' }
-      const response = await fetchImpl(url, { ...(proxy && { dispatcher: proxy }), headers, redirect: 'error', signal: AbortSignal.timeout(12000) })
-      if (response.status === 429) throw fail(429, 'rate')
-      if (NEEDS_KEY.has(entry.type) && [401, 403].includes(response.status)) throw fail(403, 'denied')
-      if (NEEDS_KEY.has(entry.type) && response.status === 400) throw fail(400, 'rejected')
-      if (!response.ok) throw fail(502, 'provider')
-      const rows = parse(await response.json())
-      cache.set(cacheKey, { rows, expires: now() + 86400000 })
-      if (cache.size > 256) cache.delete(cache.keys().next().value)
-      return sendJson(res, 200, { results: rows })
+      const { results } = await search(body, req.signal)
+      return sendJson(res, 200, { results })
     } catch (err) {
       return sendJson(res, err.status || 502, { error: err.status ? err.code : 'provider' })
     }
   }
+  async function listProviders() {
+    const config = await readConfig()
+    return config.providers.filter((entry) => entry.enabled).map((entry) => ({
+      source: 'place:' + entry.id,
+      name: entry.name || entry.id,
+      ready: !NEEDS_KEY.has(entry.type) || Boolean(keyOf(entry)),
+    }))
+  }
+
+  return { handle: places, search, listProviders }
+}
+
+export function createPlaceHandler(options) {
+  return createPlaceService(options).handle
 }

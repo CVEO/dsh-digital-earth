@@ -382,6 +382,19 @@ const sourceFrameCount = (source) =>
               })),
           }),
         ),
+        h('label', { className: 'mv-toggle' },
+          h('span', { className: 'text' },
+            h('b', null, t('settings.agentSelect')),
+            h('span', null, t('settings.agentSelectHint'))),
+          h('input', {
+            type: 'checkbox',
+            checked: draft.settings.agentSelect === true,
+            onChange: (event) => {
+              const agentSelect = event.target.checked
+              setDraft((current) => ({ ...current, settings: { ...current.settings, agentSelect } }))
+            },
+          }),
+        ),
         field(
           t('settings.quality'),
           h(

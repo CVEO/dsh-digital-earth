@@ -9,8 +9,18 @@ import { MESSAGES } from './messages.js'
 import { setAppCtx } from './runtime.js'
 import { digitalEarthClientApi } from './scene/extension-bridge.js'
 import { extractInitialSceneParam, normalizeInitialScene } from './scene/initial-scene.js'
+import {
+  SELECTION_CAPSULE_DOCK_ID,
+  SELECTION_CAPSULE_KEY,
+  selectionCapsuleUserTextRule,
+} from './scene/selection-capsule.js'
 import { ViewerIcon } from './ui/icons.js'
 import { EarthTabBody, ViewerPanel } from './ui/layout.js'
+import {
+  SelectionCapsuleNode,
+  SelectionComposerDock,
+  installSelectionCapsuleCss,
+} from './ui/selection-capsule.js'
 import { EarthToolRow, HeaderButton, ensureToolCss, openEarthPanel, openEarthPanelWithScene } from './ui/tool-row.js'
 
 const h = React.createElement
@@ -29,6 +39,7 @@ const h = React.createElement
         const translate = ctx.locale.bind(NS)
         // The chat rows live outside the panel, so their styles must be global.
         ensureToolCss()
+        ctx.effect(installSelectionCapsuleCss, 'digital-earth: selection capsule styles')
         // Expose a safe client handle so sibling plugins or host scripts can open
         // the panel with an explicit initial scene; cleaned up on hot reload.
         if (typeof window !== 'undefined') {
@@ -130,6 +141,33 @@ const h = React.createElement
         })
         if (typeof ctx.provide === 'function') { // render-smoke's fake ctx has no `provide`
           ctx.effect(() => ctx.provide('digitalEarthClient', digitalEarthClientApi), 'digital-earth: client extension service')
+        }
+        // Optional DSH conversation capsule slots: fold `[Digital Earth selected context]`
+        // JSON into an inline entity capsule and show active session selections in the
+        // additive `conversation.composer.dock` list slot (never replacing the single
+        // `conversation.input.attachments` slot).
+        if (typeof ctx.inject === 'function') {
+          ctx.inject(['uiConversation'], (convScope) => {
+            const userText = convScope.uiConversation?.userText
+            if (userText && typeof userText.register === 'function') {
+              convScope.effect(
+                () => userText.register(selectionCapsuleUserTextRule),
+                'dsh-digital-earth: selection capsule userText rule',
+              )
+            }
+            convScope.slots?.inject?.('conversation.user.text.node', () =>
+              convScope.slots.register(
+                { name: 'conversation.user.text.node', key: SELECTION_CAPSULE_KEY, priority: 100, locale: NS },
+                SelectionCapsuleNode,
+              ),
+            )
+            convScope.slots?.inject?.('conversation.composer.dock', () =>
+              convScope.slots.register(
+                { name: 'conversation.composer.dock', id: SELECTION_CAPSULE_DOCK_ID, order: 20, locale: NS },
+                SelectionComposerDock,
+              ),
+            )
+          })
         }
       },
     }

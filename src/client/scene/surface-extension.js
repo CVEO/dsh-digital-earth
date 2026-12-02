@@ -25,6 +25,7 @@
  */
 import { applyCameraPose, readCameraPose } from './camera-pose.js'
 import { useSurfaceExtensionBinding } from './extension-bridge.js'
+import { bindSelectionCapsule } from './selection-capsule-binding.js'
 
 const noop = () => {}
 
@@ -151,7 +152,8 @@ export function buildSurfaceDeps(handles = {}) {
 
 /** Register this panel's surface; returns the stable `surfaceId` for UI props. */
 export function useViewerSurfaceExtension(handles) {
-  return useSurfaceExtensionBinding(buildSurfaceDeps(handles))
+  return useSurfaceExtensionBinding(buildSurfaceDeps(handles), (sessionId) =>
+    bindSelectionCapsule(sessionId, handles.subscribeViewerReady))
 }
 
 /**

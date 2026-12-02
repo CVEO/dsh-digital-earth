@@ -7,6 +7,10 @@
  * injected so the module holds no React state and cannot pin a stale viewer.
  */
 import { clearExtractionOverlay, runAgentExtraction } from './agent-extract.js'
+import { pickFromCaptureView } from './capture-view.js'
+import { canvasCssSize } from './screen-coords.js'
+import { pickViewportPoints } from './screen-pick.js'
+import { selectSceneLayer } from './select-layer.js'
 
 export function createCommandBridge(deps) {
   const cesiumRef = { get current() { return deps.getCesium() } }
@@ -87,6 +91,8 @@ export function createCommandBridge(deps) {
           const metadata = saved.metadata !== null && typeof saved.metadata === 'object' && !Array.isArray(saved.metadata) ? saved.metadata : null
           const metadataCamera = metadata?.camera !== null && typeof metadata?.camera === 'object' && !Array.isArray(metadata.camera) ? metadata.camera : null
           const metadataCenter = metadata?.center !== null && typeof metadata?.center === 'object' && !Array.isArray(metadata.center) ? metadata.center : null
+          const metadataCorners = metadata?.corners_wgs84 !== null && typeof metadata?.corners_wgs84 === 'object' && !Array.isArray(metadata.corners_wgs84) ? metadata.corners_wgs84 : null
+          const metadataRect = metadata?.view_rectangle !== null && typeof metadata?.view_rectangle === 'object' && !Array.isArray(metadata.view_rectangle) ? metadata.view_rectangle : null
           return {
             path: saved.path,
             url: redactUrl(saved.url),
@@ -96,9 +102,16 @@ export function createCommandBridge(deps) {
             hud_hidden: saved.hud !== true,
             layers_visible: layersRef.current.filter((layer) => layer.visible).length,
             view: status.view,
+            ...(typeof metadata?.capture_id === 'string' ? { capture_id: metadata.capture_id } : {}),
             captured_at: typeof metadata?.captured_at === 'string' ? metadata.captured_at : null,
             camera: metadataCamera ?? status.view,
             center: metadataCenter,
+            corners_wgs84: metadataCorners,
+            view_rectangle: metadataRect,
+            ground_resolution_m_per_px: typeof metadata?.ground_resolution_m_per_px === 'number' && Number.isFinite(metadata.ground_resolution_m_per_px)
+              ? metadata.ground_resolution_m_per_px
+              : null,
+            height_reference: typeof metadata?.height_reference === 'string' ? metadata.height_reference : 'ellipsoid',
             layers: Array.isArray(metadata?.layers) ? metadata.layers : [],
             metadata_path: typeof saved.metadata_path === 'string' ? saved.metadata_path : null,
           }
@@ -261,16 +274,45 @@ export function createCommandBridge(deps) {
           const heading = clampNumber(args.heading, 0, -360, 360)
           const pitch = clampNumber(args.pitch, -45, -90, 90)
           const duration = clampNumber(args.duration, 1.2, 0, 5)
-          viewer.camera.flyTo({
-            destination: Cesium.Cartesian3.fromDegrees(args.lon, args.lat, height),
-            orientation: {
-              heading: Cesium.Math.toRadians(heading),
-              pitch: Cesium.Math.toRadians(pitch),
-              roll: 0,
-            },
-            duration,
-          })
-          await delay(duration * 1000 + 200)
+          const destination = Cesium.Cartesian3.fromDegrees(args.lon, args.lat, height)
+          const orientation = {
+            heading: Cesium.Math.toRadians(heading),
+            pitch: Cesium.Math.toRadians(pitch),
+            roll: 0,
+          }
+          const hidden =
+            (typeof document !== 'undefined' && document.visibilityState === 'hidden') ||
+            canvasCssSize(viewer) === null
+          if (hidden || duration === 0) {
+            // Synchronous setView avoids requestAnimationFrame throttling when
+            // the panel is hidden or an instant move is requested.
+            viewer.camera.setView({ destination, orientation })
+            try { viewer.render?.() } catch {}
+          } else {
+            await new Promise((resolve) => {
+              let settled = false
+              const finish = () => {
+                if (settled) return
+                settled = true
+                clearTimeout(timer)
+                resolve()
+              }
+              const timer = setTimeout(() => {
+                // If rAF stalled mid-flight (e.g. tab hidden), snap cleanly to
+                // the requested camera pose instead of returning a stale view.
+                try { viewer.camera.setView({ destination, orientation }) } catch {}
+                finish()
+              }, Math.round(duration * 1000) + 800)
+              viewer.camera.flyTo({
+                destination,
+                orientation,
+                duration,
+                complete: finish,
+                cancel: finish,
+              })
+            })
+            try { viewer.render?.() } catch {}
+          }
           return { view: (await collectSceneStatus()).view }
         }
         if (action === 'reset') {
@@ -311,11 +353,31 @@ export function createCommandBridge(deps) {
           }
         }
         if (action === 'pick') {
-          const position = new Cesium.Cartesian2(
-            Math.round(viewer.canvas.clientWidth / 2),
-            Math.round(viewer.canvas.clientHeight / 2),
-          )
-          return pickResult(position)
+          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+            throw new Error(
+              '[panel_hidden] Digital Earth window or tab is hidden in the background; depth buffer picking is unavailable. next: Bring the Digital Earth window or tab to the foreground and retry earth_scene action=pick.',
+            )
+          }
+          const size = canvasCssSize(viewer, { requireLayout: true })
+          if (!size) {
+            throw new Error(
+              '[panel_hidden] Digital Earth panel is not visible. next: Switch to the Digital Earth panel and retry earth_scene action=pick.',
+            )
+          }
+          const normalized = ({ u, v }) => ({
+            u: clampNumber(u, 0.5, 0, 1),
+            v: clampNumber(v, 0.5, 0, 1),
+          })
+          const batch = Array.isArray(args.points) && args.points.length > 0
+          const points = batch ? args.points.map(normalized) : [normalized(args)]
+          const pick = () => pickViewportPoints({ viewer, Cesium, size, points, overlays: agentOverlayRef.current, pickResult })
+          const results = args.capture_id
+            ? pickFromCaptureView(viewer, session ?? deps.getSession?.(), args.capture_id, pick)
+            : pick()
+          const provenance = args.capture_id ? { capture_id: args.capture_id } : {}
+          return batch
+            ? { ...provenance, count: results.length, height_reference: 'ellipsoid', viewport_css: size, results }
+            : { ...provenance, ...results[0] }
         }
         if (action === 'draw') {
           // Agent clear is scoped: it only removes what earlier earth_draw calls
@@ -370,6 +432,7 @@ export function createCommandBridge(deps) {
         // v1.8 Stage 1: the Host extension service asks for the committed
         // selection so a sibling plugin can act on it without touching the
         // Cesium viewer. Only a normalized, JSON-safe copy leaves the panel.
+        if (action === 'select_layer') return selectSceneLayer(agentOverlayRef.current, args)
         if (action === 'get_selection') {
           const sel = typeof getSelection === 'function' ? getSelection() : null
           return normalizeSelection(sel)

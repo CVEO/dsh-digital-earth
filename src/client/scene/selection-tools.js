@@ -29,6 +29,7 @@ const SELECTION_COLOR = '#22d3ee'
 const MIN_DRAG_PX = 4
 
 export function cancelSelection(viewer) { if (viewer) sessions.get(viewer)?.cancel() }
+export function clearViewerSelection(viewer) { if (viewer) sessions.get(viewer)?.clear() }
 export function disposeSelection(viewer) { if (viewer) sessions.get(viewer)?.dispose() }
 
 /** True while a selection gesture is installing its own canvas handler. */
@@ -470,7 +471,9 @@ function createSelectionSession(viewer) {
     }
     cancel()
     tool.deps?.onActivate?.()
+    const hadSelection = state.selection !== null
     clearSelection()
+    if (hadSelection) emit('clear')
     state.mode = mode === 'point' || mode === 'polygon' || mode === 'objects' ? mode : 'rect'
     state.dragStart = null
     state.polygonPath = []

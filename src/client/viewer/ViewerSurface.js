@@ -1345,7 +1345,7 @@ const TOOL_WINDOW_OF_MODE = {
         onFinishTool: () => setToolMode(null),
         formatValue,
         layerLabel,
-        // "识别模式" route: the click lands in ui/selection-overlay.js.
+        getVectorDescriptor: (entity) => vectorRef.current?.describe(entity),
         onIdentify: (position) => selectionApiRef.current?.(position),
         onProfilePoint: (position) => profileTool.onPoint(position),
         onOverlayClick: (position) => vectorRef.current?.click(position),
