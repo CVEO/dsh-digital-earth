@@ -13,7 +13,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { ANALYZE_ACTIONS, normalizeAnalyzeRequest } from '../src/host/tools/analyze.js'
-import { analysisClipPlane } from '../src/client/analysis/math.js'
+import { analysisClipPlane, analysisLocalizeClipPlane } from '../src/client/analysis/math.js'
 import { hostSource, readRepoFile } from './helpers/source.mjs'
 
 // ---------------------------------------------------------------------------
@@ -145,4 +145,33 @@ test('engine：clip 走纯平面 helper 与共享裁剪登记表，结果字段�
   for (const field of ['operation: ', 'height: ', 'keep: ', 'planes: ', 'layer_center_height: ']) {
     assert.ok(engine.includes(field), `clip 结果缺少 ${field}`)
   }
+})
+
+test('clip 全球瓦片（IDENTITY 矩阵）：使用视口地面 ENU modelMatrix 并保持局部短距离', () => {
+  const localEnu = [
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 6378137, 1,
+  ]
+  const identity = [
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 0, 1,
+  ]
+  const globalCesium = {
+    Cartesian3: Vec3,
+    Cartographic: { fromCartesian: (p) => ({ longitude: 2.0, latitude: 0.39, height: p.z - 6378137 }) },
+    Ellipsoid: { WGS84: { geodeticSurfaceNormal: () => new Vec3(0, 0, 1) } },
+    Transforms: { eastNorthUpToFixedFrame: () => localEnu },
+  }
+  const anchor = new Vec3(0, 0, 6378137)
+  const plane = analysisClipPlane(globalCesium, anchor, 20, 'below')
+  analysisLocalizeClipPlane(globalCesium, plane, { clippingPlanesOriginMatrix: identity }, anchor)
+  assert.equal(plane.modelMatrix, localEnu)
+  assert.equal(plane.normal.x, 0)
+  assert.equal(plane.normal.y, 0)
+  assert.equal(plane.normal.z, -1)
+  assert.equal(plane.distance, 20)
 })

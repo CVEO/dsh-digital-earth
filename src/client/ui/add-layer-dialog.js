@@ -51,6 +51,7 @@ export function AddLayerDialog({
   onOpenLocal,
   onOpenUrl,
   onOpenIon,
+  onManageConnections,
   recentDirs,
   onOpenRecent,
   onPickLocalTiles,
@@ -190,10 +191,77 @@ export function AddLayerDialog({
         ),
       ),
       ion
-        ? h('div', { className: 'mv-form' }, h(ResourceConnectionFields, { kind: 'tiles3d', source: ion, onChange: setIon, t }),
-            h('button', { type: 'button', className: 'mv-cta primary', disabled: !Number.isSafeInteger(ion.assetId) || ion.assetId < 1,
-              onClick: () => { onClose?.(); onOpenIon?.(ion) } }, t('ion.load3d')))
-        : h('button', { type: 'button', className: 'mv-cta', onClick: () => setIon({ type: 'ion', connectionId: 'ion' }) }, t('ion.load3d')),
+        ? h(
+            'div',
+            { className: 'mv-ion-card' },
+            h(
+              'div',
+              { className: 'mv-ion-head' },
+              h(
+                'div',
+                { className: 'mv-ion-title' },
+                h(GlyphIcon, { name: 'scene', size: 17 }),
+                h('span', null, h('b', null, t('ion.type')), h('em', null, t('ion.subtitle'))),
+              ),
+              h(
+                'div',
+                { className: 'mv-ion-head-actions' },
+                onManageConnections
+                  ? h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'mv-place-link',
+                        onClick: () => onManageConnections(ion.connectionId || 'ion'),
+                      },
+                      t('ion.manage'),
+                    )
+                  : null,
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'mv-ion-close',
+                    'aria-label': t('ion.collapse'),
+                    title: t('ion.collapse'),
+                    onClick: () => setIon(null),
+                  },
+                  '✕',
+                ),
+              ),
+            ),
+            h(ResourceConnectionFields, {
+              kind: 'tiles3d',
+              source: ion,
+              onChange: setIon,
+              onManageConnections: onManageConnections ? () => onManageConnections(ion.connectionId || 'ion') : undefined,
+              hideManage: true,
+              primaryAction: h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'mv-cta mv-ion-submit',
+                  disabled: !Number.isSafeInteger(ion.assetId) || ion.assetId < 1,
+                  onClick: () => {
+                    onClose?.()
+                    onOpenIon?.(ion)
+                  },
+                },
+                t('ion.loadScene'),
+              ),
+              t,
+            }),
+          )
+        : h(
+            'button',
+            {
+              type: 'button',
+              className: 'mv-add-route',
+              onClick: () => setIon({ type: 'ion', connectionId: 'ion', assetId: 2275207, name: 'Google Photorealistic 3D Tiles' }),
+            },
+            h(GlyphIcon, { name: 'scene', size: 18 }),
+            h('span', null, h('b', null, t('ion.load3d')), h('em', null, t('ion.subtitle'))),
+          ),
       Array.isArray(recentDirs) && recentDirs.length > 0
         ? h(
             'div',

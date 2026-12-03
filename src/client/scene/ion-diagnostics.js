@@ -38,11 +38,15 @@ async function readModelContent(resource, signal, depth = 0) {
 /** Endpoint authorization and actual tile reads are reported separately. */
 export async function probeIonAsset(source, kind, signal, onAuthorized, deps = {}) {
   const meta = await (deps.loadMeta || loadMeta)()
+  if (!meta?.providerResourceBase) throw new Error('ion.hostUnavailable')
   const endpointUrl = `${meta.providerResourceBase}/${encodeURIComponent(source.connectionId)}/v1/assets/${source.assetId}/endpoint?expected=${types[kind]}`
-  const response = await (deps.fetch || fetch)(endpointUrl, { signal })
-  const data = await response.json()
-  if (!response.ok) throw new Error(({ ion_token_missing: 'ion.noKey', ion_token_invalid: 'ion.invalidKey',
-    ion_asset_forbidden: 'ion.scope', ion_external_proxy: 'ion.externalProxy', ion_asset_type: 'ion.wrongType' })[data.error] || 'ion.endpointFailed')
+  const response = await (deps.fetch || fetch)(endpointUrl, { signal, credentials: 'same-origin' })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    if (response.status === 404 && !data.error) throw new Error('ion.hostUnavailable')
+    throw new Error(({ ion_token_missing: 'ion.noKey', ion_token_invalid: 'ion.invalidKey',
+      ion_asset_forbidden: 'ion.scope', ion_external_proxy: 'ion.externalProxy', ion_asset_type: 'ion.wrongType' })[data.error] || 'ion.endpointFailed')
+  }
   if (data.type !== types[kind]) throw new Error('ion.wrongType')
   check(signal)
   onAuthorized()

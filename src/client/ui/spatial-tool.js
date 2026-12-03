@@ -4,6 +4,12 @@ import { destinationPoint } from '../scene/screen-geodesy.js'
 
 const h = React.createElement
 
+function regionSummary(region) {
+  if (!region) return ''
+  const f = (n) => Number(n).toFixed(4)
+  return `${f(region.west)}, ${f(region.south)} → ${f(region.east)}, ${f(region.north)}`
+}
+
 export function SpatialTool({ operation, t, getViewer, getCesium, getLayers, getTerrainActive, getSceneLayers, onActivateSelection, runAnalysis, showToast, active }) {
   const viewer = getViewer?.()
   const [selection, setSelection] = React.useState(() => peekSelection(viewer))
@@ -15,6 +21,7 @@ export function SpatialTool({ operation, t, getViewer, getCesium, getLayers, get
   const [keep, setKeep] = React.useState('below')
   const [busy, setBusy] = React.useState(false)
   const ownsPick = React.useRef(false)
+
   React.useEffect(() => {
     if (!active || !viewer) return
     setSelection(peekSelection(viewer))
@@ -25,6 +32,7 @@ export function SpatialTool({ operation, t, getViewer, getCesium, getLayers, get
       ownsPick.current = false
     }
   }, [viewer, active])
+
   const meshes = (getLayers?.() ?? []).filter(layer => layer.visible !== false && layer.kind !== '3dgs')
   const layer = meshes.find(item => item.id === target) ?? meshes[0]
   const region = selection?.complete !== false ? selectionRegion(selection) : null
@@ -35,6 +43,7 @@ export function SpatialTool({ operation, t, getViewer, getCesium, getLayers, get
     ? destinationPoint(observer, Number(distance), Number(bearing)) : null
   const ready = operation === 'flood' ? region && Number.isFinite(level)
     : operation === 'clip' ? layer && Number.isFinite(level) : to
+
   const run = async () => {
     if (!ready || busy) return
     setBusy(true)
@@ -45,23 +54,116 @@ export function SpatialTool({ operation, t, getViewer, getCesium, getLayers, get
     } catch (error) { showToast?.(error.message ?? String(error)) }
     finally { setBusy(false) }
   }
-  const number = (label, value, setter, placeholder) => h('label', { className: 'mv-profile-opt' }, t(label),
-    h('input', { type: 'number', step: 'any', value, placeholder, onChange: e => setter(e.target.value) }))
-  const choose = (label, value, setter, options) => h('label', { className: 'mv-profile-opt' }, t(label),
-    h('select', { value, onChange: e => setter(e.target.value) }, options.map(([id, text]) => h('option', { key: id, value: id }, text))))
+
+  const numberField = (label, value, setter, placeholder) => h(
+    'label',
+    { className: 'mv-sp-field' },
+    h('span', null, t(label)),
+    h('input', { type: 'number', step: 'any', value, placeholder, onChange: e => setter(e.target.value) }),
+  )
+
+  const selectField = (label, value, setter, options) => h(
+    'label',
+    { className: 'mv-sp-field' },
+    h('span', null, t(label)),
+    h('select', { value, onChange: e => setter(e.target.value) }, options.map(([id, text]) => h('option', { key: id, value: id }, text))),
+  )
+
   const pick = () => {
     if (!viewer) return
     const tool = getSelectionTool(viewer, { getCesium, getSceneLayers, onActivate: onActivateSelection, onCommit: undefined, onCancel: undefined, onClear: undefined, t, showToast })
     ownsPick.current = tool.start(operation === 'skyline' ? 'point' : 'rect')
   }
-  return h('div', { className: 'mv-profile-opts' },
-    h('p', { className: 'mv-none' }, t(`tools.${operation}Hint`)),
-    operation !== 'clip' && h('button', { className: 'mv-cta', type: 'button', onClick: pick }, t(operation === 'skyline' ? 'selection.point' : 'selection.rect')),
-    operation === 'clip' ? choose('tools.targetMesh', layer?.id ?? '', setTarget, meshes.map(item => [item.id, item.name]))
-      : choose('profile.sourceLabel', source, setSource, [['terrain', t('profile.sourceTerrain')], ['tiles', t('profile.sourceTiles')]]),
-    operation !== 'skyline' && number('tools.heightInput', height, setHeight, Number.isFinite(defaultHeight) ? String(defaultHeight) : ''),
-    operation === 'clip' && choose('analysis.clipKeep', keep, setKeep, [['below', t('analysis.clipKeepBelow')], ['above', t('analysis.clipKeepAbove')]]),
-    operation === 'skyline' && number('tools.bearing', bearing, setBearing),
-    operation === 'skyline' && number('tools.range', distance, setDistance),
-    h('button', { type: 'button', className: 'mv-cta primary', disabled: !ready || busy, onClick: run }, t('tools.runAnalysis')))
+
+  const targetBadge = operation === 'skyline'
+    ? (observer ? t('spatial.status.pointReady') : t('spatial.status.pointEmpty'))
+    : (region ? t('spatial.status.rectReady') : t('spatial.status.rectEmpty'))
+  const targetReady = operation === 'skyline' ? Boolean(observer) : Boolean(region)
+  const targetBtnText = operation === 'skyline' ? t('selection.point') : t('selection.rect')
+
+  const targetSection = operation === 'clip'
+    ? h(
+        'div',
+        { className: 'mv-sp-card' },
+        h(
+          'div',
+          { className: 'mv-sp-card-head' },
+          h('span', { className: 'mv-sp-card-title' }, t('spatial.section.mesh')),
+          h('span', { className: `mv-sp-status ${layer ? 'is-ready' : 'is-warn'}` }, layer ? t('spatial.status.meshReady') : t('spatial.status.meshEmpty')),
+        ),
+        selectField('tools.targetMesh', layer?.id ?? '', setTarget, meshes.map(item => [item.id, item.name])),
+      )
+    : h(
+        'div',
+        { className: 'mv-sp-card' },
+        h(
+          'div',
+          { className: 'mv-sp-card-head' },
+          h('span', { className: 'mv-sp-card-title' }, t('spatial.section.target')),
+          h('span', { className: `mv-sp-status ${targetReady ? 'is-ready' : ''}` }, targetBadge),
+        ),
+        operation === 'skyline' && observer
+          ? h('p', { className: 'mv-sp-meta' }, `${observer[0].toFixed(5)}, ${observer[1].toFixed(5)}`)
+          : operation === 'flood' && region
+            ? h('p', { className: 'mv-sp-meta' }, regionSummary(region))
+            : null,
+        h('button', { className: 'mv-cta', type: 'button', onClick: pick }, targetBtnText),
+      )
+
+  const paramsSection = h(
+    'div',
+    { className: 'mv-sp-card' },
+    h('div', { className: 'mv-sp-card-head' }, h('span', { className: 'mv-sp-card-title' }, t('spatial.section.params'))),
+    operation === 'flood'
+      ? h(
+          'div',
+          { className: 'mv-sp-grid' },
+          selectField('profile.sourceLabel', source, setSource, [['terrain', t('profile.sourceTerrain')], ['tiles', t('profile.sourceTiles')]]),
+          numberField('tools.heightInput', height, setHeight, Number.isFinite(defaultHeight) ? String(defaultHeight) : ''),
+        )
+      : operation === 'clip'
+        ? h(
+            React.Fragment,
+            null,
+            h(
+              'div',
+              { className: 'mv-sp-field' },
+              h('span', null, t('analysis.clipKeep')),
+              h(
+                'div',
+                { className: 'mv-sp-seg', role: 'group', 'aria-label': t('analysis.clipKeep') },
+                [['below', t('analysis.clipKeepBelow')], ['above', t('analysis.clipKeepAbove')]].map(([id, text]) =>
+                  h('button', {
+                    key: id,
+                    type: 'button',
+                    className: `mv-sp-seg-btn${keep === id ? ' on' : ''}`,
+                    'aria-pressed': keep === id,
+                    onClick: () => setKeep(id),
+                  }, text),
+                ),
+              ),
+            ),
+            numberField('tools.heightInput', height, setHeight, ''),
+          )
+        : h(
+            React.Fragment,
+            null,
+            selectField('profile.sourceLabel', source, setSource, [['terrain', t('profile.sourceTerrain')], ['tiles', t('profile.sourceTiles')]]),
+            h(
+              'div',
+              { className: 'mv-sp-grid' },
+              numberField('tools.bearing', bearing, setBearing),
+              numberField('tools.range', distance, setDistance),
+            ),
+          ),
+  )
+
+  return h(
+    'div',
+    { className: 'mv-sp' },
+    h('p', { className: 'mv-sp-lead' }, t(`tools.${operation}Hint`)),
+    targetSection,
+    paramsSection,
+    h('button', { type: 'button', className: 'mv-cta primary mv-sp-run', disabled: !ready || busy, onClick: run }, t('tools.runAnalysis')),
+  )
 }

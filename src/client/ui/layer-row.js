@@ -18,8 +18,8 @@ import { MenuItem } from './menu-item.js'
 
 const h = React.createElement
 
-/** Visibility toggle used by rows whose layer can be hidden without a reload. */
-export function RowEye({ t, visible, onToggle }) {
+/** Visibility toggle used by rows and group headers whose layer can be hidden without a reload. */
+export function RowEye({ t, visible, onToggle, disabled = false }) {
   return h(
     'button',
     {
@@ -28,9 +28,10 @@ export function RowEye({ t, visible, onToggle }) {
       title: visible ? t('btn.hidden') : t('btn.visible'),
       'aria-label': visible ? t('btn.hidden') : t('btn.visible'),
       'aria-pressed': !visible,
-      onClick: onToggle,
+      disabled,
+      onClick: disabled ? undefined : onToggle,
     },
-    h(EyeIcon, { size: 15, off: !visible }),
+    h(EyeIcon, { size: 17, off: !visible }),
   )
 }
 
@@ -143,7 +144,7 @@ export function LayerRow({
               onMenuToggle?.(menuOpen ? null : id)
             },
           },
-          h(LayerActionIcon, { kind: 'more', size: 15 }),
+          h(LayerActionIcon, { kind: 'more', size: 17 }),
         )
       : null,
     menu && menuOpen

@@ -312,7 +312,24 @@ export function PlaceProvidersPanel({ t, url, askConfirm, initialProvider }) {
         key: value, type: 'button', className: 'mv-cta' + (kind === value ? ' primary' : ''), 'aria-pressed': kind === value,
         onClick: () => { cancelForm(); setKind(value) },
       }, t(`connections.kind.${value}`)))),
-    visible.map((entry) => (editing?.mode === 'edit' && form && entry.id === form.id ? formView() : row(entry))),
+    visible.length > 0 && kind === 'all'
+      ? h(
+          React.Fragment,
+          null,
+          visible.some((entry) => placeTypeMeta(entry.type).kinds.includes('geocode'))
+            ? h('p', { className: 'mv-provider-group-title' }, t('settings.places.groupGeocode'))
+            : null,
+          ...visible
+            .filter((entry) => placeTypeMeta(entry.type).kinds.includes('geocode'))
+            .map((entry) => (editing?.mode === 'edit' && form && entry.id === form.id ? formView() : row(entry))),
+          visible.some((entry) => !placeTypeMeta(entry.type).kinds.includes('geocode'))
+            ? h('p', { className: 'mv-provider-group-title' }, t('settings.places.groupAssets'))
+            : null,
+          ...visible
+            .filter((entry) => !placeTypeMeta(entry.type).kinds.includes('geocode'))
+            .map((entry) => (editing?.mode === 'edit' && form && entry.id === form.id ? formView() : row(entry))),
+        )
+      : visible.map((entry) => (editing?.mode === 'edit' && form && entry.id === form.id ? formView() : row(entry))),
     editing?.mode === 'add' && form
       ? formView()
       : h('button', { type: 'button', className: 'mv-cta mv-providers-add', onClick: startAdd, disabled: busy !== '' }, `+ ${t('settings.places.add')}`),

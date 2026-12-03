@@ -26,7 +26,9 @@ import { resolveFrameSource, temporalSignature } from '../scene/raster-time.js'
 import { createLayerKindProbe } from '../scene/layer-kind.js'
 import { flyToBookmark } from '../scene/bookmarks.js'
 import { flyToCartographic, frameAllLayers, frameLoadedTileset } from '../scene/frame.js'
-import { flyToCoordinates, parseLonLat, placeBounds } from '../scene/fly-target.js'
+import { flyToCoordinates, flyToPlace3D, parseLonLat } from '../scene/fly-target.js'
+import { isGlobalTilesetLayer, maybeAutoLoadGlobalIon, syncGlobeVisibilityForGlobalTilesets } from '../scene/global-tileset.js'
+import { buildBuildingAskSelection, downloadBuildingGeoJson } from '../scene/building-export.js'
 import { tilesetGeorefIssue } from '../scene/georef-check.js'
 import { flightDuration } from '../scene/motion.js'
 import { createAskAgent } from '../scene/ask-agent.js'
@@ -322,7 +324,7 @@ const TOOL_WINDOW_OF_MODE = {
 
       const syncLayers = () => {
         // `kind` lets the row disable swipe for 3DGS; the tileset stays in layersRef.
-        setLayers(layersRef.current.map((layer) => ({ id: layer.id, name: layer.name, visible: layer.visible, kind: layer.kind, georefIssue: layer.georefIssue })))
+        setLayers(layersRef.current.map((layer) => ({ id: layer.id, name: layer.name, visible: layer.visible, kind: layer.kind, georefIssue: layer.georefIssue, isGlobal: isGlobalTilesetLayer(layer) })))
         markSceneDirty()
       }
 
@@ -506,6 +508,7 @@ const TOOL_WINDOW_OF_MODE = {
             georefIssue,
           }
           layersRef.current.push(layer)
+          syncGlobeVisibilityForGlobalTilesets(viewer, layersRef.current)
           const previousUrls = recentUrlsRef.current
           const nextUrls = recordRecentTilesetUrl(previousUrls, source, { restored: options.fly === false })
           if (nextUrls !== previousUrls) {
@@ -519,11 +522,12 @@ const TOOL_WINDOW_OF_MODE = {
           // never fail or delay the load itself. The classification lands after the
           // row is rendered, so refresh the projection once it is known.
           void hydrateLayerKind(layer).then(() => syncLayers())
-          layer.framing = options.fly === false ? 'preserved' : 'unreferenced'
+          const globalLayer = isGlobalTilesetLayer(layer)
+          layer.framing = options.fly === false || globalLayer ? 'preserved' : 'unreferenced'
           if (georefIssue !== null) {
             if (options.fly !== false) showToast(t('toast.notGeoreferenced'))
           } else if (options.fly !== false) {
-            layer.framing = frameLoadedTileset(viewer, Cesium, tileset) ? 'framed' : 'unavailable'
+            if (!globalLayer) layer.framing = frameLoadedTileset(viewer, Cesium, tileset) ? 'framed' : 'unavailable'
           }
           return layer
         } finally {
@@ -979,7 +983,7 @@ const TOOL_WINDOW_OF_MODE = {
       React.useEffect(() => () => annotationEditor.dispose(), [])
 
       // F3: one export path for download, host file and chat hand-off.
-      const vectorExport = createVectorExport({ stateRef: agentOverlayRef, getMeta: () => metaRef.current, getSession: () => sessionId, showToast, t })
+      const vectorExport = createVectorExport({ stateRef: agentOverlayRef, getMeta: () => metaRef.current, getSession: () => sessionId, openConversation: () => service('layout')?.selectPanel?.(null), showToast, t })
 
       const vectorRenderer = createVectorRenderer({
         getState: () => agentOverlayRef.current,
@@ -1353,7 +1357,7 @@ const TOOL_WINDOW_OF_MODE = {
         onFinishTool: () => setToolMode(null),
         formatValue,
         layerLabel,
-        // "识别模式" route: the click lands in ui/selection-overlay.js.
+        getVectorDescriptor: (entity) => vectorRef.current?.describe(entity),
         onIdentify: (position) => selectionApiRef.current?.(position),
         onProfilePoint: (position) => profileTool.onPoint(position),
         onOverlayClick: (position) => vectorRef.current?.click(position),
@@ -1488,6 +1492,7 @@ const TOOL_WINDOW_OF_MODE = {
         if (!visible) detachShaderForLayer(id, true) // hiding a layer ends its visual effect
         layer.visible = visible
         layer.tileset.show = visible
+        syncGlobeVisibilityForGlobalTilesets(viewerRef.current, layersRef.current)
         syncLayers()
         saveSceneSnapshot(true)
         return layer
@@ -1585,11 +1590,8 @@ const TOOL_WINDOW_OF_MODE = {
         // tick alive); no restore is needed because the tileset is being detached.
         detachShaderForLayer(id, false)
         const [layer] = layersRef.current.splice(index, 1)
-        try {
-          viewer.scene.primitives.remove(layer.tileset)
-        } catch {
-          /* already detached */
-        }
+        try { viewer.scene.primitives.remove(layer.tileset) } catch { /* already detached */ }
+        syncGlobeVisibilityForGlobalTilesets(viewer, layersRef.current)
         syncLayers()
         saveSceneSnapshot(true)
         return layer
@@ -2009,6 +2011,8 @@ const TOOL_WINDOW_OF_MODE = {
             setPhase('ready')
             if (savedScene !== null && !cancelled) {
               void restoreSceneSnapshot(savedScene).catch(() => {})
+            } else if (!cancelled && !bootScene?.hasLayers) {
+              void maybeAutoLoadGlobalIon({ catalog: baseCatalogRef.current, meta: metaRef.current, layers: layersRef.current, loadTileset })
             }
           } catch (error) {
             if (!cancelled) {
@@ -2569,8 +2573,10 @@ const TOOL_WINDOW_OF_MODE = {
             settingsOpen: Boolean(settingsOpen),
             onConfigure: (provider) => setSettingsOpen({ provider }),
             url: meta?.placesUrl,
+            global3dLayer: layers.find(isGlobalTilesetLayer) ?? null,
+            onToggleGlobal3d: (layer, connId) => { const existing = layer || layersRef.current.find(isGlobalTilesetLayer); return existing ? toggleLayer(existing.id) : workbench.openIon({ type: 'ion', connectionId: connId || 'ion', assetId: 2275207, name: 'Google Photorealistic 3D Tiles' }) },
             onFly: (place) => {
-              const started = flyToBbox(viewerRef.current, cesiumRef.current, placeBounds(place))
+              const started = flyToPlace3D(viewerRef.current, cesiumRef.current, place)
               if (started) dismissAddHint()
               return started
             },
@@ -2742,11 +2748,13 @@ const TOOL_WINDOW_OF_MODE = {
           t,
           showToast,
           onMeasure: measureFromSelection,
+          onExportGeoJson: (card, place, metrics) => downloadBuildingGeoJson({ card, place, metrics, t, showToast }),
+          onAskAgent: (card, place, metrics) => askAgentService.askSelection(buildBuildingAskSelection({ card, place, metrics })),
           onSelectArea: (card) => {
             const viewerNow = viewerRef.current
             if (!viewerNow || !card?.point) return
             const selectionTool = getSelectionTool(viewerNow, { getCesium: () => cesiumRef.current, t, showToast })
-            selectionTool?.selectAreaAround?.({ lon: card.point.lon, lat: card.point.lat, radiusM: 15, height: card.point.surface_height_m ?? 0 })
+            selectionTool?.selectAreaAround?.({ lon: card.point.lon, lat: card.point.lat, radiusM: 15, height: card.point.surface_height_m ?? 0, baseHeight: card.groundHeightM ?? null, roofHeight: card.roofHeightM ?? null, ring: card.footprintRing ?? null })
             setToolIndexShown(false); workspace.openTool('select'); requestDock('tools', 'activate')
           },
         }),
@@ -2816,6 +2824,7 @@ const TOOL_WINDOW_OF_MODE = {
           recentDirs,
           onCloseAdd: () => setAddLayerRequest(null),
           onCloseProps: () => setLayerProps(null),
+          onManageConnections: (provider) => { setAddLayerRequest(null); setSettingsOpen({ provider: provider || 'ion' }) },
           onOverlayAdd: addOverlay,
           onImportVector: importVectorData,
           onFlyLayer: flyToLayer,

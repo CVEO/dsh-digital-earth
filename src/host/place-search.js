@@ -3,6 +3,7 @@ import { sendJson } from './http.js'
 import { PROVIDER_PRESETS } from '../shared/provider-presets.js'
 import { templateResults, renderParams, toWgs84 } from './provider-template.js'
 import { createProviderStore, geocodes, fetchConnection } from './provider-store.js'
+import { createReverseGeocoder } from './reverse-geocode.js'
 export { DEFAULT_ENABLED, PLACE_TYPES, normalizePlaceConfig, validateProviders, listMapConnections, resolveConnection, getMapCatalog, saveMapCatalog, fetchConnection } from './provider-store.js'
 
 const limit = 8
@@ -117,12 +118,23 @@ async function readInput(req) {
 // connections and protocols pointing to it must compete for the same slot.
 let publicNominatimAt = 0
 
-export function createPlaceHandler(options = {}) {
+export function createPlaceService(options = {}) {
   const { fetchImpl = fetch, now = Date.now } = options
   let cache = new Map()
+  let configRevision = 0
   const mirrorRequests = new Map()
   const store = createProviderStore(options)
   const { describe, defaultProvider, keyOf } = store
+  async function rateLimitNominatim(url) {
+    if (url.hostname.toLowerCase().replace(/\.$/, '') === 'nominatim.openstreetmap.org') {
+      if (now() < publicNominatimAt) throw fail(429, 'rate')
+      publicNominatimAt = now() + 1100
+    } else {
+      if (now() < (mirrorRequests.get(url.origin) ?? 0)) throw fail(429, 'rate')
+      mirrorRequests.set(url.origin, now() + 1100)
+    }
+  }
+  const reverse = createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNominatim, now })
 
   function requestUrl(entry, query, region, language) {
     let url
@@ -146,7 +158,51 @@ export function createPlaceHandler(options = {}) {
     return { url, request, cacheKey: JSON.stringify([entry.id, entry.url, query, region, language]), parse }
   }
 
-  return async function places(req, res) {
+  async function search(body, requestSignal) {
+    const startedAtRevision = configRevision
+    const query = typeof body?.query === 'string' ? body.query.trim() : ''
+    if (!query || query.length > 160) throw fail(400, 'input')
+    const language = body.language === 'zh' ? 'zh' : 'en'
+    const config = await store.get()
+    const wanted = body?.provider === undefined || body?.provider === '' ? '' : label(body.provider)
+    if (wanted && !config.providers.some((entry) => entry.id === wanted)) throw fail(400, 'input')
+    const resolved = wanted || defaultProvider(config)
+    const entry = config.providers.find((item) => item.id === resolved)
+    // Only enabled providers are queried; the panel also filters its list, so
+    // this is the guard for a stale client or a hand-written request.
+    if (!entry || !entry.enabled || !geocodes(entry)) throw fail(400, 'disabled')
+    // Region refine is adapter specific: Tianditu takes a 9-digit adcode, Amap a 6-digit city code.
+    const regionText = body.region == null || body.region === '' ? null : String(body.region)
+    if (regionText && !(entry.type === 'tianditu' ? /^\d{9}$/.test(regionText) : entry.type === 'amap' ? /^\d{6}$/.test(regionText) : false)) throw fail(400, 'input')
+    const { url, request, cacheKey, parse } = requestUrl(entry, query, regionText, language)
+    const queryCache = cache
+    const hit = queryCache.get(cacheKey)
+    if (hit && hit.expires > now()) return { provider: entry.id, type: entry.type, results: hit.rows }
+    if (url.hostname.toLowerCase().replace(/\.$/, '') === 'nominatim.openstreetmap.org') {
+      if (now() < publicNominatimAt) throw fail(429, 'rate')
+      publicNominatimAt = now() + 1100
+    } else if (entry.type === 'nominatim') {
+      if (now() < (mirrorRequests.get(url.origin) ?? 0)) throw fail(429, 'rate')
+      mirrorRequests.set(url.origin, now() + 1100)
+    }
+    const headers = { 'User-Agent': USER_AGENT, Accept: 'application/json' }
+    if (request.method === 'POST' && entry.template.encoding !== 'form') headers['content-type'] = 'application/json'
+    const timeout = AbortSignal.timeout(12000)
+    const signal = requestSignal ? AbortSignal.any([requestSignal, timeout]) : timeout
+    const response = await fetchConnection(entry, url, { ...request, headers, redirect: 'error', signal }, fetchImpl)
+    if (response.status === 429) throw fail(429, 'rate')
+    if (PROVIDER_PRESETS[entry.type].needsKey && [401, 403].includes(response.status)) throw fail(403, 'denied')
+    if (PROVIDER_PRESETS[entry.type].needsKey && response.status === 400) throw fail(400, 'rejected')
+    if (!response.ok) throw fail(502, 'provider')
+    const rows = parse(await response.json())
+    if (startedAtRevision === configRevision) {
+      queryCache.set(cacheKey, { rows, expires: now() + 86400000 })
+      if (queryCache.size > 256) queryCache.delete(queryCache.keys().next().value)
+    }
+    return { provider: entry.id, type: entry.type, results: rows }
+  }
+
+  async function places(req, res) {
     if (req.headers?.[PANEL_HEADER] !== '1') return sendJson(res, 403, { error: 'forbidden' })
     try {
       if (req.method === 'GET') return sendJson(res, 200, describe(await store.get()))
@@ -155,7 +211,14 @@ export function createPlaceHandler(options = {}) {
 
       if (req.method === 'PUT') {
         const result = await store.update(body)
+        configRevision += 1
         cache = new Map()
+        reverse.clearCache()
+        return sendJson(res, 200, result)
+      }
+
+      if (body?.mode === 'reverse') {
+        const result = await reverse.lookup(body, req.signal, () => configRevision)
         return sendJson(res, 200, result)
       }
 
@@ -196,44 +259,24 @@ export function createPlaceHandler(options = {}) {
         return sendJson(res, 200, { connected: true })
       }
 
-      const query = typeof body?.query === 'string' ? body.query.trim() : ''
-      if (!query || query.length > 160) throw fail(400, 'input')
-      const language = body.language === 'zh' ? 'zh' : 'en'
-      const config = await store.get()
-      const wanted = body?.provider === undefined || body?.provider === '' ? '' : label(body.provider)
-      if (wanted && !config.providers.some((entry) => entry.id === wanted)) throw fail(400, 'input')
-      const resolved = wanted || defaultProvider(config)
-      const entry = config.providers.find((item) => item.id === resolved)
-      // Only enabled providers are queried; the panel also filters its list, so
-      // this is the guard for a stale client or a hand-written request.
-      if (!entry || !entry.enabled || !geocodes(entry)) throw fail(400, 'disabled')
-      // Region refine is adapter specific: Tianditu takes a 9-digit adcode, Amap a 6-digit city code.
-      const regionText = body.region == null || body.region === '' ? null : String(body.region)
-      if (regionText && !(entry.type === 'tianditu' ? /^\d{9}$/.test(regionText) : entry.type === 'amap' ? /^\d{6}$/.test(regionText) : false)) throw fail(400, 'input')
-      const { url, request, cacheKey, parse } = requestUrl(entry, query, regionText, language)
-      const queryCache = cache
-      const hit = queryCache.get(cacheKey)
-      if (hit && hit.expires > now()) return sendJson(res, 200, { results: hit.rows })
-      if (url.hostname.toLowerCase().replace(/\.$/, '') === 'nominatim.openstreetmap.org') {
-        if (now() < publicNominatimAt) throw fail(429, 'rate')
-        publicNominatimAt = now() + 1100
-      } else if (entry.type === 'nominatim') {
-        if (now() < (mirrorRequests.get(url.origin) ?? 0)) throw fail(429, 'rate')
-        mirrorRequests.set(url.origin, now() + 1100)
-      }
-      const headers = { 'User-Agent': USER_AGENT, Accept: 'application/json' }
-      if (request.method === 'POST' && entry.template.encoding !== 'form') headers['content-type'] = 'application/json'
-      const response = await fetchConnection(entry, url, { ...request, headers, redirect: 'error', signal: AbortSignal.timeout(12000) }, fetchImpl)
-      if (response.status === 429) throw fail(429, 'rate')
-      if (PROVIDER_PRESETS[entry.type].needsKey && [401, 403].includes(response.status)) throw fail(403, 'denied')
-      if (PROVIDER_PRESETS[entry.type].needsKey && response.status === 400) throw fail(400, 'rejected')
-      if (!response.ok) throw fail(502, 'provider')
-      const rows = parse(await response.json())
-      queryCache.set(cacheKey, { rows, expires: now() + 86400000 })
-      if (queryCache.size > 256) queryCache.delete(queryCache.keys().next().value)
-      return sendJson(res, 200, { results: rows })
+      const { results } = await search(body, req.signal)
+      return sendJson(res, 200, { results })
     } catch (err) {
       return sendJson(res, err.status || 502, { error: err.status ? err.code : 'provider' })
     }
   }
+  async function listProviders() {
+    const config = await store.get()
+    return config.providers.filter((entry) => entry.enabled && geocodes(entry)).map((entry) => ({
+      source: 'place:' + entry.id,
+      name: entry.name || entry.id,
+      ready: !PROVIDER_PRESETS[entry.type].needsKey || Boolean(keyOf(entry)),
+    }))
+  }
+
+  return { handle: places, search, listProviders }
+}
+
+export function createPlaceHandler(options) {
+  return createPlaceService(options).handle
 }

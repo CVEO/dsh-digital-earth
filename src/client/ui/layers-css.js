@@ -24,19 +24,19 @@ export const LAYERS_CSS = `
 .mv-group-toggle:hover .mv-group-chevron{color:var(--mv-text)}
 .mv-group-title{font-size:11.5px;font-weight:600;letter-spacing:.01em;color:color-mix(in srgb,var(--mv-text) 82%,var(--mv-dim));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mv-group-count{font-size:11px;font-weight:500;color:color-mix(in srgb,var(--mv-dim) 82%,transparent)}
-.mv-group-actions{gap:2px}
-.mv-layers .mv-group-actions .mv-cta{min-height:22px;padding:2px 8px;font-size:11px}
+.mv-layers .mv-group-actions{gap:4px}
+.mv-layers .mv-group-actions .mv-cta{min-height:24px;padding:2px 9px;font-size:11px}
 .mv-layers .mv-group-actions .mv-cta:focus-visible{outline:2px solid var(--mv-accent);outline-offset:1px}
-.mv-layers .mv-group-actions .mv-icon-btn{width:24px;height:24px;border-radius:6px;color:var(--mv-dim)}
-.mv-layers .mv-group-actions .mv-icon-btn:hover{color:var(--mv-text);background:color-mix(in srgb,var(--mv-lift) 82%,transparent)}
-.mv-layers .mv-group-actions .mv-icon-btn:disabled{opacity:.32;cursor:default}
+.mv-layers .mv-group-actions .mv-icon-btn{width:28px;height:28px;border-radius:7px;color:color-mix(in srgb,var(--mv-text) 72%,transparent)}
+.mv-layers .mv-group-actions .mv-icon-btn:hover{color:var(--mv-text);background:color-mix(in srgb,var(--mv-lift) 92%,transparent)}
+.mv-layers .mv-group-actions .mv-icon-btn:disabled{opacity:.38;cursor:default}
 /* ---- rows: optically balanced height, actions flush with group header right edge ---- */
-.mv-layers .mv-layer{min-height:32px;padding:5px 6px;gap:4px;border-radius:8px;align-items:center;transition:background-color .12s ease}
+.mv-layers .mv-layer{min-height:34px;padding:5px 6px;gap:5px;border-radius:8px;align-items:center;transition:background-color .12s ease}
 .mv-layer .mv-row-name{font-size:12px;font-weight:500;line-height:1.4}
 .mv-layer .mv-row-meta{font-size:10.5px;line-height:1.35}
-.mv-layer .mv-icon-btn{width:24px;height:24px;border-radius:6px;font-size:12px;color:var(--mv-dim)}
-.mv-layer .mv-icon-btn:hover{color:var(--mv-text);background:color-mix(in srgb,var(--mv-lift) 85%,transparent)}
-.mv-layer .mv-icon-btn:disabled{color:var(--mv-dim);opacity:.32}
+.mv-layer .mv-icon-btn{width:28px;height:28px;border-radius:7px;font-size:14px;color:color-mix(in srgb,var(--mv-text) 72%,transparent)}
+.mv-layer .mv-icon-btn:hover{color:var(--mv-text);background:color-mix(in srgb,var(--mv-lift) 92%,transparent)}
+.mv-layer .mv-icon-btn:disabled{color:var(--mv-dim);opacity:.38}
 .mv-layer .mv-row-more{color:var(--mv-dim)}
 .mv-layer .mv-row-more:hover{color:var(--mv-text)}
 .mv-icon-btn.is-off{color:var(--mv-dim);background:transparent;opacity:.65}

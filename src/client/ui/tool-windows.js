@@ -91,60 +91,65 @@ export function ProfileBody({ t, analysis, onStartProfile, onClearAnalysis, getT
   const [source, setSource] = React.useState(getLayers?.()?.some(layer => layer.visible !== false && layer.kind !== '3dgs') ? 'tiles' : getTerrainActive?.() ? 'terrain' : 'tiles')
   const [samples, setSamples] = React.useState('auto')
   return h(
-    React.Fragment,
-    null,
-    h('button', { type: 'button', className: 'mv-cta primary', onClick: () => onStartProfile({ source, samples: samples === 'auto' ? undefined : samples }) }, t('profile.draw')),
-    Array.isArray(openRequest?.path) && h('button', { type: 'button', className: 'mv-cta primary', onClick: async () => {
+    'div',
+    { className: 'mv-sp' },
+    h('p', { className: 'mv-sp-lead' }, t('profile.subtitle')),
+    h(
+      'div',
+      { className: 'mv-sp-card' },
+      h('div', { className: 'mv-sp-card-head' }, h('span', { className: 'mv-sp-card-title' }, t('spatial.section.params'))),
+      h(
+        'div',
+        { className: 'mv-sp-grid' },
+        h(
+          'label',
+          { className: 'mv-sp-field' },
+          h('span', null, t('profile.sourceLabel')),
+          h(
+            'select',
+            {
+              value: source,
+              'aria-label': t('profile.sourceLabel'),
+              onChange: (event) => setSource(event.target.value),
+            },
+            h('option', { value: 'tiles' }, t('profile.sourceTiles')),
+            h('option', { value: 'terrain' }, t('profile.sourceTerrain')),
+          ),
+        ),
+        h(
+          'label',
+          { className: 'mv-sp-field' },
+          h('span', null, t('profile.samplesLabel')),
+          h(
+            'select',
+            {
+              value: String(samples),
+              'aria-label': t('profile.samplesLabel'),
+              onChange: (event) => {
+                const value = event.target.value
+                setSamples(value === 'auto' ? 'auto' : Number(value) || 'auto')
+              },
+            },
+            h('option', { value: 'auto' }, t('profile.samplesAuto')),
+            h('option', { value: '64' }, t('profile.samplesOption', { n: 64 })),
+            h('option', { value: '128' }, t('profile.samplesOption', { n: 128 })),
+            h('option', { value: '256' }, t('profile.samplesOption', { n: 256 })),
+            h('option', { value: '512' }, t('profile.samplesOption', { n: 512 })),
+          ),
+        ),
+      ),
+    ),
+    h('button', { type: 'button', className: 'mv-cta primary mv-sp-run', onClick: () => onStartProfile({ source, samples: samples === 'auto' ? undefined : samples }) }, t('profile.draw')),
+    Array.isArray(openRequest?.path) && h('button', { type: 'button', className: 'mv-cta mv-sp-run', onClick: async () => {
       const path = openRequest.path
       try { await runAnalysis({ action: 'profile', from: path[0], to: path[path.length - 1], path, source,
         ...(samples === 'auto' ? {} : { samples }) }) }
       catch (error) { showToast?.(error.message ?? String(error)) }
     } }, t('profile.useLine')),
-    h('p', { className: 'mv-none' }, t('profile.subtitle')),
-    h(
-      'div',
-      { className: 'mv-profile-opts' },
-      h(
-        'label',
-        { className: 'mv-profile-opt' },
-        h('span', null, t('profile.sourceLabel')),
-        h(
-          'select',
-          {
-            value: source,
-            'aria-label': t('profile.sourceLabel'),
-            onChange: (event) => setSource(event.target.value),
-          },
-          h('option', { value: 'tiles' }, t('profile.sourceTiles')),
-          h('option', { value: 'terrain' }, t('profile.sourceTerrain')),
-        ),
-      ),
-      h(
-        'label',
-        { className: 'mv-profile-opt' },
-        h('span', null, t('profile.samplesLabel')),
-        h(
-          'select',
-          {
-            value: String(samples),
-            'aria-label': t('profile.samplesLabel'),
-            onChange: (event) => {
-              const value = event.target.value
-              setSamples(value === 'auto' ? 'auto' : Number(value) || 'auto')
-            },
-          },
-          h('option', { value: 'auto' }, t('profile.samplesAuto')),
-          h('option', { value: '64' }, t('profile.samplesOption', { n: 64 })),
-          h('option', { value: '128' }, t('profile.samplesOption', { n: 128 })),
-          h('option', { value: '256' }, t('profile.samplesOption', { n: 256 })),
-          h('option', { value: '512' }, t('profile.samplesOption', { n: 512 })),
-        ),
-      ),
-    ),
     analysis?.operation === 'profile'
       ? h(
           'div',
-          { className: 'mv-layer' },
+          { className: 'mv-sp-active-row' },
           h(
             'span',
             { className: 'name' },

@@ -188,6 +188,7 @@ export function createVectorInteraction({ Cesium, viewer, root, getTool, onSelec
 
   return {
     add,
+    describe(entity) { return groups.get(entries.get(entity)?.group)?.descriptor ?? null },
     click(position) {
       if (!enabled()) return false
       return select(hit(position))

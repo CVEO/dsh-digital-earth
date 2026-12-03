@@ -68,3 +68,38 @@ export function flyToCoordinates(viewer, Cesium, target, duration = 1.2) {
   })
   return true
 }
+
+/**
+ * Fly to a place-search result with an oblique 3D perspective so buildings and
+ * global 3D tiles read as three-dimensional rather than flat nadir imagery.
+ */
+export function flyToPlace3D(viewer, Cesium, place, duration = 1.2) {
+  const camera = viewer?.camera
+  if (!camera || !Cesium || !place) return false
+  const bbox = place.bbox
+  let lon = Number(place.lon)
+  let lat = Number(place.lat)
+  let range = 900
+  if (bbox && [bbox.west, bbox.south, bbox.east, bbox.north].every(Number.isFinite)) {
+    if (!Number.isFinite(lon)) lon = (bbox.west + bbox.east) / 2
+    if (!Number.isFinite(lat)) lat = (bbox.south + bbox.north) / 2
+    const spanDeg = Math.max(Math.abs(bbox.east - bbox.west), Math.abs(bbox.north - bbox.south))
+    const spanMeters = spanDeg * 111_320
+    if (spanMeters > 1500) {
+      range = Math.min(2_000_000, Math.max(1200, spanMeters * 1.15))
+    }
+  }
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return false
+  const pitchDeg = range > 20_000 ? -45 : -32
+  const pitchRad = (pitchDeg * Math.PI) / 180
+  const horizontal = range * Math.cos(Math.abs(pitchRad))
+  const height = Math.max(180, range * Math.sin(Math.abs(pitchRad)))
+  const latOffset = horizontal / 111_320
+  const destLat = Math.max(-89.9, lat - latOffset)
+  camera.flyTo({
+    destination: Cesium.Cartesian3.fromDegrees(lon, destLat, height),
+    orientation: { heading: 0, pitch: pitchRad, roll: 0 },
+    duration: Number.isFinite(duration) ? duration : 1.2,
+  })
+  return true
+}

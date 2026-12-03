@@ -82,7 +82,7 @@ const h = React.createElement
       )
 
     function LayerActionIcon({ kind, size = 16 }) {
-      const stroke = { stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }
+      const stroke = { stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }
       let shapes
       if (kind === 'visible') {
         shapes = [
@@ -204,9 +204,8 @@ const h = React.createElement
         ]
       } else if (kind === 'select') {
         shapes = [
-          h('path', { key: 'frame', d: 'M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4', ...stroke }),
-          h('path', { key: 'polygon', d: 'M7 5.5l7-1.5 4 6-4 7-7-2-2-6z', ...stroke }),
-          h('circle', { key: 'vertex', cx: '7', cy: '5.5', r: '1.2', fill: 'currentColor', stroke: 'none' }),
+          h('path', { key: 'frame', d: 'M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M4 15v3.5A1.5 1.5 0 0 0 5.5 20H9', ...stroke }),
+          h('path', { key: 'cursor', d: 'M11.5 11.5l8 3-3.4 1.4-1.4 3.4z', ...stroke }),
         ]
       } else if (kind === 'parse') {
         shapes = [
@@ -307,7 +306,7 @@ const h = React.createElement
      *         vector | pen | props | scene | view | output | chat | frame | ruler
      */
     function GlyphIcon({ name, size = 16 }) {
-      const stroke = { stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }
+      const stroke = { stroke: 'currentColor', strokeWidth: 1.85, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }
       const paths = {
         add: ['M12 5v14', 'M5 12h14'],
         folder: ['M3.5 6.8h5.6l1.5 2h9.9v9.4h-17z'],

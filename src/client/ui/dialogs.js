@@ -384,6 +384,19 @@ const sourceFrameCount = (source) =>
               })),
           }),
         ),
+        h('label', { className: 'mv-toggle' },
+          h('span', { className: 'text' },
+            h('b', null, t('settings.agentSelect')),
+            h('span', null, t('settings.agentSelectHint'))),
+          h('input', {
+            type: 'checkbox',
+            checked: draft.settings.agentSelect === true,
+            onChange: (event) => {
+              const agentSelect = event.target.checked
+              setDraft((current) => ({ ...current, settings: { ...current.settings, agentSelect } }))
+            },
+          }),
+        ),
         field(
           t('settings.quality'),
           h(
@@ -477,6 +490,25 @@ const sourceFrameCount = (source) =>
               setDraft((current) => ({
                 ...current,
                 settings: { ...current.settings, hudDetailed: event.target.checked },
+              })),
+          }),
+        ),
+        h(
+          'label',
+          { className: 'mv-toggle' },
+          h(
+            'span',
+            { className: 'text' },
+            h('b', null, t('settings.autoLoadGlobal3d')),
+            h('span', null, t('settings.autoLoadGlobal3dHint')),
+          ),
+          h('input', {
+            type: 'checkbox',
+            checked: draft.settings.autoLoadGlobal3d === true,
+            onChange: (event) =>
+              setDraft((current) => ({
+                ...current,
+                settings: { ...current.settings, autoLoadGlobal3d: event.target.checked },
               })),
           }),
         ),

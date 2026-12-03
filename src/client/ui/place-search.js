@@ -22,11 +22,12 @@ function remember(id) {
  * (each provider carries its own service URL and may be a custom instance). The
  * panel keeps the last selection for first paint only.
  */
-export function PlaceSearchPanel({ t, url, onFly, onConfigure, settingsOpen }) {
+export function PlaceSearchPanel({ t, url, onFly, onConfigure, settingsOpen, global3dLayer, onToggleGlobal3d }) {
   const [config, setConfig] = React.useState(null)
   const [provider, setProvider] = React.useState(preferred)
   const [query, setQuery] = React.useState('')
   const [busy, setBusy] = React.useState(false)
+  const [loading3d, setLoading3d] = React.useState(false)
   const [error, setError] = React.useState('')
   const [results, setResults] = React.useState(null)
   const active = React.useRef(null)
@@ -97,7 +98,53 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, settingsOpen }) {
         : results?.length === 0 ? t('places.empty')
           : ''
 
+  const ionProvider = (config?.providers ?? []).find((item) => item.type === 'ion' && item.enabled)
+  const ionReady = Boolean(ionProvider?.configured)
+  const triggerGlobal3d = async (targetLayer) => {
+    if (loading3d || typeof onToggleGlobal3d !== 'function') return
+    setLoading3d(true)
+    try { await onToggleGlobal3d(targetLayer, ionProvider?.id || 'ion') }
+    finally { setLoading3d(false) }
+  }
+  const globalBar =
+    typeof onToggleGlobal3d === 'function'
+      ? h(
+          'div',
+          { className: 'mv-places-3d-bar' },
+          h(
+            'div',
+            { className: 'mv-places-3d-meta' },
+            h('span', { className: `mv-places-3d-dot${global3dLayer?.visible !== false && global3dLayer ? ' on' : ''}`, 'aria-hidden': true }),
+            h(
+              'span',
+              null,
+              global3dLayer
+                ? t(global3dLayer.visible !== false ? 'places.global3dOn' : 'places.global3dPaused')
+                : t('places.global3dOff'),
+            ),
+          ),
+          global3dLayer
+            ? h(
+                'button',
+                { type: 'button', className: 'mv-places-3d-btn', disabled: loading3d, onClick: () => void triggerGlobal3d(global3dLayer) },
+                t(global3dLayer.visible !== false ? 'places.global3dHide' : 'places.global3dShow'),
+              )
+            : ionReady
+              ? h(
+                  'button',
+                  { type: 'button', className: 'mv-places-3d-btn', disabled: loading3d, onClick: () => void triggerGlobal3d(null) },
+                  t(loading3d ? 'places.global3dLoading' : 'places.global3dEnable'),
+                )
+              : h(
+                  'button',
+                  { type: 'button', className: 'mv-place-link', onClick: () => onConfigure?.(ionProvider?.id || 'ion') },
+                  t('places.global3dSetup'),
+                ),
+        )
+      : null
+
   return h('div', { className: 'mv-places', 'aria-label': t('places.title') },
+    globalBar,
     h('form', { onSubmit: (event) => { event.preventDefault(); if (!busy && !needsSetup && usable && query.trim()) void search() } },
       h('div', { className: 'mv-places-query' },
         h('input', { type: 'search', maxLength: 160, value: query, placeholder: t('places.placeholder'), 'aria-label': t('places.title'), disabled: !usable, onChange: (event) => { reset(); setQuery(event.target.value) } }),

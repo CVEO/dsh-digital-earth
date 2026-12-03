@@ -114,7 +114,7 @@ export function clearAgentOverlays(state, viewer, kind = 'all', options = {}) {
 const commandIds = new WeakMap()
 let nextCommandId = 0
 
-function commandId(command) {
+export function commandId(command) {
   if (!command || typeof command !== 'object') return null
   if (!commandIds.has(command)) commandIds.set(command, `overlay-${++nextCommandId}`)
   return commandIds.get(command)

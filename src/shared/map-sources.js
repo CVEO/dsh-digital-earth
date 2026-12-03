@@ -63,6 +63,7 @@ const DEFAULT_SOURCES = {
     // HUD detail mode: off keeps the instrument at five numbers (FPS, cursor,
     // camera height); on restores heading/pitch and per-layer counters there.
     hudDetailed: false,
+    autoLoadGlobal3d: false,
   },
 }
 

@@ -18,6 +18,7 @@ import { AnalysisProfileChart, ProfileChartDialog, profileChartLabels } from './
 import { downloadText } from '../scene/download.js'
 import { ResizeHandle, usePanelResize } from './resizable.js'
 import { mergeRefs, useFloatingWindow } from './floating.js'
+import { renderAnalysisKpis } from './analysis-kpis.js'
 
 const h = React.createElement
 
@@ -198,6 +199,8 @@ const h = React.createElement
         )
         row('planes', t('analysis.clipPlanes'), `${result.planes ?? 1}`)
       }
+      const kpiStrip = renderAnalysisKpis({ operation, result, profile, showProfile, t, formatDistance, formatHeight, analysisMetric })
+      if (kpiStrip) rows.unshift(kpiStrip)
       return h(
         'div',
         {

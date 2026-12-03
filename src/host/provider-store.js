@@ -1,5 +1,6 @@
 import { PROVIDER_PRESETS, BUILTIN_PROVIDERS, legacyMapConnectionId, linkLegacyMapSources } from '../shared/provider-presets.js'
 import { normalizeTemplate } from './provider-template.js'
+import { resolveSystemProxyUrl } from './system-proxy.js'
 import { EnvHttpProxyAgent, ProxyAgent } from 'undici'
 import { readFile } from 'node:fs/promises'
 import { PLACE_KEY_FILE, PROVIDERS_FILE, SOURCES_FILE } from './constants.js'
@@ -276,10 +277,15 @@ const dispatchers = new Map()
 export async function fetchConnection(connection, url, init = {}, fetchImpl = globalThis.fetch) {
   const proxy = connection.proxy || 'direct'
   if (proxy === 'direct') return fetchImpl(url, init)
-  let dispatcher = dispatchers.get(proxy)
+  let targetProxy = proxy
+  if (proxy === 'system' && fetchImpl === globalThis.fetch) {
+    const resolved = await resolveSystemProxyUrl()
+    if (resolved) targetProxy = resolved
+  }
+  let dispatcher = dispatchers.get(targetProxy)
   if (!dispatcher) {
-    dispatcher = proxy === 'system' ? new EnvHttpProxyAgent() : new ProxyAgent(proxy)
-    dispatchers.set(proxy, dispatcher)
+    dispatcher = targetProxy === 'system' ? new EnvHttpProxyAgent() : new ProxyAgent(targetProxy)
+    dispatchers.set(targetProxy, dispatcher)
     if (dispatchers.size > 64) {
       const oldest = dispatchers.keys().next().value
       void dispatchers.get(oldest).close().catch(() => {})

@@ -23,19 +23,15 @@
  * image. Every number is read from Cesium and null when unavailable — never
  * guessed.
  */
-import { pickSurfaceAt } from './pick-surface.js'
+import { rememberCaptureView } from './capture-view.js'
+import { isBlankCanvasFrame, viewportGeoMetadata } from './screen-coords.js'
 
 const RAD_TO_DEG = 180 / Math.PI
-const roundCoordinate = (value) => Math.round(value * 1e6) / 1e6
+const roundCoordinate = (value) => Math.round(value * 1e7) / 1e7
+const roundElevation = (value) => Math.round(value * 1e2) / 1e2
 
 /** A finite number, or null: capture metadata must never invent a value. */
 const finiteNumber = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
-
-/** A drawable size (>= 2): `clientWidth` is 0 while a background tab is laid out. */
-const positiveNumber = (value) => {
-  const number = finiteNumber(value)
-  return number === null || number < 2 ? null : number
-}
 
 /** Camera pose at capture time (degrees, metres), or null before the viewer is ready. */
 function cameraMetadata(viewer) {
@@ -51,49 +47,9 @@ function cameraMetadata(viewer) {
   return {
     lon: roundCoordinate(lon * RAD_TO_DEG),
     lat: roundCoordinate(lat * RAD_TO_DEG),
-    height: Math.round(height),
-    heading: heading === null ? null : Math.round(heading * RAD_TO_DEG),
-    pitch: pitch === null ? null : Math.round(pitch * RAD_TO_DEG),
-  }
-}
-
-/**
- * The point under the middle of the canvas: the 3D surface first, the ellipsoid
- * as the fallback. Null when the ray misses the globe (sky) or Cesium is absent.
- */
-function centerMetadata(viewer, Cesium) {
-  if (!viewer || !Cesium || typeof Cesium.Cartesian2 !== 'function') return null
-  const canvas = viewer.canvas
-  if (!canvas || !viewer.camera || !viewer.scene) return null
-  const width = positiveNumber(canvas.clientWidth) ?? positiveNumber(canvas.width)
-  const height = positiveNumber(canvas.clientHeight) ?? positiveNumber(canvas.height)
-  if (width === null || height === null) return null
-  const position = new Cesium.Cartesian2(Math.round(width / 2), Math.round(height / 2))
-  let cartesian = null
-  try {
-    cartesian = pickSurfaceAt(viewer, position) ?? viewer.camera.pickEllipsoid(position, viewer.scene.globe?.ellipsoid) ?? null
-  } catch {
-    cartesian = null
-  }
-  if (!cartesian) return null
-  let carto = null
-  try {
-    if (typeof Cesium.Cartographic?.fromCartesian === 'function') {
-      carto = Cesium.Cartographic.fromCartesian(cartesian)
-    } else if (typeof viewer.scene.globe?.ellipsoid?.cartesianToCartographic === 'function') {
-      carto = viewer.scene.globe.ellipsoid.cartesianToCartographic(cartesian)
-    }
-  } catch {
-    carto = null
-  }
-  const lon = finiteNumber(carto?.longitude)
-  const lat = finiteNumber(carto?.latitude)
-  if (lon === null || lat === null) return null
-  const elevation = finiteNumber(carto.height)
-  return {
-    lon: roundCoordinate(lon * RAD_TO_DEG),
-    lat: roundCoordinate(lat * RAD_TO_DEG),
-    height: elevation === null ? null : Math.round(elevation),
+    height: roundElevation(height),
+    heading: heading === null ? null : Math.round(heading * RAD_TO_DEG * 10) / 10,
+    pitch: pitch === null ? null : Math.round(pitch * RAD_TO_DEG * 10) / 10,
   }
 }
 
@@ -101,15 +57,20 @@ function centerMetadata(viewer, Cesium) {
  * Scene provenance for one capture. Shape is fixed and additive-only; the Host
  * re-validates every field before it reaches disk or a tool result.
  */
-function captureMetadata({ viewer, Cesium, meta, config, layers }) {
+function captureMetadata({ viewer, Cesium, meta, config, layers, geo = null, outputWidth = null, outputHeight = null }) {
   const imageryId = config?.settings?.imagery
   const terrainId = config?.settings?.terrain
   const imagery = Array.isArray(config?.imagery) ? config.imagery.find((item) => item?.id === imageryId) : null
   const terrain = Array.isArray(config?.terrain) ? config.terrain.find((item) => item?.id === terrainId) : null
+  const resolvedGeo = geo ?? viewportGeoMetadata(viewer, Cesium, outputWidth, outputHeight)
   return {
     captured_at: new Date().toISOString(),
     camera: cameraMetadata(viewer),
-    center: centerMetadata(viewer, Cesium),
+    center: resolvedGeo.center,
+    corners_wgs84: resolvedGeo.corners_wgs84,
+    view_rectangle: resolvedGeo.view_rectangle,
+    ground_resolution_m_per_px: resolvedGeo.ground_resolution_m_per_px,
+    height_reference: 'ellipsoid',
     layers: (Array.isArray(layers) ? layers : [])
       .filter((layer) => typeof layer?.name === 'string' && layer.name !== '')
       .slice(0, 200)
@@ -135,21 +96,22 @@ export function createCaptureService({ getViewer, getRoot, getSettings, getMeta,
   }
 
   /** Render the canvas at the requested width and return a data URL. */
-  async function renderSnapshot(options = {}) {
+  async function renderSnapshot(options = {}, captureSession = null) {
     const viewer = getViewer()
     if (!viewer) throw new Error(t('agent.noViewer'))
     let hidden = panelIsHidden()
-    // A screenshot belongs to the user, not to whichever tab happens to be
-    // focused: try to bring the panel forward first, then render it off-screen.
-    // v1.5.1 refused outright, so agent runs could never capture while the user
-    // was reading the chat or the window was in the background.
+    // Try to bring a hidden panel forward first; if it stays hidden (e.g. off-screen
+    // or background tab), render is still attempted and guarded by canvas size +
+    // blank-frame detection below so black/empty buffers fail clearly.
     if (hidden && typeof revealPanel === 'function') {
       try {
         revealPanel()
       } catch {
         // Revealing is best-effort; the off-screen path below still runs.
       }
-      await new Promise((resolve) => setTimeout(resolve, 180))
+      for (let attempt = 0; attempt < 6 && panelIsHidden(); attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 40))
+      }
     }
     const width = Math.round(Math.min(Math.max(Number(options.width) || 1280, 480), 2560))
     const format = options.format === 'png' ? 'png' : 'jpeg'
@@ -166,7 +128,9 @@ export function createCaptureService({ getViewer, getRoot, getSettings, getMeta,
       const canvas = viewer.canvas
       const sourceWidth = canvas?.width ?? 0
       const sourceHeight = canvas?.height ?? 0
-      if (sourceWidth < 32 || sourceHeight < 32) throw new Error(t('agent.hiddenPanel'))
+      if (sourceWidth < 32 || sourceHeight < 32) {
+        throw new Error(`${t('agent.hiddenPanel')} [panel_hidden] next: Bring the Digital Earth panel to the foreground and retry earth_capture.`)
+      }
       let scale = 1
       let quality = 0.9
       let targetWidth = 0
@@ -181,6 +145,11 @@ export function createCaptureService({ getViewer, getRoot, getSettings, getMeta,
         target.height = targetHeight
         const context = target.getContext('2d')
         context.drawImage(canvas, 0, 0, targetWidth, targetHeight)
+        if (attempt === 0 && isBlankCanvasFrame(context, targetWidth, targetHeight)) {
+          throw new Error(
+            '[blank_capture] Captured frame is completely black (WebGL was throttled or not painted while hidden). next: Bring the Digital Earth window and panel to the foreground, wait a moment, and retry earth_capture.',
+          )
+        }
         drawVectorLabels?.(context, targetWidth, targetHeight)
         if (typeof options.drawOverlay === 'function') options.drawOverlay(context, targetWidth, targetHeight)
         if (includeHud) drawCaptureOverlay(context, targetWidth, targetHeight)
@@ -190,7 +159,12 @@ export function createCaptureService({ getViewer, getRoot, getSettings, getMeta,
         else scale *= 0.75
       }
       if (dataUrl.length > MAX_CAPTURE_DATAURL) throw new Error(t('agent.captureTooLarge'))
-      return { dataUrl, width: targetWidth, height: targetHeight, includeHud, format }
+      // Sample viewport geometry on the exact rendered frame before restoring
+      // resolutionScale so depth-buffer picks match the exported image 1:1.
+      const Cesium = typeof getCesium === 'function' ? getCesium() : null
+      const geo = viewportGeoMetadata(viewer, Cesium, targetWidth, targetHeight)
+      const captureId = captureSession ? rememberCaptureView(viewer, captureSession) : null
+      return { dataUrl, width: targetWidth, height: targetHeight, includeHud, format, geo, captureId }
     } finally {
       viewer.resolutionScale = previousResolutionScale
       viewer.resize()
@@ -214,20 +188,25 @@ export function createCaptureService({ getViewer, getRoot, getSettings, getMeta,
   async function captureScene(options = {}, session = null) {
     const meta = getMeta()
     if (!meta?.captureUrl) throw new Error(t('agent.notReady'))
-    const shot = await renderSnapshot(options)
+    const captureSession = session ?? getSession() ?? ''
+    const shot = await renderSnapshot(options, captureSession)
     const metadata = captureMetadata({
       viewer: getViewer(),
       Cesium: typeof getCesium === 'function' ? getCesium() : null,
       meta,
       config: typeof getSettings === 'function' ? getSettings() : null,
       layers: typeof getLayers === 'function' ? getLayers() : [],
+      geo: shot.geo,
+      outputWidth: shot.width,
+      outputHeight: shot.height,
     })
+    if (shot.captureId) metadata.capture_id = shot.captureId
     const response = await fetch(`${meta.captureUrl}?token=${encodeURIComponent(meta.token)}`, {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        session: session ?? getSession() ?? '',
+        session: captureSession,
         dataUrl: shot.dataUrl,
         width: shot.width,
         height: shot.height,

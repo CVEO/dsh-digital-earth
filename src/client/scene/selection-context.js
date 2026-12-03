@@ -10,6 +10,17 @@ export function selectionContext(selection) {
   if (selection.kind === 'point') Object.assign(context, { lon: selection.lon, lat: selection.lat, height_m: selection.height })
   else if (selection.kind === 'objects') context.overlays = (selection.rows ?? []).slice(0, 40).map((row) => ({ label: String(row.label ?? '').slice(0, 160), kind: row.kind, id: row.id }))
   else if (selection.kind !== 'screen') Object.assign(context, {
+    ...(selection.kind === 'building'
+      ? {
+          lon: selection.lon,
+          lat: selection.lat,
+          name: selection.name,
+          address: selection.address,
+          levels: selection.levels,
+          building_height_m: selection.building_height_m,
+          surface_height_m: selection.surface_height_m,
+        }
+      : {}),
     ring: selection.ring?.length <= 129 ? selection.ring : undefined, area_m2_approx: selection.area_m2,
     perimeter_m_approx: selection.perimeter_m, boundary_height_m: selection.heightRange,
   })

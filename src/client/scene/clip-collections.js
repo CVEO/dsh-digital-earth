@@ -113,7 +113,7 @@ export function clipConflictOf(tileset) {
  *                       assignment (3DGS / destroyed tileset / unsupported).
  */
 export function acquireClipCollection(Cesium, tileset, options = {}) {
-  const { owner, planes, edgeWidth = 1.5, edgeColor } = options
+  const { owner, planes, edgeWidth = 1.5, edgeColor, modelMatrix } = options
   if (!Cesium || !tileset || !owner) return { ok: false, reason: 'unavailable' }
   if (
     typeof Cesium.ClippingPlaneCollection !== 'function' ||
@@ -156,6 +156,7 @@ export function acquireClipCollection(Cesium, tileset, options = {}) {
         enabled: true,
         edgeWidth,
         edgeColor: edgeColor ?? undefined,
+        ...(modelMatrix ? { modelMatrix } : {}),
       })
     } catch {
       return { ok: false, reason: 'unavailable' }
@@ -165,6 +166,9 @@ export function acquireClipCollection(Cesium, tileset, options = {}) {
     setClipPlane(collection, plane)
     try {
       collection.enabled = true
+      if (modelMatrix || Cesium.Matrix4?.IDENTITY) {
+        collection.modelMatrix = modelMatrix ?? Cesium.Matrix4.IDENTITY
+      }
       if (typeof edgeWidth === 'number') collection.edgeWidth = edgeWidth
       if (edgeColor && typeof collection.edgeColor?.clone === 'function') {
         collection.edgeColor = edgeColor

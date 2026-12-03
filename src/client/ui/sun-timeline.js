@@ -217,8 +217,13 @@ export function SunTimeline({ t, getCesium, getViewer, getLayers, onBeforeEnable
     { className: 'mv-sun' },
     h(
       'div',
-      { className: 'mv-sun-head' },
-      h('b', null, t('sun.title')),
+      { className: 'mv-sun-hero' },
+      h(
+        'div',
+        { className: 'mv-sun-hero-left' },
+        h('b', null, t('sun.title')),
+        enabled ? h('span', { className: 'mv-sun-clock' }, sunClockLabel(minutes)) : null,
+      ),
       h(
         'label',
         { className: 'mv-sun-toggle' },
@@ -232,66 +237,87 @@ export function SunTimeline({ t, getCesium, getViewer, getLayers, onBeforeEnable
           null,
           h(
             'div',
-            { className: 'mv-sun-row' },
-            h('span', null, t('sun.date')),
-            h('input', { type: 'date', value: day, 'aria-label': t('sun.date'), onChange: (event) => changeDay(event.target.value) }),
-            h('span', { className: 'mv-sun-clock' }, sunClockLabel(minutes)),
-          ),
-          h('input', {
-            className: 'mv-sun-range',
-            type: 'range',
-            min: 0,
-            max: 1439,
-            step: 5,
-            value: minutes,
-            'aria-label': t('sun.time'),
-            onChange: (event) => changeMinutes(Number(event.target.value)),
-          }),
-          h(
-            'div',
-            { className: 'mv-sun-playback' },
-            h(
-              'button',
-              {
-                type: 'button',
-                className: `mv-sun-play${playing ? ' on' : ''}`,
-                onClick: () => setPlaying((prev) => !prev),
-              },
-              playing ? `⏸ ${translate(t, 'sun.pause') || 'Pause'}` : `▶ ${translate(t, 'sun.play') || 'Play'}`,
-            ),
+            { className: 'mv-sp-card' },
+            h('input', {
+              className: 'mv-sun-range',
+              type: 'range',
+              min: 0,
+              max: 1439,
+              step: 5,
+              value: minutes,
+              'aria-label': t('sun.time'),
+              onChange: (event) => changeMinutes(Number(event.target.value)),
+            }),
             h(
               'div',
-              { className: 'mv-sun-speeds' },
-              ...PLAYBACK_SPEEDS.map((value) =>
-                h(
-                  'button',
-                  {
-                    key: value,
-                    type: 'button',
-                    className: `mv-sun-speed${speed === value ? ' on' : ''}`,
-                    onClick: () => setSpeed(value),
-                  },
-                  translate(t, `sun.speed.${value}`) || `${value}m/s`,
+              { className: 'mv-sun-playback' },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: `mv-sun-play${playing ? ' on' : ''}`,
+                  onClick: () => setPlaying((prev) => !prev),
+                },
+                playing ? `⏸ ${translate(t, 'sun.pause') || 'Pause'}` : `▶ ${translate(t, 'sun.play') || 'Play'}`,
+              ),
+              h(
+                'div',
+                { className: 'mv-sun-speeds' },
+                ...PLAYBACK_SPEEDS.map((value) =>
+                  h(
+                    'button',
+                    {
+                      key: value,
+                      type: 'button',
+                      className: `mv-sun-speed${speed === value ? ' on' : ''}`,
+                      onClick: () => setSpeed(value),
+                    },
+                    translate(t, `sun.speed.${value}`) || `${value}m/s`,
+                  ),
                 ),
               ),
             ),
           ),
           h(
             'div',
-            { className: 'mv-sun-row' },
-            h('span', null, t('sun.zone')),
+            { className: 'mv-sp-card' },
             h(
-              'select',
-              { value: zoneMode, 'aria-label': t('sun.zone'), onChange: (event) => changeZone(event.target.value) },
-              ...ZONE_MODES.map((mode) => h('option', { key: mode, value: mode }, translate(t, `sun.zone.${mode}`))),
+              'div',
+              { className: 'mv-sp-grid' },
+              h(
+                'label',
+                { className: 'mv-sp-field' },
+                h('span', null, t('sun.date')),
+                h('input', { type: 'date', value: day, 'aria-label': t('sun.date'), onChange: (event) => changeDay(event.target.value) }),
+              ),
+              h(
+                'label',
+                { className: 'mv-sp-field' },
+                h('span', null, t('sun.zone')),
+                h(
+                  'select',
+                  { value: zoneMode, 'aria-label': t('sun.zone'), onChange: (event) => changeZone(event.target.value) },
+                  ...ZONE_MODES.map((mode) => h('option', { key: mode, value: mode }, translate(t, `sun.zone.${mode}`))),
+                ),
+              ),
             ),
+            h('div', { className: 'mv-sun-zone', title: zoneLabel }, zoneLabel),
           ),
-          h('div', { className: 'mv-sun-zone' }, zoneLabel),
           h(
             'div',
-            { className: 'mv-sun-readout' },
-            h('span', null, `${t('sun.altitude')} ${readout ? `${readout.altitude.toFixed(1)}°` : '—'}`),
-            h('span', null, `${t('sun.azimuth')} ${readout ? `${readout.azimuth.toFixed(1)}°` : '—'}`),
+            { className: 'mv-sun-metrics' },
+            h(
+              'div',
+              { className: 'mv-sun-metric' },
+              h('span', null, t('sun.altitude')),
+              h('b', null, readout ? `${readout.altitude.toFixed(1)}°` : '—'),
+            ),
+            h(
+              'div',
+              { className: 'mv-sun-metric' },
+              h('span', null, t('sun.azimuth')),
+              h('b', null, readout ? `${readout.azimuth.toFixed(1)}°` : '—'),
+            ),
           ),
           h(
             'div',
@@ -311,6 +337,6 @@ export function SunTimeline({ t, getCesium, getViewer, getLayers, onBeforeEnable
           ),
           notes,
         )
-      : h('p', { className: 'mv-none' }, t('sun.hint')),
+      : h('p', { className: 'mv-sp-lead' }, t('sun.hint')),
   )
 }

@@ -268,7 +268,7 @@ const sampleProfileEntries = async ({
       if (tileset && tileset.boundingSphere) {
         try {
           const carto = Cesium.Cartographic.fromCartesian(tileset.boundingSphere.center)
-          if (carto) return carto
+          if (carto && (!Number.isFinite(carto.height) || carto.height >= -50000)) return carto
         } catch {
           /* use the camera position */
         }
@@ -317,27 +317,8 @@ const sampleProfileEntries = async ({
       }
     }
 
-    /**
-     * F03: Cesium evaluates `tileset.clippingPlanes` in the tileset's local clipping
-     * frame (`clippingPlanesOriginMatrix`, or `modelMatrix`, or the local ENU frame at
-     * the bounding sphere centre), NOT in ECEF world coordinates. Project the world
-     * Hessian plane `(n_w, d_w, pointOnPlane)` into the local frame `M` via the exact
-     * affine identity: for any local point `X`, `P_w(X) = O_w + x*c0 + y*c1 + z*c2`,
-     * so `n_w · (P_w(X) - P_plane) = (n_w·c0)x + (n_w·c1)y + (n_w·c2)z + n_w·(O_w - P_plane)`.
-     */
-    const analysisLocalizeClipPlane = (Cesium, plane, tileset, center) => {
-      if (!plane || !plane.normal || !plane.pointOnPlane) return plane
-      const matrix =
-        tileset?.clippingPlanesOriginMatrix ??
-        tileset?.root?.transform ??
-        tileset?.modelMatrix ??
-        (typeof Cesium?.Transforms?.eastNorthUpToFixedFrame === 'function' && center
-          ? Cesium.Transforms.eastNorthUpToFixedFrame(center)
-          : null)
-      if (!matrix) return plane
-      // Cesium's Matrix4 exposes numeric indices but is NOT an Array: it has no
-      // slice(). Normalize every accepted form into a real 16-element array
-      // before validating or indexing it.
+    const toMatrixArray = (matrix) => {
+      if (!matrix) return null
       const m = Array.isArray(matrix)
         ? matrix
         : typeof matrix[0] === 'number'
@@ -348,7 +329,32 @@ const sampleProfileEntries = async ({
               matrix[8], matrix[9], matrix[10], matrix[11],
               matrix[12], matrix[13], matrix[14], matrix[15],
             ]
-      if (m.length < 16 || !m.slice(0, 15).every((v) => typeof v === 'number' && Number.isFinite(v))) return plane
+      return m.length >= 16 && m.slice(0, 16).every((v) => typeof v === 'number' && Number.isFinite(v)) ? m : null
+    }
+
+    /**
+     * F03: Cesium evaluates `tileset.clippingPlanes` in `tileset.clippingPlanesOriginMatrix`
+     * multiplied by `collection.modelMatrix`. Regional tilesets place their origin near
+     * the tileset centre; global tilesets (Google Photorealistic 3D Tiles, OSM Buildings)
+     * keep `clippingPlanesOriginMatrix === IDENTITY` because `boundingSphere.center` is
+     * `(0,0,0)`. For global tilesets we supply `plane.modelMatrix = eastNorthUpToFixedFrame(center)`
+     * so both shader precision and directional clipping operate in clean local metres.
+     */
+    const analysisLocalizeClipPlane = (Cesium, plane, tileset, center) => {
+      if (!plane || !plane.normal || !plane.pointOnPlane) return plane
+      const baseMatrix =
+        tileset?.clippingPlanesOriginMatrix ??
+        tileset?.root?.transform ??
+        tileset?.modelMatrix ??
+        null
+      const baseArr = toMatrixArray(baseMatrix)
+      const hasLocalOrigin = Boolean(baseArr && Math.hypot(baseArr[12], baseArr[13], baseArr[14]) >= 1000)
+      const enuMatrix =
+        !hasLocalOrigin && typeof Cesium?.Transforms?.eastNorthUpToFixedFrame === 'function' && center
+          ? Cesium.Transforms.eastNorthUpToFixedFrame(center)
+          : null
+      const m = toMatrixArray(enuMatrix ?? baseMatrix)
+      if (!m) return plane
       const nw = plane.normal
       const p = plane.pointOnPlane
       const nx = nw.x * m[0] + nw.y * m[1] + nw.z * m[2]
@@ -359,10 +365,45 @@ const sampleProfileEntries = async ({
       const rawDist = nw.x * (m[12] - p.x) + nw.y * (m[13] - p.y) + nw.z * (m[14] - p.z)
       plane.worldNormal = plane.normal
       plane.worldDistance = plane.distance
-      plane.normal = new Cesium.Cartesian3(nx / len, ny / len, nz / len)
-      plane.distance = rawDist / len
+      plane.normal = new Cesium.Cartesian3(nx / len || 0, ny / len || 0, nz / len || 0)
+      plane.distance = rawDist / len || 0
+      if (enuMatrix && (!baseArr || Math.hypot(baseArr[12], baseArr[13], baseArr[14]) < 1)) {
+        plane.modelMatrix = enuMatrix
+      }
       return plane
+    }
+
+    /**
+     * Resolve a valid surface/local anchor point for a 3D Tileset clip plane.
+     * Regional tilesets use `boundingSphere.center`; global tilesets (Google
+     * Photorealistic 3D Tiles, OSM Buildings) have `boundingSphere.center` at
+     * (0,0,0) so we anchor on the visible scene center or camera ground point.
+     */
+    const analysisClipAnchor = (Cesium, viewer, tileset) => {
+      let center = tileset?.boundingSphere?.center ?? null
+      let centerCarto = null
+      try {
+        centerCarto = center ? Cesium.Cartographic.fromCartesian(center) : null
+      } catch {
+        centerCarto = null
+      }
+      if (centerCarto && Number.isFinite(centerCarto.height) && centerCarto.height >= -50000) return center
+      const canvas = viewer?.scene?.canvas
+      if (canvas && typeof viewer?.scene?.pickPosition === 'function' && canvas.clientWidth > 0 && canvas.clientHeight > 0 && typeof Cesium?.Cartesian2 === 'function') {
+        try {
+          const picked = viewer.scene.pickPosition(new Cesium.Cartesian2(Math.round(canvas.clientWidth / 2), Math.round(canvas.clientHeight / 2)))
+          const pickedCarto = picked ? Cesium.Cartographic.fromCartesian(picked) : null
+          if (pickedCarto && Number.isFinite(pickedCarto.height) && Math.abs(pickedCarto.height) < 50000) return picked
+        } catch {
+          /* fall back to camera */
+        }
+      }
+      const camPos = viewer?.camera?.positionCartographic
+      if (camPos && Number.isFinite(camPos.longitude) && Number.isFinite(camPos.latitude) && typeof Cesium?.Cartesian3?.fromRadians === 'function') {
+        return Cesium.Cartesian3.fromRadians(camPos.longitude, camPos.latitude, 0)
+      }
+      return center
     }
     //#endregion analysis core
 
-export { ANALYSIS_ENTITY_PREFIX, ANALYSIS_MIN_SAMPLES, ANALYSIS_ELEVATION_STOPS, PROFILE_MAX_SAMPLES, PROFILE_MIN_BASE_SAMPLES, PROFILE_AUTO_MAX_BASE, PROFILE_SURFACE_OFFSET_M, analysisRound, analysisInteger, autoProfileSamples, collectProfileRefinementFractions, sampleProfileEntries, analysisLonLat, analysisRegion, analysisColorAt, analysisElevation, analysisSunAngles, analysisObserver, analysisClipPlane, analysisLocalizeClipPlane }
+export { ANALYSIS_ENTITY_PREFIX, ANALYSIS_MIN_SAMPLES, ANALYSIS_ELEVATION_STOPS, PROFILE_MAX_SAMPLES, PROFILE_MIN_BASE_SAMPLES, PROFILE_AUTO_MAX_BASE, PROFILE_SURFACE_OFFSET_M, analysisRound, analysisInteger, autoProfileSamples, collectProfileRefinementFractions, sampleProfileEntries, analysisLonLat, analysisRegion, analysisColorAt, analysisElevation, analysisSunAngles, analysisObserver, analysisClipAnchor, analysisClipPlane, analysisLocalizeClipPlane }

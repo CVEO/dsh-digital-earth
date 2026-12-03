@@ -211,6 +211,8 @@ export function normalizeConfig(raw) {
       quality,
       terrainDepthTest,
       hudDetailed,
+      autoLoadGlobal3d: input.settings?.autoLoadGlobal3d === true,
+      agentSelect: input.settings?.agentSelect === true,
     },
   }
 }
@@ -221,7 +223,7 @@ export function migrateMapCatalog(legacy, connections) {
   return normalizeConfig(linkLegacyMapSources(legacy, connections))
 }
 
-async function readSources() {
+export async function readSources() {
   const current = await getMapCatalog()
   if (current) return normalizeConfig(current)
   let legacy
@@ -240,7 +242,7 @@ export async function sourcesHandler(req, res) {
 }
 
 /** PUT: replace the catalog, normalised so a malformed entry cannot reach Cesium. */
-export async function saveSourcesHandler(req, res) {
+export async function saveSourcesHandler(req, res, onSaved) {
   let body = ''
   try {
     for await (const chunk of req) {
@@ -265,5 +267,6 @@ export async function saveSourcesHandler(req, res) {
   } catch (error) {
     return sendText(res, 500, `save failed: ${error instanceof Error ? error.message : String(error)}`)
   }
+  onSaved?.(config)
   sendJson(res, 200, { config })
 }

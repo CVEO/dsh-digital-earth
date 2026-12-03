@@ -22,7 +22,7 @@ const SCENE_ACTIONS = {
   terrain: ['terrain'],
   fly: ['lon', 'lat', 'height', 'heading', 'pitch', 'duration'],
   reset: [],
-  pick: [],
+  pick: ['u', 'v', 'points', 'capture_id'],
   inspect: ['layer', 'path', 'url', 'deep'],
   report: ['format', 'title', 'include_capture'],
   frame: ['layer', 'frame', 'time'],
@@ -71,6 +71,38 @@ const SCENE_PARAMETERS = {
     heading: { type: 'number', description: 'fly: heading in degrees clockwise from north; default 0.' },
     pitch: { type: 'number', description: 'fly: pitch in degrees, -90 looks straight down; default -45.' },
     duration: { type: 'number', description: 'fly: flight time in seconds; default 1.2.' },
+    u: {
+      type: 'number',
+      minimum: 0,
+      maximum: 1,
+      description: 'pick: normalized horizontal screen coordinate in [0, 1] (0=left, 1=right); default 0.5.',
+    },
+    v: {
+      type: 'number',
+      minimum: 0,
+      maximum: 1,
+      description: 'pick: normalized vertical screen coordinate in [0, 1] (0=top, 1=bottom); default 0.5.',
+    },
+    capture_id: {
+      type: 'string',
+      pattern: '^[a-f0-9]{32}$',
+      description: 'pick: ID from the latest earth_capture in this panel. Pass it for screenshot pixels; the request fails if the captured view changed.',
+    },
+    points: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 16,
+      description: 'pick: batch of 1–16 normalized screen points [{u, v}] in [0, 1]^2 to convert into WGS84 coordinates in one call (mutually exclusive with u/v).',
+      items: {
+        type: 'object',
+        properties: {
+          u: { type: 'number', minimum: 0, maximum: 1 },
+          v: { type: 'number', minimum: 0, maximum: 1 },
+        },
+        required: ['u', 'v'],
+        additionalProperties: false,
+      },
+    },
     format: {
       type: 'string',
       enum: ['html', 'markdown'],
@@ -110,7 +142,7 @@ const SCENE_DESCRIPTION = [
   '- terrain: switch the terrain source, or pass "none" to turn terrain off.',
   '- fly: move the camera; returns the resulting view.',
   '- reset: return to the global view.',
-  '- pick: identify whatever is at the center of the view.',
+  '- pick: identify whatever is at the center of the view (or at normalized u/v or batch points [{u,v}]) and return WGS84 surface coordinates (lon, lat, height, hit_source) separately from object hits (picked/type). Use capture_id when picking from a screenshot. Terrain or ellipsoid fallbacks are indicative; use earth_extract for automatic 2D AI instance segmentation.',
   '- inspect: static data health check of a tileset without changing the scene. Pass layer (panel resolves its source, merges runtime counters), or path/url; deep checks content files. Returns a compact summary plus a host report path.',
   '- report: write a scene report (HTML self-contained or Markdown) with camera, layers, basemap/terrain, Agent overlays and measurements, the active analysis and shader presets, plus an embedded/linked screenshot; returns the absolute host path. Call present with that path for the user.',
   '- frame: switch a multi-period raster overlay or imagery basemap to another frame by 0-based frame index or time/label without resetting the camera or 3D layers.',
@@ -209,6 +241,47 @@ export function normalizeSceneRequest(raw) {
       }
       break
     }
+    case 'pick': {
+      if (raw.capture_id !== undefined) {
+        if (typeof raw.capture_id !== 'string' || !/^[a-f0-9]{32}$/.test(raw.capture_id)) {
+          throw sceneError('pick "capture_id" must be the ID returned by earth_capture.')
+        }
+        args.capture_id = raw.capture_id
+      }
+      const hasU = raw.u !== undefined
+      const hasV = raw.v !== undefined
+      const hasPoints = raw.points !== undefined
+      if (hasPoints && (hasU || hasV)) {
+        throw sceneError('pick takes either "points" or "u"/"v", not both.')
+      }
+      if (hasPoints) {
+        if (!Array.isArray(raw.points) || raw.points.length === 0 || raw.points.length > 16) {
+          throw sceneError('pick "points" must be an array of 1 to 16 {u, v} objects.')
+        }
+        args.points = raw.points.map((item, idx) => {
+          if (!isPlainObject(item)) throw sceneError(`pick "points[${idx}]" must be an object with numeric u and v in [0, 1].`)
+          for (const key of Object.keys(item)) {
+            if (key !== 'u' && key !== 'v') throw sceneError(`pick "points[${idx}]" does not accept "${key}"; only u and v are allowed.`)
+          }
+          if (typeof item.u !== 'number' || !Number.isFinite(item.u) || item.u < 0 || item.u > 1) {
+            throw sceneError(`pick "points[${idx}].u" must be a finite number in [0, 1].`)
+          }
+          if (typeof item.v !== 'number' || !Number.isFinite(item.v) || item.v < 0 || item.v > 1) {
+            throw sceneError(`pick "points[${idx}].v" must be a finite number in [0, 1].`)
+          }
+          return { u: item.u, v: item.v }
+        })
+      } else {
+        for (const key of ['u', 'v']) {
+          if (raw[key] === undefined) continue
+          if (typeof raw[key] !== 'number' || !Number.isFinite(raw[key]) || raw[key] < 0 || raw[key] > 1) {
+            throw sceneError(`pick "${key}" must be a finite number in [0, 1].`)
+          }
+          args[key] = raw[key]
+        }
+      }
+      break
+    }
     case 'inspect': {
       for (const key of ['url', 'path', 'layer']) {
         if (raw[key] !== undefined && typeof raw[key] !== 'string') throw sceneError(`inspect "${key}" must be a string.`)
@@ -290,9 +363,22 @@ function renderReportResult(value) {
   return lines.join('\n')
 }
 
-function renderSceneResult(value) {  let text
+function renderSceneResult(value) {
+  let text
   try {
-    text = JSON.stringify(value)
+    // Keep all sampled coordinates in the model-facing batch text. Per-object
+    // attributes are available in the structured result or a single pick.
+    const summary = Array.isArray(value?.results) && value?.height_reference === 'ellipsoid'
+      ? {
+          capture_id: value.capture_id,
+          count: value.count,
+          height_reference: value.height_reference,
+          columns: ['u', 'v', 'lon', 'lat', 'height', 'hit_source', 'picked', 'type'],
+          results: value.results.map(({ u, v, lon, lat, height, hit_source, picked, type }) =>
+            [u, v, lon, lat, height, hit_source, picked, type]),
+        }
+      : value
+    text = JSON.stringify(summary)
   } catch {
     return '[digital earth result is not JSON serializable]'
   }

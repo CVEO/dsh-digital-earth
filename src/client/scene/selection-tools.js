@@ -29,6 +29,7 @@ const SELECTION_COLOR = '#22d3ee'
 const MIN_DRAG_PX = 4
 
 export function cancelSelection(viewer) { if (viewer) sessions.get(viewer)?.cancel() }
+export function clearViewerSelection(viewer) { if (viewer) sessions.get(viewer)?.clear() }
 export function disposeSelection(viewer) { if (viewer) sessions.get(viewer)?.dispose() }
 
 /** True while a selection gesture is installing its own canvas handler. */
@@ -228,23 +229,36 @@ function createSelectionSession(viewer) {
   /** Draw the committed polygon + outline (shared by gestures and AOI helper). */
   function drawCommittedShape(Cesium, selection) {
     try {
+      const volume = selection.isBuilding && Number.isFinite(selection.baseHeight) && Number.isFinite(selection.roofHeight) && selection.roofHeight > selection.baseHeight + 2
+      const ringPos = selection.ring.slice(0, -1).map(([lon, lat]) => Cesium.Cartesian3.fromDegrees(lon, lat))
+      const topPos = volume
+        ? selection.ring.slice(0, -1).map(([lon, lat]) => Cesium.Cartesian3.fromDegrees(lon, lat, selection.roofHeight + 0.8))
+        : [...selection.positions]
       state.committedEntities.push(
         viewer.entities.add({
           id: `selection-polygon-${Date.now()}`,
-          polygon: {
-            hierarchy: new Cesium.PolygonHierarchy(selection.ring.slice(0, -1).map(([lon, lat]) => Cesium.Cartesian3.fromDegrees(lon, lat))),
-            material: color(Cesium, 0.14),
-            classificationType: Cesium.ClassificationType?.BOTH,
-          },
+          polygon: volume
+            ? {
+                hierarchy: new Cesium.PolygonHierarchy(ringPos),
+                height: selection.baseHeight,
+                extrudedHeight: selection.roofHeight + 0.6,
+                material: color(Cesium, 0.16),
+                outline: true,
+                outlineColor: color(Cesium, 0.7),
+              }
+            : {
+                hierarchy: new Cesium.PolygonHierarchy(ringPos),
+                material: color(Cesium, 0.14),
+                classificationType: Cesium.ClassificationType?.BOTH,
+              },
         }),
         viewer.entities.add({
           id: `selection-outline-${Date.now()}`,
           polyline: {
-            positions: [...selection.positions, selection.positions[0]],
-            width: 4,
-            clampToGround: true,
-            classificationType: Cesium.ClassificationType?.BOTH,
-            arcType: Cesium.ArcType?.GEODESIC,
+            positions: [...topPos, topPos[0]],
+            width: volume ? 3 : 4,
+            clampToGround: !volume,
+            ...(volume ? {} : { classificationType: Cesium.ClassificationType?.BOTH, arcType: Cesium.ArcType?.GEODESIC }),
             material: Cesium.PolylineOutlineMaterialProperty
               ? new Cesium.PolylineOutlineMaterialProperty({ color: color(Cesium), outlineColor: Cesium.Color.fromCssColorString('#082f49'), outlineWidth: 1.5 })
               : color(Cesium),
@@ -307,24 +321,30 @@ function createSelectionSession(viewer) {
    * The ring is a true geodesic circle, but heights are flat at the picked point:
    * it is an AOI, not a building footprint, and the UI marks it as approximate.
    */
-  function selectAreaAround({ lon, lat, radiusM = 15, height = 0 } = {}) {
+  function selectAreaAround({ lon, lat, radiusM = 15, height = 0, baseHeight = null, roofHeight = null, ring: customRing = null } = {}) {
     const Cesium = tool.deps?.getCesium?.()
     if (!Cesium || !Number.isFinite(lon) || !Number.isFinite(lat)) return null
     cancel()
     tool.deps?.onActivate?.()
     clearSelection()
-    const ring = circleAroundPoint([lon, lat], radiusM, 16)
+    const hasCustom = Array.isArray(customRing) && customRing.length >= 4
+    const ring = hasCustom ? customRing : circleAroundPoint([lon, lat], radiusM, 16)
     if (ring.length < 4) return null
-    const level = Number.isFinite(height) ? height + 1 : 0.5
+    const topZ = Number.isFinite(roofHeight) ? roofHeight : height
+    const level = Number.isFinite(topZ) ? topZ + 1 : 0.5
     const positions = ring.slice(0, -1).map(([x, y]) => Cesium.Cartesian3.fromDegrees(x, y, level))
+    const isBuilding = hasCustom && Number.isFinite(baseHeight) && Number.isFinite(topZ) && topZ > baseHeight + 2
     const selection = {
       kind: 'area',
       ring,
       polygon: ringToPolygon(ring),
       positions,
+      isBuilding,
+      baseHeight: Number.isFinite(baseHeight) ? baseHeight : null,
+      roofHeight: Number.isFinite(topZ) ? topZ : null,
       area_m2: polygonAreaSquareMeters(ring),
       perimeter_m: polygonPerimeterMeters(ring),
-      heightRange: Number.isFinite(height) ? { min: height, max: height, mean: height } : null,
+      heightRange: Number.isFinite(topZ) ? { min: Number.isFinite(baseHeight) ? baseHeight : topZ, max: topZ, mean: topZ } : null,
       complete: true,
       approximate: true,
       created_at: now(),
@@ -471,7 +491,9 @@ function createSelectionSession(viewer) {
     }
     cancel()
     tool.deps?.onActivate?.()
+    const hadSelection = state.selection !== null
     clearSelection()
+    if (hadSelection) emit('clear')
     state.mode = mode === 'point' || mode === 'polygon' || mode === 'objects' ? mode : 'rect'
     state.dragStart = null
     state.polygonPath = []

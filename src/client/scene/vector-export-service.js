@@ -36,8 +36,13 @@ function cleanExportBase(raw, fallback = 'vector-overlay') {
   return safe || fallback
 }
 
-export function createVectorExport({ stateRef, getMeta, getSession, showToast, t, fetchImpl } = {}) {
+export function createVectorExport({ stateRef, getMeta, getSession, openConversation, showToast, t, fetchImpl } = {}) {
   const doFetch = () => (typeof fetchImpl === 'function' ? fetchImpl : globalThis.fetch)
+  const revealConversation = () => {
+    const doc = globalThis.document
+    if (doc?.fullscreenElement) void doc.exitFullscreen?.().catch(() => {})
+    openConversation?.()
+  }
 
   const buildPrepared = ({ drawCommands, measureCommands }, { name = 'vector-overlay', fileName = vectorExportFileName() } = {}) => {
     const built = collectVectorFeatures({ drawCommands, measureCommands })
@@ -163,6 +168,7 @@ export function createVectorExport({ stateRef, getMeta, getSession, showToast, t
           // The file still exists; report where it went instead of claiming an attachment.
           showToast(t('vectorExport.saved', { path: receipt.path, count: prepared.count }))
         }
+        revealConversation()
         return receipt
       }
       const saved = await saveToHost(prepared)
@@ -184,6 +190,7 @@ export function createVectorExport({ stateRef, getMeta, getSession, showToast, t
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       showToast(t('vectorExport.sent', { count: prepared.count }))
+      revealConversation()
       return saved
     } catch (error) {
       showToast(t('vectorExport.failed', { reason: error instanceof Error ? error.message : String(error) }))

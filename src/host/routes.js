@@ -6,7 +6,7 @@
 import { resolve, sep } from 'node:path'
 import { promises as fs } from 'node:fs'
 import { Readable, pipeline } from 'node:stream'
-import { createPlaceHandler, fetchConnection, resolveConnection } from './place-search.js'
+import { createPlaceService, fetchConnection, resolveConnection } from './place-search.js'
 import { createProviderResourceHandler, PROVIDER_RESOURCES } from './provider-resources.js'
 import { ABOUT } from './about.js'
 import { API, BRIDGE_ROUTE, CAPTURE_ROUTE, CESIUM_DIR, CESIUM_ROUTE, DIRECTORIES_ROUTE, EXPORT_ROUTE, EXPORT_VECTOR_CHAT_ROUTE, EXPORT_VECTOR_ROUTE, FILES_ROUTE, INJECT_ROUTE, INSPECT_ROUTE, MAX_REMOTE_QUERY, MODELS_DIR, MODELS_ROUTE, PANEL_HEADER, REMOTE_PROXY_MAX_BYTES, REMOTE_PROXY_TIMEOUT_MS, REMOTE_ROUTE, REPORT_ROUTE, SCENE_ROUTE, SOURCES_ROUTE, TILES_ROUTE, TOKEN, VISION_CONFIG_ROUTE, VISION_MODELS_ROUTE } from './constants.js'
@@ -329,7 +329,7 @@ export function streamRemoteBody(source, req, res, options = {}) {
  * that only provide `connection.requestRejection(req)` remain supported, and
  * anything doubtful fails closed.
  */
-export function registerRoutes(ctx, { allowedDirs, bridge, directories, getService }) {
+export function registerRoutes(ctx, { allowedDirs, bridge, directories, getService, placeService = createPlaceService(), onSourcesSaved }) {
   const rejection = (req, peer) => {
     const headers = req.headers ?? {}
     const site = headers['sec-fetch-site']
@@ -415,7 +415,7 @@ export function registerRoutes(ctx, { allowedDirs, bridge, directories, getServi
       register('prefix', PROVIDER_RESOURCES, createProviderResourceHandler({ lookup: resolveConnection, streamRemoteBody, fetchConnection })),
       register('exact', `${API}/scan`, (req, res) => scanHandler(req, res, allowedDirs, directories.rememberScannedDirectory)),
       register('exact', `${SOURCES_ROUTE}/${TOKEN}`, (req, res) =>
-        req.method === 'GET' ? sourcesHandler(req, res) : req.method === 'PUT' ? saveSourcesHandler(req, res) : sendText(res, 405, 'method not allowed'),
+        req.method === 'GET' ? sourcesHandler(req, res) : req.method === 'PUT' ? saveSourcesHandler(req, res, onSourcesSaved) : sendText(res, 405, 'method not allowed'),
       ),
       register('exact', `${DIRECTORIES_ROUTE}/${TOKEN}`, (req, res) =>
         req.method === 'GET' ? directoriesHandler(() => directories.list(), req, res) : sendText(res, 405, 'method not allowed'),
@@ -427,7 +427,7 @@ export function registerRoutes(ctx, { allowedDirs, bridge, directories, getServi
       register('exact', `${API}/vision-instances/${TOKEN}`, createVisionInstancesHandler(ctx, { getService })),
       register('exact', `${VISION_CONFIG_ROUTE}/${TOKEN}`, createVisionConfigHandler(ctx, { getService })),
       register('exact', `${VISION_MODELS_ROUTE}/${TOKEN}`, createVisionModelsHandler(modelCache)),
-      register('exact', `${API}/places/${TOKEN}`, createPlaceHandler()),
+      register('exact', `${API}/places/${TOKEN}`, placeService.handle),
       register('exact', `${REPORT_ROUTE}/${TOKEN}`, reportHandler),
       register('exact', `${EXPORT_ROUTE}/${TOKEN}`, evidenceExportHandler),
       register('exact', `${EXPORT_VECTOR_ROUTE}/${TOKEN}`, vectorExportHandler),

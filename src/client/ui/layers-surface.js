@@ -79,6 +79,73 @@ export function LayersSurface({
     terrainActive == null ? null : terrainSources.find((source) => source.id === terrainActive) ?? null
   const terrainSummary =
     terrainActive == null ? t('layers.terrainNone') : activeTerrainSource?.name ?? String(terrainActive)
+  const lastImageryRef = React.useRef?.(null) ?? { current: null }
+  const lastTerrainRef = React.useRef?.(null) ?? { current: null }
+  if (settings?.imagery != null) lastImageryRef.current = settings.imagery
+  if (terrainActive != null) lastTerrainRef.current = terrainActive
+  else if (settings?.terrain != null) lastTerrainRef.current = settings.terrain
+
+  const anyImportsVisible = imports.some((row) => row.hidden !== true)
+  const vectorGroupEye = h(RowEye, {
+    t,
+    visible: imports.length === 0 ? true : anyImportsVisible,
+    disabled: imports.length === 0 || !onToggleOverlayVisible,
+    onToggle: () => {
+      const nextVisible = !anyImportsVisible
+      for (const row of imports) {
+        if ((row.hidden !== true) !== nextVisible) {
+          onToggleOverlayVisible?.(row.kind, row.index, nextVisible)
+        }
+      }
+    },
+  })
+
+  const anyRasterVisible = overlays.some((overlay) => overlay.visible !== false)
+  const rasterGroupEye = h(RowEye, {
+    t,
+    visible: overlays.length === 0 ? true : anyRasterVisible,
+    disabled: overlays.length === 0 || !onOverlayVisible,
+    onToggle: () => {
+      const nextVisible = !anyRasterVisible
+      for (const overlay of overlays) {
+        if ((overlay.visible !== false) !== nextVisible) {
+          onOverlayVisible?.(overlay.id, nextVisible)
+        }
+      }
+    },
+  })
+
+  const imageryVisible = settings?.imagery != null
+  const fallbackImageryId = lastImageryRef.current ?? imagerySources[0]?.id ?? null
+  const imageryGroupEye = h(RowEye, {
+    t,
+    visible: imageryVisible,
+    disabled: !onSelectImagery || (!imageryVisible && fallbackImageryId === null),
+    onToggle: () => {
+      if (imageryVisible) {
+        lastImageryRef.current = settings.imagery
+        onSelectImagery?.(null)
+      } else if (fallbackImageryId !== null) {
+        onSelectImagery?.(fallbackImageryId)
+      }
+    },
+  })
+
+  const terrainVisible = terrainActive !== null && terrainActive !== undefined
+  const fallbackTerrainId = lastTerrainRef.current ?? terrainSources[0]?.id ?? null
+  const terrainGroupEye = h(RowEye, {
+    t,
+    visible: terrainVisible,
+    disabled: !onSelectTerrain || (!terrainVisible && fallbackTerrainId === null),
+    onToggle: () => {
+      if (terrainVisible) {
+        lastTerrainRef.current = terrainActive
+        onSelectTerrain?.(null)
+      } else if (fallbackTerrainId !== null) {
+        onSelectTerrain?.(fallbackTerrainId)
+      }
+    },
+  })
 
   const radioRow = (key, label, active, onClick) =>
     h(
@@ -92,7 +159,7 @@ export function LayersSurface({
     h(
       'button',
       { type: 'button', className: 'mv-icon-btn', title: label, 'aria-label': label, disabled, onClick: disabled ? undefined : onClick },
-      h(GlyphIcon, { name: icon, size: 15 }),
+      h(GlyphIcon, { name: icon, size: 17 }),
     )
 
   const clearButton = (label, count, onClick) =>
@@ -106,7 +173,7 @@ export function LayersSurface({
         disabled: count === 0,
         onClick: count === 0 ? undefined : onClick,
       },
-      h(LayerActionIcon, { kind: 'delete', size: 15 }),
+      h(LayerActionIcon, { kind: 'delete', size: 17 }),
     )
 
   const featureCount = (row) => {
@@ -146,7 +213,7 @@ export function LayersSurface({
               'aria-label': t('btn.flyTo'),
               onClick: () => onFlyAgentFeature(row.index, feat.featureIndex),
             },
-            h(LayerActionIcon, { kind: 'locate', size: 15 }),
+            h(LayerActionIcon, { kind: 'locate', size: 17 }),
           )
         : null,
       onRemoveAgentFeature
@@ -213,7 +280,7 @@ export function LayersSurface({
               'aria-label': t('btn.flyTo'),
               onClick: () => onFlyAgentOverlay?.(row.kind, row.index),
             },
-            h(LayerActionIcon, { kind: 'locate', size: 15 }),
+            h(LayerActionIcon, { kind: 'locate', size: 17 }),
           )
         : null,
       menu: [
@@ -342,6 +409,7 @@ export function LayersSurface({
         actions: h(
           React.Fragment,
           null,
+          vectorGroupEye,
           onAddLayer ? action('import', t('layers.importVector'), () => onAddLayer('vector')) : null,
           vectorExport
             ? h(
@@ -372,7 +440,12 @@ export function LayersSurface({
         count: groupCount(overlays),
         open: openRaster,
         onToggle: toggleRaster,
-        actions: onAddLayer ? action('add', t('layers.addLayer'), () => onAddLayer('raster')) : null,
+        actions: h(
+          React.Fragment,
+          null,
+          rasterGroupEye,
+          onAddLayer ? action('add', t('layers.addLayer'), () => onAddLayer('raster')) : null,
+        ),
         empty: t('layers.emptyRaster'),
       },
       overlays.length > 0 ? overlays.map(overlayRow) : null,
@@ -386,6 +459,7 @@ export function LayersSurface({
         count: groupCount(imagerySources),
         open: openImagery,
         onToggle: toggleImagery,
+        actions: imageryGroupEye,
         hint: openImagery ? null : `${t('layers.imageryCurrent')} ${imagerySummary}`,
       },
       h(
@@ -416,6 +490,7 @@ export function LayersSurface({
         title: t('layers.terrain'),
         open: openTerrain,
         onToggle: toggleTerrain,
+        actions: terrainGroupEye,
         hint: openTerrain ? null : `${t('layers.terrainCurrent')} ${terrainSummary}`,
       },
       h(

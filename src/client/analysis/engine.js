@@ -15,7 +15,7 @@ import { resolveEarthworkSite, runEarthwork } from './earthwork-run.js'
 import { profileRoute } from './profile-route.js'
 import { createHeightService, DEFAULT_SAMPLE_BUDGET } from './height-service.js'
 import { resolveAnalysisTarget } from './source-policy.js'
-import { ANALYSIS_ENTITY_PREFIX, ANALYSIS_MIN_SAMPLES, PROFILE_MAX_SAMPLES, PROFILE_SURFACE_OFFSET_M, analysisClipPlane, analysisColorAt, analysisInteger, analysisLocalizeClipPlane, analysisLonLat, analysisObserver, analysisRegion, analysisRound, analysisSunAngles, autoProfileSamples, sampleProfileEntries } from './math.js'
+import { ANALYSIS_ENTITY_PREFIX, ANALYSIS_MIN_SAMPLES, PROFILE_MAX_SAMPLES, PROFILE_SURFACE_OFFSET_M, analysisClipAnchor, analysisClipPlane, analysisColorAt, analysisInteger, analysisLocalizeClipPlane, analysisLonLat, analysisObserver, analysisRegion, analysisRound, analysisSunAngles, autoProfileSamples, sampleProfileEntries } from './math.js'
 import { formatHeight } from '../format.js'
 import { vectorLabel } from '../scene/vector-style.js'
 import { acquireClipCollection, clipConflictOf, CLIP_OWNER_ANALYSIS } from '../scene/clip-collections.js'
@@ -561,7 +561,7 @@ export function createAnalysisEngine(deps) {
           )
         }
         const tileset = layer.tileset
-        const center = tileset.boundingSphere && tileset.boundingSphere.center
+        const center = analysisClipAnchor(Cesium, viewer, tileset)
         if (!center) {
           throw new Error('analysis: 图层缺少包围球，无法建立剖切面。next: 重新加载该图层后重试。')
         }
@@ -594,6 +594,7 @@ export function createAnalysisEngine(deps) {
           planes: [{ normal: plane.normal, distance: plane.distance }],
           edgeWidth: 1.0,
           edgeColor: Cesium.Color?.fromCssColorString?.('#7fd4ff') ?? undefined,
+          ...(plane.modelMatrix ? { modelMatrix: plane.modelMatrix } : {}),
         })
         if (!acquired.ok) {
           if (acquired.reason === 'conflict') {

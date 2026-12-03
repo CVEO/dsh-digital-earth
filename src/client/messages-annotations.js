@@ -8,17 +8,17 @@
 
 export const ANNOTATION_MESSAGES = {
   zh: {
-    'measure.noHeight': '缺少顶点高程。请提供椭球高或先加载覆盖所有顶点的地形。',
+    'measure.noHeight': '缺少顶点高程。请提供高程数值或先加载覆盖所有顶点的地形。',
     'annotation.legacy_ground': '原有贴地显示',
     'annotation.sampleTerrain': '从当前地形采高',
     'annotation.noTerrainSample': '当前地形未能覆盖全部顶点，原坐标已保留',
     'measure.basis': '计算方式',
-    'measure.geodesic': '椭球距离',
+    'measure.geodesic': '贴地距离',
     'measure.spatial': '空间直线距离',
     'measure.horizontal': '局部水平投影面积',
     'measure.face': '三维面面积',
-    'measure.ellipsoid': '椭球面积',
-    'measure.ellipsoid_height': '椭球高差',
+    'measure.ellipsoid': '地球表面投影面积',
+    'measure.ellipsoid_height': '垂直高差',
     'measure.legacy': '历史算法',
 
     'annotation.heightMode': '高度方式',
@@ -96,17 +96,17 @@ export const ANNOTATION_MESSAGES = {
     'annotation.quickDraw': '+ 绘制标注',
   },
   en: {
-    'measure.noHeight': 'Missing vertex elevation. Supply ellipsoid heights or load terrain covering all vertices.',
+    'measure.noHeight': 'Missing vertex elevation. Supply elevations or load terrain covering all vertices.',
     'annotation.legacy_ground': 'Original surface drape',
     'annotation.sampleTerrain': 'Sample current terrain',
     'annotation.noTerrainSample': 'Terrain did not cover every vertex. The original coordinates were kept.',
     'measure.basis': 'Measurement method',
-    'measure.geodesic': 'Ellipsoid distance',
+    'measure.geodesic': 'Ground geodesic distance',
     'measure.spatial': 'Spatial straight-line distance',
     'measure.horizontal': 'Local horizontal footprint',
     'measure.face': 'Triangulated 3D face',
-    'measure.ellipsoid': 'Ellipsoid area',
-    'measure.ellipsoid_height': 'Ellipsoid height difference',
+    'measure.ellipsoid': 'Globe surface projection',
+    'measure.ellipsoid_height': 'Vertical elevation difference',
     'measure.legacy': 'Legacy method',
 
     'annotation.heightMode': 'Height mode',

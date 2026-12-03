@@ -295,6 +295,18 @@ test('sceneLongitude：用当前可见图层中心（否则相机）推导画面
   assert.ok(Number.isFinite(longitude))
   assert.ok(Math.abs(longitude - Cesium.Math.toDegrees(0.05)) < 1e-9)
   assert.equal(sunDataOffsetMinutes(longitude), Math.round(Cesium.Math.toDegrees(0.05) * 4))
+  // Global tileset with center near (0,0,0) / height < -50000 falls back to camera longitude.
+  const globalCesium = {
+    ...Cesium,
+    Cartographic: { fromCartesian: () => ({ longitude: 0, latitude: 0, height: -6378137 }) },
+  }
+  const globalViewer = {
+    camera: { positionCartographic: { longitude: (114.18 * Math.PI) / 180, latitude: (22.3 * Math.PI) / 180, height: 300 } },
+    scene: viewer.scene,
+    clock: viewer.clock,
+  }
+  const globalSun = makeSun(globalCesium, globalViewer, [layer])
+  assert.ok(Math.abs(globalSun.sceneLongitude() - 114.18) < 1e-6)
   assert.equal(makeSun(Cesium, null, []).sceneLongitude(), null)
 })
 

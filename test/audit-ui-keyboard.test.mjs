@@ -71,7 +71,7 @@ test('场景行：整行不再响应点击/回车；只有外观图标按钮打�
   assert.ok(editBtn, '层行必须保留外观图标入口')
   const editIcon = editBtn.children?.[0]
   assert.equal(editIcon?.props?.kind, 'shader', '外观入口是 stroke 图标组件，不是 Unicode 字符')
-  assert.equal(editIcon?.props?.size, 15)
+  assert.equal(editIcon?.props?.size, 17)
   editBtn.props.onClick({ stopPropagation() {} })
   assert.equal(edited.length, 1)
   assert.equal(edited[0].target, layer, '外观按钮只打开自己那一层的外观')

@@ -2,10 +2,10 @@
  * ui/selection-overlay.js — the "指认" card, corner brackets and height leader.
  *
  * v1.7 P0, panel-only: the card answers three questions from the data itself
- * (where / how high / what is unknown) and offers the three next moves (approach
- * the object / measure its height / export the evidence). It never invents a
- * building name — when the layer has no feature metadata the title follows the
- * hit level ("unnamed feature inside a tile" vs "whole-tile hit only").
+ * (where / how high / what is unknown) and offers the four next moves (approach
+ * the object / measure its height / select area / export evidence). It never
+ * fabricates a building name from mesh geometry — when the host returns a reverse
+ * geocoded match, it labels the external map provider alongside the name.
  *
  * The brackets track the picked 3D point through `scene.postRender` with direct
  * DOM writes, so following the camera costs no React re-render.
@@ -16,9 +16,7 @@ import { coordinateText, groundSourceLabelKey, shownProperties } from '../scene/
 const h = React.createElement
 
 /**
- * Confidence tiers shown on each fact: one chip, colour-coded green / amber / red
- * for high / medium / low. The wording is deliberately "confidence", not
- * "certain / likely / guessed": a geometric estimate is still an estimate.
+ * Confidence tiers shown as compact status dots with full tooltips.
  */
 const CONFIDENCE_TIER = {
   measured: { key: 'selection.confidence.high', tone: 'high' },
@@ -26,10 +24,6 @@ const CONFIDENCE_TIER = {
   inferred: { key: 'selection.confidence.low', tone: 'low' },
 }
 
-/**
- * The title must agree with the hit level: a whole-tile pick is not a "feature",
- * and a feature hit without metadata is not an "unidentified object".
- */
 const TITLE_KEY = {
   tile_feature: 'selection.unnamed',
   tileset: 'selection.unnamed.tileset',
@@ -37,36 +31,43 @@ const TITLE_KEY = {
   scene: 'selection.unnamed.scene',
 }
 
+const PROVIDER_TAG = {
+  amap: '高德',
+  nominatim: 'OSM',
+}
+
 function factOf(card, key) {
   const facts = Array.isArray(card?.facts) ? card.facts : []
   return facts.find((fact) => fact && fact.key === key) ?? null
 }
 
-/**
- * Instrument readout formatting. The default is whole metres: a 24-point
- * neighbourhood estimate must not look like it has decimetre accuracy.
- */
-function numberText(value, suffix = ' m', digits = 0) {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
+function numberParts(value, digits = 0) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return { num: '—', unit: '' }
   const factor = 10 ** digits
   const rounded = Math.round(value * factor) / factor
-  return `${rounded}${suffix}`
+  return { num: String(rounded), unit: 'm' }
 }
 
-export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t, showToast, onMeasure, onSelectArea }) {
+export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t, showToast, onMeasure, onSelectArea, onExportGeoJson, onAskAgent }) {
   const [card, setCard] = React.useState(null)
   const [busy, setBusy] = React.useState(false)
   const [errorLine, setErrorLine] = React.useState('')
   const [exporting, setExporting] = React.useState(false)
   const [showAllProps, setShowAllProps] = React.useState(false)
+  const [reverseState, setReverseState] = React.useState({ loading: false, place: null })
   const anchorRef = React.useRef(null)
   const bracketRef = React.useRef(null)
   const chipRef = React.useRef(null)
   const requestRef = React.useRef(null)
+  const reverseRef = React.useRef(null)
   const validityRef = React.useRef(null)
+
   const dismiss = React.useCallback(() => {
     requestRef.current?.abort()
     requestRef.current = null
+    reverseRef.current?.abort()
+    reverseRef.current = null
+    controller?.clearHighlight?.()
     validityRef.current = null
     anchorRef.current = null
     if (bracketRef.current) bracketRef.current.style.display = 'none'
@@ -74,11 +75,16 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
     setBusy(false)
     setErrorLine('')
     setShowAllProps(false)
-  }, [])
+    setReverseState({ loading: false, place: null })
+  }, [controller])
+
   const identify = React.useCallback(
     async (position) => {
       if (!controller) return
       requestRef.current?.abort()
+      reverseRef.current?.abort()
+      reverseRef.current = null
+      controller?.clearHighlight?.()
       const request = new AbortController()
       requestRef.current = request
       const current = () => requestRef.current === request && !request.signal.aborted
@@ -86,18 +92,59 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
       setErrorLine('')
       setCard(null)
       setShowAllProps(false)
+      setReverseState({ loading: false, place: null })
       try {
         const result = await controller.identifyAt(position, { signal: request.signal })
         if (!current()) return
         if (result?.isValid && !result.isValid()) { dismiss(); return }
         validityRef.current = result?.isValid ?? null
         anchorRef.current = result?.anchor ?? null
-        setCard(result?.card ?? null)
+        const nextCard = result?.card ?? null
+        setCard(nextCard)
+        if (nextCard?.point && (typeof controller.reverseGeocodeAt === 'function' || typeof controller.refineFootprintAt === 'function')) {
+          const rev = new AbortController()
+          reverseRef.current = rev
+          const objHeightM = factOf(nextCard, 'object_height')?.value ?? null
+          const isTilesetHit = nextCard.identity?.kind === 'tileset'
+          const applyFootprintInfo = (info) => {
+            if (!rev.signal.aborted && requestRef.current === request && info?.footprintRing) {
+              setCard((prev) => (prev && prev.id === nextCard.id ? { ...prev, ...info } : prev))
+            }
+          }
+          const runFallbackFootprint = () => {
+            if (!isTilesetHit || typeof controller.refineFootprintAt !== 'function') return
+            void controller.refineFootprintAt({ card: nextCard, anchor: result?.anchor, signal: rev.signal })
+              .then(applyFootprintInfo)
+              .catch(() => {})
+          }
+          if (typeof controller.reverseGeocodeAt === 'function') {
+            setReverseState({ loading: true, place: null })
+            void controller.reverseGeocodeAt({
+              lon: nextCard.point.lon,
+              lat: nextCard.point.lat,
+              heightM: objHeightM,
+              signal: rev.signal,
+            }).then(async (place) => {
+              if (rev.signal.aborted || requestRef.current !== request) return
+              setReverseState({ loading: false, place: place ?? null })
+              if (isTilesetHit && place?.footprintRing && typeof controller.applyFootprintAt === 'function') {
+                const info = await controller.applyFootprintAt({ card: nextCard, anchor: result?.anchor, footprintRing: place.footprintRing, signal: rev.signal })
+                applyFootprintInfo(info)
+              } else {
+                runFallbackFootprint()
+              }
+            }).catch(() => {
+              if (rev.signal.aborted || requestRef.current !== request) return
+              setReverseState({ loading: false, place: null })
+              runFallbackFootprint()
+            })
+          } else {
+            runFallbackFootprint()
+          }
+        }
       } catch (error) {
         if (!current()) return
         const reason = error instanceof Error ? error.message : String(error)
-        // A click on the sky is a normal miss, not an error: stay quiet and let the
-        // user pick again (identify is the default pointer mode now).
         if (reason === 'no_surface' || reason === 'cancelled') {
           setErrorLine('')
           setCard(null)
@@ -112,8 +159,6 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
     [controller, t, dismiss],
   )
 
-  // The panel's canvas-click path calls whatever this ref holds while the tool is
-  // active (ViewerSurface keeps the click loop in scene/pointer-tools.js).
   React.useEffect(() => {
     if (!apiRef) return undefined
     identify.cancel = dismiss
@@ -123,14 +168,18 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
     }
   }, [apiRef, active, identify, dismiss])
 
-  // Leaving the tool drops the selection; the player can always pick again.
   React.useEffect(() => {
     if (active) return
     dismiss()
   }, [active, dismiss])
-  React.useEffect(() => () => { requestRef.current?.abort(); if (bracketRef.current) bracketRef.current.style.display = 'none' }, [])
 
-  // Keep the brackets glued to the picked point. Direct style writes only.
+  React.useEffect(() => () => {
+    requestRef.current?.abort()
+    reverseRef.current?.abort()
+    controller?.clearHighlight?.()
+    if (bracketRef.current) bracketRef.current.style.display = 'none'
+  }, [controller])
+
   React.useEffect(() => {
     if (!active || !card) return undefined
     const viewer = controller?.getViewer?.()
@@ -167,13 +216,10 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
     }
   }, [active, card, controller, dismiss])
 
-  // Esc closes the card but keeps the tool armed for the next pick.
   React.useEffect(() => {
     if (!active) return undefined
     const onKey = (event) => {
-      if (event.key === 'Escape') {
-        dismiss()
-      }
+      if (event.key === 'Escape') dismiss()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -183,10 +229,6 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
     const viewer = controller?.getViewer?.()
     const Cesium = controller?.getCesium?.()
     if (!viewer || !Cesium || !card) return
-    // Frame the picked point itself (not "some height above its lon/lat"): a
-    // bounding sphere + HeadingPitchRange puts it in the view centre at a real
-    // 120 m distance. The old height+120 destination aimed the camera at a point
-    // beside the object, so the object drifted off-centre.
     const anchor = anchorRef.current
     const target = anchor ?? Cesium.Cartesian3.fromDegrees(card.point.lon, card.point.lat, card.point.surface_height_m ?? 0)
     const range = 120
@@ -198,7 +240,7 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
         duration: 1.4,
       })
     } catch {
-      /* a destroyed viewer is not worth a toast */
+      /* destroyed viewer */
     }
   }
 
@@ -222,12 +264,27 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
     }
   }
 
-  // Turn the picked point into an honest approximate AOI in the Tools card; it is
-  // deliberately NOT called a building footprint (pick data cannot supply that).
   const selectAround = () => {
     if (!card || typeof onSelectArea !== 'function') return
     onSelectArea(card)
     dismiss()
+  }
+
+  const buildingMetrics = () => ({
+    heightM: factOf(card, 'object_height')?.value ?? null,
+    roofHeightM: factOf(card, 'surface_height')?.value ?? card?.roofHeightM ?? card?.point?.surface_height_m ?? null,
+    groundHeightM: card?.groundHeightM ?? null,
+    groundSource: factOf(card, 'ground_source')?.value ?? null,
+  })
+
+  const exportGeoJson = () => {
+    if (!card || typeof onExportGeoJson !== 'function') return
+    onExportGeoJson(card, reverseState.place, buildingMetrics())
+  }
+
+  const sendToChat = () => {
+    if (!card || typeof onAskAgent !== 'function') return
+    onAskAgent(card, reverseState.place, buildingMetrics())
   }
 
   if (!active) return null
@@ -236,14 +293,12 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
   const object = factOf(card, 'object_height')
   const above = factOf(card, 'above_median')
   const groundSourceFact = factOf(card, 'ground_source')
-  const confidenceChip = (basis) => {
+  const confidenceDot = (basis) => {
     const tier = CONFIDENCE_TIER[basis] ?? CONFIDENCE_TIER.inferred
-    return h('span', { className: `mv-sel-conf ${tier.tone}`, title: t(tier.key) }, t(tier.key))
+    return h('span', { className: `mv-sel-conf ${tier.tone}`, title: t(tier.key), 'aria-label': t(tier.key) })
   }
   const limitations = Array.isArray(card?.limitations) ? card.limitations : []
   const radii = card?.sampling?.radii_m ?? [30, 60, 120]
-  // Batch-table attributes are the real answer to "what is this object"; start with
-  // a bounded preview and let the user expand all attributes in place.
   const propertyInfo = shownProperties(card?.identity?.properties)
   const allProperties = Array.isArray(card?.identity?.properties) ? card.identity.properties : []
   const properties = showAllProps ? allProperties : propertyInfo.shown
@@ -253,8 +308,7 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
   const samplingMax = card?.sampling?.max
   const samplingSpread = card?.sampling?.spread
   const lonLat = coordinateText(card?.point)
-  // Clipboard may be unavailable (insecure context, denied permission): copying is
-  // a convenience, so a failure is a toast, never an error dialog.
+
   const copyCoordinates = () => {
     if (lonLat === '') return
     const done = () => showToast(t('selection.copied'))
@@ -265,14 +319,26 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
         return
       }
     } catch {
-      /* fall through to the toast below */
+      /* fall through */
     }
     showToast(t('selection.copyFailed'))
   }
-  // The card stays quiet: only the one caveat a user must not miss stays visible,
-  // and it is a single small line. The full unknowns/limitations still travel in
-  // the exported evidence JSON.
+
   const showFootnote = limitations.includes('no_building_identity') || limitations.includes('tile_feature_only')
+  const nativeName = card?.identity?.name ?? null
+  const place = reverseState.place
+  const heroTitle = nativeName || place?.name || (card ? t(TITLE_KEY[card.identity?.kind] ?? TITLE_KEY.tile_feature) : '')
+  const providerTag = place?.providerType ? (PROVIDER_TAG[place.providerType] || place.provider) : null
+  const addrLine = place?.address || place?.district || (reverseState.loading && !nativeName ? t('selection.placeLoading') : '')
+
+  const objParts = numberParts(object?.value)
+  const surfParts = numberParts(surface?.value)
+  const reliefVal = typeof above?.value === 'number' ? `${Math.round(above.value) > 0 ? '+' : ''}${Math.round(above.value)}` : '—'
+
+  const detailsSummary =
+    samplingMin != null && samplingMax != null
+      ? t('selection.detailsSummary', { count: card?.sampling?.count ?? 0, min: Math.round(samplingMin), max: Math.round(samplingMax) })
+      : t('selection.sampling', { count: card?.sampling?.count ?? 0, radii: radii.join('/') })
 
   return h(
     React.Fragment,
@@ -285,94 +351,81 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
       h('i', { className: 'c bl' }),
       h('i', { className: 'c br' }),
       h('span', { className: 'leader' }),
-      h('b', { ref: chipRef, className: 'chip' }, object && object.value !== null ? `≈ ${numberText(object.value, ' m')}` : t('selection.noHeight')),
+      h('b', { ref: chipRef, className: 'chip' }, object && object.value !== null ? `≈ ${objParts.num} m` : t('selection.noHeight')),
     ),
     busy
       ? h('div', { className: 'mv-select mv-select-loading mv-glass', role: 'status' }, h('div', { className: 'mv-spinner' }), h('span', null, t('selection.reading')))
       : null,
     errorLine !== ''
-      ? h(
-          'div',
-          { className: 'mv-select mv-glass' },
-          h('div', { className: 'mv-select-error' }, h('span', null, errorLine)),
-        )
+      ? h('div', { className: 'mv-select mv-glass' }, h('div', { className: 'mv-select-error' }, h('span', null, errorLine)))
       : null,
     card
       ? h(
           'div',
-          { className: 'mv-select mv-glass' },
+          { className: 'mv-select mv-glass', role: 'region', 'aria-label': t('selection.resultLabel') },
           h(
-            'header',
-            null,
-            h('span', { className: 'kind' }, t('selection.resultLabel')),
+            'div',
+            { className: 'mv-sel-top' },
+            h(
+              'div',
+              { className: 'mv-sel-badges' },
+              h('span', { className: 'mv-sel-badge' }, t(hitKindKey)),
+              card.layer?.name ? h('span', { className: 'mv-sel-badge', title: card.layer.name }, card.layer.name) : h('span', { className: 'mv-sel-badge' }, t('selection.unknownLayer')),
+              providerTag ? h('span', { className: 'mv-sel-badge is-accent' }, providerTag) : null,
+              place?.levels ? h('span', { className: 'mv-sel-badge' }, `${place.levels}F`) : null,
+              featureId != null ? h('span', { className: 'mv-sel-badge' }, t('selection.featureId', { id: featureId })) : null,
+            ),
             h(
               'button',
               { type: 'button', className: 'mv-icon-btn', title: t('btn.close'), 'aria-label': t('btn.close'), onClick: dismiss },
               '✕',
             ),
           ),
-          h('h3', null, card.identity?.name ?? t(TITLE_KEY[card.identity?.kind] ?? TITLE_KEY.tile_feature)),
-          h('p', { className: 'layer' }, card.layer?.name ?? t('selection.unknownLayer')),
           h(
             'div',
-            { className: 'mv-sel-meta' },
-            h('span', { className: 'mv-sel-meta-chip' }, t(hitKindKey)),
-            groundSourceFact
-              ? h('span', { className: 'mv-sel-meta-chip' }, t(groundSourceLabelKey(groundSourceFact.value)))
-              : null,
-            featureId != null
-              ? h('span', { className: 'mv-sel-meta-chip' }, t('selection.featureId', { id: featureId }))
-              : null,
+            { className: 'mv-sel-hero' },
+            h('h3', null, heroTitle),
+            h(
+              'div',
+              { className: 'mv-sel-sub' },
+              h('span', { className: 'mv-sel-addr', title: addrLine }, addrLine || (groundSourceFact ? t(groundSourceLabelKey(groundSourceFact.value)) : '')),
+              lonLat !== ''
+                ? h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'coords',
+                      title: `${t('selection.coordinates')} · ${t('selection.copyCoords')}`,
+                      'aria-label': t('selection.copyCoords'),
+                      onClick: copyCoordinates,
+                    },
+                    lonLat,
+                    ' ⧉',
+                  )
+                : null,
+            ),
           ),
-          lonLat !== ''
-            ? h(
-                'div',
-                { className: 'coords' },
-                h('span', { className: 'key' }, t('selection.coordinates')),
-                h('code', { title: t('selection.copyCoords') }, lonLat),
-                h(
-                  'button',
-                  { type: 'button', className: 'mv-icon-btn', title: t('selection.copyCoords'), 'aria-label': t('selection.copyCoords'), onClick: copyCoordinates },
-                  '⧉',
-                ),
-              )
-            : null,
           h(
             'div',
-            { className: 'facts' },
-            surface
-              ? h(
-                  'div',
-                  { className: 'fact' },
-                  h('span', { className: 'key' }, t('selection.surfaceHeight')),
-                  h('b', null, numberText(surface.value)),
-                  confidenceChip('measured'),
-                )
-              : null,
-            object
-              ? h(
-                  'div',
-                  { className: 'fact' },
-                  h('span', { className: 'key' }, t('selection.objectHeight')),
-                  h('b', null, numberText(object.value)),
-                  confidenceChip(object.basis),
-                )
-              : null,
-            above
-              ? h(
-                  'div',
-                  { className: 'fact' },
-                  h('span', { className: 'key', title: t('selection.aboveMedianHint') }, t('selection.aboveMedian')),
-                  h(
-                    'b',
-                    null,
-                    typeof above.value === 'number'
-                      ? `${Math.round(above.value) > 0 ? '+' : ''}${Math.round(above.value)} m`
-                      : '—',
-                  ),
-                  confidenceChip(above.basis),
-                )
-              : null,
+            { className: 'mv-sel-kpis' },
+            h(
+              'div',
+              { className: 'mv-sel-kpi is-primary', title: t('selection.objectHeight') },
+              h('div', { className: 'mv-sel-kpi-head' }, h('span', { className: 'mv-sel-kpi-label' }, t('selection.kpiHeight')), object ? confidenceDot(object.basis) : null),
+              h('div', { className: 'mv-sel-kpi-val' }, objParts.num, objParts.unit ? h('small', null, objParts.unit) : null),
+            ),
+            h(
+              'div',
+              { className: 'mv-sel-kpi', title: t('selection.surfaceHeight') },
+              h('div', { className: 'mv-sel-kpi-head' }, h('span', { className: 'mv-sel-kpi-label' }, t('selection.kpiElevation')), surface ? confidenceDot('measured') : null),
+              h('div', { className: 'mv-sel-kpi-val' }, surfParts.num, surfParts.unit ? h('small', null, surfParts.unit) : null),
+            ),
+            h(
+              'div',
+              { className: 'mv-sel-kpi', title: `${t('selection.aboveMedian')} · ${t('selection.aboveMedianHint')}` },
+              h('div', { className: 'mv-sel-kpi-head' }, h('span', { className: 'mv-sel-kpi-label' }, t('selection.kpiRelief')), above ? confidenceDot(above.basis) : null),
+              h('div', { className: 'mv-sel-kpi-val' }, reliefVal, typeof above?.value === 'number' ? h('small', null, 'm') : null),
+            ),
           ),
           properties.length > 0
             ? h(
@@ -388,71 +441,71 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
                 ...properties.map((property, index) =>
                   h(
                     'div',
-                    { key: `${property.name}-${index}`, className: 'prop' },
+                    { key: `${property.name}-${index}`, className: 'mv-sel-prop' },
                     h('span', { title: property.name }, property.name),
                     h('b', { title: property.value }, property.value),
                   ),
                 ),
                 propertyInfo.hidden > 0
                   ? h(
-                      React.Fragment,
-                      null,
-                      h(
-                        'button',
-                        {
-                          type: 'button',
-                          className: 'mv-sel-props-toggle',
-                          'aria-expanded': showAllProps,
-                          title: t('selection.propertiesMore', { n: propertyInfo.hidden }),
-                          onClick: () => setShowAllProps((open) => !open),
-                        },
-                        showAllProps
-                          ? t('selection.propertiesCollapse', { shown: propertyInfo.shown.length })
-                          : t('selection.propertiesShowAll', { total: propertyInfo.total }),
-                      ),
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'mv-sel-props-toggle',
+                        'aria-expanded': showAllProps,
+                        title: t('selection.propertiesMore', { n: propertyInfo.hidden }),
+                        onClick: () => setShowAllProps((open) => !open),
+                      },
+                      showAllProps
+                        ? t('selection.propertiesCollapse', { shown: propertyInfo.shown.length })
+                        : t('selection.propertiesShowAll', { total: propertyInfo.total }),
                     )
                   : null,
               )
             : null,
-          samplingMin != null && samplingMax != null
-            ? h(
-                'p',
-                { className: 'sampling' },
-                t('selection.neighborBand', {
-                  min: Math.round(samplingMin),
-                  max: Math.round(samplingMax),
-                  spread: Math.round(samplingSpread ?? 0),
-                }),
-              )
-            : null,
           h(
-            'p',
-            { className: 'sampling', title: t('selection.samplingHint') },
-            t('selection.sampling', { count: card.sampling?.count ?? 0, radii: radii.join('/') }),
-          ),
-          showFootnote ? h('p', { className: 'footnote' }, t('selection.footnote')) : null,
-          h(
-            'div',
-            { className: 'actions' },
-            h('button', { type: 'button', className: 'mv-cta', title: t('selection.flyHint'), onClick: flyNear }, t('selection.fly')),
-            h('button', { type: 'button', className: 'mv-cta', title: t('selection.measureHint'), onClick: measure }, t('selection.measure')),
+            'details',
+            { className: 'mv-sel-details' },
+            h('summary', null, detailsSummary),
             h(
-              'button',
-              { type: 'button', className: 'mv-cta primary', title: t('selection.exportHint'), disabled: exporting, onClick: takeAway },
-              exporting ? t('selection.exporting') : t('selection.takeAway'),
+              'div',
+              { className: 'mv-sel-details-body' },
+              samplingMin != null && samplingMax != null
+                ? h('p', { className: 'sampling' }, t('selection.neighborBand', { min: Math.round(samplingMin), max: Math.round(samplingMax), spread: Math.round(samplingSpread ?? 0) }))
+                : null,
+              h('p', { className: 'sampling', title: t('selection.samplingHint') }, t('selection.sampling', { count: card.sampling?.count ?? 0, radii: radii.join('/') })),
+              groundSourceFact ? h('p', { className: 'sampling' }, t(groundSourceLabelKey(groundSourceFact.value))) : null,
+              showFootnote ? h('p', { className: 'footnote' }, t('selection.footnote')) : null,
             ),
           ),
-          typeof onSelectArea === 'function'
-            ? h(
-                'div',
-                { className: 'actions secondary' },
-                h(
-                  'button',
-                  { type: 'button', className: 'mv-cta', title: t('selection.approximate'), onClick: selectAround },
-                  t('selection.areaAction'),
-                ),
-              )
-            : null,
+          h(
+            'div',
+            { className: 'mv-sel-actions' },
+            h(
+              'div',
+              { className: 'mv-sel-actions-aux' },
+              h('button', { type: 'button', className: 'mv-cta', title: t('selection.flyHint'), onClick: flyNear }, t('selection.fly')),
+              h('button', { type: 'button', className: 'mv-cta', title: t('selection.measureHint'), onClick: measure }, t('selection.measure')),
+              typeof onSelectArea === 'function'
+                ? h('button', { type: 'button', className: 'mv-cta', title: t('selection.approximate'), onClick: selectAround }, t('selection.areaAction'))
+                : null,
+            ),
+            h(
+              'div',
+              { className: 'mv-sel-actions-main' },
+              typeof onExportGeoJson === 'function'
+                ? h('button', { type: 'button', className: 'mv-cta', title: t('selection.exportGeoJsonHint'), onClick: exportGeoJson }, t('selection.exportGeoJson'))
+                : null,
+              h(
+                'button',
+                { type: 'button', className: 'mv-cta', title: t('selection.exportHint'), disabled: exporting, onClick: takeAway },
+                exporting ? t('selection.exporting') : t('selection.takeAway'),
+              ),
+              typeof onAskAgent === 'function'
+                ? h('button', { type: 'button', className: 'mv-cta mv-sel-primary', title: t('selection.askAgentHint'), onClick: sendToChat }, t('selection.askAgent'))
+                : null,
+            ),
+          ),
         )
       : null,
   )

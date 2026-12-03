@@ -111,17 +111,56 @@ function cameraValue(value) {
   return Object.keys(camera).length > 0 ? camera : null
 }
 
-/** The point under the view centre: lon/lat are required, height is optional. */
-function centerValue(value) {
+const CAPTURE_HIT_SOURCES = new Set(['surface', 'terrain', 'ellipsoid', 'none'])
+const CAPTURE_CORNER_KEYS = ['nw', 'ne', 'se', 'sw']
+
+/** A WGS84 point: lon/lat are required, height and hit_source are optional. */
+function geoPointValue(value) {
   const source = resultObject(value)
   if (source === null) return null
   const lon = resultNumber(source.lon)
   const lat = resultNumber(source.lat)
-  if (lon === null || lat === null) return null
-  const center = { lon, lat }
+  if (lon === null || lat === null || lon < -180 || lon > 180 || lat < -90 || lat > 90) return null
+  const point = { lon, lat }
   const height = resultNumber(source.height)
-  if (height !== null) center.height = height
-  return center
+  if (height !== null) point.height = height
+  if (typeof source.hit_source === 'string' && CAPTURE_HIT_SOURCES.has(source.hit_source)) {
+    point.hit_source = source.hit_source
+  }
+  return point
+}
+
+/** The point under the view centre: lon/lat are required, height is optional. */
+function centerValue(value) {
+  return geoPointValue(value)
+}
+
+/** Viewport corner intersections { nw, ne, se, sw }. */
+function cornersValue(value) {
+  const source = resultObject(value)
+  if (source === null) return null
+  const corners = {}
+  let valid = 0
+  for (const key of CAPTURE_CORNER_KEYS) {
+    const point = geoPointValue(source[key])
+    corners[key] = point
+    if (point !== null) valid += 1
+  }
+  return valid > 0 ? corners : null
+}
+
+/** Viewport bounding rectangle { west, south, east, north }. */
+function viewRectangleValue(value) {
+  const source = resultObject(value)
+  if (source === null) return null
+  const west = resultNumber(source.west)
+  const south = resultNumber(source.south)
+  const east = resultNumber(source.east)
+  const north = resultNumber(source.north)
+  if (west === null || south === null || east === null || north === null) return null
+  if (west < -180 || east > 180 || south < -90 || north > 90) return null
+  if (!(east > west) || !(north > south)) return null
+  return { west, south, east, north }
 }
 
 /** Layer list with only the fields the sidecar keeps. */
@@ -183,6 +222,14 @@ async function captureResultValue(ack, request) {
   if (camera !== null) value.camera = camera
   const center = centerValue(result.center)
   if (center !== null) value.center = center
+  const corners = cornersValue(result.corners_wgs84)
+  if (corners !== null) value.corners_wgs84 = corners
+  const viewRectangle = viewRectangleValue(result.view_rectangle)
+  if (viewRectangle !== null) value.view_rectangle = viewRectangle
+  const gsd = resultNumber(result.ground_resolution_m_per_px)
+  if (gsd !== null && gsd > 0) value.ground_resolution_m_per_px = gsd
+  if (typeof result.capture_id === 'string' && /^[a-f0-9]{32}$/.test(result.capture_id)) value.capture_id = result.capture_id
+  if (result.height_reference === 'ellipsoid') value.height_reference = 'ellipsoid'
   const capturedAt = capturedAtValue(result.captured_at)
   if (capturedAt !== null) value.captured_at = capturedAt
   const layers = layersValue(result.layers)
@@ -217,10 +264,22 @@ function renderCaptureResult(value) {
   if (typeof value.captured_at === 'string') context.push(`time=${value.captured_at}`)
   if (Number.isInteger(value.layers_visible)) context.push(`layers_visible=${value.layers_visible}`)
   if (context.length > 0) lines.push(`Camera and scene context: ${context.join(', ')}.`)
+  if (typeof value.capture_id === 'string') {
+    lines.push('Screenshot pick: use earth_scene action=pick with capture_id=' + value.capture_id +
+      ' and normalized u/v or points. Keep this view unchanged. Results sample the current surface in the verified view.')
+  }
   const center = resultObject(value.center)
   if (center !== null && Number.isFinite(center.lon) && Number.isFinite(center.lat)) {
     const heightText = Number.isFinite(center.height) ? `, height=${center.height}m` : ''
-    lines.push(`View center: lon=${center.lon}, lat=${center.lat}${heightText}.`)
+    const srcText = typeof center.hit_source === 'string' ? ` (${center.hit_source})` : ''
+    lines.push(`View center: lon=${center.lon}, lat=${center.lat}${heightText}${srcText}.`)
+  }
+  const rect = resultObject(value.view_rectangle)
+  if (rect !== null && Number.isFinite(rect.west) && Number.isFinite(rect.south) && Number.isFinite(rect.east) && Number.isFinite(rect.north)) {
+    const gsdText = Number.isFinite(value.ground_resolution_m_per_px) ? `, gsd=${value.ground_resolution_m_per_px} m/px` : ''
+    lines.push(`View bbox (WGS84): ${rect.west}..${rect.east} E, ${rect.south}..${rect.north} N${gsdText}.`)
+  } else if (Number.isFinite(value.ground_resolution_m_per_px)) {
+    lines.push(`Ground resolution: ${value.ground_resolution_m_per_px} m/px.`)
   }
   if (Array.isArray(value.layers) && value.layers.length > 0) {
     const shown = value.layers.slice(0, 8).map((layer) => (layer.visible === false ? `${layer.name} (hidden)` : layer.name))
