@@ -2,8 +2,28 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { parseAmapReverse, parseNominatimReverse } from '../src/host/reverse-geocode.js'
 import { createPlaceHandler } from '../src/host/place-search.js'
+
+async function isolatedKeyFile(t) {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-reverse-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const keyFile = join(dir, 'providers.json')
+  await writeFile(
+    keyFile,
+    JSON.stringify({
+      version: 1,
+      providers: [
+        { id: 'amap', type: 'amap', enabled: true, builtin: true, proxy: 'direct', url: 'https://restapi.amap.com/v3/place/text', key: 'amap-key-12345678' },
+        { id: 'nominatim', type: 'nominatim', enabled: true, builtin: true, proxy: 'direct', url: 'https://nominatim.openstreetmap.org/search' },
+      ],
+    }),
+  )
+  return { keyFile, sourceFile: join(dir, 'sources.json') }
+}
 
 test('parseAmapReverse prioritizes containing AOI, then building, then nearest POI', () => {
   const fromAoi = parseAmapReverse({
@@ -44,14 +64,11 @@ test('parseNominatimReverse extracts clean building/POI name and concise address
 
 test('createPlaceHandler mode=reverse converts WGS84->GCJ02 for China/HK and uses Nominatim outside', async (t) => {
   const seen = []
+  const { keyFile, sourceFile } = await isolatedKeyFile(t)
   const handler = createPlaceHandler({
-    load: async () => ({
-      providers: [
-        { id: 'amap', type: 'amap', enabled: true, builtin: true, proxy: 'direct', url: 'https://restapi.amap.com/v3/place/text', key: 'amap-key' },
-        { id: 'nominatim', type: 'nominatim', enabled: true, builtin: true, proxy: 'direct', url: 'https://nominatim.openstreetmap.org/search' },
-      ],
-    }),
-    save: async () => {},
+    env: {},
+    keyFile,
+    sourceFile,
     fetchImpl: async (url) => {
       const parsed = new URL(url)
       seen.push({ host: parsed.host, pathname: parsed.pathname, query: Object.fromEntries(parsed.searchParams) })
@@ -112,16 +129,16 @@ test('createPlaceHandler mode=reverse converts WGS84->GCJ02 for China/HK and use
 })
 
 test('reverse geocode automatically falls back to Nominatim when Amap returns 10045 in HK', async (t) => {
+  const { keyFile, sourceFile } = await isolatedKeyFile(t)
   const handler = createPlaceHandler({
-    load: async () => ({
-      providers: [
-        { id: 'amap', type: 'amap', enabled: true, builtin: true, proxy: 'direct', url: 'https://restapi.amap.com/v3/place/text', key: 'amap-key' },
-        { id: 'nominatim', type: 'nominatim', enabled: true, builtin: true, proxy: 'direct', url: 'https://nominatim.openstreetmap.org/search' },
-      ],
-    }),
-    save: async () => {},
+    env: {},
+    keyFile,
+    sourceFile,
     fetchImpl: async (url) => {
       const parsed = new URL(url)
+      if (parsed.host === 'api.openstreetmap.org') {
+        return Response.json({ elements: [] })
+      }
       if (parsed.host === 'restapi.amap.com') {
         return Response.json({ status: '0', info: 'USER_ABROAD_DAILY_QUERY_OVER_LIMIT', infocode: '10045' })
       }
