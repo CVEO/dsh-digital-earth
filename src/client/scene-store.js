@@ -138,6 +138,9 @@ import { migrateModelShader, readTerrainEffect } from './shader/terrain-effect.j
         ...(typeof snapshot.savedAt === 'string' && snapshot.savedAt !== '' ? { savedAt: snapshot.savedAt } : {}),
         ...(compaction !== null ? { compacted: compaction } : {}),
         ...(Object.keys(rasterFrames).length > 0 ? { rasterFrames } : {}),
+        ...(snapshot.surface && ['imagery', 'terrain'].every(kind =>
+          snapshot.surface[kind] === null || typeof snapshot.surface[kind] === 'string')
+          ? { surface: { imagery: snapshot.surface.imagery, terrain: snapshot.surface.terrain } } : {}),
         view: isSnapshotView(snapshot.view) ? snapshot.view : null,
         layers,
         annotations: { draw, measure },

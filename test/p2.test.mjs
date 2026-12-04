@@ -13,7 +13,7 @@ import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -267,6 +267,8 @@ test('P2 exports 目录只保留最新 MAX_EXPORT_FILES=200 份报告', async ()
   await Promise.all(
     Array.from({ length: 201 }, (_, index) => writeFile(join(exportsDir, `dummy-${String(index).padStart(3, '0')}.html`), 'x')),
   )
+  // Concurrent writes have no guaranteed timestamp order.
+  await utimes(join(exportsDir, 'dummy-000.html'), 1, 1)
   const content = '<p>prune me last</p>'
   const { res } = await callReport({ chunks: [JSON.stringify({ format: 'html', content })] })
   assert.equal(res.status, 200)
@@ -372,9 +374,9 @@ test('P2 SCENE_ACTIONS 注册 report 动作与 format/title/include_capture 参�
     'pick',
     'inspect',
     'report',
-    'frame',
+    'frame', 'search', 'providers', 'catalog', 'add_asset', 'get_selection',
   ])
-  assert.equal(actions.length, 13, '契约测试按 13 个 action 对齐')
+  assert.equal(actions.length, 18)
 
   const sceneParameters = sourceSlice(sceneSource, 'const SCENE_PARAMETERS = {', 'const SCENE_DESCRIPTION')
   assert.ok(sceneParameters.includes("enum: ['html', 'markdown'],"))
@@ -462,8 +464,8 @@ test('P2 中文与英文词典都有 menu.report 与 report toast 文案（带�
     assert.match(zh, /[\u4e00-\u9fff]/, `${key} 的中文文案不应是英文回退`)
     assert.match(en, /^[\x20-\x7e]*$/, `${key} 的英文文案不应含中文`)
   }
-  assert.ok(localeValue(zhMessages, 'toast.reportSaved').includes('{path}'))
-  assert.ok(localeValue(enMessages, 'toast.reportSaved').includes('{path}'))
+  assert.doesNotMatch(localeValue(zhMessages, 'toast.reportSaved'), /\{path\}/)
+  assert.doesNotMatch(localeValue(enMessages, 'toast.reportSaved'), /\{path\}/)
   assert.ok(localeValue(zhMessages, 'toast.reportFailed').includes('{message}'))
   assert.ok(localeValue(enMessages, 'toast.reportFailed').includes('{message}'))
 })
@@ -567,8 +569,8 @@ test('P2 画面与输出菜单 menu.report 调用 runCommand("report",{format:"h
   assert.ok(reportSource.includes("const value = await runCommand('report', { format: 'html', preview: true })"))
   assert.ok(reportSource.includes("setReportPreview({"))
   assert.ok(reportSource.includes("showToast(t('toast.reportOpened'))"))
-  assert.ok(reportSource.includes("showToast(t('toast.reportSaved', { path: value.path }))"))
-  assert.ok(reportSource.includes("showToast(t('toast.reportFailed', { message: message(error) }))"))
+  assert.ok(reportSource.includes("showToast(t('toast.reportSaved'))"))
+  assert.ok(reportSource.includes("showToast(t('toast.reportFailed', { message: message(error) }), { retry: openSceneReport })"))
 })
 
 test('P2 measureCommands 记录量测 result，供报告引用', () => {

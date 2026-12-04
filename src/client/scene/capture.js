@@ -1,3 +1,4 @@
+import { paintFrameCredits } from './capture-credits.js'
 /**
  * scene/capture.js — scene snapshots (canvas → data URL) for screenshots and the
  * Agent capture bridge.
@@ -153,6 +154,7 @@ export function createCaptureService({ getViewer, getRoot, getSettings, getMeta,
         drawVectorLabels?.(context, targetWidth, targetHeight)
         if (typeof options.drawOverlay === 'function') options.drawOverlay(context, targetWidth, targetHeight)
         if (includeHud) drawCaptureOverlay(context, targetWidth, targetHeight)
+        paintFrameCredits(viewer, context, targetWidth, targetHeight)
         dataUrl = format === 'png' ? target.toDataURL('image/png') : target.toDataURL('image/jpeg', quality)
         if (dataUrl.length <= MAX_CAPTURE_DATAURL) break
         if (format === 'jpeg') quality = Math.max(0.5, quality - 0.15)
@@ -180,7 +182,7 @@ export function createCaptureService({ getViewer, getRoot, getSettings, getMeta,
       link.click()
       showToast(t('toast.screenshotSaved'))
     } catch (error) {
-      showToast(t('toast.screenshotFailed', { message: error?.message ?? String(error) }))
+      showToast(t('toast.screenshotFailed', { message: error?.message ?? String(error) }), { retry: screenshot })
     }
   }
 
@@ -220,13 +222,7 @@ export function createCaptureService({ getViewer, getRoot, getSettings, getMeta,
     // The Host echoes the validated metadata back, so the caller reports exactly
     // what the sidecar holds; an older Host has no echo and the page's copy stays.
     const echoed = saved !== null && typeof saved === 'object' && saved.metadata !== null && typeof saved.metadata === 'object' && !Array.isArray(saved.metadata) ? saved.metadata : null
-    showToast(
-      t('toast.captureSaved', {
-        width: saved.width,
-        height: saved.height,
-        path: saved.name ?? saved.path ?? '',
-      }),
-    )
+    showToast(t('toast.captureSaved'), { detail: saved?.path || saved?.name })
     return {
       ...saved,
       hud: shot.includeHud,

@@ -1,3 +1,4 @@
+import { surfaceReadAt } from './content-use.js'
 /**
  * scene/selection-controller.js — the viewer-side half of "指认" (v1.7 P0).
  *
@@ -8,10 +9,10 @@
  * frozen scene tools.
  */
 import { createHeightService } from '../analysis/height-service.js'
-import { pickSurfaceAt } from './pick-surface.js'
+import { pickSurfaceLocation } from './pick-surface.js'
 import { postEvidence } from './evidence-export.js'
 import { cameraView } from './motion.js'
-import { SELECTION_MAX_PROPERTIES, buildSelectionCard, selectionOffsets } from './selection.js'
+import { SELECTION_MAX_PROPERTIES, buildSelectionCard, pointEvidence, selectionOffsets } from './selection.js'
 import { createSelectionHighlight } from './selection-highlight.js'
 import { estimateBuildingFootprint, samplePolygonRoofRange } from './building-footprint.js'
 
@@ -36,6 +37,27 @@ function formatProperty(value) {
  */
 export function createSelectionController({ getViewer, getCesium, getLayers, getMeta } = {}) {
   const highlight = createSelectionHighlight({ getViewer, getCesium })
+  let pickedPoint = null
+  function getPointEvidence() {
+    if (!pickedPoint?.isValid()) return null
+    const { card, place } = pickedPoint
+    return { kind: 'point', lon: card.point.lon, lat: card.point.lat, ...pointEvidence(card, place) }
+  }
+  function updatePointCard(card) {
+    if (card && pickedPoint?.card.id === card.id) pickedPoint.card = card
+  }
+  function previewOutline(ring) {
+    if (pickedPoint?.isValid() && ring?.length >= 4) {
+      highlight.apply({footprintRing:ring,roofHeightM:pickedPoint.card.point.surface_height_m})
+    }
+  }
+  function setPointPlace(id, place) {
+    if (pickedPoint?.card.id === id) pickedPoint.place = place
+  }
+  function clearHighlight() {
+    pickedPoint = null
+    highlight.clear()
+  }
   /** Map a picked Cesium primitive back to the layer the panel loaded. */
   function findLayer(tileset) {
     const list = typeof getLayers === 'function' ? getLayers() : []
@@ -85,7 +107,7 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
     if (picked?.id && typeof Cesium?.Entity === 'function' && picked.id instanceof Cesium.Entity) {
       return {
         kind: 'entity',
-        name: String(picked.id.name ?? picked.id.id ?? ''),
+        name: String(picked.id.name ?? ''),
         properties: readEntityProperties(picked.id, currentTime),
       }
     }
@@ -97,14 +119,6 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
     return cameraView(getViewer(), getCesium())
   }
 
-  const isHelperEntityPick = (item) => {
-    const ent = item?.id
-    if (!ent || typeof ent !== 'object') return false
-    if (ent.__mvHighlight === true) return true
-    const id = String(ent.id ?? ent.name ?? '')
-    return /^(?:selection-polygon-|selection-outline-)/.test(id)
-  }
-
   /**
    * Identify the object at a screen position.
    * Resolves `{ card, anchor }`; rejects with `no_surface` / `not_ready` when the
@@ -114,18 +128,14 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
     const viewer = getViewer()
     const Cesium = getCesium()
     if (!viewer || !Cesium) throw new Error('not_ready')
-    const anchor = pickSurfaceAt(viewer, position)
+    const read = surfaceReadAt(viewer, position)
+    const anchor = pickSurfaceLocation(viewer, position, true, read)?.position
     const carto = anchor ? Cesium.Cartographic.fromCartesian(anchor) : null
     if (!carto) throw new Error('no_surface')
     const lon = Cesium.Math.toDegrees(carto.longitude)
     const lat = Cesium.Math.toDegrees(carto.latitude)
-    const classified = classifyPick(viewer.scene.pick(position), Cesium)
-    const underlying =
-      classified.kind === 'entity' && typeof viewer.scene?.drillPick === 'function'
-        ? (viewer.scene.drillPick(position, 8) ?? []).find((hit) => !isHelperEntityPick(hit))
-        : null
-    const resolved = underlying ? classifyPick(underlying, Cesium) : classified
-    const layer = findLayer(resolved.tileset)
+    const resolved = classifyPick(read.hit, Cesium)
+    const layer = read.layer ?? findLayer(resolved.tileset)
     const identity = {
       kind: resolved.kind,
       ...(resolved.featureId != null ? { featureId: resolved.featureId } : {}),
@@ -155,7 +165,9 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
         source: sample?.source ?? 'none',
       }
     })
-    if (signal?.aborted || getViewer() !== viewer || (layer && !(getLayers?.() ?? []).includes(layer))) {
+    const isValid = () => getViewer() === viewer && (!layer ||
+      ((getLayers?.() ?? []).includes(layer) && layer.visible !== false && layer.tileset?.show !== false))
+    if (signal?.aborted || !isValid()) {
       highlight.clear()
       throw new Error('cancelled')
     }
@@ -165,8 +177,37 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
       identity,
       samples,
     })
+    if (resolved.kind === 'tile_feature' && (String(layer?.source?.assetId) === '96188' || /^https:\/\/ion\.cesium\.com\/assets\/96188(?:#|$)/.test(layer?.url))) card.objectType = 'building'
+    if (resolved.kind === 'entity') {
+      const time = viewer.clock?.currentTime
+      const entity = read.hit.id
+      const hierarchy = entity.polygon?.hierarchy?.getValue(time)
+      const positions = hierarchy?.positions ?? entity.polyline?.positions?.getValue(time)
+      if (Array.isArray(positions) && positions.length >= 2) {
+        const path = positions.map(p => Cesium.Cartographic.fromCartesian(p)).map(p => [Cesium.Math.toDegrees(p.longitude),Cesium.Math.toDegrees(p.latitude)])
+        if (hierarchy && !hierarchy.holes?.length) card.boundary=[...path,path[0]]
+        else if (!hierarchy) card.path=path
+      }
+    }
     highlight.apply({ picked: resolved.feature, anchor })
-    return { card, anchor, isValid: () => getViewer() === viewer && (!layer || ((getLayers?.() ?? []).includes(layer) && layer.visible !== false)) }
+    pickedPoint = { card, place: null, isValid }
+    return { card, anchor, isValid }
+  }
+
+  async function modelOutline(card, signal) {
+    const layer = getLayers?.()?.find(item => item.id === card.layer?.id)
+    const roofHeightM = card.point.surface_height_m
+    if (!layer || !Number.isFinite(roofHeightM)) return null
+    const Cesium = getCesium()
+    const heightService = createHeightService({viewer:getViewer(), Cesium, layer})
+    const properties = card.identity?.properties ?? []
+    const taggedHeight = Number(properties.find(p => ['height','cesium#estimatedHeight'].includes(p.name))?.value)
+    const relief = Number.isFinite(card.sampling?.min) ? roofHeightM - card.sampling.min : 0
+    const objectHeightM = relief >= 4 ? relief : taggedHeight
+    const result = await estimateBuildingFootprint({
+      Cesium, heightService, lon:card.point.lon, lat:card.point.lat, roofHeightM, objectHeightM, signal,
+    })
+    return result?.ring ?? null
   }
 
   async function applyFootprintAt({ card, anchor, footprintRing, signal } = {}) {
@@ -199,38 +240,6 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
     }
   }
 
-  async function refineFootprintAt({ card, anchor, signal } = {}) {
-    const viewer = getViewer()
-    const Cesium = getCesium()
-    if (!viewer || !Cesium || !card?.point || card.identity?.kind !== 'tileset') return null
-    const roofHeightM = card.point.surface_height_m
-    const minGround = card.sampling?.min
-    const objectHeightM =
-      typeof roofHeightM === 'number' && typeof minGround === 'number'
-        ? Math.max(0, roofHeightM - minGround)
-        : null
-    if (typeof objectHeightM !== 'number' || objectHeightM < 4) return null
-    const layer = card.layer?.id ? (getLayers?.() ?? []).find((entry) => entry?.id === card.layer.id) ?? null : null
-    const heightService = createHeightService({ Cesium, viewer, layer })
-    const estimated = await estimateBuildingFootprint({
-      Cesium,
-      heightService,
-      lon: card.point.lon,
-      lat: card.point.lat,
-      roofHeightM,
-      objectHeightM,
-      signal,
-    })
-    if (signal?.aborted || getViewer() !== viewer || !estimated?.ring) return null
-    const topZ = estimated.roofHeightM ?? roofHeightM
-    highlight.apply({ anchor, footprintRing: estimated.ring, groundHeightM: minGround, roofHeightM: topZ })
-    return {
-      footprintRing: estimated.ring,
-      roofHeightM: topZ,
-      groundHeightM: minGround,
-    }
-  }
-
   /**
    * Write the evidence pack next to a clean PNG. The host route is page-only: the
    * page supplies the token-bearing URL and the card JSON; the host never lets
@@ -238,8 +247,9 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
    */
   async function exportEvidence(card, snapshot = null) {
     const meta = typeof getMeta === 'function' ? getMeta() : null
+    if (pickedPoint?.card.id !== card?.id || !pickedPoint?.isValid()) throw new Error('no_surface')
     return postEvidence({
-      card,
+      card: { ...card, evidence: pointEvidence(card, pickedPoint?.card.id === card.id ? pickedPoint.place : null) },
       view: currentView(),
       pluginVersion: meta?.version ?? null,
       exportUrl: meta?.exportUrl ?? null,
@@ -247,26 +257,22 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
     })
   }
 
-  async function reverseGeocodeAt({ lon, lat, heightM = null, signal } = {}) {
+  async function reverseGeocodeAt({ lon, lat, heightM = null, names, footprints, publicFallback, signal } = {}) {
     const meta = typeof getMeta === 'function' ? getMeta() : null
     if (!meta?.placesUrl || !Number.isFinite(lon) || !Number.isFinite(lat)) return null
     const langTag = String(globalThis.document?.documentElement?.lang || globalThis.navigator?.language || '').toLowerCase()
     const language = langTag.startsWith('zh') ? 'zh' : 'en'
-    try {
-      const response = await fetch(meta.placesUrl, {
-        method: 'POST',
-        signal,
-        credentials: 'same-origin',
-        headers: { 'x-dsh-panel': '1', 'content-type': 'application/json' },
-        body: JSON.stringify({ mode: 'reverse', lon, lat, ...(Number.isFinite(heightM) ? { heightM } : {}), language }),
-      })
-      if (!response.ok) return null
-      const data = await response.json().catch(() => null)
-      return data?.place ?? null
-    } catch {
-      return null
-    }
+    const response = await fetch(meta.placesUrl, {
+      method: 'POST',
+      signal,
+      credentials: 'same-origin',
+      headers: { 'x-dsh-panel': '1', 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: 'reverse', lon, lat, names, footprints, publicFallback, ...(Number.isFinite(heightM) ? { heightM } : {}), language }),
+    })
+    const data = await response.json()
+    if (!response.ok) throw Object.assign(new Error(data?.error || 'provider'), { code: data?.error })
+    return data?.place ?? null
   }
 
-  return { identifyAt, applyFootprintAt, refineFootprintAt, reverseGeocodeAt, exportEvidence, clearHighlight: highlight.clear, currentView, getViewer, getCesium, getLayers, getMeta }
+  return { identifyAt, modelOutline, previewOutline, updatePointCard, applyFootprintAt, reverseGeocodeAt, exportEvidence, clearHighlight, getPointEvidence, setPointPlace, currentView, getViewer, getCesium, getLayers, getMeta }
 }

@@ -172,6 +172,10 @@ export function createCommandBridge(deps) {
             time: typeof args.time === 'string' ? args.time.trim() : '',
           })
         }
+        if (action === 'add_asset') {
+          const layer = await deps.openIon(args)
+          return { loaded: true, layer: { id: layer.id, name: layer.name, visible: layer.visible } }
+        }
         if (action === 'load') {
           const rawPath = typeof args.path === 'string' ? args.path.trim() : ''
           let url = typeof args.url === 'string' ? args.url.trim() : ''
@@ -346,6 +350,9 @@ export function createCommandBridge(deps) {
               draw: drawAgentOverlay,
             })
           } catch (error) {
+            if (error?.code === 'restricted_source') {
+              throw Object.assign(new Error('[restricted_source] ' + t('selection.restricted')), { code: error.code })
+            }
             const text = message(error)
             throw new Error(text.includes('next:') ? text : `${text} next: 检查面板是否已打开、视觉模型是否可用，或缩小范围后重试。`)
           } finally {
@@ -380,6 +387,7 @@ export function createCommandBridge(deps) {
             : { ...provenance, ...results[0] }
         }
         if (action === 'draw') {
+          if (args.annotation_id) return deps.updateNote(args.annotation_id, args.note)
           // Agent clear is scoped: it only removes what earlier earth_draw calls
           // created. User-imported, hand-drawn and parsed overlays survive.
           if (args.clear === true) clearAgentOverlays('draw', { origin: 'agent' })
@@ -435,7 +443,9 @@ export function createCommandBridge(deps) {
         if (action === 'select_layer') return selectSceneLayer(agentOverlayRef.current, args)
         if (action === 'get_selection') {
           const sel = typeof getSelection === 'function' ? getSelection() : null
-          return normalizeSelection(sel)
+          const result = normalizeSelection(sel)
+          if (deps.getPointEvidence) result.point_evidence = deps.getPointEvidence() ?? null
+          return result
         }
         throw new Error(t('agent.badAction', { action: String(action) }))
       }

@@ -1,4 +1,5 @@
 import React from 'react'
+import { heightSourceArgs, heightSourceOptions } from '../analysis/source-policy.js'
 import { getSelectionTool, peekSelection, selectionRegion, subscribeSelection } from '../scene/selection-tools.js'
 import { destinationPoint } from '../scene/screen-geodesy.js'
 
@@ -16,7 +17,10 @@ export function SpatialTool({ operation, t, getViewer, getCesium, getLayers, get
   const [height, setHeight] = React.useState('')
   const [bearing, setBearing] = React.useState(() => String(Math.round((viewer?.camera?.heading ?? 0) * 180 / Math.PI + 360) % 360))
   const [distance, setDistance] = React.useState('300')
-  const [source, setSource] = React.useState(() => getTerrainActive?.() ? 'terrain' : 'tiles')
+  const sources = heightSourceOptions(getLayers?.() ?? [], t)
+  const [chosen, setSource] = React.useState(() => getTerrainActive?.() ? 'terrain' : '')
+  const source = sources.find(([id, , disabled]) => !disabled && id === chosen)?.[0] ?? sources[0][0]
+  const sampling = heightSourceArgs(source)
   const [target, setTarget] = React.useState('')
   const [keep, setKeep] = React.useState('below')
   const [busy, setBusy] = React.useState(false)
@@ -48,8 +52,8 @@ export function SpatialTool({ operation, t, getViewer, getCesium, getLayers, get
     if (!ready || busy) return
     setBusy(true)
     try {
-      const args = operation === 'flood' ? { region, water_height: level, source: source === 'tiles' ? 'surface' : source }
-        : operation === 'clip' ? { height: level, keep, layer: layer.id } : { from: observer, to, source }
+      const args = operation === 'flood' ? { region, water_height: level, ...sampling, source: sampling.layer ? 'surface' : 'terrain' }
+        : operation === 'clip' ? { height: level, keep, layer: layer.id } : { from: observer, to, ...sampling }
       await runAnalysis({ action: operation, ...args })
     } catch (error) { showToast?.(error.message ?? String(error)) }
     finally { setBusy(false) }
@@ -66,7 +70,7 @@ export function SpatialTool({ operation, t, getViewer, getCesium, getLayers, get
     'label',
     { className: 'mv-sp-field' },
     h('span', null, t(label)),
-    h('select', { value, onChange: e => setter(e.target.value) }, options.map(([id, text]) => h('option', { key: id, value: id }, text))),
+    h('select', { value, onChange: e => setter(e.target.value) }, options.map(([id, text, disabled]) => h('option', { key: id, value: id, disabled }, text))),
   )
 
   const pick = () => {
@@ -118,7 +122,7 @@ export function SpatialTool({ operation, t, getViewer, getCesium, getLayers, get
       ? h(
           'div',
           { className: 'mv-sp-grid' },
-          selectField('profile.sourceLabel', source, setSource, [['terrain', t('profile.sourceTerrain')], ['tiles', t('profile.sourceTiles')]]),
+          selectField('profile.sourceLabel', source, setSource, sources),
           numberField('tools.heightInput', height, setHeight, Number.isFinite(defaultHeight) ? String(defaultHeight) : ''),
         )
       : operation === 'clip'
@@ -148,7 +152,7 @@ export function SpatialTool({ operation, t, getViewer, getCesium, getLayers, get
         : h(
             React.Fragment,
             null,
-            selectField('profile.sourceLabel', source, setSource, [['terrain', t('profile.sourceTerrain')], ['tiles', t('profile.sourceTiles')]]),
+            selectField('profile.sourceLabel', source, setSource, sources),
             h(
               'div',
               { className: 'mv-sp-grid' },

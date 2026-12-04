@@ -1,3 +1,4 @@
+import { isSamplingMesh } from '../scene/content-use.js'
 /**
  * analysis/source-policy.js — which height source and layer one analysis run uses.
  *
@@ -7,6 +8,15 @@
  * sampleable surface height and is never picked silently. Extracted from the
  * analysis engine to keep that file inside its line budget.
  */
+export function heightSourceOptions(layers, t) {
+  const models = layers.filter(isSamplingMesh).map(layer => [layer.id, layer.name || layer.id])
+  return [...models, ['terrain', t('profile.sourceTerrain')]]
+}
+
+export function heightSourceArgs(value) {
+  return value === 'terrain' ? { source: 'terrain' } : { source: 'tiles', layer: value }
+}
+
 const allowedSourcesFor = (operation) => (operation === 'flood' ? ['terrain', 'surface'] : ['tiles', 'terrain'])
 
 export function resolveAnalysisTarget({ operation, args = {}, layers = [], findLayer }) {
@@ -50,7 +60,7 @@ export function resolveAnalysisTarget({ operation, args = {}, layers = [], findL
       // surface heights and must not be picked silently.
       for (let index = layers.length - 1; index >= 0; index -= 1) {
         const candidate = layers[index]
-        if (candidate.visible && candidate.kind !== '3dgs') {
+        if (isSamplingMesh(candidate)) {
           layer = candidate
           break
         }

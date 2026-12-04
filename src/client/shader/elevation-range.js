@@ -1,3 +1,4 @@
+import { isTilesetHit, readObjectPosition, surfaceReadAt } from '../scene/content-use.js'
 const ranges = new WeakMap()
 
 export const cachedElevationRange = (tileset) => tileset ? ranges.get(tileset) ?? null : null
@@ -12,9 +13,9 @@ export async function sampleElevationRange(Cesium, viewer, tileset, signal) {
     for (const horizontal of [0.2, 0.4, 0.6, 0.8]) {
       const position = new Cesium.Cartesian2(canvas.clientWidth * horizontal, canvas.clientHeight * vertical)
       try {
-        const picked = scene.pick(position)
-        if (picked?.primitive !== tileset && picked?.tileset !== tileset) continue
-        const point = scene.pickPosition(position)
+        const read = surfaceReadAt(viewer, position)
+        if (!isTilesetHit(read.hit, tileset)) continue
+        const point = readObjectPosition(viewer, position, read)
         const height = point ? Cesium.Cartographic.fromCartesian(point)?.height : null
         if (Number.isFinite(height)) heights.push(height)
       } catch {}

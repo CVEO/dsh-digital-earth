@@ -77,8 +77,9 @@ export function flyToPlace3D(viewer, Cesium, place, duration = 1.2) {
   const camera = viewer?.camera
   if (!camera || !Cesium || !place) return false
   const bbox = place.bbox
-  let lon = Number(place.lon)
-  let lat = Number(place.lat)
+  const coordinate = value => value === null || value === undefined || value === '' ? NaN : Number(value)
+  let lon = coordinate(place.lon)
+  let lat = coordinate(place.lat)
   let range = 900
   if (bbox && [bbox.west, bbox.south, bbox.east, bbox.north].every(Number.isFinite)) {
     if (!Number.isFinite(lon)) lon = (bbox.west + bbox.east) / 2

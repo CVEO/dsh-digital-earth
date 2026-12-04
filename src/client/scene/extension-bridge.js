@@ -558,7 +558,7 @@ let surfaceCounter = 0
 
 /** Register one ViewerSurface; proxies read `depsRef.current` so the latest
  * closures are used without re-registering on every render. */
-export function useSurfaceExtensionBinding(deps = {}, mountSelection) {
+export function useSurfaceExtensionBinding(deps = {}) {
   const surfaceIdRef = React.useRef(null)
   if (surfaceIdRef.current === null) surfaceIdRef.current = `mv-surface-${++surfaceCounter}`
   const depsRef = React.useRef(deps)
@@ -579,11 +579,7 @@ export function useSurfaceExtensionBinding(deps = {}, mountSelection) {
       loadLayer: (args) => current().loadLayer?.(args),
       onCameraMove: (callback) => current().onCameraMove?.(callback) ?? noop,
     })
-    const releaseSelection = mountSelection?.(sessionId)
-    return () => {
-      releaseSelection?.()
-      releaseSurface()
-    }
+    return releaseSurface
   }, [deps.sessionId])
   return surfaceIdRef.current
 }

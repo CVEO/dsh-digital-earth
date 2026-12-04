@@ -23,10 +23,25 @@ export function fitMenuPanel(el) {
   if (!rect.height) return
   const root = typeof el.closest === 'function' ? el.closest('.mv-root') : null
   const bound = root && typeof root.getBoundingClientRect === 'function' ? root.getBoundingClientRect() : null
-  const limit = bound && bound.height ? bound.bottom : typeof window !== 'undefined' ? window.innerHeight : 0
+  const viewport = globalThis.visualViewport
+  const limit = Math.min(bound?.height ? bound.bottom : globalThis.innerHeight || 0,
+    viewport ? viewport.offsetTop + viewport.height : Infinity)
   if (!limit) return
-  const room = Math.floor(limit - rect.top - 12)
-  if (room >= 180) el.style.maxHeight = `${Math.min(room, 640)}px`
+  if (bound && Number.isFinite(rect.left) && Number.isFinite(bound.left)) {
+    const offset = Math.max(0, bound.left + 4 - rect.left) - Math.max(0, rect.right - bound.right + 4)
+    if (offset) el.style.translate = offset + 'px 0'
+  }
+  const below = Math.floor(limit - rect.top - 12)
+  const trigger = el.parentElement?.querySelector('[aria-haspopup]')
+  const above = trigger ? Math.floor(trigger.getBoundingClientRect().top - Math.max(bound?.top ?? 0, viewport?.offsetTop ?? 0) - 12) : 0
+  const flip = below < 180 && above > below
+  if (flip) {
+    el.style.top = 'auto'
+    el.style.bottom = 'calc(100% + 6px)'
+  }
+  const room = flip ? above : below
+  if (room >= 180 || trigger) el.style.maxHeight = Math.min(640, Math.max(1, room)) + 'px'
+
 }
 
 export function TopBar({

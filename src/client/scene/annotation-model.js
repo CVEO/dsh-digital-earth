@@ -193,6 +193,10 @@ export function withAnnotationProperties(feature, patch = {}) {
   }
   if (patch.kind !== undefined) {
     if (!ANNOTATION_KINDS.includes(patch.kind)) return { ok: false, error: 'invalid_kind' }
+    const geometryKind = DEFAULT_KIND_BY_GEOMETRY[feature.geometry?.type]
+    if (patch.kind !== annotationKindOf(feature) && patch.kind !== 'note' && patch.kind !== geometryKind) {
+      return { ok: false, error: 'geometry_type_locked' }
+    }
     next.properties.kind = patch.kind
   }
   if (patch.style !== undefined) {
@@ -291,6 +295,7 @@ export function withAnnotationGeometry(feature, geometry) {
   if (geometry === null || typeof geometry !== 'object' || typeof geometry.type !== 'string') {
     return { ok: false, error: 'invalid_geometry' }
   }
+  if (geometry.type !== feature.geometry?.type) return { ok: false, error: 'geometry_type_locked' }
   const next = { ...feature, geometry }
   if (!annotationBoundsOk(next)) return { ok: false, error: 'out_of_bounds' }
   return { ok: true, feature: next }

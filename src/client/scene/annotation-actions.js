@@ -9,7 +9,7 @@
 import { commandExtrusionSummary } from './agent-overlays.js'
 import { downloadText } from './download.js'
 import { annotationFeatureText, deleteAnnotationFeature, findFeatureByTarget, rebuildDrawCommand, updateAnnotationFeature } from './annotation-edit.js'
-import { ANNOTATION_STYLES, annotationExtrusionOf, annotationFeaturesOfCommands, annotationKindOf, ensureAnnotationFeatureId, nextAnnotationName, normalizeAnnotation, withAnnotationGeometry } from './annotation-model.js'
+import { annotationFeatureId, ANNOTATION_STYLES, annotationExtrusionOf, annotationFeaturesOfCommands, annotationKindOf, ensureAnnotationFeatureId, nextAnnotationName, normalizeAnnotation, withAnnotationGeometry } from './annotation-model.js'
 
 export function createAnnotationActions({ stateRef, viewerRef, getSelection, draw, showToast, t, onChanged }) {
   const selectionOf = () => (typeof getSelection === 'function' ? getSelection() : null)
@@ -104,6 +104,18 @@ export function createAnnotationActions({ stateRef, viewerRef, getSelection, dra
         messageKey,
         { action: 'geometry', feature: patched.feature },
       )
+    },
+    updateNote(id, note) {
+      const matches = []
+      for (const command of stateRef.current.drawCommands) {
+        for (const feature of command.geojson?.features ?? []) {
+          if (annotationFeatureId(feature) === id) matches.push({ command, feature })
+        }
+      }
+      if (matches.length !== 1) throw new Error(matches.length ? 'ambiguous_feature_id' : 'feature_not_found')
+      const result = updateAnnotationFeature(stateRef.current, viewerRef.current, matches[0], { note }, replay)
+      if (!finish(result, 'annotation.saved', { action: 'update' })) throw new Error('annotation_update_failed')
+      return { updated_id: id }
     },
     update: (patch) => run(
       (state, viewer, selection, replayCommand) => updateAnnotationFeature(state, viewer, selection, patch, replayCommand),

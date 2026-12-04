@@ -4,6 +4,7 @@
  * Motion-move target of the v1.x client.js monolith: the artifact is rebuilt with
  * `npm run build:client` and client.js is never edited by hand.
  */
+import { readObjectPosition, surfaceReadAt } from './scene/content-use.js'
 import { formatHeight } from './format.js'
 import { t } from './i18n.js'
 
@@ -39,10 +40,13 @@ import { t } from './i18n.js'
       carto.height = 0
 
       let sampled = false
+      let targetSurface = false
       const cameraHeight = viewer.camera.positionCartographic.height
       if (options.pickPosition === true && scene.pickPositionSupported && cameraHeight < PICK_POSITION_MAX_CAMERA_HEIGHT) {
         try {
-          const point = scene.pickPosition(position)
+          const read = surfaceReadAt(viewer, position, undefined, false)
+          const point = readObjectPosition(viewer, position, read)
+          targetSurface = read.access === 'target'
           if (Cesium.defined(point)) {
             const depthCarto = Cesium.Cartographic.fromCartesian(point)
             if (depthCarto && Math.abs(depthCarto.height) < 30000) {
@@ -63,7 +67,7 @@ import { t } from './i18n.js'
         } else {
           carto.height = 0
         }
-      } else if (scene.globe.terrainProvider instanceof Cesium.EllipsoidTerrainProvider) {
+      } else if (!targetSurface && scene.globe.terrainProvider instanceof Cesium.EllipsoidTerrainProvider) {
         // The depth buffer biases the faceted ellipsoid by up to a few
         // kilometres; report sea level instead of a fake elevation.
         if (Math.abs(carto.height) < 100) carto.height = 0

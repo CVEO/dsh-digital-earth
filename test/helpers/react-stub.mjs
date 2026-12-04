@@ -8,6 +8,7 @@ const React = {
   useEffect: () => {},
   useMemo: (factory) => factory(),
   useCallback: (callback) => callback,
+  useId: () => 'test-id',
   useRef: (initial) => ({ current: initial }),
   useSyncExternalStore: () => undefined,
 }

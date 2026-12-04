@@ -336,7 +336,7 @@ test('接线：选择动作直连现有分析引擎与 Ask Agent，不新增工�
   assert.match(viewer, /onAskSelection: \(selection\) => askAgentService.askSelection\(selection\)/)
   const ask = readRepoFile('src/client/scene/ask-agent.js')
   assert.match(ask, /selectionContext\(selection\)/)
-  assert.match(ask, /input\.insertQuote|input\?\.insertQuote/)
+  assert.match(ask, /onPreview\(draft\)/)
   assert.doesNotMatch(ask, /fetch\(|\.submit\(/)
 
 })
@@ -443,23 +443,12 @@ test('识别点→近似选区：圆环面积接近 πr²，会话提交并标�
   tool.clear()
 })
 
-test('接线：识别卡「框选此点周围」→ 程序化 AOI，不冒充建筑轮廓', () => {
+test('点卡保留图层归属与导出操作，范围选择使用独立工具', () => {
   const overlay = readRepoFile('src/client/ui/selection-overlay.js')
-  assert.match(overlay, /onSelectArea/)
-  assert.match(overlay, /const selectAround = \(\) =>/)
-  assert.match(overlay, /t\('selection\.areaAction'\)/)
-  assert.match(overlay, /t\('selection\.approximate'\)/)
-  const viewer = readRepoFile('src/client/viewer/ViewerSurface.js')
-  assert.match(viewer, /onSelectArea: \(card\) =>/)
-  assert.match(viewer, /selectAreaAround\?\.\(\{ lon: card\.point\.lon/)
-  assert.match(viewer, /workspace\.openTool\('select'\)/)
+  assert.doesNotMatch(overlay, /onSelectArea|selectAround/)
+  assert.match(overlay, /t\('selection\.export'\)/)
   const tool = readRepoFile('src/client/ui/selection-tool.js')
   assert.match(tool, /selection\.approximate/)
-  const messages = readRepoFile('src/client/messages-v18.js')
-  for (const key of ['selection.areaAction', 'selection.approximate']) {
-    const hits = messages.match(new RegExp(`'${key.replaceAll('.', '\\.')}':`, 'g')) ?? []
-    assert.equal(hits.length, 2, `缺少中英 ${key}`)
-  }
 })
 
 test('对象框选：投影命中已有标注，批量选择/删除，不新增空间几何', () => {

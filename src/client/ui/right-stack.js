@@ -205,7 +205,7 @@ export function RightStack({
     })
   }
   if (placesPanel) {
-    panels.push({ id: 'places', node: h(PlaceSearchPanel, { key: 'places', t, ...placesPanel }) })
+    panels.push({ id: 'places', node: h(PlaceSearchPanel, { key: 'places', t, ...placesPanel, visible: state.activeTab === 'places' && !state.collapsed }) })
   }
   if (reportPreview?.html) {
     panels.push({

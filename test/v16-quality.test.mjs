@@ -136,8 +136,8 @@ test('接线：加载 3D Tiles 时两条 fromUrl 路径都使用档位的瓦片 
 
 test('接线：保存设置时档位变化会即时重应用（含已加载图层），并出现在 status.render', () => {
   const client = clientSource()
-  assert.match(client, /normalizeQuality\(current\?\.settings\?\.quality\) !== normalizeQuality\(next\.settings\.quality\)/)
-  assert.match(client, /applyQuality\(\s*viewerRef\.current,\s*next\.settings\.quality,\s*layersRef\.current\.map/)
+  assert.match(client, /before\.settings\.quality !== after\.settings\.quality/)
+  assert.match(client, /applyQuality\(\s*viewerRef\.current,\s*quality,\s*layersRef\.current\.map/)
   assert.match(client, /quality: normalizeQuality\(config\.settings\.quality\)/)
   assert.match(client, /resolution_scale: viewer\.resolutionScale/)
 })

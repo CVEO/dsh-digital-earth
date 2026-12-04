@@ -1,6 +1,5 @@
 import React from 'react'
 import {
-  ANNOTATION_KINDS,
   ANNOTATION_MAX_ATTR_KEY,
   ANNOTATION_MAX_ATTR_VALUE,
   ANNOTATION_MAX_HEIGHT_M,
@@ -8,7 +7,6 @@ import {
   ANNOTATION_STANDARD_KEYS,
   ANNOTATION_STYLES,
   annotationExtrusionOf,
-  annotationKindOf,
   annotationStyleOf,
   extractCustomAttributes,
 } from '../scene/annotation-model.js'
@@ -38,7 +36,6 @@ export function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDe
 
   const savedName = feature?.properties?.name ?? ''
   const savedNote = feature?.properties?.note ?? ''
-  const savedKind = annotationKindOf(feature)
   const savedStyle = annotationStyleOf(feature, command?.style ?? 'accent')
   const savedExtrusion = annotationExtrusionOf(feature)
   const savedAttrs = React.useMemo(() => extractCustomAttributes(feature), [feature])
@@ -50,7 +47,6 @@ export function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDe
   const [offsetInput, setOffsetInput] = React.useState(String(savedOffset))
   const [name, setName] = React.useState('')
   const [note, setNote] = React.useState('')
-  const [kind, setKind] = React.useState('point')
   const [style, setStyle] = React.useState('accent')
   const [extruded, setExtruded] = React.useState(false)
   const [heightInput, setHeightInput] = React.useState('15')
@@ -72,7 +68,6 @@ export function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDe
     setOffsetInput(String(savedOffset))
     setName(savedName)
     setNote(savedNote)
-    setKind(savedKind)
     setStyle(savedStyle)
     const ext = annotationExtrusionOf(feature)
     setExtruded(ext.enabled)
@@ -150,7 +145,6 @@ export function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDe
     !attrsInvalid &&
     (heightMode !== savedMode || (heightMode === 'terrain_offset' && Number(offsetInput) !== savedOffset) || name.trim() !== savedName ||
       note.trim() !== savedNote ||
-      kind !== savedKind ||
       style !== savedStyle ||
       heightChanged ||
       coordsChanged ||
@@ -170,7 +164,6 @@ export function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDe
     const patch = {
       name: name.trim(),
       note: note.trim(),
-      kind,
       style,
     }
     if (heightMode !== savedMode) patch.height_mode = heightMode
@@ -275,18 +268,10 @@ export function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDe
             'div',
             { className: 'mv-vector-row-2' },
             h(
-              'label',
-              null,
-              h('span', null, t('annotation.kindLabel')),
-              h(
-                'select',
-                {
-                  value: kind,
-                  'aria-label': t('annotation.kindLabel'),
-                  onChange: (event) => setKind(event.target.value),
-                },
-                ...ANNOTATION_KINDS.map((item) => h('option', { key: item, value: item }, t(`annotation.kind.${item}`))),
-              ),
+              'div',
+              { className: 'mv-vector-field' },
+              h('span', { className: 'mv-vector-field-label' }, t('annotation.kindLabel')),
+              h('output', null, geomType),
             ),
             h(
               'div',

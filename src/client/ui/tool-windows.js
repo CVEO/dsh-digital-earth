@@ -6,6 +6,7 @@
  * ViewerSurface; these components only lay controls out.
  */
 import React from 'react'
+import { heightSourceArgs, heightSourceOptions } from '../analysis/source-policy.js'
 
 import { EarthworkTool } from './earthwork-tool.js'
 import { SpatialTool } from './spatial-tool.js'
@@ -88,7 +89,10 @@ export function SelectBody({
 }
 
 export function ProfileBody({ t, analysis, onStartProfile, onClearAnalysis, getTerrainActive, getLayers, openRequest, runAnalysis, showToast }) {
-  const [source, setSource] = React.useState(getLayers?.()?.some(layer => layer.visible !== false && layer.kind !== '3dgs') ? 'tiles' : getTerrainActive?.() ? 'terrain' : 'tiles')
+  const sources = heightSourceOptions(getLayers?.() ?? [], t)
+  const [target, setSource] = React.useState('')
+  const source = sources.find(([id, , disabled]) => !disabled && id === target)?.[0] ?? sources[0][0]
+  const sampling = heightSourceArgs(source)
   const [samples, setSamples] = React.useState('auto')
   return h(
     'div',
@@ -112,8 +116,7 @@ export function ProfileBody({ t, analysis, onStartProfile, onClearAnalysis, getT
               'aria-label': t('profile.sourceLabel'),
               onChange: (event) => setSource(event.target.value),
             },
-            h('option', { value: 'tiles' }, t('profile.sourceTiles')),
-            h('option', { value: 'terrain' }, t('profile.sourceTerrain')),
+            sources.map(([id, label, disabled]) => h('option', { key: id, value: id, disabled }, label)),
           ),
         ),
         h(
@@ -139,10 +142,10 @@ export function ProfileBody({ t, analysis, onStartProfile, onClearAnalysis, getT
         ),
       ),
     ),
-    h('button', { type: 'button', className: 'mv-cta primary mv-sp-run', onClick: () => onStartProfile({ source, samples: samples === 'auto' ? undefined : samples }) }, t('profile.draw')),
+    h('button', { type: 'button', className: 'mv-cta primary mv-sp-run', onClick: () => onStartProfile({ ...sampling, samples: samples === 'auto' ? undefined : samples }) }, t('profile.draw')),
     Array.isArray(openRequest?.path) && h('button', { type: 'button', className: 'mv-cta mv-sp-run', onClick: async () => {
       const path = openRequest.path
-      try { await runAnalysis({ action: 'profile', from: path[0], to: path[path.length - 1], path, source,
+      try { await runAnalysis({ action: 'profile', from: path[0], to: path[path.length - 1], path, ...sampling,
         ...(samples === 'auto' ? {} : { samples }) }) }
       catch (error) { showToast?.(error.message ?? String(error)) }
     } }, t('profile.useLine')),

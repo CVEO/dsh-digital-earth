@@ -326,14 +326,12 @@ test('地名检索面板：没有任何服务商启用时给出提示而不是�
   } finally { host.restore() }
 })
 
-test('设置三个 tab 都提供「启用」开关，地名检索 tab 支持增删改', async () => {
+test('地图资源共享默认选择器，服务连接可独立管理', async () => {
   const { readRepoFile } = await import('./helpers/source.mjs')
   const dialogs = readRepoFile('src/client/ui/dialogs.js')
-  assert.equal((dialogs.match(/role: 'switch'/g) ?? []).length, 1, '影像底图/地形共用一行开关模板')
-  assert.match(dialogs, /settings\.sourceEnable/, '开关必须有可读的无障碍名称')
-  assert.match(dialogs, /h\(PlaceProvidersPanel, \{ t, url: meta\?\.placesUrl, askConfirm, initialProvider \}\)/, '地名检索 tab 复用服务商管理面板并传入删除确认')
-  assert.match(dialogs, /'settings\.tab\.imagery'\], \['terrain', 'settings\.tab\.terrain'\], \['places'/, '三个 tab 顺序：影像底图、地形、地名检索')
-  assert.equal(/className: `radio/.test(dialogs), false, '来源行不再使用单选圆点')
+  assert.match(dialogs, /settings\.newSceneDefault/)
+  assert.match(dialogs, /\['imagery', 'terrain'\]\.map/)
+  assert.match(dialogs, /h\(PlaceProvidersPanel, \{ t, url: meta\?\.placesUrl, askConfirm, initialProvider \}\)/)
   const catalog = readRepoFile('src/client/ui/place-providers.js')
   assert.match(catalog, /Object.keys\(PROVIDER_PRESETS\)/)
   assert.match(catalog, /settings\.places\.urlLabel/, '每行详情表单都有服务地址字段')

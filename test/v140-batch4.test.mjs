@@ -407,7 +407,7 @@ test('B4 模型面回归：提示词 ≤1600 六工具名与完整 action 清单
   assert.ok(prompt.length >= 1400, `提示词过短：${prompt.length}`)
   for (const name of TOOL_NAMES) assert.ok(prompt.includes(name), `提示词缺少 ${name}`)
   assert.match(prompt, /Seven tools drive it/)
-  assert.match(prompt, /earth_scene actions: status, list, load, remove, visible, basemap, terrain, fly, reset, pick, inspect, report, frame\./)
+  assert.match(prompt, /earth_scene search.*catalog then add_asset.*get_selection/)
   assert.match(prompt, /earth_analyze runs one analysis at a time \(profile, flood, sunlight, clip, earthwork or skyline\)/)
   assert.doesNotMatch(prompt, /authorize/i)
 
@@ -426,7 +426,7 @@ test('B4 模型面回归：提示词 ≤1600 六工具名与完整 action 清单
 })
 
 test('B4 回归：七工具注册/七条描述/七 toolview 未被文档任务破坏', () => {
-  const registrations = [...host.matchAll(/scope\.tools\.register\(create([A-Z][a-z]+)Tool\(bridge(?:, [A-Za-z]+)?\)\)/g)].map((match) => match[1])
+  const registrations = [...host.matchAll(/scope\.tools\.register\(create([A-Z][a-z]+)Tool\(bridge(?:, [A-Za-z]+)*\)\)/g)].map((match) => match[1])
   assert.deepEqual(registrations, ['Scene', 'Capture', 'Draw', 'Measure', 'Analyze', 'Shader', 'Extract'])
   for (const name of ['SCENE', 'CAPTURE', 'DRAW', 'MEASURE', 'ANALYZE', 'SHADER', 'EXTRACT']) {
     assert.ok(host.includes(`const ${name}_DESCRIPTION = [`), `缺少 ${name}_DESCRIPTION`)

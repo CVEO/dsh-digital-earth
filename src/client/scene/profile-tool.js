@@ -188,6 +188,7 @@ export function createProfileTool({ getCesium, getViewer, pickSurface, setTool, 
     const state = sessionFor()
     if (!state) return
     state.source = options?.source === 'terrain' ? 'terrain' : options?.source === 'tiles' ? 'tiles' : null
+    state.layer = state.source === 'tiles' ? options?.layer : null
     state.samples = Number.isInteger(options?.samples) ? Math.min(512, Math.max(8, options.samples)) : null
     state.run += 1
     installHandler(state)
@@ -257,6 +258,7 @@ export function createProfileTool({ getCesium, getViewer, pickSurface, setTool, 
           to: [to.lon, to.lat],
           ...(samples ? { samples } : {}),
           ...(state.source ? { source: state.source } : {}),
+          ...(state.layer ? { layer: state.layer } : {}),
         })
       } catch (error) {
         showToast(t('profile.failed', { message: error?.message ?? String(error) }))

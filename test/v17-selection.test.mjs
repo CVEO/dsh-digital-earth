@@ -241,24 +241,19 @@ test('postEvidence：POST 到 meta.exportUrl，body 为 evidence + card + PNG', 
   assert.match(readRepoFile('src/client/scene/selection-controller.js'), /postEvidence\(\{/)
 })
 
-test('接线：指认模式走既有 canvas 点击循环，卡片不进入任何工具契约', () => {
+test('接线：指认模式走既有 canvas 点击循环，点卡与工具共用指认结果', () => {
   const client = clientSource()
   assert.match(client, /if \(mode === 'identify' \|\| mode === 'pick'\)/)
   assert.match(client, /onIdentify: \(position\) => selectionApiRef\.current\?\.\(position\)/)
   assert.match(client, /className: 'mv-sel-anchor'/)
   // The title must follow the hit level: a whole-tile pick is not a "feature".
   assert.match(client, /selection\.unnamed\.tileset/)
-  assert.match(client, /TITLE_KEY\[card\.identity\?\.kind\]/)
+  assert.match(client, /TITLE_KEY\[card\?\.identity\?\.kind\]/)
   assert.match(client, /t\('selection\.takeAway'\)/)
   // Identify is the default pointer behavior; a dedicated toolbar toggle is gone.
   assert.match(client, /const \[tool, setTool\] = React\.useState\('identify'\)/)
   assert.doesNotMatch(client, /iconButton\(h\(IdentifyIcon\)/)
-  // Zero tool-contract change: no identify/select/evidence action appears in the
-  // host tool catalog.
-  const sceneTool = readRepoFile('src/host/tools/scene.js')
-  assert.doesNotMatch(sceneTool, /identify:|select:|evidence:/)
-  const registry = readRepoFile('src/host/tools/registry.js')
-  assert.doesNotMatch(registry, /earth_identify|earth_select/)
+  assert.match(client, /getPointEvidence: selectionController\.getPointEvidence/)
 })
 
 test('默认指认：单击场景对象直接出卡，卡片显示批量表属性，天空误点静默', () => {
@@ -320,4 +315,16 @@ test('指认邻域采样不触发异步 pickFromRayMostDetailed 阻塞，24 点�
   assert.equal(fastPickCalls, 24)
   assert.equal(result.card.sampling.count, 24)
   assert.equal(result.card.sampling.min, 32)
+  const evidence = controller.getPointEvidence()
+  assert.equal(evidence.surface_height_m, 50)
+  assert.equal(evidence.above_neighbor_min_m, 18)
+  assert.equal(evidence.height_reference, 'WGS84_ellipsoid')
+  controller.setPointPlace(result.card.id, { name: 'Nearby park' })
+  assert.equal(controller.getPointEvidence().nearby_name, 'Nearby park')
+  assert.equal(controller.getPointEvidence().name, null)
+  layer.visible = false
+  assert.equal(controller.getPointEvidence(), null)
+  layer.visible = true
+  controller.clearHighlight()
+  assert.equal(controller.getPointEvidence(), null)
 })

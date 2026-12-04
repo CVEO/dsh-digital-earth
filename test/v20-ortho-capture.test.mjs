@@ -11,6 +11,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { runAgentExtraction } from '../src/client/scene/agent-extract.js'
+import { registerContentSources } from '../src/client/scene/content-use.js'
+
 const { captureOrtho } = await import('../src/client/scene/ortho-capture.js')
 
 const deg = (value) => (value * Math.PI) / 180
@@ -581,4 +584,29 @@ test('createExtractionFrame 预览待提取范围与扫描高亮框', async () =
   assert.equal(added.length, 3)
   frame.clear()
   assert.equal(dataSourcesRemoved.length, 2)
+})
+
+test('earth_extract encodes OSM-only imagery and mixed global tiles imagery for the model', async () => {
+  const dom = installFakeDocument()
+  try {
+    const viewer = makeViewer({ clientWidth: 220, clientHeight: 220 })
+    const buildings = { visible: true, url: 'https://ion.cesium.com/assets/96188' }
+    const photorealistic = { visible: true, url: 'https://ion.cesium.com/assets/2275207' }
+    const layers = [buildings]
+    registerContentSources(viewer, () => layers)
+    let requests = 0
+    const extract = () => runAgentExtraction({
+      viewer, Cesium: makeCesium(), classes: ['building'], maxCalls: 1, meta: { visionInstancesUrl: '/model' },
+      fetchImpl: async (_url, request) => {
+        assert.match(JSON.parse(request.body).image, /^data:image\/jpeg;/)
+        requests++
+        return { ok: true, json: async () => ({ ok: true, instances: [], boxes: [] }) }
+      },
+    })
+    assert.equal((await extract()).count, 0)
+    assert.equal(requests, 1)
+    layers.push(photorealistic)
+    assert.equal((await extract()).count, 0)
+    assert.equal(requests, 2)
+  } finally { dom.restore() }
 })

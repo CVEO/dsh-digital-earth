@@ -1,3 +1,6 @@
+import { usePanelViewport } from '../ui/use-panel-viewport.js'
+import { createCatalogWriter, saveMapSettings, surfaceSelection, withSurface } from '../scene/catalog-state.js'
+import { registerContentSources } from '../scene/content-use.js'
 import { watchViewerConnections } from '../scene/refresh-connections.js'
 import { useSurfaceEffects } from '../ui/use-surface-effects.js'
 import { applyTone } from '../scene/imagery-tone.js'
@@ -13,7 +16,7 @@ import React from 'react'
 import { createAnalysisEngine } from '../analysis/engine.js'
 import { createOverlayActions } from '../scene/overlay-actions.js'
 import { earthworkSites, applyOverlayHidden, buildAgentOverlayDetails, buildAgentOverlayExtrusions, buildAgentOverlayList, clearAgentOverlays as clearAgentOverlaysInState, flyToAgentOverlay, flyToBbox, flyToOverlayFeature, manualMeasurementRow, overlayOriginOf, overlayRowsWithEntities, overlayStats, removeAgentOverlay, removeAgentOverlayRows, setAgentOverlayHidden } from '../scene/agent-overlays.js'
-import { ACCESS_TIMEOUT_MS, ionAssetLink, tilesetResource, imageryProvider, loadCesium, loadCesiumStyle, loadMeta, loadSources, persistSources, prefetchTerrainProvider, scanLocalDirectory, terrainProvider } from '../api.js'
+import { ACCESS_TIMEOUT_MS, tilesetResource, imageryProvider, loadCesium, loadCesiumStyle, loadMeta, loadSources, persistSources, prefetchTerrainProvider, scanLocalDirectory, terrainProvider } from '../api.js'
 import { sampleCursor } from '../cursor.js'
 import { arrayBufferToBase64, b64url, clone, escapeHtml, formatArea, formatDistance, formatHeight, formatValue, geodesicLength, message, planarArea, redactUrl } from '../format.js'
 import { isChinese, t, useTranslation } from '../i18n.js'
@@ -22,26 +25,28 @@ import { service } from '../runtime.js'
 import { normalizeSceneSnapshot, readSceneSnapshot, writeSceneSnapshot } from '../scene-store.js'
 import { createOverlayLayers } from '../scene/overlay-layers.js'
 import { createRasterFrameController } from '../scene/raster-frame-controller.js'
-import { resolveFrameSource, temporalSignature } from '../scene/raster-time.js'
+import { resolveFrameSource } from '../scene/raster-time.js'
 import { createLayerKindProbe } from '../scene/layer-kind.js'
 import { flyToBookmark } from '../scene/bookmarks.js'
 import { flyToCartographic, frameAllLayers, frameLoadedTileset } from '../scene/frame.js'
 import { flyToCoordinates, flyToPlace3D, parseLonLat } from '../scene/fly-target.js'
-import { isGlobalTilesetLayer, maybeAutoLoadGlobalIon, syncGlobeVisibilityForGlobalTilesets } from '../scene/global-tileset.js'
+import { isGlobalTilesetLayer, syncGlobeVisibilityForGlobalTilesets } from '../scene/global-tileset.js'
 import { buildBuildingAskSelection, downloadBuildingGeoJson } from '../scene/building-export.js'
 import { tilesetGeorefIssue } from '../scene/georef-check.js'
 import { flightDuration } from '../scene/motion.js'
+import { openIonLayer } from '../scene/ion-layer.js'
+import { SceneDraft } from '../ui/scene-draft.js'
 import { createAskAgent } from '../scene/ask-agent.js'
 import { createCaptureService } from '../scene/capture.js'
 import { createCaptureHud } from '../scene/capture-hud.js'
 import { createPointerTools } from '../scene/pointer-tools.js'
 import { createMeasurePreview } from '../scene/measure-preview.js'
 import { commitMeasurementToOverlay, drawMeasurePreview } from '../scene/measure-render.js'
-import { pickSurfaceAt, pickSurfaceLocation } from '../scene/pick-surface.js'
+import { pickProfilePosition, pickSurfaceAt, pickSurfaceLocation } from '../scene/pick-surface.js'
 import { createProfileTool } from '../scene/profile-tool.js'
 import { createVectorInteraction } from '../scene/vector-interaction.js'
 import { createSelectionController } from '../scene/selection-controller.js'
-import { cancelSelection, disposeSelection, getSelectionTool, isSelectionActive, peekSelection } from '../scene/selection-tools.js'
+import { cancelSelection, disposeSelection, getSelectionTool, isSelectionActive, peekSelection, subscribeSelection } from '../scene/selection-tools.js'
 import { installCanvasInput } from '../scene/canvas-input.js'
 import { createCommandBridge } from '../scene/command-bridge.js'
 import { useViewerSurfaceExtension } from '../scene/surface-extension.js'
@@ -114,6 +119,7 @@ const TOOL_WINDOW_OF_MODE = {
       const net = createNetwork({ t })
       const environmentDark = useEnvironmentDark()
       const rootRef = React.useRef(null)
+      usePanelViewport(rootRef)
       const globeRef = React.useRef(null)
       const creditRef = React.useRef(null)
       const menuRef = React.useRef(null)
@@ -208,6 +214,7 @@ const TOOL_WINDOW_OF_MODE = {
       const [reportPreview, setReportPreview] = React.useState(null)
       const [dockRequest, setDockRequest] = React.useState(null)
       const requestDock = (kind, mode = 'toggle') => setDockRequest((prev) => ({ kind, mode, seq: (prev?.seq ?? 0) + 1 }))
+      const [placeFocus,setPlaceFocus] = React.useState(null)
       const [toolRequest, setToolRequest] = React.useState(null)
       const requestToolWindow = (id, extra = {}) => {
         setToolIndexShown(false)
@@ -264,10 +271,10 @@ const TOOL_WINDOW_OF_MODE = {
       const activeTerrainId = sources?.settings?.terrain ?? null
       const activeImagery = sources?.imagery?.find((source) => source.id === activeImageryId) ?? null
 
-      const showToast = (text) => {
-        setToast(text)
+      const showToast = (text, options = {}) => {
+        setToast({ text, ...options })
         clearTimeout(toastTimer.current)
-        toastTimer.current = setTimeout(() => setToast(''), 6000)
+        if (!options.retry) toastTimer.current = setTimeout(() => setToast(''), 6000)
       }
 
       /** Wake every command waiting for the viewer: resolve when ready, reject on failure. */
@@ -328,37 +335,23 @@ const TOOL_WINDOW_OF_MODE = {
         markSceneDirty()
       }
 
-      // Persist writes run one at a time and stale responses are dropped, so two
-      // quick Agent commands (basemap then terrain) cannot roll each other back.
-      const saveChainRef = React.useRef(Promise.resolve())
-      const saveSeqRef = React.useRef(0)
-      const commitSources = (next, notify) => {
-        const previous = sourcesRef.current
-        sourcesRef.current = next
-        setSources(next)
-        const meta = metaRef.current
-        if (!meta) return
-        const seq = (saveSeqRef.current += 1)
-        saveChainRef.current = saveChainRef.current.then(() =>
-          persistSources(meta, next)
-            .then((saved) => {
-              if (!saved || seq !== saveSeqRef.current) return
-              sourcesRef.current = saved
-              setSources(saved)
-              if (notify) showToast(t('toast.sourcesSaved'))
-            })
-            .catch((error) => {
-              if (seq !== saveSeqRef.current) return
-              sourcesRef.current = previous
-              setSources(previous)
-              showToast(t('toast.saveFailed', { message: message(error) }))
-            }),
-        )
-      }
+      const persistCatalog = React.useMemo(() => createCatalogWriter({
+        base: baseCatalogRef, scene: sourcesRef, setScene: setSources,
+        persist: config => persistSources(metaRef.current, config),
+        onError: error => showToast(t('toast.saveFailed', { message: message(error) })),
+      }), [])
+      const commitSources = (next, notify, defaults) =>
+        persistCatalog(next, defaults, notify ? () => showToast(t('toast.sourcesSaved')) : null)
 
       const updateSettings = (patch, notify) => {
         const current = sourcesRef.current
         if (!current) return
+        if (Object.keys(patch).every(key => key === 'imagery' || key === 'terrain')) {
+          sourcesRef.current = withSurface(current, { ...current.settings, ...patch })
+          setSources(sourcesRef.current)
+          markSceneDirty()
+          return
+        }
         commitSources({ ...current, settings: { ...current.settings, ...patch } }, notify)
       }
 
@@ -485,6 +478,7 @@ const TOOL_WINDOW_OF_MODE = {
         setBusy(t('toast.loadingData'))
         try {
           const resource = await net.withNetworkTimeout(tilesetResource(Cesium, url))
+          tilesetOptions.showCreditsOnScreen = true
           let tileset
           try {
             tileset = await net.withNetworkTimeout(Cesium.Cesium3DTileset.fromUrl(resource, tilesetOptions), 15000)
@@ -535,6 +529,9 @@ const TOOL_WINDOW_OF_MODE = {
         }
       }
 
+      const ionRequests = React.useRef(new Map())
+      const openIon = asset => openIonLayer(asset, layersRef.current, ionRequests.current, loadTileset, setLayerVisible)
+
       async function addTileset(url, name, source = null) {
         try {
           await loadTileset(url, name, source)
@@ -576,9 +573,9 @@ const TOOL_WINDOW_OF_MODE = {
             showToast(t('toast.reportOpened'))
             return
           }
-          showToast(t('toast.reportSaved', { path: value.path }))
+          showToast(t('toast.reportSaved'))
         } catch (error) {
-          showToast(t('toast.reportFailed', { message: message(error) }))
+          showToast(t('toast.reportFailed', { message: message(error) }), { retry: openSceneReport })
         }
       }
 
@@ -759,38 +756,12 @@ const TOOL_WINDOW_OF_MODE = {
         void run()
       }
 
-      const sameSourceSpec = (a, b) =>
-        a?.type === b?.type && a?.connectionId === b?.connectionId && a?.assetId === b?.assetId &&
-        a?.url === b?.url && a?.requestWaterMask === b?.requestWaterMask && a?.requestVertexNormals === b?.requestVertexNormals &&
-        (a?.layers ?? '') === (b?.layers ?? '') &&
-        (a?.tilingScheme ?? '') === (b?.tilingScheme ?? '') &&
-        temporalSignature(a) === temporalSignature(b)
-
-      const saveSources = (draft) => {
-        const current = sourcesRef.current
-        const meta = metaRef.current
-        if (!meta) return
-        const next = { ...draft }
-        commitSources(next, true)
-        setSettingsOpen(false)
-        const findById = (list, id) => list?.find((item) => item.id === id)
-        if (current?.settings?.imagery !== next.settings.imagery || !sameSourceSpec(findById(current?.imagery, current?.settings?.imagery), findById(next.imagery, next.settings?.imagery))) {
-          applyImagery(next.settings.imagery, false)
-        }
-        if (current?.settings?.terrain !== next.settings.terrain || !sameSourceSpec(findById(current?.terrain, current?.settings?.terrain), findById(next.terrain, next.settings?.terrain))) {
-          applyTerrain(next.settings.terrain, false)
-        }
-        if (normalizeQuality(current?.settings?.quality) !== normalizeQuality(next.settings.quality)) {
-          applyQuality(
-            viewerRef.current,
-            next.settings.quality,
-            layersRef.current.map((layer) => layer.tileset),
-          )
-        }
-        applyGlobeDepthTest()
-        // Reconcile the L3 stack with the saved catalog (add/remove/reorder/alpha).
-        void overlayLayersRef.current?.sync(next.rasterOverlays ?? []).catch(() => {})
-      }
+      const saveSources = draft => saveMapSettings(draft, {
+        scene: sourcesRef, commit: commitSources, onClose: () => setSettingsOpen(false),
+        applyImagery, applyTerrain, applyDepth: applyGlobeDepthTest,
+        setQuality: quality => applyQuality(viewerRef.current, quality, layersRef.current.map(layer => layer.tileset)),
+        syncOverlays: list => overlayLayersRef.current?.sync(list).catch(() => {}),
+      })
 
       function setToolMode(mode, basis) {
         if (basis && mode === toolRef.current) {
@@ -1022,22 +993,23 @@ const TOOL_WINDOW_OF_MODE = {
       })
       const clearAnalysis = () => analysisEngine.clear()
       const analyzeCommand = (args = {}) => analysisEngine.command(args)
+      const profilePosition = position => pickProfilePosition(viewerRef.current, position)
       const profileTool = createProfileTool({
-        getCesium: () => cesiumRef.current, getViewer: () => viewerRef.current, pickSurface, setTool: setToolMode, runAnalysis: analyzeCommand, showToast, t,
+        getCesium: () => cesiumRef.current, getViewer: () => viewerRef.current, pickSurface: profilePosition, setTool: setToolMode, runAnalysis: analyzeCommand, showToast, t,
       })
       profileToolRef.current = profileTool
 
       // F5: profile v2 — drag either endpoint to re-run with the same height source,
       // and mirror chart hovers as one readout point on the globe.
       const profileEdit = createProfileEdit({
-        getCesium: () => cesiumRef.current, getViewer: () => viewerRef.current, getRoot: () => rootRef.current, pickSurface, showToast, t,
+        getCesium: () => cesiumRef.current, getViewer: () => viewerRef.current, getRoot: () => rootRef.current, pickSurface: profilePosition, showToast, t,
         onHover: (index) => setProfileHover(index),
         onRecompute: ({ from, to, source, path }) => analyzeCommand({
           action: 'profile',
           from,
           to,
           ...(Number.isInteger(analysisRef.current?.result?.requested_samples) ? { samples: analysisRef.current.result.requested_samples } : {}),
-          ...(source === 'terrain' ? { source: 'terrain' } : {}),
+          ...(source === 'terrain' ? { source: 'terrain' } : { layer: analysisRef.current?.layerId }),
           ...(path ? { path } : {}),
         })
           .catch((error) => showToast(t('profile.recomputeFailed', { message: error?.message ?? String(error) }))),
@@ -1099,7 +1071,7 @@ const TOOL_WINDOW_OF_MODE = {
         if (!Cesium || !viewer) return null
         return serializeScene(Cesium, viewer, { layers: layersRef.current, overlays: agentOverlayRef.current,
           analysis: analysisCommandRef.current, terrainEffect: terrainOwner.current?.args ?? pendingTerrainEffect.current ?? undefined,
-          imageryTone: toneRef.current, shaders: shaderEntriesRef.current, frames: rasterFrameController.snapshotFrames() })
+          surface: surfaceSelection(sourcesRef.current?.settings), imageryTone: toneRef.current, shaders: shaderEntriesRef.current, frames: rasterFrameController.snapshotFrames() })
       }
 
       /** Persist the current scene locally and hand the body to the host store. */
@@ -1154,6 +1126,13 @@ const TOOL_WINDOW_OF_MODE = {
         restoringRef.current = true
         setRestoringScene(snapshot.layers.length > 0)
         try {
+          if (snapshot.surface && sourcesRef.current) {
+            const before = sourcesRef.current
+            updateSettings(snapshot.surface)
+            const selected = sourcesRef.current.settings
+            if (before.settings.imagery !== selected.imagery) await withRestoreTimeout(applyImagery(selected.imagery, false))
+            if (before.settings.terrain !== selected.terrain) await withRestoreTimeout(applyTerrain(selected.terrain, false))
+          }
           // Camera first: the saved viewpoint is local data, so applying it before
           // any network load makes the restore feel immediate and avoids snapping
           // the camera back after the user has already started moving it.
@@ -1455,11 +1434,12 @@ const TOOL_WINDOW_OF_MODE = {
         ...(overlayLayersRef.current?.list() ?? []).filter(layer => layer.visible).map(layer => layer.name),
         ...buildAgentOverlayList(agentOverlayRef.current).filter(row => !row.hidden).map(row => row.label),
       ].filter(Boolean).slice(0, 60)
+      const [sceneDraft, setSceneDraft] = React.useState(null)
       const askAgentService = createAskAgent({
         getViewer: () => viewerRef.current,
         getLayers: getSceneLayerNames,
         getSession: () => sessionRef.current,
-        openConversation: () => service('layout')?.selectPanel?.(null),
+        onPreview: setSceneDraft,
         showToast, t,
       })
       const askAgent = () => askAgentService.askAgent()
@@ -1718,6 +1698,8 @@ const TOOL_WINDOW_OF_MODE = {
        * makes sense) the panel UI. Every failure throws a model-readable error.
        */
       const commandBridge = createCommandBridge({
+        getPointEvidence: selectionController.getPointEvidence,
+        updateNote: annotations.updateNote,
         getSession: () => sessionRef.current,
         getCesium: () => cesiumRef.current,
         getViewer: () => viewerRef.current,
@@ -1740,6 +1722,7 @@ const TOOL_WINDOW_OF_MODE = {
         layerRuntime,
         localPathToUrl,
         loadTileset,
+        openIon,
         removeLayer,
         setLayerVisible,
         applyImagery,
@@ -1938,6 +1921,7 @@ const TOOL_WINDOW_OF_MODE = {
             // keep that invariant if you touch either site.
             contextOptions: { webgl: { preserveDrawingBuffer: false } },
             })
+            registerContentSources(viewer, () => layersRef.current)
             viewerRef.current = viewer; announceViewerReady(viewerRef, viewer)
             vectorRef.current = createVectorInteraction({ Cesium, viewer, root: rootRef.current, getTool: () => toolRef.current,
               onSelect: (selection) => setVectorSelection(selection) })
@@ -2011,8 +1995,6 @@ const TOOL_WINDOW_OF_MODE = {
             setPhase('ready')
             if (savedScene !== null && !cancelled) {
               void restoreSceneSnapshot(savedScene).catch(() => {})
-            } else if (!cancelled && !bootScene?.hasLayers) {
-              void maybeAutoLoadGlobalIon({ catalog: baseCatalogRef.current, meta: metaRef.current, layers: layersRef.current, loadTileset })
             }
           } catch (error) {
             if (!cancelled) {
@@ -2318,7 +2300,12 @@ const TOOL_WINDOW_OF_MODE = {
         t,
         shaderCompare: (layer, enabled) => shaderEngine.compare(layer, enabled),
         getScene: () => ({ Cesium: cesiumRef.current, viewer: viewerRef.current }),
-        openIon: (asset) => { const url = ionAssetLink(asset); return addTileset(url, asset.name || `ion #${asset.assetId}`, { kind: 'remote', url }) },
+        openIon: async asset => {
+          try { await openIon(asset); return true } catch (error) {
+            showToast(t('toast.loadFailed', { message: message(error) }))
+            return false
+          }
+        },
         openLocal: pickLocal,
         openRecent: openRecentDirectory,
         openUrl: () => {
@@ -2569,12 +2556,19 @@ const TOOL_WINDOW_OF_MODE = {
           onCloseAnalysis: () => clearAnalysis(),
           showLayers,
           showTools,
-          placesPanel: {
+          placesPanel: { placeFocus,
+            onSelectionChange: listener => subscribeSelection(viewerRef.current, listener),
+            onPickScope: mode => {
+              const pick = mode === 'around' ? 'point' : 'rect'
+              setPlaceFocus(null)
+              const tool = getSelectionTool(viewerRef.current, { getCesium: () => cesiumRef.current, t, showToast,
+                onActivate: () => { setToolMode(null); selectionApiRef.current?.cancel?.() } })
+              return tool?.start(pick) && (() => { if (tool.getMode() === pick) tool.cancel() })
+            },
+            getSelection: mode => mode === 'around' ? selectionController.getPointEvidence() ?? (placeFocus ? {kind:'point',...placeFocus} : peekLiveSelection()) : peekLiveSelection(),
             settingsOpen: Boolean(settingsOpen),
             onConfigure: (provider) => setSettingsOpen({ provider }),
             url: meta?.placesUrl,
-            global3dLayer: layers.find(isGlobalTilesetLayer) ?? null,
-            onToggleGlobal3d: (layer, connId) => { const existing = layer || layersRef.current.find(isGlobalTilesetLayer); return existing ? toggleLayer(existing.id) : workbench.openIon({ type: 'ion', connectionId: connId || 'ion', assetId: 2275207, name: 'Google Photorealistic 3D Tiles' }) },
             onFly: (place) => {
               const started = flyToPlace3D(viewerRef.current, cesiumRef.current, place)
               if (started) dismissAddHint()
@@ -2747,16 +2741,13 @@ const TOOL_WINDOW_OF_MODE = {
           renderSnapshot,
           t,
           showToast,
-          onMeasure: measureFromSelection,
-          onExportGeoJson: (card, place, metrics) => downloadBuildingGeoJson({ card, place, metrics, t, showToast }),
-          onAskAgent: (card, place, metrics) => askAgentService.askSelection(buildBuildingAskSelection({ card, place, metrics })),
-          onSelectArea: (card) => {
-            const viewerNow = viewerRef.current
-            if (!viewerNow || !card?.point) return
-            const selectionTool = getSelectionTool(viewerNow, { getCesium: () => cesiumRef.current, t, showToast })
-            selectionTool?.selectAreaAround?.({ lon: card.point.lon, lat: card.point.lat, radiusM: 15, height: card.point.surface_height_m ?? 0, baseHeight: card.groundHeightM ?? null, roofHeight: card.roofHeightM ?? null, ring: card.footprintRing ?? null })
-            setToolIndexShown(false); workspace.openTool('select'); requestDock('tools', 'activate')
-          },
+          onMeasure: measureFromSelection, onConfigure:()=>setSettingsOpen({provider:'amap'}), onPlaces: point => {setPlaceFocus({...point});requestDock('places','activate')},
+          onEditOutline: ring => annotations.add({type:'Feature',properties:{source:'ai'},geometry:{type:'Polygon',coordinates:[ring]}}),
+          onProfile: path => { requestToolWindow('profile',{path}); requestDock('tools','activate') },
+          onArea: (card,ring) => getSelectionTool(viewerRef.current,{getCesium:()=>cesiumRef.current,t,showToast,onActivate:()=>{setToolMode(null);selectionApiRef.current?.cancel?.()}})
+            .selectAreaAround({...card.point,ring,height:card.point.surface_height_m}),
+          onExportGeoJson: (card, place) => downloadBuildingGeoJson({ card, place, t, showToast }),
+          onAskAgent: (card, place) => askAgentService.askSelection(buildBuildingAskSelection({ card, place })),
         }),
         tour.element,
         swipe.element,
@@ -2802,12 +2793,22 @@ const TOOL_WINDOW_OF_MODE = {
           key: 'profile-bar', t, analysis, hidden: Boolean(measureInfo),
           resultOpen: activePanelTab === 'result',
           onOpenResult: () => requestDock('result', 'activate'),
-          onRedraw: () => profileTool.start(), onClear: () => clearAnalysis(),
+          onRedraw: () => profileTool.start({ source: analysis.result?.height_mode, layer: analysis.layerId, samples: analysis.result?.requested_samples }), onClear: () => clearAnalysis(),
         }),
         // aria-live: screen readers announce scene feedback without stealing focus.
         toast
-          ? h('div', { key: 'toast', className: 'mv-toast', role: 'status', 'aria-live': 'polite' }, toast)
+          ? h('div', { key: 'toast', className: 'mv-toast', role: 'status', 'aria-live': 'polite' }, toast.text,
+            toast.detail && h('details', { onToggle: e => { if (e.currentTarget.open) clearTimeout(toastTimer.current) } },
+              h('summary', null, t('draft.details')), h('span', null, toast.detail)),
+            toast.retry && h('button', { type: 'button', onClick: () => { setToast(''); void toast.retry() } }, t('btn.retry')),
+            (toast.retry || toast.detail) && h('button', { type: 'button', onClick: () => setToast(''), 'aria-label': t('btn.close') }, '×'))
           : null,
+        sceneDraft && sceneDraft.session === sessionId && h(SceneDraft, {
+          draft: sceneDraft, t, onClose: () => setSceneDraft(null), onSent: () => {
+            setSceneDraft(null)
+            showToast(t('draft.sent'))
+          },
+        }),
         // v1.8: one surface for adding data, one for per-layer properties.
         h(SceneDialogs, {
           key: 'scene-dialogs',
@@ -2853,7 +2854,7 @@ const TOOL_WINDOW_OF_MODE = {
           onCloseHealth: closeHealth,
           notify: showToast,
           settingsOpen,
-          sources,
+          sources: baseCatalogRef.current?.config ?? sources,
           defaults,
           environmentDark,
           themeMode,

@@ -13,6 +13,7 @@ import { COMPARE_CSS } from './compare-css.js'
 import { LAYERS_CSS } from './layers-css.js'
 import { ION_CSS } from './ion-css.js'
 import { SELECTION_CSS } from './selection-css.js'
+import { COMPACT_CSS } from './compact-css.js'
 import { SPATIAL_CSS } from './spatial-css.js'
 
     const CSS = `
@@ -296,7 +297,7 @@ import { SPATIAL_CSS } from './spatial-css.js'
 .mv-sun-note.mv-sun-night{color:color-mix(in srgb,var(--mv-dim) 70%,var(--mv-accent) 30%)}
 .mv-sun-note.mv-sun-alert{color:var(--mv-accent)}
 /* Shader workbench (B3): one compact card on the left, never wider than 320px. */
-.mv-shader{position:absolute;top:60px;left:10px;width:min(340px,calc(100% - 20px));max-height:calc(100% - 150px);z-index:14;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;--shader-mint:#3ddc97;background:color-mix(in srgb,var(--mv-glass-strong) 94%,#0a0f15 6%);backdrop-filter:blur(14px) saturate(1.08);-webkit-backdrop-filter:blur(14px) saturate(1.08);border:.5px solid color-mix(in srgb,var(--mv-line) 65%,transparent);box-shadow:0 24px 64px rgba(2,8,20,.35)}.mv-shader>header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:.5px solid var(--mv-line);background:linear-gradient(180deg,color-mix(in srgb,var(--shader-mint) 7%,transparent),transparent)}
+.mv-shader{position:absolute;top:60px;left:10px;width:min(340px,calc(100% - 20px));max-height:calc(100% - 150px);z-index:14;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;--shader-mint:var(--mv-accent);background:var(--mv-glass-strong);backdrop-filter:blur(14px) saturate(1.08);-webkit-backdrop-filter:blur(14px) saturate(1.08);border:.5px solid color-mix(in srgb,var(--mv-line) 65%,transparent);box-shadow:0 24px 64px rgba(2,8,20,.35)}.mv-shader>header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:.5px solid var(--mv-line);background:transparent}
 .mv-shader>header .title{flex:none;font-size:13px;font-weight:650;letter-spacing:.01em}
 .mv-shader>header .subtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--mv-dim)}
 .mv-shader .body{flex:1 1 auto;padding:12px 13px 14px;overflow:auto;display:flex;flex-direction:column;gap:11px;min-height:0}
@@ -866,6 +867,7 @@ ${SPATIAL_CSS}
   .mv-root .mv-cta,.mv-root .mv-layer-tab{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.mv-root *,.mv-root *::before,.mv-root *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+${COMPACT_CSS}
 .mv-ext-overlay{position:absolute;inset:0;z-index:8;pointer-events:none}
 .mv-ext-overlay>*{pointer-events:auto}
 .mv-ext-tool-group{flex:none;padding:10px 10px 10px;border-top:.5px solid var(--mv-line);margin:0}

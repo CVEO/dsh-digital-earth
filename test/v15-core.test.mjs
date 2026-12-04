@@ -118,7 +118,7 @@ test('v2 工具面冻结：六个工具，earth_scene 十二个 action，分析�
   }
   const sceneActions = host.match(/const SCENE_ACTIONS = \{([\s\S]*?)\n\}/)
   assert.ok(sceneActions, '找不到 SCENE_ACTIONS')
-  const names = [...sceneActions[1].matchAll(/^\s{2}([a-z]+):/gm)].map((match) => match[1])
+  const names = [...sceneActions[1].matchAll(/^\s{2}([a-z_]+):/gm)].map((match) => match[1])
   assert.deepEqual(names, [
     'status',
     'list',
@@ -132,7 +132,7 @@ test('v2 工具面冻结：六个工具，earth_scene 十二个 action，分析�
     'pick',
     'inspect',
     'report',
-    'frame',
+    'frame', 'search', 'providers', 'catalog', 'add_asset', 'get_selection',
   ])
   const analyzeActions = host.match(/ANALYZE_ACTIONS = \[([^\]]*)\]/)
   assert.ok(analyzeActions, '找不到 ANALYZE_ACTIONS')

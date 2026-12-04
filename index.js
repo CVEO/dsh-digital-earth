@@ -54,7 +54,7 @@ export function apply(ctx) {
   const placeService = createPlaceService()
   const onSourcesSaved = mountOptionalSelect(ctx, { bridge, allowedDirs, searchPlaces: placeService.search, listPlaces: placeService.listProviders })
   registerRoutes(ctx, { allowedDirs, bridge, directories, getService, placeService, onSourcesSaved })
-  mountAgentTools(ctx, bridge, allowedDirs)
+  mountAgentTools(ctx, bridge, allowedDirs, placeService)
   mountEarthCommand(ctx, bridge)
   mountExtensionService(ctx, { bridge })
 }

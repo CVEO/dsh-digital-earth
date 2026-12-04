@@ -257,7 +257,7 @@ export function AddLayerDialog({
             {
               type: 'button',
               className: 'mv-add-route',
-              onClick: () => setIon({ type: 'ion', connectionId: 'ion', assetId: 2275207, name: 'Google Photorealistic 3D Tiles' }),
+              onClick: () => setIon({ type: 'ion', connectionId: 'ion', assetId: '', name: '' }),
             },
             h(GlyphIcon, { name: 'scene', size: 18 }),
             h('span', null, h('b', null, t('ion.load3d')), h('em', null, t('ion.subtitle'))),

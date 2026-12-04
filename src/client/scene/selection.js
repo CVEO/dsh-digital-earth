@@ -33,7 +33,38 @@ export const PROPERTY_PREVIEW_LIMIT = 12
 const METERS_PER_DEGREE_LAT = 110540
 const METERS_PER_DEGREE_LON = 111320
 /** Property names that plausibly identify a feature in a batch table. */
-const IDENTITY_KEYS = ['name', 'Name', 'NAME', 'title', 'id', 'ID', 'identifier']
+const IDENTITY_KEYS = ['name', 'Name', 'NAME', 'title']
+
+/** Shared identity, source and measurement semantics for UI, exports and chat. */
+export function pointEvidence(card, place) {
+  const locationOnly = card?.point?.coordinate_source === 'camera_ellipsoid'
+  const matched = !locationOnly && place?.footprintSource === 'osm_containing_building'
+  const name = card?.identity?.name || (matched && place?.matchedBuildingName) || null
+  const nearby = place?.nearbyName || place?.name || null
+  const surface = card?.point?.surface_height_m
+  const count = card?.sampling?.count
+  const relative = (reference, fallback) => {
+    if (Number.isFinite(count) && count < SELECTION_MIN_SAMPLES) return null
+    if (Number.isFinite(surface) && Number.isFinite(reference)) return round1(surface - reference)
+    return selectionMetric(card, fallback)?.value ?? null
+  }
+  return {
+    ...(locationOnly ? { coordinate_source: 'camera_ellipsoid', approximate: true } : {}),
+    name, nearby_name: nearby !== name ? nearby : null,
+    name_source: card?.identity?.name ? 'model' : name ? 'osm_containing_building' : null,
+    address: place?.address || null, address_provider: place?.provider || null,
+    height_reference: 'WGS84_ellipsoid', surface_height_m: card?.point?.surface_height_m ?? null,
+    above_neighbor_min_m: relative(card?.sampling?.min, 'object_height'),
+    above_neighbor_median_m: relative(card?.sampling?.median, 'above_median'),
+    sample_count: card?.sampling?.count ?? null, source_layer: card?.layer?.name ?? null,
+    footprint_source: card?.footprintSource === 'ai' ? 'ai' : card?.footprintSource === 'model_estimate' ? 'model_estimate' : matched ? 'osm_containing_building' : 'point_fallback',
+    levels: matched ? place.levels ?? null : null,
+  }
+}
+
+export function selectionMetric(card, key) {
+  return card?.facts?.find?.(item => item?.key === key) ?? null
+}
 
 /**
  * Copyable lon/lat text, six decimals (~0.1 m) so a GIS user can paste it as-is.
@@ -208,6 +239,7 @@ export function buildSelectionCard({ point, layer, identity: rawIdentity, sample
     lon: Number.isFinite(point?.lon) ? point.lon : 0,
     lat: Number.isFinite(point?.lat) ? point.lat : 0,
     surface_height_m: round1(point?.surface_height_m),
+    ...(point?.coordinate_source === 'camera_ellipsoid' ? { coordinate_source: 'camera_ellipsoid' } : {}),
   }
   const identity = normalizeIdentity(rawIdentity)
   const list = Array.isArray(samples) ? samples : []
@@ -233,7 +265,7 @@ export function buildSelectionCard({ point, layer, identity: rawIdentity, sample
       : null
   const aboveMedian =
     safePoint.surface_height_m !== null && sampling.median !== null ? round1(safePoint.surface_height_m - sampling.median) : null
-  const facts = [
+  const measurements = [
     {
       key: 'surface_height',
       value: safePoint.surface_height_m,
@@ -273,11 +305,11 @@ export function buildSelectionCard({ point, layer, identity: rawIdentity, sample
     point: safePoint,
     layer: layer ? { id: layer.id ?? null, name: layer.name ?? null, source: layer.source ?? null } : null,
     identity,
-    sampling,
-    facts,
+    sampling: safePoint.coordinate_source ? null : sampling,
+    facts: safePoint.coordinate_source ? [] : measurements,
     confidence,
     unknowns: selectionUnknowns(identity),
-    limitations: selectionLimitations({ identity, layer, sampling }),
+    limitations: safePoint.coordinate_source ? ['approximate_map_location'] : selectionLimitations({ identity, layer, sampling }),
   }
 }
 
@@ -306,7 +338,8 @@ export function buildEvidencePack({ card, view, pluginVersion, capturedAt, image
     point: card?.point ?? null,
     layer: card?.layer ?? null,
     identity: card?.identity ?? null,
-    facts: Array.isArray(card?.facts) ? card.facts : [],
+    ...(card?.evidence ? { evidence: card.evidence } : {}),
+    facts: card?.facts ?? [],
     sampling: card?.sampling ?? null,
     confidence: card?.confidence ?? 'inferred',
     unknowns: Array.isArray(card?.unknowns) ? card.unknowns : [],

@@ -149,7 +149,7 @@ test('ProfileBody & createProfileTool：支持切换高程采样目标（三维�
     onClearAnalysis: () => {},
     getCesium: () => null,
     getViewer: () => null,
-    getLayers: () => [],
+    getLayers: () => [{ id: 'osm', name: 'OSM Buildings', visible: true }],
   })
   const selects = findElements(body, (el) => el.type === 'select')
   assert.equal(selects.length, 2, 'should expose elevation source and sample density selects')
@@ -157,7 +157,7 @@ test('ProfileBody & createProfileTool：支持切换高程采样目标（三维�
   const drawBtn = findElements(body, (el) => el.type === 'button' && collectText(el).join('') === '绘制高程纵断面')[0]
   assert.ok(drawBtn)
   drawBtn.props.onClick()
-  assert.deepEqual(started[0], { source: 'tiles', samples: undefined })
+  assert.deepEqual(started[0], { source: 'tiles', layer: 'osm', samples: undefined })
 
   const calls = []
   let picks = 0

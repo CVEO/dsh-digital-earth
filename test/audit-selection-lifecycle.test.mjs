@@ -9,7 +9,7 @@ function hookHarness() {
   const slot = (factory) => { const index = cursor++; return hooks[index] ??= factory() }
   const React = {
     createElement: (type, props, ...children) => ({ type, props, children }),
-    useState(initial) { const state = slot(() => ({ value: initial })); return [state.value, (value) => { state.value = value }] },
+    useState(initial) { const state = slot(() => ({ value: typeof initial === "function" ? initial() : initial })); return [state.value, (value) => { state.value = value }] },
     useRef(initial) { return slot(() => ({ current: initial })) },
     useCallback(callback) { return callback },
     useEffect(callback, dependencies) {
@@ -30,6 +30,7 @@ test('指认：最后一次请求获胜，加载中取消及卸载使迟到结�
     .replace("import React from 'react'", 'const React = globalThis.__earthAuditReact')
     .replace("import { VisionSelect } from './vision-select.js'", 'const VisionSelect = () => null')
     .replace("'../scene/selection-tools.js'", JSON.stringify(new URL('../src/client/scene/selection-tools.js', import.meta.url).href))
+    .replace("'../scene/identify-place.js'", JSON.stringify(new URL('../src/client/scene/identify-place.js', import.meta.url).href))
     .replace("'../scene/selection.js'", JSON.stringify(new URL('../src/client/scene/selection.js', import.meta.url).href))
   const { SelectionOverlay } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))
   delete globalThis.__earthAuditReact

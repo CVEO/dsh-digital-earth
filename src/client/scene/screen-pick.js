@@ -1,3 +1,4 @@
+import { surfaceReadAt } from './content-use.js'
 import { overlayOriginOf } from './agent-overlays.js'
 import { normalizedToCssPosition, sampleCssPosition } from './screen-coords.js'
 
@@ -18,8 +19,9 @@ export function pickViewportPoints({ viewer, Cesium, size, points, overlays, pic
   const deferred = []
 
   function resultAt(position, hit, u, v, agent = null) {
+    const read = surfaceReadAt(viewer, position, hit ?? null)
     const object = pickResult(position, hit ?? null)
-    const sample = sampleCssPosition(viewer, Cesium, position)
+    const sample = sampleCssPosition(viewer, Cesium, position, read)
     return {
       u,
       v,

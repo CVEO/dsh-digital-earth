@@ -1,7 +1,8 @@
-export function serializeScene(Cesium, viewer, { layers, overlays, analysis, terrainEffect, imageryTone, shaders, frames }) {
+export function serializeScene(Cesium, viewer, { layers, overlays, surface, analysis, terrainEffect, imageryTone, shaders, frames }) {
   const carto = viewer.camera.positionCartographic
   const round = (value) => Math.round(value * 1e6) / 1e6
   return {
+    ...(surface ? { surface } : {}),
     view: {
       lon: round(Cesium.Math.toDegrees(carto.longitude)),
       lat: round(Cesium.Math.toDegrees(carto.latitude)),

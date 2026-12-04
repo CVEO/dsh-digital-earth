@@ -24,6 +24,11 @@ export function selectionContext(selection) {
     ring: selection.ring?.length <= 129 ? selection.ring : undefined, area_m2_approx: selection.area_m2,
     perimeter_m_approx: selection.perimeter_m, boundary_height_m: selection.heightRange,
   })
+  if (selection.height_reference === 'WGS84_ellipsoid') {
+    for (const key of ['coordinate_source', 'name', 'nearby_name', 'name_source', 'address', 'address_provider', 'source_layer', 'above_neighbor_min_m', 'above_neighbor_median_m', 'sample_count', 'surface_height_m']) {
+      if (selection[key] != null) context[key] = selection[key]
+    }
+  }
   context.image_selection = selection.frame?.ring
   return context
 }

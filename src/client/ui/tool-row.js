@@ -156,6 +156,8 @@ const h = React.createElement
       inspect: 'tool.action.inspect',
       report: 'tool.action.report',
       frame: 'tool.action.frame',
+      providers: 'tool.action.providers', search: 'tool.action.search', catalog: 'tool.action.catalog',
+      add_asset: 'tool.action.addAsset', get_selection: 'tool.action.selection',
     }
 
     /** Fixed summary keys for the tools that carry no `action` argument. */
@@ -182,6 +184,7 @@ const h = React.createElement
      */
     function EarthToolRow({ toolName, phase, block, callId }) {
       const t = useTranslation()
+      const action = toolName === 'earth_scene' ? toolArg(block, 'action') : ''
       const openedRef = React.useRef(false)
 
       React.useEffect(() => {
@@ -191,6 +194,7 @@ const h = React.createElement
         // a panel the user just closed.
         if (phase === 'result' || openedRef.current) return
         if (typeof callId === 'string' && AUTO_OPENED_CALLS.has(callId)) return
+        if (toolName === 'earth_scene' && (!action || ['providers', 'search', 'catalog'].includes(action))) return
         if (!readAutoOpen()) return
         const rightbar = service('sidebarRight')
         // A service that is not mounted yet must not burn the one-shot: the next
@@ -206,7 +210,7 @@ const h = React.createElement
         } catch {
           // No on-screen Session yet: the row's Open button stays the manual path.
         }
-      }, [phase, callId])
+      }, [phase, callId, action, toolName])
 
       // earth_capture rows show the saved snapshot as a small preview. The file
       // path comes from the rendered result text; the token-bearing URL is built
@@ -235,7 +239,6 @@ const h = React.createElement
         }
       }, [toolName, phase, block])
 
-      const action = toolName === 'earth_scene' ? toolArg(block, 'action') : ''
       const state = phase === 'result' ? (block?.isError === true ? 'error' : 'ok') : 'live'
       const failure = state === 'error' ? resultFirstLine(block) : ''
       const summaryKey = toolName === 'earth_scene'

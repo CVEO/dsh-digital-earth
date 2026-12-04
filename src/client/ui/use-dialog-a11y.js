@@ -15,6 +15,7 @@
  */
 import React from 'react'
 
+const modalStack = []
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -28,7 +29,14 @@ export function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {
   React.useEffect(() => {
     if (!open) return undefined
     restoreRef.current = typeof document !== 'undefined' ? document.activeElement : null
+    const dialog = dialogRef.current
+    if (!dialog) return
+    modalStack.push(dialog)
+    const nextFocus = dialog.querySelector('[autofocus]') ?? dialog.querySelector(FOCUSABLE)
+    if (!dialog.contains(document.activeElement)) nextFocus?.focus({ preventScroll: true })
+    const panel = dialog.closest('.mv-root')
     const onKeyDown = (event) => {
+      if (modalStack.at(-1) !== dialog) return
       if (event.key === 'Escape') {
         // Consume it here: the dialog is the innermost layer.
         event.preventDefault()
@@ -52,8 +60,12 @@ export function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {
     document.addEventListener('keydown', onKeyDown, true)
     return () => {
       document.removeEventListener('keydown', onKeyDown, true)
+      const index = modalStack.indexOf(dialog)
+      if (index >= 0) modalStack.splice(index, 1)
       const previous = restoreRef.current
-      if (restoreFocus && previous && typeof previous.focus === 'function' && previous.isConnected) previous.focus()
+      if (!restoreFocus) return
+      if (previous?.isConnected && previous !== document.body) previous.focus()
+      else (modalStack.at(-1)?.querySelector(FOCUSABLE) ?? panel?.querySelector('[data-mv-menu="more"]'))?.focus()
     }
   }, [open, restoreFocus])
 

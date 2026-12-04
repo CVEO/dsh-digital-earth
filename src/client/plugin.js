@@ -9,10 +9,7 @@ import { MESSAGES } from './messages.js'
 import { setAppCtx } from './runtime.js'
 import { digitalEarthClientApi } from './scene/extension-bridge.js'
 import { extractInitialSceneParam, normalizeInitialScene } from './scene/initial-scene.js'
-import { SceneDraft } from './ui/scene-draft.js'
-import { setPendingScene } from './scene/ask-agent.js'
 import {
-  SELECTION_CAPSULE_DOCK_ID,
   SELECTION_CAPSULE_KEY,
   selectionCapsuleUserTextRule,
 } from './scene/selection-capsule.js'
@@ -20,7 +17,6 @@ import { ViewerIcon } from './ui/icons.js'
 import { EarthTabBody, ViewerPanel } from './ui/layout.js'
 import {
   SelectionCapsuleNode,
-  SelectionComposerDock,
   installSelectionCapsuleCss,
 } from './ui/selection-capsule.js'
 import { EarthToolRow, HeaderButton, ensureToolCss, openEarthPanel, openEarthPanelWithScene } from './ui/tool-row.js'
@@ -57,11 +53,6 @@ const h = React.createElement
             }
           }, 'dsh-digital-earth: client open handle')
         }
-        ctx.effect(() => () => setPendingScene(null), 'dsh-digital-earth: pending draft')
-        ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
-          name: 'conversation.composer.dock', id: 'digital-earth-draft', locale: NS,
-          inject: sessionId => ({ sessionId }),
-        }, SceneDraft))
         ctx.slots.inject('sidebar.panellist', () =>
           ctx.slots.register(
             {
@@ -149,10 +140,7 @@ const h = React.createElement
         if (typeof ctx.provide === 'function') { // render-smoke's fake ctx has no `provide`
           ctx.effect(() => ctx.provide('digitalEarthClient', digitalEarthClientApi), 'digital-earth: client extension service')
         }
-        // Optional DSH conversation capsule slots: fold `[Digital Earth selected context]`
-        // JSON into an inline entity capsule and show active session selections in the
-        // additive `conversation.composer.dock` list slot (never replacing the single
-        // `conversation.input.attachments` slot).
+        // Fold previously sent selection summaries in the transcript.
         if (typeof ctx.inject === 'function') {
           ctx.inject(['uiConversation'], (convScope) => {
             const userText = convScope.uiConversation?.userText
@@ -168,12 +156,7 @@ const h = React.createElement
                 SelectionCapsuleNode,
               ),
             )
-            convScope.slots?.inject?.('conversation.composer.dock', () =>
-              convScope.slots.register(
-                { name: 'conversation.composer.dock', id: SELECTION_CAPSULE_DOCK_ID, order: 20, locale: NS },
-                SelectionComposerDock,
-              ),
-            )
+
           })
         }
       },

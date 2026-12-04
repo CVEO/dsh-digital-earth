@@ -7,7 +7,6 @@ import {
 } from '../src/host/system-proxy.js'
 import {
   isGlobalTilesetLayer,
-  maybeAutoLoadGlobalIon,
   syncGlobeVisibilityForGlobalTilesets,
 } from '../src/client/scene/global-tileset.js'
 import { flyToPlace3D } from '../src/client/scene/fly-target.js'
@@ -53,38 +52,17 @@ test('global-tileset hides globe when Google 3D Tiles is visible and restores wh
   assert.equal(syncGlobeVisibilityForGlobalTilesets(viewer, [localLayer, googleLayer]), false)
   assert.equal(viewer.scene.globe.show, false)
 
+  const buildings = { visible: true, url: 'https://ion.cesium.com/assets/96188', tileset: { boundingSphere: { radius: 6378137 } } }
+  const unknownOverlay = { visible: true, isGlobal: true }
+  assert.equal(isGlobalTilesetLayer(buildings), true)
+  assert.equal(syncGlobeVisibilityForGlobalTilesets(viewer, [buildings, unknownOverlay]), true)
+  assert.equal(syncGlobeVisibilityForGlobalTilesets(viewer, [buildings, googleLayer]), false)
+  assert.equal(syncGlobeVisibilityForGlobalTilesets(viewer, [buildings]), true)
   googleLayer.visible = false
   assert.equal(syncGlobeVisibilityForGlobalTilesets(viewer, [localLayer, googleLayer]), true)
   assert.equal(viewer.scene.globe.show, true)
 
-  // maybeAutoLoadGlobalIon only loads when autoLoadGlobal3d=true and ion is configured
-  const loaded = []
-  const origFetch = globalThis.fetch
-  globalThis.fetch = async () => Response.json({ providers: [{ id: 'ion', enabled: true, configured: true }] })
-  try {
-    assert.equal(
-      await maybeAutoLoadGlobalIon({
-        catalog: { config: { settings: { autoLoadGlobal3d: false } } },
-        meta: { placesUrl: '/places' },
-        layers: [],
-        loadTileset: async (...args) => loaded.push(args),
-      }),
-      false,
-    )
-    assert.equal(
-      await maybeAutoLoadGlobalIon({
-        catalog: { config: { settings: { autoLoadGlobal3d: true } } },
-        meta: { placesUrl: '/places' },
-        layers: [],
-        loadTileset: async (...args) => loaded.push(args),
-      }),
-      true,
-    )
-    assert.equal(loaded.length, 1)
-    assert.match(loaded[0][0], /assets\/2275207#dsh-connection=ion/)
-  } finally {
-    globalThis.fetch = origFetch
-  }
+
 })
 
 test('flyToPlace3D uses an oblique 3D camera pose south of the target', () => {

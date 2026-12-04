@@ -1,3 +1,4 @@
+import { accountCatalog, ionCatalog, resolveIonAsset, searchScenePlaces } from './scene-discovery.js'
 /**
  * earth_scene: schema, validation, renderers and the tool factory.
  *
@@ -26,6 +27,11 @@ const SCENE_ACTIONS = {
   inspect: ['layer', 'path', 'url', 'deep'],
   report: ['format', 'title', 'include_capture'],
   frame: ['layer', 'frame', 'time'],
+  search: ['query', 'provider', 'region', 'scope', 'page', 'pageSize', 'poiId'],
+  providers: [],
+  catalog: ['connection', 'cursor', 'offset'],
+  add_asset: ['asset', 'connection'],
+  get_selection: [],
 }
 const SCENE_ACTION_NAMES = Object.keys(SCENE_ACTIONS)
 
@@ -37,6 +43,22 @@ const SCENE_PARAMETERS = {
       enum: SCENE_ACTION_NAMES,
       description: 'Operation to run.',
     },
+    query: { type: 'string', maxLength: 160, description: 'Place name, POI category or administrative district.' },
+    provider: { type: 'string', description: 'Optional configured provider ID (from providers).' },
+    page: { type: 'integer', minimum: 1, description: 'Use nextPage from the previous result with the same query, scope and pageSize.' },
+    pageSize: { type: 'integer', minimum: 1, maximum: 25, description: 'Maximum results per place page (default 8).' },
+    poiId: { type: 'string', description: 'Retrieve one exact Amap POI by the ID returned by a result. Keep its provider.' },
+    region: { type: 'string', description: 'Optional regional code returned by this provider.' },
+    scope: { type: 'object', description: 'Configured Amap geographic scope; coordinates are WGS84 longitude, latitude.', properties: {
+      mode: { type: 'string', enum: ['around', 'polygon', 'district', 'tips', 'address'] },
+      center: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } },
+      radius: { type: 'integer', minimum: 1, maximum: 50000, description: 'Metres for around; defaults to 1000.' },
+      ring: { type: 'array', minItems: 3, maxItems: 256, items: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } } },
+    }, required: ['mode'], additionalProperties: false },
+    cursor: { type: 'string', description: 'Opaque cursor from the previous account catalog page.' },
+    offset: { type: 'integer', minimum: 0, description: 'Offset from catalog next.' },
+    asset: { type: 'string', description: 'ion preset alias from catalog or numeric 3D Tiles asset ID as a string.' },
+    connection: { type: 'string', description: 'ion connection ID from catalog, required when several are ready.' },
     url: {
       type: 'string',
       description: 'load: absolute http(s) URL of a tileset.json; exactly one of url or path. inspect: absolute http(s) tileset.json URL to analyze.',
@@ -133,6 +155,10 @@ const SCENE_DESCRIPTION = [
   'Read, change or health-check the interactive digital earth panel (CesiumJS): 3D Tiles and Gaussian splat layers, imagery basemap, terrain and camera.',
   '',
   'Actions:',
+  '- search (查地名、附近公园): look up a place with configured map providers, without moving the camera. For multiple matches let the user choose before fly. For a full street address use Amap scope address. Use poiId and the originating provider for exact POI identity. For district-limited text search use region from the district result. Follow nextPage only on demand; total may be unknown.',
+  '- providers: discover configured place providers and credential readiness.',
+  '- catalog (常用图层): list common ion assets and connections. Supply connection to browse account assets; pass next fields for another page. add_asset: explicitly load a selected 3D asset and return its scene layer ID.',
+  '- get_selection: read the current selection geometry and inspected point evidence, including height reference and source when available.',
   '- status: view, layers, imagery, terrain, sources, viewport, snapshot, measureTool and busy state.',
   '- list: layers, sources, active imagery and terrain only (no camera/view).',
   '- load: add a layer from url (online tileset.json) or path (absolute local tileset.json; a folder or moved path resolves to the unique tileset.json below it; new local folders get one panel confirmation). Returns view, layers_count and, when the path was healed, resolved_from.',
@@ -186,6 +212,39 @@ export function normalizeSceneRequest(raw) {
   }
   const args = {}
   switch (action) {
+    case 'search': {
+      if (raw.poiId !== undefined) {
+        args.poiId = requireSceneString(raw, 'poiId', action)
+        if (!/^[a-z0-9_-]{1,64}$/i.test(args.poiId) || raw.scope) throw sceneError('Use one POI ID with its provider, without scope.')
+      }
+      if (raw.query !== undefined || !args.poiId) args.query = requireSceneString(raw, 'query', action)
+      if (args.query?.length > 160) throw sceneError('search query is limited to 160 characters.')
+      for (const [key, max] of [['page', 10000], ['pageSize', 25]]) {
+        if (raw[key] === undefined) continue
+        if (!Number.isSafeInteger(raw[key]) || raw[key] < 1 || raw[key] > max) throw sceneError('Invalid place ' + key + '.')
+        args[key] = raw[key]
+      }
+      for (const key of ['provider', 'region']) if (raw[key] !== undefined) args[key] = requireSceneString(raw, key, action)
+      if (raw.scope !== undefined) {
+        if (!isPlainObject(raw.scope) || !['around', 'polygon', 'district', 'tips', 'address'].includes(raw.scope.mode)) throw sceneError('Invalid search scope.')
+        args.scope = raw.scope
+      }
+      break
+    }
+    case 'catalog':
+      if (raw.connection !== undefined) args.connection = requireSceneString(raw, 'connection', action)
+      if (raw.cursor !== undefined) args.cursor = requireSceneString(raw, 'cursor', action)
+      if (raw.offset !== undefined) {
+        if (!Number.isSafeInteger(raw.offset) || raw.offset < 0) throw sceneError('Invalid account catalog offset.')
+        args.offset = raw.offset
+      }
+      if (!args.connection && (args.cursor || args.offset)) throw sceneError('Account pagination requires an ion connection.')
+      break
+    case 'add_asset':
+      args.asset = requireSceneString(raw, 'asset', action)
+      if (!/^(?:[1-9]\d{0,15}|[a-z][a-z0-9-]{0,40})$/.test(args.asset)) throw sceneError('Invalid asset ID or alias.')
+      if (raw.connection !== undefined) args.connection = requireSceneString(raw, 'connection', action)
+      break
     case 'load': {
       const url = typeof raw.url === 'string' ? raw.url.trim() : ''
       const hasPath = typeof raw.path === 'string'
@@ -373,6 +432,8 @@ function renderSceneResult(value) {
           capture_id: value.capture_id,
           count: value.count,
           height_reference: value.height_reference,
+          ...(value.results.some(row => row.coordinate_source === 'camera_ellipsoid')
+            ? { restricted_coordinates: 'Approximate WGS84 camera-ray / ellipsoid intersection. Object heights and attributes are unavailable.' } : {}),
           columns: ['u', 'v', 'lon', 'lat', 'height', 'hit_source', 'picked', 'type'],
           results: value.results.map(({ u, v, lon, lat, height, hit_source, picked, type }) =>
             [u, v, lon, lat, height, hit_source, picked, type]),
@@ -397,7 +458,7 @@ function renderSceneResult(value) {
   return `${head}\n[result truncated at ${SCENE_RENDER_LIMIT} UTF-8 bytes; request a narrower earth_scene action for the rest]`
 }
 
-export function createSceneTool(bridge, allowedDirs) {
+export function createSceneTool(bridge, allowedDirs, places) {
   return {
     name: SCENE_TOOL_NAME,
     description: SCENE_DESCRIPTION,
@@ -415,13 +476,17 @@ export function createSceneTool(bridge, allowedDirs) {
     },
     async execute(args, exec = {}) {
       const request = normalizeSceneRequest(args)
+      if (request.action === 'providers') return { providers: (await places.listProviders()).map(({ source, ...row }) => ({ ...row, id: source.slice(6) })) }
+      if (request.action === 'search') return searchScenePlaces(places, request.args, exec.signal)
+      if (request.action === 'catalog') return request.args.connection ? accountCatalog(request.args, exec.signal) : ionCatalog()
+      if (request.action === 'add_asset') request.args = await resolveIonAsset(request.args)
       if (request.action === 'inspect') return inspectSceneAction(bridge, allowedDirs, request.args, exec)
       const target = resolveSessionTarget(bridge, exec)
       if (target === null) throw new Error(PANEL_CLOSED_MESSAGE)
       const timeout =
         request.action === 'report'
           ? REPORT_TIMEOUT_MS
-          : request.action === 'load'
+          : (request.action === 'load' || request.action === 'add_asset')
             ? LOAD_TIMEOUT_MS
             : SCENE_TIMEOUT_MS
       const value = scrubToken(asResultObject(await bridge.run(target.sessionId, request.action, request.args, timeout, exec.signal)))

@@ -1,0 +1,82 @@
+import { temporalSignature } from './raster-time.js'
+
+/** A catalog owns new-scene defaults. Each viewer owns its active surface. */
+export function surfaceSelection(settings) {
+  return { imagery: settings?.imagery ?? null, terrain: settings?.terrain ?? null }
+}
+
+export function withSurface(config, selection) {
+  if (!config) return config
+  const chosen = {}
+  for (const kind of ['imagery', 'terrain']) {
+    const id = selection?.[kind]
+    chosen[kind] = id === null || config[kind]?.some(source => source.id === id) ? id : config.settings[kind]
+  }
+  return { ...config, settings: { ...config.settings, ...chosen } }
+}
+
+/** Keep async catalog writes ordered without replacing choices made on the map while saving. */
+export function createCatalogWriter({ base, scene, setScene, persist, onError }) {
+  let queue = Promise.resolve()
+  let generation = 0
+  let lastSaved = null
+  function display(config) {
+    scene.current = config
+    setScene(config)
+  }
+  return function commit(next, defaults, onSaved) {
+    const previous = base.current?.config
+    if (!previous) return Promise.resolve(false)
+    lastSaved ??= previous
+    const catalog = withSurface(next, defaults ?? previous.settings)
+    base.current = { ...base.current, config: catalog }
+    display(next)
+    const revision = ++generation
+    const result = queue.then(async () => {
+      try {
+        const saved = await persist(catalog)
+        if (!saved) throw new Error('Catalog save unavailable')
+        lastSaved = saved
+        if (revision === generation) {
+          base.current = { ...base.current, config: saved }
+          display(withSurface(saved, scene.current.settings))
+        }
+        onSaved?.()
+        return true
+      } catch (error) {
+        if (revision === generation) {
+          base.current = { ...base.current, config: lastSaved }
+          display(withSurface(lastSaved, scene.current.settings))
+        }
+        onError(error)
+        return false
+      }
+    })
+    queue = result
+    return result
+  }
+}
+
+/** Resolve the active layer in both catalogs, including any rendering-affecting changes. */
+export function changedSurface(before, after, kind) {
+  if (before.settings[kind] !== after.settings[kind]) return true
+  const active = config => config[kind].find(source => source.id === config.settings[kind])
+  const a = active(before), b = active(after)
+  const fields = ['type', 'connectionId', 'assetId', 'url', 'requestWaterMask', 'requestVertexNormals',
+    'layers', 'tilingScheme', 'maximumLevel', 'subdomains', 'reverseY', 'credit']
+  return fields.some(key => String(a?.[key] ?? '') !== String(b?.[key] ?? '')) || temporalSignature(a) !== temporalSignature(b)
+}
+
+/** Changing defaults in Settings never changes a valid surface chosen in the current scene. */
+export async function saveMapSettings(draft, { scene, commit, onClose, applyImagery, applyTerrain, setQuality, applyDepth, syncOverlays }) {
+  const before = scene.current
+  if (!before || !await commit(withSurface(draft, before.settings), true, draft.settings)) return false
+  const after = scene.current
+  onClose()
+  if (changedSurface(before, after, 'imagery')) applyImagery(after.settings.imagery, false)
+  if (changedSurface(before, after, 'terrain')) applyTerrain(after.settings.terrain, false)
+  if (before.settings.quality !== after.settings.quality) setQuality(after.settings.quality)
+  applyDepth()
+  await syncOverlays?.(after.rasterOverlays ?? [])
+  return true
+}

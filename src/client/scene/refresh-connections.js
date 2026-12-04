@@ -35,7 +35,7 @@ export function watchViewerConnections(deps) {
       const run = async () => {
         const C = cesiumRef.current
         const resource = await tilesetResource(C, layer.url)
-        const next = await C.Cesium3DTileset.fromUrl(resource, buildTilesetLoadOptions({ maximumScreenSpaceError: old.maximumScreenSpaceError }))
+        const next = await C.Cesium3DTileset.fromUrl(resource, buildTilesetLoadOptions({ maximumScreenSpaceError: old.maximumScreenSpaceError, showCreditsOnScreen: old.showCreditsOnScreen }))
         if (expired) next.destroy()
         return next
       }

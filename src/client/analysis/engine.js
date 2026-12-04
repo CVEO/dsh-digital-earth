@@ -208,7 +208,7 @@ export function createAnalysisEngine(deps) {
           points,
           ...sampler.report(),
         }
-        setAnalysis({ operation: 'profile', layerName: result.layer, result })
+        setAnalysis({ operation: 'profile', layerId: layer?.id, layerName: result.layer, result })
         markSceneDirty()
         return result
       }

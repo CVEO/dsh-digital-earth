@@ -316,4 +316,13 @@ test('tiles 3DGS 快速短路与超时兜底：3DGS 不调用 pickFromRayMostDet
     { height: 24.5, source: 'tiles' },
     { height: 24.5, source: 'tiles' },
   ])
+  liveViewer.scene.pickFromRay = () => undefined
+  liveViewer.scene.pickFromRayMostDetailed = async () => ({
+    object: { primitive: liveTileset }, position: { height: 82 },
+  })
+  const outsideView = carto(7, 0)
+  assert.equal(await liveService.sample(outsideView, { detailed: false }), null)
+  const streamed = await liveService.sampleMany([outsideView])
+  assert.deepEqual(streamed.values, [{ source: 'tiles', height: 82 }])
+
 })

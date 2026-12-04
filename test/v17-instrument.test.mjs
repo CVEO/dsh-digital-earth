@@ -59,21 +59,10 @@ test('指认卡片接线：三个动作都真实可用（无假按钮）', () =>
   assert.match(overlay, /flyToBoundingSphere\(new Cesium\.BoundingSphere\(target, 2\), \{[\s\S]*?offset: new Cesium\.HeadingPitchRange\(heading, pitch, range\)/)
   assert.match(overlay, /renderSnapshot\(\{ format: 'png' \}\)/)
   assert.match(overlay, /controller\.exportEvidence\(card, snapshot\)/)
-  // Confidence is a red / amber / green high / medium / low chip; the card never
-  // says "certain / likely / guessed".
-  assert.match(overlay, /selection\.confidence\.high/)
-  assert.match(overlay, /selection\.confidence\.medium/)
-  assert.match(overlay, /selection\.confidence\.low/)
-  assert.match(overlay, /mv-sel-conf \$\{tier\.tone\}/)
-  assert.equal(MESSAGES.zh['selection.confidence.high'], '高置信度')
-  assert.equal(MESSAGES.zh['selection.confidence.medium'], '中置信度')
-  assert.equal(MESSAGES.zh['selection.confidence.low'], '低置信度')
-  assert.doesNotMatch(JSON.stringify(MESSAGES.zh), /确定（来源数据）|很可能（几何估计）|我猜（视觉推断）/)
-  const cssSource = readRepoFile('src/client/ui/css.js')
-  assert.match(cssSource, /\.mv-sel-conf\.high\{color:#4ade80\}/)
-  assert.match(cssSource, /\.mv-sel-conf\.medium\{color:#f0b84b\}/)
-  assert.match(cssSource, /\.mv-sel-conf\.low\{color:#ff8b8b\}/)
-  assert.doesNotMatch(cssSource, /mv-sel-dot/)
+  assert.match(overlay, /t\('selection\.kpiElevation'\)/)
+  assert.match(overlay, /t\('selection\.sourceDetails'\)/)
+  assert.equal(MESSAGES.zh['selection.kpiElevation'], '表面椭球高')
+  assert.match(overlay, /className: 'mv-sel-more'/)
 
   const client = clientSource()
   // Identify is the DEFAULT pointer mode now: no toolbar toggle needed.

@@ -1,23 +1,6 @@
-/**
- * ui/selection-capsule.js — DSH-compliant selection capsule surfaces.
- *
- * 1. `SelectionCapsuleNode`: inline keyed renderer for `conversation.user.text.node`
- *    (strictly inline `<span>`/`<button>` to respect `inline: true`). Folds the
- *    verbose `[Digital Earth selected context]` JSON into an expandable capsule.
- * 2. `SelectionComposerDock`: list occupant for `conversation.composer.dock`
- *    (never replaces the `single` `conversation.input.attachments` slot). Shows
- *    the current session's active Digital Earth selection as a dismissible pill.
- */
 import React from 'react'
 
 import { formatArea } from '../format.js'
-import {
-  clearSessionSelection,
-  getSessionSelection,
-  subscribeSessionSelection,
-} from '../scene/selection-capsule.js'
-import { openEarthPanel } from './tool-row.js'
-
 const h = React.createElement
 const CAPSULE_STYLE_ID = 'dsh-digital-earth-selection-capsule-css'
 
@@ -29,13 +12,6 @@ const CAPSULE_CSS = `
 .de-sel-capsule-meta{color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .de-sel-capsule-approx{padding:0 5px;border-radius:999px;corner-shape:round;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-tertiary);font-size:11px;white-space:nowrap}
 .de-sel-capsule-detail{display:block;margin-top:4px;padding:8px 10px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}
-.de-sel-dock{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 10px;margin:4px 0 0;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-size:12px}
-.de-sel-dock-thumb{width:28px;height:28px;border-radius:var(--dsw-radius-sm);object-fit:cover;flex:0 0 auto;border:0.5px solid var(--dsw-alias-border-l2)}
-.de-sel-dock-body{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto;overflow:hidden}
-.de-sel-dock-btn{border:none;background:transparent;color:var(--dsw-alias-state-business-primary);font-size:12px;cursor:pointer;padding:2px 6px;border-radius:var(--dsw-radius-sm);white-space:nowrap}
-.de-sel-dock-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}
-.de-sel-dock-close{border:none;background:transparent;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:var(--dsw-radius-sm)}
-.de-sel-dock-close:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
 `
 
 export function installSelectionCapsuleCss() {
@@ -99,39 +75,5 @@ export function SelectionCapsuleNode({ node, raw, t }) {
     expanded ? h('span', { className: 'de-sel-capsule-detail', role: 'region', 'aria-label': translate('capsule.details') },
       detailLines.join('\n'),
     ) : null,
-  )
-}
-
-/** List occupant for `conversation.composer.dock` showing the active session selection draft. */
-export function SelectionComposerDock({ sessionId, t }) {
-  const translate = typeof t === 'function' ? t : (key) => key
-  const subscribe = React.useCallback((notify) => subscribeSessionSelection((changed) => {
-    if (changed === sessionId) notify()
-  }), [sessionId])
-  const getDraft = () => getSessionSelection(sessionId)
-  const draft = React.useSyncExternalStore(subscribe, getDraft, () => null)
-
-  if (!draft?.summary) return null
-  const data = draft.summary
-  const metrics = metricsLabel(translate, data)
-
-  return h('div', { className: 'de-sel-dock', role: 'status', 'aria-label': translate('capsule.dockLabel') },
-    data.thumbnail ? h('img', { className: 'de-sel-dock-thumb', src: data.thumbnail, alt: translate('question.imageAlt') }) : null,
-    h('div', { className: 'de-sel-dock-body' },
-      h('span', { className: 'de-sel-capsule-badge' }, `${translate('capsule.title')} · ${kindLabel(translate, data.kind)}`),
-      metrics ? h('span', { className: 'de-sel-capsule-meta' }, metrics) : null,
-      data.approximate ? h('span', { className: 'de-sel-capsule-approx' }, translate('capsule.approximate')) : null,
-    ),
-    h('button', {
-      type: 'button',
-      className: 'de-sel-dock-btn',
-      onClick: () => openEarthPanel(),
-    }, translate('capsule.openEarth')),
-    h('button', {
-      type: 'button',
-      className: 'de-sel-dock-close',
-      'aria-label': translate('capsule.clear'),
-      onClick: () => clearSessionSelection(sessionId, { invokeClear: true }),
-    }, '×'),
   )
 }

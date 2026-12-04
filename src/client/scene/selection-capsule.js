@@ -1,14 +1,4 @@
-/**
- * scene/selection-capsule.js — pure model for Digital Earth selection capsules.
- *
- * Keeps business/session selection state inside the plugin's client model
- * (never in a DSH slot store) and exposes a DSH-compliant `UserTextRule` that
- * folds `[Digital Earth selected context]` JSON payloads inside sent user
- * messages into a compact inline entity capsule (`conversation.user.text.node`).
- */
-
 export const SELECTION_CAPSULE_KEY = 'digital-earth-selection'
-export const SELECTION_CAPSULE_DOCK_ID = 'digital-earth-selection-capsule'
 export const SELECTION_CAPSULE_MARKER = '[Digital Earth selected context]'
 
 const TRAILING_GUIDANCE_PREFIXES = [
@@ -129,51 +119,3 @@ export const selectionCapsuleUserTextRule = Object.freeze({
     return parseSelectionContextBlock(text, from)
   },
 })
-
-// Session-scoped live selection drafts (plugin-owned client model).
-const sessionDrafts = new Map()
-const draftListeners = new Set()
-
-function notifyDraftListeners(sessionId) {
-  for (const listener of draftListeners) {
-    try { listener(sessionId) } catch {}
-  }
-}
-
-export function setSessionSelection(sessionId, selection, onClear = null, owner) {
-  if (typeof sessionId !== 'string' || sessionId === '') return
-  if (!selection) {
-    clearSessionSelection(sessionId, { owner })
-    return
-  }
-  const summary = summarizeSelectionContext(selection)
-  sessionDrafts.set(sessionId, { summary, onClear: typeof onClear === 'function' ? onClear : null, owner })
-  notifyDraftListeners(sessionId)
-}
-
-export function clearSessionSelection(sessionId, { invokeClear = false, owner } = {}) {
-  if (typeof sessionId !== 'string' || sessionId === '') return
-  const existing = sessionDrafts.get(sessionId)
-  if (!existing || (owner !== undefined && owner !== existing.owner)) return
-  sessionDrafts.delete(sessionId)
-  if (invokeClear && typeof existing.onClear === 'function') {
-    try { existing.onClear() } catch {}
-  }
-  notifyDraftListeners(sessionId)
-}
-
-export function getSessionSelection(sessionId) {
-  if (typeof sessionId !== 'string' || sessionId === '') return null
-  return sessionDrafts.get(sessionId) ?? null
-}
-
-export function subscribeSessionSelection(listener) {
-  if (typeof listener !== 'function') return () => {}
-  draftListeners.add(listener)
-  return () => { draftListeners.delete(listener) }
-}
-
-export function resetSelectionDrafts() {
-  sessionDrafts.clear()
-  draftListeners.clear()
-}

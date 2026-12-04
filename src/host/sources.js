@@ -211,7 +211,6 @@ export function normalizeConfig(raw) {
       quality,
       terrainDepthTest,
       hudDetailed,
-      autoLoadGlobal3d: input.settings?.autoLoadGlobal3d === true,
       agentSelect: input.settings?.agentSelect === true,
     },
   }

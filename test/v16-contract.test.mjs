@@ -39,7 +39,6 @@ test('catalog 契约：settings 键集合固定，新增项不得挤掉旧项', 
   const { settings } = normalizeConfig({})
   assert.deepEqual(Object.keys(settings).sort(), [
     'agentSelect',
-    'autoLoadGlobal3d',
     'hudDetailed',
     'imagery',
     'quality',
@@ -97,7 +96,7 @@ test('status 契约：既有字段仍在，render 的字段是加法（fps/idle/
 // Frozen tool surface
 // ---------------------------------------------------------------------------
 
-test('工具契约：仍是七个工具，scene 12 个 action，analyze 4 个，shader 4 个预设', () => {
+test('工具契约：仍是七个工具，scene 地图动作，analyze 4 个，shader 4 个预设', () => {
   const host = hostSource()
   const tools = ['earth_scene', 'earth_capture', 'earth_draw', 'earth_measure', 'earth_analyze', 'earth_shader', 'earth_extract']
   for (const name of tools) assert.match(host, new RegExp(`'${name}'`), `缺少工具 ${name}`)
@@ -105,8 +104,8 @@ test('工具契约：仍是七个工具，scene 12 个 action，analyze 4 个，
 
   const sceneBlock = host.match(/const SCENE_ACTIONS = \{([\s\S]*?)\n\}/)
   assert.ok(sceneBlock, '找不到 SCENE_ACTIONS')
-  const sceneActions = [...sceneBlock[1].matchAll(/^\s{2}([a-z]+):/gm)].map((match) => match[1])
-  assert.deepEqual(sceneActions, ['status', 'list', 'load', 'remove', 'visible', 'basemap', 'terrain', 'fly', 'reset', 'pick', 'inspect', 'report', 'frame'])
+  const sceneActions = [...sceneBlock[1].matchAll(/^\s{2}([a-z_]+):/gm)].map((match) => match[1])
+  assert.deepEqual(sceneActions, ['status', 'list', 'load', 'remove', 'visible', 'basemap', 'terrain', 'fly', 'reset', 'pick', 'inspect', 'report', 'frame', 'search', 'providers', 'catalog', 'add_asset', 'get_selection'])
 
   assert.deepEqual([...ANALYZE_ACTIONS], ['profile', 'flood', 'sunlight', 'clip', 'skyline', 'clear', 'earthwork'])
   assert.deepEqual([...SHADER_PRESETS], ['height-false-color', 'clay', 'hillshade', 'scan', 'water', 'water-depth'])

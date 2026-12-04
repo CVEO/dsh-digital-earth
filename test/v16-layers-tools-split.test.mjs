@@ -209,7 +209,7 @@ test('AI 看图单一入口：只在顶部工具栏，工具箱里不再重复�
   assert.ok(readRepoFile('src/client/ui/toolbar-output.js').includes("t('btn.askAgent')"))
 
   const ask = readRepoFile('src/client/scene/ask-agent.js')
-  assert.match(ask, /addSceneToComposer/)
+  assert.match(ask, /onPreview\(draft\)/)
   assert.doesNotMatch(ask, /fetch\(|\.submit\(/)
 })
 

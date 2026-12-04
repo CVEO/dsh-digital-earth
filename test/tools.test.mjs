@@ -275,7 +275,7 @@ test('宿主：导出两个归一化函数，且六个工具都在 mountAgentToo
   assert.match(host, /const ANALYZE_TOOL_NAME = 'earth_analyze'/)
   assert.match(host, /const SHADER_TOOL_NAME = 'earth_shader'/)
   for (const call of [
-    'scope\\.tools\\.register\\(createSceneTool\\(bridge, allowedDirs\\)\\)',
+    'scope\\.tools\\.register\\(createSceneTool\\(bridge, allowedDirs, places\\)\\)',
     'scope\\.tools\\.register\\(createCaptureTool\\(bridge\\)\\)',
     'scope\\.tools\\.register\\(createDrawTool\\(bridge\\)\\)',
     'scope\\.tools\\.register\\(createMeasureTool\\(bridge\\)\\)',
@@ -298,8 +298,14 @@ test('宿主：系统提示词段落提到七个工具与完整 action 清单', 
   assert.match(host, /Seven tools drive it/)
   assert.match(host, /earth_draw adds GeoJSON/)
   assert.match(host, /earth_measure returns distance\/area\/height/)
-  assert.match(host, /earth_analyze \(profile\/flood\/sunlight\/clip\/skyline\/earthwork\)/)
+  assert.match(host, /earth_analyze \(spatial analysis\)/)
   assert.match(host, /earth_analyze runs one analysis at a time/)
-  assert.match(host, /earth_shader \(white-listed presets\)/)
+  assert.match(host, /earth_shader \(presets\)/)
   assert.match(host, /earth_shader applies whitelisted presets/)
+})
+
+test('annotation note updates require an explicit ID and exclude geometry mutations', () => {
+  assert.deepEqual(normalizeDrawRequest({ annotation_id: 'x', note: '' }).args, { annotation_id: 'x', note: '' })
+  assert.throws(() => normalizeDrawRequest({ annotation_id: 'x', note: '', clear: true }))
+  assert.throws(() => normalizeDrawRequest({ note: 'hi' }))
 })

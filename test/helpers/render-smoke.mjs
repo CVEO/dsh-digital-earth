@@ -114,6 +114,7 @@ function fakeReact() {
     }),
     Fragment: Symbol('Fragment'),
     useState: (init) => [typeof init === 'function' ? init() : init, () => {}],
+    useId: () => 'smoke-id',
     useRef: (init) => ({ current: init }),
     useEffect: () => {},
     useLayoutEffect: () => {},

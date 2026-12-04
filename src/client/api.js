@@ -173,6 +173,10 @@ import { cloneDefaults } from '../shared/map-sources.js'
     }
 
     async function imageryProvider(Cesium, source) {
+      return createImageryProvider(Cesium, source)
+    }
+
+    async function createImageryProvider(Cesium, source) {
       const options = {}
       if (source.credit) options.credit = source.credit
       if (source.type === 'ion') return loadIon(async () => Cesium.IonImageryProvider.fromAssetId(source.assetId, await ionOptions(source)))

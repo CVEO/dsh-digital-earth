@@ -29,7 +29,8 @@ const sampleCard = {
   roofHeightM: 145.2,
   groundHeightM: 5.1,
   identity: { kind: 'tileset', name: null, properties: [] },
-  layer: { name: 'Google Photorealistic 3D Tiles' },
+  layer: { name: 'Survey mesh' },
+  facts: [{ key: 'object_height', value: 140.1 }],
   footprintRing: makePolygonRing(30),
 }
 
@@ -47,6 +48,7 @@ const samplePlace = {
   levels: 42,
   provider: 'OpenStreetMap',
   providerType: 'nominatim',
+  matchedBuildingName: '海滨南岸 6 座', footprintSource: 'osm_containing_building', footprintRing: makePolygonRing(30),
 }
 
 test('compactBoundsText & describeScene summarize multi-vertex polygons without dumping raw arrays', () => {
@@ -77,19 +79,21 @@ test('buildBuildingFeatureCollection creates valid Polygon GeoJSON and Point fal
   assert.equal(feature.geometry.coordinates[0].length, 31)
   assert.equal(feature.properties.name, '海滨南岸 6 座')
   assert.equal(feature.properties.levels, 42)
-  assert.equal(feature.properties.height_m, 140.1)
-  assert.equal(feature.properties.roof_height_m, 145.2)
-  assert.equal(feature.properties.ground_height_m, 5.1)
+  assert.equal(feature.properties.above_neighbor_min_m, 140.1)
+  assert.equal(feature.properties.surface_height_m, 145.2)
+  assert.equal(feature.properties.height_reference, 'WGS84_ellipsoid')
   assert.ok(feature.properties.area_m2 > 0)
   assert.ok(feature.properties.perimeter_m > 0)
-  assert.equal(feature.properties.footprint_source, 'matched_footprint')
+  assert.equal(feature.properties.footprint_source, 'osm_containing_building')
 
   const pointBuilt = buildBuildingFeatureCollection({
     card: { ...sampleCard, footprintRing: null },
-    place: samplePlace,
+    place: { name: '公园', provider: 'amap' },
     metrics: sampleMetrics,
   })
   assert.equal(pointBuilt.geojson.features[0].geometry.type, 'Point')
+  assert.equal(pointBuilt.geojson.features[0].properties.name, null)
+  assert.equal(pointBuilt.geojson.features[0].properties.nearby_name, '公园')
   assert.deepEqual(pointBuilt.geojson.features[0].geometry.coordinates, [114.183841, 22.303152, 145.2])
   assert.equal(pointBuilt.geojson.features[0].properties.footprint_source, 'point_fallback')
 })
@@ -105,17 +109,17 @@ test('buildBuildingAskSelection feeds selectionContext & describeScene cleanly',
   assert.match(text, /海滨南岸 6 座/)
   assert.match(text, /香港红磡湾爱景街 8 号/)
   assert.match(text, /42F/)
-  assert.match(text, /≈ 140 m/)
+  assert.match(text, /selection\.kpiHeight 140.1 m/)
   assert.doesNotMatch(text, /\[\[114\./)
 })
 
-test('createAskAgent always opens conversation even when session is already active', async () => {
+test('createAskAgent previews the selection in its source session', async () => {
   let openCount = 0
   const askAgent = createAskAgent({
     getViewer: () => null,
     getLayers: () => ['Google Photorealistic 3D Tiles'],
     getSession: () => 'session-active',
-    openConversation: () => { openCount += 1 },
+    onPreview: (draft) => { assert.equal(draft.session, 'session-active'); openCount += 1 },
     t,
     showToast() {},
   })

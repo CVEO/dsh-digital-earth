@@ -1,3 +1,4 @@
+import { ION_TILESETS } from '../../shared/ion-presets.js'
 import React from 'react'
 import { probeIonAsset } from '../scene/ion-diagnostics.js'
 import { loadMeta } from '../api.js'
@@ -5,10 +6,6 @@ import { placeRequest } from './place-providers.js'
 
 const h = React.createElement
 const kindTypes = { imagery: 'IMAGERY', terrain: 'TERRAIN', tiles3d: '3DTILES' }
-const PRESETS_3D = [
-  { id: 2275207, key: 'ion.presetGoogle', name: 'Google Photorealistic 3D Tiles' },
-  { id: 96188, key: 'ion.presetOsm', name: 'Cesium OSM Buildings' },
-]
 
 export function ResourceConnectionFields({
   kind,
@@ -112,7 +109,7 @@ export function ResourceConnectionFields({
   }
 
   const update = (patch) => onChange({ ...source, ...patch })
-  const field = (label, input) => h('div', { className: 'mv-field' }, h('label', null, label), input)
+  const field = (label, input) => h('label', { className: 'mv-field' }, label, input)
   const providerLabel = (p) => {
     const base = p.name || (p.type === 'ion' ? t('ion.type') : p.id)
     return p.configured === false ? `${base} (${t('ion.needsKey')})` : base
@@ -141,7 +138,6 @@ export function ResourceConnectionFields({
     type: 'number',
     min: 1,
     step: 1,
-    placeholder: kind === 'tiles3d' ? '2275207' : '',
     value: source.assetId ?? '',
     onChange: (e) => update({ assetId: e.target.value === '' ? '' : Number(e.target.value) }),
   })
@@ -184,14 +180,14 @@ export function ResourceConnectionFields({
         h(
           'div',
           { className: 'mv-ion-chip-row' },
-          PRESETS_3D.map((preset) =>
+          ION_TILESETS.map((preset) =>
             h(
               'button',
               {
                 key: preset.id,
                 type: 'button',
                 className: `mv-ion-chip${source.assetId === preset.id ? ' is-active' : ''}`,
-                onClick: () => update({ assetId: preset.id, name: preset.name }),
+                onClick: () => update({ assetId: preset.id, name: t(preset.key) }),
               },
               h('span', null, t(preset.key)),
               h('code', null, String(preset.id)),

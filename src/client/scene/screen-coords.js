@@ -1,3 +1,4 @@
+import { readObjectPosition, surfaceReadAt } from './content-use.js'
 /**
  * scene/screen-coords.js — photogrammetry-grade screen-to-WGS84 sampling,
  * viewport corner projection, ground sampling distance (GSD), and blank-frame
@@ -113,7 +114,7 @@ function horizontalDistanceMeters(a, b) {
  * 3. `ellipsoid`: camera.pickEllipsoid (smooth WGS84 ellipsoid fallback)
  * 4. `none`: ray missed the globe (sky)
  */
-export function sampleCssPosition(viewer, Cesium, position) {
+export function sampleCssPosition(viewer, Cesium, position, read = surfaceReadAt(viewer, position, undefined, false)) {
   if (!viewer || !Cesium || !position) {
     return { cartesian: null, point: null, hit_source: 'none' }
   }
@@ -123,15 +124,14 @@ export function sampleCssPosition(viewer, Cesium, position) {
     return { cartesian: null, point: null, hit_source: 'none' }
   }
 
-  if (scene.pickPositionSupported) {
-    try {
-      const picked = scene.pickPosition(position)
-      const wgs = cartesianToWgs84(viewer, Cesium, picked)
-      if (wgs !== null) return { cartesian: picked, point: wgs, hit_source: 'surface' }
-    } catch {
-      // fall through to terrain / ellipsoid
-    }
+  try {
+    const picked = readObjectPosition(viewer, position, read)
+    const wgs = cartesianToWgs84(viewer, Cesium, picked)
+    if (wgs !== null) return { cartesian: picked, point: wgs, hit_source: 'surface' }
+  } catch {
+    // fall through to terrain / ellipsoid
   }
+  if (read.access === 'target') return { cartesian: null, point: null, hit_source: 'none' }
 
   try {
     const ray = typeof camera.getPickRay === 'function' ? camera.getPickRay(position) : null

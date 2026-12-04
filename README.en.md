@@ -105,7 +105,7 @@ All screenshots below are from real panel sessions. Sample data: the public Cler
 
 **Select** a point, draw an area or select objects. Geographic selections support area, perimeter, GeoJSON export and analysis. Selected objects support batch export and removal.
 
-**Add to chat** keeps the view and geographic context captured at selection time. Paste the copied screenshot into the native chat composer, review the attachment and scene summary, then send. More → Add current view to chat uses the same flow. From the standalone map, choose the destination conversation. If clipboard access is unavailable, download the screenshot and attach it in chat.
+**Ask about this view or selection.** Review the frozen scene in the panel, select the destination conversation, add a question or remove the image, then send. The native composer keeps its draft. Visualization-only data sources restrict image analysis and derived outputs.
 
 Drag previews use screen coordinates; depth is sampled only on release. Surface picking is not building segmentation: roofs, walls and ground can fold the geographic boundary. Area estimates the horizontal projection. Missing depth or a self-intersecting ring preserves a screen selection for visual questions while disabling area and geometry export; select from above to retry. Flood analysis uses the selection's bounding rectangle, not an exact volume within an arbitrary polygon.
 
@@ -119,9 +119,13 @@ Mesh tilesets support automatic elevation colors, clay, hillshade, scan, ripples
 
 **Sunlight.** Under Tools → Spatial analysis, open Sunlight to set the date, time zone and shadows. End the preview to restore scene lighting.
 
+Profile, skyline and flood tools list elevation sources by layer name. Choose Cesium OSM Buildings or your own global mesh tileset to sample model surfaces. Gaps between buildings may have no data.
+
+Place names and building outlines update independently after a click. When automatic place lookup is enabled, public Photon can supply a nearby name if configured services return no result. Disable this fallback in Identify settings. Outlines inferred from local surface relief are labelled as possible buildings.
+
 ### Place search
 
-Open the top-level **Place search** button in the menu bar to show its own right-side panel (alongside **Scene** and **Tools**), enter a city, address or landmark, and select a result to fly there. Use the address to distinguish namesakes, or select a region to narrow grouped results. Provider enablement, keys and testing are managed in **Settings → Services & keys**.
+Open the top-level **Place search** button in the menu bar to show its own right-side panel (alongside **Scene** and **Tools**), enter a city, address or landmark, and select a result to fly there. Use the address to distinguish namesakes, or select a region to narrow grouped results. Provider enablement, keys and testing are managed in **Settings → Service connections**.
 
 | Provider | Key | Default | Notes |
 | --- | --- | --- | --- |
@@ -130,9 +134,11 @@ Open the top-level **Place search** button in the menu bar to show its own right
 | Photon (OpenStreetMap) | Not required | Off | No key needed; data © OpenStreetMap contributors, licensed under the ODbL, at <a href="https://photon.komoot.io/">photon.komoot.io</a>. |
 | OpenStreetMap official (Nominatim) | Not required | Off | No key needed; the public instance policy permits at most one request per second across the entire application, so a self-hosted or proxied instance is recommended (`DSH_NOMINATIM_SEARCH_URL` points at the full search endpoint of a shared rate-limited proxy or your own instance). [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) |
 
+Amap supports input suggestions, address lookup and POI searches around a selected point or within a selected area or district. Suggestions carrying a POI ID resolve to that specific place. Page navigation follows each provider’s search capabilities. Services that return a single set of candidates show the number returned.
+
 Tianditu and Amap are enabled by default but need their own keys before they can query; Photon and Nominatim are disabled by default.
 
-**Settings → Services & keys** filters connections by place search, imagery, terrain or 3D Tiles. Choose a preset or add a custom endpoint with its own credentials and proxy. A custom HTTP geocoder supports GET, POST (JSON or form), result coordinate systems and configurable bounding-box order. Amap GCJ-02 coordinates are converted to WGS84. Map sources can share a connection, including one master token for multiple Cesium ion assets. On first use the host migrates existing place and map service settings into `~/.dsh/digital-earth/providers.json` (mode 0600) and retains the original files.
+**Settings → Service connections** filters connections by place search, imagery, terrain or 3D Tiles. Choose a preset or add a custom endpoint with its own credentials and proxy. A custom HTTP geocoder supports GET, POST (JSON or form), result coordinate systems and configurable bounding-box order. Amap GCJ-02 coordinates are converted to WGS84. Map sources can share a connection, including one master token for multiple Cesium ion assets. On first use the host migrates existing place and map service settings into `~/.dsh/digital-earth/providers.json` (mode 0600) and retains the original files.
 
 Place search is provided by third-party map and geocoding services. Service availability, data content and terms of use are the responsibility of each provider, not of this plugin's developers; confirm and comply with the applicable provider terms before use (for example, the respective policies of Tianditu, Amap, and OpenStreetMap / Nominatim).
 
@@ -169,7 +175,9 @@ Seven tools are registered by the Host; their names and parameters are a stable 
 
 To pick points from a screenshot, pass the latest `earth_capture` ID as `capture_id` to `earth_scene(action="pick")`, with normalized `u/v` (0/0 at top left) or up to 16 `points`. A changed view returns `stale_capture`. Sampling uses the current surface in the validated view, so streamed terrain or 3D Tiles detail can change. `picked/type` describe object hits. `lon/lat/height` and `hit_source` separately describe WGS84 surface coordinates and their source.
 
-Enable **Agent feature selection** in Digital Earth Settings and save to register the optional `earth_select` tool (off by default). `source="scene"` lists loaded vector layers. Use `layer:<id>` or an approved absolute `.geojson` path to filter by name, exact attribute, ID, or intersection with a bounding box. A single ID can request its small geometry. `places` lists enabled place providers. `place` or `place:<alias>` searches by name using the existing Place Search providers and credentials. Amap candidates are labeled GCJ-02 and require conversion before WGS84 measurement. Queries return compact candidates and preserve your panel selection.
+Use `earth_scene` actions `providers/search` for places, `catalog/add_asset` for ion assets, and `get_selection` for current selection and point evidence. Amap supports nearby, selected-area and district searches.
+
+Enable **Agent feature selection** in Digital Earth Settings and save to register the optional `earth_select` tool (off by default). `source="scene"` lists loaded vector layers. Use `layer:<id>` or an approved absolute `.geojson` path to filter by name, exact attribute, ID, or intersection with a bounding box. A single ID can request its small geometry. `places` lists enabled place providers. `place` or `place:<alias>` searches by name using the existing Place Search providers and credentials. Amap coordinates are converted to WGS84 by the host. Queries return compact candidates and preserve your panel selection.
 
 Besides the tools, `/earth` commands in the conversation can read status, capture, write a report or clear annotations.
 

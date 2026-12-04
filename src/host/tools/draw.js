@@ -15,6 +15,8 @@ const MAX_DRAW_LABEL = 80
 const DRAW_PARAMETERS = {
   type: 'object',
   properties: {
+    annotation_id: { type: 'string', description: 'Update the note of this existing annotation by stable feature ID. Supply only annotation_id and note.' },
+    note: { type: 'string', maxLength: 280 },
     features: {
       type: 'string',
       description: 'GeoJSON as a JSON string: a FeatureCollection, a Feature, or a bare geometry (Point / MultiPoint / LineString / MultiLineString / Polygon / MultiPolygon / GeometryCollection). WGS84 coordinates as [lon, lat] or [lon, lat, height] in degrees and meters. Required unless clear is true.',
@@ -226,6 +228,13 @@ function normalizeDrawGeoJson(input) {
 export function normalizeDrawRequest(raw) {
   const input = raw === null || raw === undefined ? {} : raw
   if (typeof input !== 'object' || Array.isArray(input)) throw drawError('the arguments must be an object.')
+  if ('annotation_id' in input || 'note' in input) {
+    if (Object.keys(input).length !== 2 || typeof input.annotation_id !== 'string' || !input.annotation_id.trim()
+        || input.annotation_id.length > 200 || typeof input.note !== 'string' || input.note.length > 280) {
+      throw drawError('Updating a note requires only annotation_id and note (up to 280 characters).')
+    }
+    return { args: { annotation_id: input.annotation_id.trim(), note: input.note } }
+  }
   const accepted = new Set(['features', 'style', 'clear', 'label'])
   for (const key of Object.keys(input)) {
     if (accepted.has(key)) continue
@@ -262,6 +271,7 @@ export function normalizeDrawRequest(raw) {
 }
 
 function renderDrawResult(value) {
+  if (value.updated_id) return 'Updated annotation ' + value.updated_id
   const lines = []
   if (value.cleared === true) lines.push('Cleared the Agent-drawn annotations on the digital earth.')
   const drawn = Number.isInteger(value.drawn) ? value.drawn : 0

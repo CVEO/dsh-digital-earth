@@ -346,10 +346,10 @@ test('系统提示词：≤1600、六工具名齐全、shader 一句，且无 Da
 
 test('回归：earth_scene 13 action（含 report/frame），earth_analyze 契约与注册未被 B3 改动', () => {
   const scene = block(sceneSource, 'const SCENE_ACTIONS = {', '\n}')
-  const names = [...scene.matchAll(/^  ([a-z]+): \[/gm)].map((match) => match[1])
-  assert.equal(names.length, 13)
+  const names = [...scene.matchAll(/^  ([a-z_]+): \[/gm)].map((match) => match[1])
+  assert.equal(names.length, 18)
   assert.deepEqual(names, [
-    'status', 'list', 'load', 'remove', 'visible', 'basemap', 'terrain', 'fly', 'reset', 'pick', 'inspect', 'report', 'frame',
+    'status', 'list', 'load', 'remove', 'visible', 'basemap', 'terrain', 'fly', 'reset', 'pick', 'inspect', 'report', 'frame', 'search', 'providers', 'catalog', 'add_asset', 'get_selection',
   ])
   assert.doesNotMatch(scene, /authorize|skyline|shader/)
 
@@ -650,7 +650,7 @@ test('client 工作台 UI：工具栏按钮、可读卡片、两列等宽缩略�
   // 2.0 卡片加宽到 340px 并改为实底磨砂，提升可读性。
   assert.match(rule, /width:min\(340px,calc\(100% - 20px\)\)/)
   assert.match(rule, /backdrop-filter:blur\(14px\)/)
-  assert.match(rule, /--shader-mint:#3ddc97/)
+  assert.match(rule, /--shader-mint:var\(--mv-accent\)/)
   assert.match(rule, /max-height:calc\(100% - 150px\)/)
   assert.match(rule, /overflow:hidden/)
   assert.match(client, /\.mv-shader \.body\{[^}]*overflow:auto/)

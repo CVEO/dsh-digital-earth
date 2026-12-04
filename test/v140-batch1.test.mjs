@@ -384,7 +384,7 @@ test('client HUD 采样：拖动不采样、停手一次 depth read、周期不 
     sample,
     /options\.pickPosition === true && scene\.pickPositionSupported && cameraHeight < PICK_POSITION_MAX_CAMERA_HEIGHT/,
   )
-  assert.match(sample, /scene\.pickPosition\(position\)/)
+  assert.match(sample, /readObjectPosition\(viewer, position, read\)/)
 
   const hud = block(
     client,
@@ -406,7 +406,6 @@ test('client HUD 采样：拖动不采样、停手一次 depth read、周期不 
 
   assert.doesNotMatch(hud, /scene\.pick\(/)
   assert.match(client, /const picked = viewer\.scene\.pick\(position\)/)
-  assert.match(client, /const classified = classifyPick\(viewer\.scene\.pick\(position\), Cesium\)/)
   // 截图是“已停稳”的显式读取：显式要求 pickPosition。
   assert.match(client, /sampleCursor\(viewer, Cesium, center, \{ pickPosition: true \}\)/)
 })

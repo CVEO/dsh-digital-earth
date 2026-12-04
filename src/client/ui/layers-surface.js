@@ -18,7 +18,7 @@ import React from 'react'
 import { hasRasterTimeline } from '../scene/raster-time.js'
 import { VECTOR_COLORS } from '../scene/vector-style.js'
 import { LayerGroup, groupCount, useGroupOpen } from './layer-group.js'
-import { GlyphIcon, LayerActionIcon } from './icons.js'
+import { GlyphIcon, LayerActionIcon, ToolEntryIcon } from './icons.js'
 import { LayerRow, RowDot, RowEye } from './layer-row.js'
 import { RasterTimeline } from './raster-timeline.js'
 import { useRowMenu } from './use-row-menu.js'
@@ -490,13 +490,18 @@ export function LayersSurface({
         title: t('layers.terrain'),
         open: openTerrain,
         onToggle: toggleTerrain,
-        actions: terrainGroupEye,
+        actions: h(React.Fragment, null,
+          onTerrainStyle && h('button', {
+            type: 'button', className: 'mv-cta mv-terrain-style', onClick: onTerrainStyle,
+            'aria-label': t('shader.surfaceStyle'),
+            title: terrainStyle ? t('shader.preset.' + terrainStyle) : t('shader.surfaceStyle'),
+          }, h(ToolEntryIcon, { kind: 'effects' }), h('span', null, t('shader.surfaceStyle'))),
+          terrainGroupEye),
         hint: openTerrain ? null : `${t('layers.terrainCurrent')} ${terrainSummary}`,
       },
       h(
         React.Fragment,
         null,
-        onTerrainStyle && h('button', { className: 'mv-cta', type: 'button', onClick: onTerrainStyle }, t('shader.surfaceStyle') + (terrainStyle ? ' · ' + t('shader.preset.' + terrainStyle) : '')),
         radioRow('t-off', t('menu.terrainOff'), terrainActive === null, () => onSelectTerrain(null)),
         terrainSources.map((source) =>
           radioRow(`t-${source.id}`, source.name, settings?.terrain === source.id, () => onSelectTerrain(source.id)),

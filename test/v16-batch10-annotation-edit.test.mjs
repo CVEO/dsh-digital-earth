@@ -124,6 +124,10 @@ test('withAnnotationGeometry：替换几何、越界与坏几何都被拒绝', (
   assert.equal(patched.feature.properties.name, '研究区')
 
   assert.equal(model.withAnnotationGeometry(square, { type: 'Polygon', coordinates: [[[200, 30]]] }).error, 'out_of_bounds')
+  assert.equal(model.withAnnotationGeometry(square, dot.geometry).error, 'geometry_type_locked')
+  const legacy = { ...square, properties: { kind: 'line' } }
+  assert.equal(model.withAnnotationProperties(legacy, { note: 'legacy' }).feature.properties.kind, 'line')
+  assert.equal(model.withAnnotationProperties(square, { kind: 'point' }).error, 'geometry_type_locked')
   assert.equal(model.withAnnotationGeometry(square, {}).error, 'invalid_geometry')
   assert.equal(model.withAnnotationGeometry({ properties: {} }, geometry).error, 'invalid_feature')
 })

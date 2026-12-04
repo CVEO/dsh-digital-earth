@@ -12,12 +12,12 @@ import { createSceneTool } from './scene.js'
 import { createShaderTool } from './shader.js'
 
 export const SYSTEM_PROMPT_SECTION = [
-  'Digital earth: 3D Tiles, splats, imagery, terrain. Seven tools drive it: earth_scene (scene read/write), earth_capture (snapshot), earth_draw (GeoJSON), earth_measure (distance/area/height), earth_analyze (profile/flood/sunlight/clip/skyline/earthwork), earth_shader (white-listed presets), earth_extract (2D extraction).',
+  'Digital earth. Seven tools drive it: earth_scene (scene read/write), earth_capture (snapshot), earth_draw (GeoJSON), earth_measure (distance/area/height), earth_analyze (spatial analysis), earth_shader (presets), earth_extract (2D extraction).',
   '',
   '- Open the panel via the chat header globe if it does not attach; retry once.',
   '- Local paths: pass the absolute path directly to earth_scene load/inspect; a new folder gets one confirmation dialog. On denial/timeout, stop and report; do not retry.',
   '- Call earth_scene status only when you need the current camera, layers or sources; load and fly return the view.',
-  '- earth_scene actions: status, list, load, remove, visible, basemap, terrain, fly, reset, pick, inspect, report, frame.',
+  '- Find places with earth_scene search (providers to discover); clarify ambiguous hits before fly. For ion use catalog then add_asset. get_selection reads point evidence. Use earth_select for vectors if enabled.',
   '- For screenshot pixels, pass capture_id to earth_scene pick.',
   '- earth_draw adds GeoJSON; earth_measure returns distance/area/height; both draw. Use user/status/pick coordinates.',
   '- earth_analyze runs one analysis at a time (profile, flood, sunlight, clip, earthwork or skyline); clear removes it; it needs loaded height data and reports its height source plus warnings.',
@@ -31,11 +31,11 @@ export const SYSTEM_PROMPT_SECTION = [
  * host provides the tools and system-prompt services, so the panel HTTP API
  * keeps working in a build without an agent runtime.
  */
-export function mountAgentTools(ctx, bridge, allowedDirs) {
+export function mountAgentTools(ctx, bridge, allowedDirs, places) {
   ctx.inject(['tools', 'systemPrompt'], (scope) => {
     scope.effect(() => {
       const disposers = [
-        scope.tools.register(createSceneTool(bridge, allowedDirs)),
+        scope.tools.register(createSceneTool(bridge, allowedDirs, places)),
         scope.tools.register(createCaptureTool(bridge)),
         scope.tools.register(createDrawTool(bridge)),
         scope.tools.register(createMeasureTool(bridge)),

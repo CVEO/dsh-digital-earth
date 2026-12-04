@@ -71,6 +71,7 @@ function reportOf(report) {
 /** Translate a failure code; unknown codes fall back to the model failure copy. */
 function failText(t, code) {
   switch (code) {
+    case 'restricted_source': return t('selection.restricted')
     case 'unavailable': return t('parse.err.unavailable')
     case 'model_not_visual': return t('parse.err.model_not_visual')
     case 'model_changed': return t('parse.modelChanged')

@@ -1,70 +1,5 @@
-import { service } from '../runtime.js'
 import { captureSelectionFrame } from './selection-frame.js'
 import { selectionContext } from './selection-context.js'
-
-// A standalone map has no conversation owner. The user claims its staged view
-// in the destination composer. Scoped file fallbacks are visible only there.
-const staged = new Map()
-const subscribers = new Set()
-export const pendingScene = id => staged.get(id) ?? staged.get(null) ?? null
-export const subscribePendingScene = fn => { subscribers.add(fn); return () => subscribers.delete(fn) }
-export function setPendingScene(value) {
-  if (value) staged.set(value.session ?? null, value)
-  else staged.clear()
-  for (const notify of subscribers) notify()
-}
-export function dismissScene(draft) {
-  const id = draft.session ?? null
-  if (staged.get(id) !== draft) return
-  staged.delete(id)
-  for (const notify of subscribers) notify()
-}
-
-function composerFor(id) {
-  const scope = service('sessions')?.scope?.(id)
-  return scope?.get?.('conversation')?.input?.for(scope)
-}
-
-function pngBlob(dataUrl) {
-  return new Promise((resolve, reject) => {
-    const image = new Image()
-    image.onerror = () => reject(new Error('decode'))
-    image.onload = () => {
-      try {
-        const canvas = document.createElement('canvas')
-        canvas.width = image.width
-        canvas.height = image.height
-        canvas.getContext('2d').drawImage(image, 0, 0)
-        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('encode')), 'image/png')
-      } catch (error) { reject(error) }
-    }
-    image.src = dataUrl
-  })
-}
-
-function copyImage(image) {
-  // Start clipboard.write during the initiating gesture; decoding may finish later.
-  return navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob(image) })])
-}
-
-export async function addSceneToComposer(draft, id, t, {
-  resolveInput = composerFor, copy = copyImage, notify = () => {},
-} = {}) {
-  if (!id || (draft.session && draft.session !== id)) return false
-  const input = resolveInput(id)
-  if (!input?.insertQuote?.(draft.text)) { notify(t('draft.blocked')); return false }
-  dismissScene(draft)
-  input.focus()
-  if (!draft.image) { notify(t('draft.textOnly')); return true }
-  try {
-    await copy(draft.image)
-    input.notify('info', t('draft.paste'))
-  } catch {
-    setPendingScene({ ...draft, session: id, download: true })
-    input.notify('info', t('draft.manual'))
-  }
-  return true
-}
 
 function roundCoord(value) {
   return Number.isFinite(value) ? Number(value.toFixed(5)) : '—'
@@ -115,6 +50,13 @@ export function describeScene(context, t) {
   if (context.visible_layers?.length) lines.push(t('draft.layers') + ' ' + context.visible_layers.join(', '))
   if (context.kind === 'point') lines.push(t('selection.coordinates') + ' ' + [roundCoord(context.lon), roundCoord(context.lat)].join(', ')
     + (Number.isFinite(context.height_m) ? ' · ' + t('draft.ellipsoidHeight') + ' ' + context.height_m + ' m' : ''))
+  if (context.coordinate_source === 'camera_ellipsoid') lines.push(t('selection.ellipsoidHint'))
+  if (context.kind === 'point' && context.name) lines.push(context.name)
+  if (context.nearby_name) lines.push(t('selection.nearby', { name: context.nearby_name }))
+  if (context.kind === 'point' && context.address) lines.push(t('draft.address') + ' ' + context.address)
+  if (context.source_layer) lines.push(t('draft.layers') + ' ' + context.source_layer)
+  if (Number.isFinite(context.above_neighbor_min_m)) lines.push(t('selection.kpiHeight') + ' ' + context.above_neighbor_min_m + ' m')
+  if (Number.isFinite(context.above_neighbor_median_m)) lines.push(t('selection.kpiRelief') + ' ' + context.above_neighbor_median_m + ' m')
   if (context.overlays?.length) lines.push(t('draft.kind.objects') + ' ' + context.overlays.map(row => row.label || row.id).join(', '))
   if (Number.isFinite(context.area_m2_approx)) lines.push(t('selection.area') + ' ≈ ' + Math.round(context.area_m2_approx) + ' m²')
   if (Number.isFinite(context.perimeter_m_approx)) lines.push(t('selection.perimeter') + ' ≈ ' + Math.round(context.perimeter_m_approx) + ' m')
@@ -125,7 +67,7 @@ export function describeScene(context, t) {
   return lines.join('\n')
 }
 
-export function createAskAgent({ getViewer, getLayers, getSession, openConversation, t, showToast }) {
+export function createAskAgent({ getViewer, getLayers, getSession, onPreview, t, showToast }) {
   const stage = async selection => {
     const frame = selection?.frame ?? captureSelectionFrame(getViewer?.())
     if (!frame?.image && selection?.kind === 'screen') { showToast(t('draft.retake')); return }
@@ -135,23 +77,7 @@ export function createAskAgent({ getViewer, getLayers, getSession, openConversat
     context.visible_layers = selection?.frame?.layers ?? getLayers?.()
     const session = getSession()
     const draft = { session, text: describeScene(context, t), image: frame?.image }
-    const revealConversation = () => {
-      const doc = globalThis.document
-      if (doc?.fullscreenElement?.contains?.(getViewer?.()?.canvas)) void doc.exitFullscreen?.().catch(() => {})
-      openConversation?.()
-    }
-    if (!session) {
-      setPendingScene(draft)
-      revealConversation()
-      showToast(t('draft.choose'))
-      return
-    }
-    try {
-      revealConversation()
-      const transfer = addSceneToComposer(draft, session, t, { notify: showToast })
-      await transfer
-    }
-    catch { showToast(t('draft.blocked')) }
+    onPreview(draft)
   }
   return { askAgent: () => stage(null), askSelection: stage }
 }

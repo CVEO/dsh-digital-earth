@@ -686,9 +686,8 @@ test('VectorCard：分类/色标/面拉伸控件、快捷键提示按几何显�
     const findSaveBtn = () => findNodes(r.getTree(), (n) => n.type === 'button' && textOf(n) === tZh('annotation.save'))[0]
     assert.equal(findSaveBtn().props.disabled, true)
 
-    // 4) Change kind, style swatch ('warm'), height_m (28)
-    const select = findNodes(r.getTree(), (n) => n.type === 'select' && n.props.value === 'area')[0]
-    select.props.onChange({ target: { value: 'note' } })
+    assert.equal(findNodes(r.getTree(), n => n.type === 'select' && n.props.value === 'area').length, 0)
+    assert.equal(textOf(findNodes(r.getTree(), n => n.type === 'output')[0]), 'Polygon')
 
     const warmSwatch = findNodes(
       r.getTree(),
@@ -704,7 +703,6 @@ test('VectorCard：分类/色标/面拉伸控件、快捷键提示按几何显�
     assert.deepEqual(savedPatches[0], {
       name: '试验区',
       note: '',
-      kind: 'note',
       style: 'warm',
       extruded: true,
       height_m: 28,

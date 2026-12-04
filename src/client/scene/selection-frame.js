@@ -1,3 +1,4 @@
+import { paintFrameCredits } from './capture-credits.js'
 export function captureSelectionFrame(viewer, screenRing = []) {
   const canvas = viewer?.canvas ?? viewer?.scene?.canvas
   if (typeof document === 'undefined' || !canvas?.clientWidth || !canvas?.clientHeight) return null
@@ -30,6 +31,7 @@ export function captureSelectionFrame(viewer, screenRing = []) {
       context.lineWidth = 2
       context.stroke()
     }
+    paintFrameCredits(viewer, context, image.width, image.height)
     const imageUrl = image.toDataURL('image/jpeg', 0.85)
     if (imageUrl.length > 2_000_000) return null
     const camera = viewer.camera

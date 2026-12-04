@@ -1,3 +1,4 @@
+import { isTilesetHit, isSamplingMesh } from '../scene/content-use.js'
 /**
  * analysis/height-service.js — the single elevation sampler for analyses.
  *
@@ -67,17 +68,6 @@ function withTimeout(promise, ms = PROBE_TIMEOUT_MS, signal = null) {
   })
 }
 
-function isTilesetHit(object, tileset) {
-  if (!object || !tileset) return false
-  return (
-    object === tileset ||
-    object.primitive === tileset ||
-    object.tileset === tileset ||
-    object.content?.tileset === tileset ||
-    object.primitive?.tileset === tileset
-  )
-}
-
 function collectExcludedPrimitives(scene, tileset) {
   const excluded = []
   const walk = (collection) => {
@@ -122,8 +112,7 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
   }
 
   const targetTileset = () => {
-    if (!layer || layer.visible === false || !layer.tileset) return null
-    if (layer.kind === '3dgs' || layer.tileset.isGaussianSplat === true) return null
+    if (!isSamplingMesh(layer) || !layer.tileset) return null
     const tileset = layer.tileset
     return typeof tileset.getHeight === 'function' ||
       (viewer?.scene?.sampleHeightSupported !== false &&
@@ -209,7 +198,10 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
     // visible mesh directly (~0.5 ms) instead of queuing hundreds of async
     // most-detailed tile streams + postRender waits.
     const preferLoadedGpu = !detailed || (tileset?.isCesium3DTileset === true && typeof scene.pickFromRay === 'function')
-    if (preferLoadedGpu) return fromTilesLoadedRay(ray, tileset, exclude)
+    if (preferLoadedGpu) {
+      const loaded = fromTilesLoadedRay(ray, tileset, exclude)
+      if (loaded !== null || !detailed || signal?.aborted) return loaded
+    }
     if (typeof scene.pickFromRayMostDetailed !== 'function') return fromTilesLoadedRay(ray, tileset, exclude)
     try {
       const hit = await withTimeout(scene.pickFromRayMostDetailed(ray, exclude), PROBE_TIMEOUT_MS, signal)
@@ -306,7 +298,7 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
       return resolved
     }
     const exclude = collectExcludedPrimitives(viewer?.scene, tileset)
-    const fastGpu = (!detailed || tileset?.isCesium3DTileset === true) && typeof viewer?.scene?.pickFromRay === 'function'
+    const fastGpu = !detailed && typeof viewer?.scene?.pickFromRay === 'function'
     const batchSize = fastGpu ? 64 : TILES_BATCH_SIZE
     for (let offset = 0; offset < pending.length; offset += batchSize) {
       if (signal?.aborted) break
@@ -351,7 +343,7 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
   async function sample(carto, { mode = 'tiles', detailed = true, signal = null } = {}) {
     if (!carto) return null
     const heightMode = mode === 'terrain' ? 'terrain' : 'tiles'
-    const key = cacheKey(carto, heightMode)
+    const key = cacheKey(carto, heightMode) + (detailed ? '|detail' : '|loaded')
     if (cache.has(key)) return cache.get(key)
 
     let result = null
@@ -391,7 +383,7 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
         slots[index] = { kind: 'empty' }
         continue
       }
-      const key = siteEstimate ? `site|${carto.longitude}|${carto.latitude}` : cacheKey(carto, heightMode)
+      const key = siteEstimate ? `site|${carto.longitude}|${carto.latitude}` : cacheKey(carto, heightMode) + (detailed ? '|detail' : '|loaded')
       if (cache.has(key)) {
         slots[index] = { kind: 'cached', result: cache.get(key) }
       } else {

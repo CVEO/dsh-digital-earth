@@ -41,9 +41,9 @@ const sourceFrameCount = (source) =>
       credit: '',
     })
 
-    function SourceForm({ kind, source, onManageConnections, onPickLocal, onChange, onCancel, t }) {
+    function SourceForm({ kind, source, onManageConnections, onPickLocal, onChange, onCancel, onApply, t }) {
       const set = (patch) => onChange({ ...source, ...patch })
-      const field = (label, input) => h('div', { className: 'mv-field' }, h('label', null, label), input)
+      const field = (label, input) => h('label', { className: 'mv-field' }, label, input)
       const pickTiles = async () => {
         if (typeof onPickLocal !== 'function') return
         const url = await onPickLocal()
@@ -75,6 +75,13 @@ const sourceFrameCount = (source) =>
         h(ResourceConnectionFields, { kind, source, onChange, onManageConnections, t }),
         source.type !== 'ion' && field(t('settings.field.url'), text('url', source.url, kind === 'imagery' ? 'https://…/{z}/{x}/{y}.png' : 'https://…')),
         source.type !== 'ion' && field(t('settings.field.credit'), text('credit', source.credit)),
+        kind === 'imagery' && source.type === 'wms'
+          ? field(t('settings.field.layers'), text('layers', source.layers))
+          : null,
+        kind === 'imagery' && source.type === 'xyz' && onPickLocal
+          ? h('button', { type: 'button', className: 'mv-cta mv-add-source', onClick: pickTiles }, t('settings.field.localTiles')) : null,
+        kind === 'terrain' || source.type === 'xyz' ? h('details', { className: 'mv-settings-advanced' },
+          h('summary', null, t('settings.advanced')),
         kind === 'imagery' && source.type === 'xyz'
           ? h(
               'div',
@@ -132,19 +139,7 @@ const sourceFrameCount = (source) =>
                 }),
                 h('label', { htmlFor: 'mv-reverse-y' }, t('settings.field.tms')),
               ),
-              h(
-                'div',
-                { className: 'mv-field' },
-                h(
-                  'button',
-                  { type: 'button', className: 'mv-cta', onClick: pickTiles },
-                  t('settings.field.localTiles'),
-                ),
-              ),
             )
-          : null,
-        kind === 'imagery' && source.type === 'wms'
-          ? field(t('settings.field.layers'), text('layers', source.layers))
           : null,
         kind === 'terrain'
           ? h(
@@ -174,10 +169,12 @@ const sourceFrameCount = (source) =>
               ),
             )
           : null,
+        ) : null,
         h(
           'div',
           { style: { display: 'flex', justifyContent: 'flex-end', gap: '8px' } },
           h('button', { type: 'button', className: 'mv-cta', onClick: onCancel }, t('btn.cancel')),
+          h('button', { type: 'button', className: 'mv-cta', onClick: onApply }, t('settings.keepEdit')),
         ),
       )
     }
@@ -186,17 +183,19 @@ const sourceFrameCount = (source) =>
       const t = messages
       const dialogRef = useDialogA11y({ open: true, onEscape: onClose })
       const [draft, setDraft] = React.useState(() => clone(config))
-      const [tab, setTab] = React.useState(initialProvider === undefined ? 'imagery' : 'places')
+      const [tab, setTab] = React.useState(initialProvider === undefined ? 'resources' : 'places')
+      const [kind, setKind] = React.useState('imagery')
       const [editing, setEditing] = React.useState(null)
       // Local form-row helper: `field` is also defined inside SourceForm, but the
       // Appearance tab renders one here, outside that component's scope.
       const field = (label, input) =>
-        h('div', { className: 'mv-field' }, h('label', null, label), input)
-      // Auto-open is a browser preference, not part of the Host source catalog, so
-      // it stays outside `draft` and applies the moment the checkbox changes.
+        h('label', { className: 'mv-field' }, label, input)
       const [autoOpen, setAutoOpen] = React.useState(readAutoOpen)
-      const activeId = (kind) => (kind === 'imagery' ? draft.settings.imagery : draft.settings.terrain)
-
+      const kindLabel = kind => kind === 'imagery' ? t('settings.tab.imagery') : t('settings.tab.terrain')
+      const activeId = (kind) => draft.settings[kind]
+      const opening = React.useRef({ draft, autoOpen })
+      const dirty = Boolean(editing || draft !== opening.current.draft || autoOpen !== opening.current.autoOpen)
+      const [saving, setSaving] = React.useState(false)
 
       const setSources = (kind, list) => setDraft((current) => ({ ...current, [kind]: list }))
       const selectSource = (kind, id) =>
@@ -204,49 +203,59 @@ const sourceFrameCount = (source) =>
           ...current,
           settings: { ...current.settings, [kind]: id },
         }))
-      const addSource = (kind) => {
-        const source = emptySource(kind)
-        setSources(kind, [...draft[kind], source])
-        setEditing({ kind, id: source.id })
-      }
+      const addSource = (kind) => setEditing({ kind, source: emptySource(kind) })
       const removeSource = (kind, id) => {
         setSources(
           kind,
           draft[kind].filter((item) => item.id !== id),
         )
         if (draft.settings[kind] === id) selectSource(kind, null)
-        if (editing?.id === id) setEditing(null)
+        if (editing?.source.id === id) setEditing(null)
       }
-      const updateSource = (kind, source) =>
-        setSources(
-          kind,
-          draft[kind].map((item) => (item.id === source.id ? source : item)),
-        )
-      const save = () => {
-        for (const kind of ['imagery', 'terrain']) {
-          if (
-            draft[kind].some((source) => {
-              const hasFrames = kind === 'imagery' && sourceFrameCount(source) > 0
-              if (source.type === 'ion') return !source.name.trim() || !source.connectionId || !Number.isSafeInteger(source.assetId) || source.assetId < 1
-              return source.name.trim() === '' || (!hasFrames && !source.url?.trim())
-            })
-          ) {
-            // Toast, not a blocking alert: the host window keeps focus.
-            notify?.(t('settings.required'))
-            return
-          }
+      const stageSource = () => {
+        if (!editing) return draft
+        const { kind, source } = editing
+        const hasAddress = source.type === 'ion'
+          ? source.connectionId && Number.isSafeInteger(source.assetId) && source.assetId > 0
+          : source.url?.trim() || (kind === 'imagery' && sourceFrameCount(source) > 0)
+        if (!source.name.trim() || !hasAddress) {
+          notify?.(t('settings.required'))
+          setTab('resources')
+          setKind(kind)
+          return null
         }
-        onSave(draft)
+        const list = draft[kind]
+        const sources = list.some(item => item.id === source.id)
+          ? list.map(item => item.id === source.id ? source : item)
+          : [...list, source]
+        return { ...draft, [kind]: sources }
+      }
+      const finishEdit = () => {
+        const next = stageSource()
+        if (!next) return
+        setDraft(next)
+        setEditing(null)
+      }
+      const save = async () => {
+        if (saving) return
+        const next = stageSource()
+        if (!next) return
+        setSaving(true)
+        try {
+          if (await onSave(next) !== false) writeAutoOpen(autoOpen)
+        } finally {
+          setSaving(false)
+        }
       }
       const restore = async () => {
         const accepted = await askConfirm?.({
           title: t('settings.confirmRestoreTitle'),
-          message: t('settings.restoreConfirm'),
+          message: t('settings.restoreKind', { kind: kindLabel(kind) }),
           confirmLabel: t('btn.restore'),
           cancelLabel: t('btn.cancel'),
         })
         if (!accepted) return
-        setDraft(clone(defaults))
+        setDraft(current => ({ ...current, [kind]: clone(defaults[kind]), settings: { ...current.settings, [kind]: defaults.settings[kind] } }))
         setEditing(null)
       }
       const segments = [
@@ -256,32 +265,9 @@ const sourceFrameCount = (source) =>
       ]
       const rowsFor = (kind) =>
         draft[kind].map((source) =>
-          editing?.kind === kind && editing.id === source.id
-            ? h(SourceForm, {
-                key: source.id,
-                kind,
-                source,
-                t,
-                onPickLocal,
-                onManageConnections: () => setTab('places'),
-                onChange: (next) => updateSource(kind, next),
-                onCancel: () => setEditing(null),
-              })
-            : h(
+          h(
                 'div',
                 { key: source.id, className: 'mv-src' },
-                // Enable switch, same control as the 地名检索 tab: on = this source is
-                // the one in use, off = nothing of this kind is loaded. Picking another
-                // row moves the switch, because only one source per kind can be active.
-                h('input', {
-                  type: 'checkbox',
-                  role: 'switch',
-                  className: 'mv-switch',
-                  checked: activeId(kind) === source.id,
-                  disabled: source.name.trim() === '',
-                  'aria-label': t('settings.sourceEnable', { name: source.name }),
-                  onChange: (event) => selectSource(kind, event.target.checked ? source.id : null),
-                }),
                 h(
                   'div',
                   { className: 'meta' },
@@ -298,7 +284,8 @@ const sourceFrameCount = (source) =>
                     type: 'button',
                     className: 'mv-icon-btn',
                     title: t('btn.edit'),
-                    onClick: () => setEditing({ kind, id: source.id }),
+                    'aria-label': t('settings.editNamed', { name: source.name }),
+                    onClick: () => setEditing({ kind, source: { ...source } }),
                   },
                   '✎',
                 ),
@@ -308,6 +295,7 @@ const sourceFrameCount = (source) =>
                     type: 'button',
                     className: 'mv-icon-btn',
                     title: t('btn.delete'),
+                    'aria-label': t('settings.deleteNamed', { name: source.name }),
                     onClick: async () => {
                       const accepted = await askConfirm?.({
                         title: t('settings.confirmDeleteTitle'),
@@ -337,9 +325,9 @@ const sourceFrameCount = (source) =>
               {
                 key: value,
                 type: 'button',
-                className: themeMode === value ? 'on' : '',
+                className: (draft.settings.theme ?? themeMode) === value ? 'on' : '',
                 role: 'radio',
-                'aria-checked': themeMode === value,
+                'aria-checked': (draft.settings.theme ?? themeMode) === value,
                 onClick: () => setDraft((current) => ({ ...current, settings: { ...current.settings, theme: value } })),
               },
               t(key),
@@ -361,7 +349,6 @@ const sourceFrameCount = (source) =>
             checked: autoOpen,
             onChange: (event) => {
               setAutoOpen(event.target.checked)
-              writeAutoOpen(event.target.checked)
             },
           }),
         ),
@@ -493,25 +480,6 @@ const sourceFrameCount = (source) =>
               })),
           }),
         ),
-        h(
-          'label',
-          { className: 'mv-toggle' },
-          h(
-            'span',
-            { className: 'text' },
-            h('b', null, t('settings.autoLoadGlobal3d')),
-            h('span', null, t('settings.autoLoadGlobal3dHint')),
-          ),
-          h('input', {
-            type: 'checkbox',
-            checked: draft.settings.autoLoadGlobal3d === true,
-            onChange: (event) =>
-              setDraft((current) => ({
-                ...current,
-                settings: { ...current.settings, autoLoadGlobal3d: event.target.checked },
-              })),
-          }),
-        ),
       )
 
       const homepage = meta?.homepage ?? FALLBACK_ABOUT.homepage
@@ -571,7 +539,7 @@ const sourceFrameCount = (source) =>
         { className: 'mv-modal', onPointerDown: (event) => event.target === event.currentTarget && onClose() },
         h(
           'div',
-          { ref: dialogRef, className: 'mv-dialog', role: 'dialog', 'aria-modal': true },
+          { ref: dialogRef, className: 'mv-dialog mv-settings', role: 'dialog', 'aria-modal': true, 'aria-label': t('settings.title') },
           h(
             'header',
             null,
@@ -581,17 +549,18 @@ const sourceFrameCount = (source) =>
           h(
             'div',
             { className: 'mv-tabs' },
-            [['imagery', 'settings.tab.imagery'], ['terrain', 'settings.tab.terrain'], ['places', 'settings.tab.places'], ['appearance', 'settings.tab.appearance'], ['about', 'settings.tab.about']].map(
-              ([value, key]) =>
+            [['resources', t('settings.tab.resources')], ['places', t('settings.tab.places')], ['appearance', t('settings.tab.appearance')], ['about', t('settings.tab.about')]].map(
+              ([value, label]) =>
                 h(
                   'button',
                   {
                     key: value,
                     type: 'button',
                     className: `mv-tab${tab === value ? ' on' : ''}`,
+                    'aria-pressed': tab === value,
                     onClick: () => setTab(value),
                   },
-                  t(key),
+                  label,
                 ),
             ),
           ),
@@ -607,16 +576,23 @@ const sourceFrameCount = (source) =>
                   : h(
                     React.Fragment,
                     null,
-                    h('p', { className: 'mv-note' }, t(tab === 'imagery' ? 'settings.imageryHint' : 'settings.terrainHint')),
-                    rowsFor(tab),
-                    draft[tab].length === 0 && editing === null
-                      ? h('p', { className: 'mv-note' }, t('settings.empty'))
-                      : null,
-                    h(
-                      'div',
-                      { style: { display: 'flex', justifyContent: 'flex-start' } },
-                      h('button', { type: 'button', className: 'mv-cta', onClick: () => addSource(tab) }, `+ ${t('btn.add')}`),
-                    ),
+                    h('div', { className: 'mv-seg', role: 'group', 'aria-label': t('settings.tab.resources') },
+                      ['imagery', 'terrain'].map(value => h('button', {
+                        key: value, type: 'button', className: kind === value ? 'on' : '',
+                        'aria-pressed': kind === value, onClick: () => setKind(value),
+                        disabled: Boolean(editing && value !== editing.kind),
+                      }, kindLabel(value)))),
+                    h('label', { className: 'mv-field' }, t('settings.newSceneDefault'),
+                      h('select', { value: activeId(kind) ?? '', onChange: e => selectSource(kind, e.target.value || null) },
+                        h('option', { value: '' }, t('menu.none')),
+                        draft[kind].map(source => h('option', { key: source.id, value: source.id }, source.name)))),
+                    editing?.kind === kind ? h(SourceForm, {
+                      kind, t, source: editing.source, onPickLocal,
+                      onChange: source => setEditing({ kind, source }), onManageConnections: () => setTab('places'),
+                      onCancel: () => setEditing(null), onApply: finishEdit,
+                    }) : h(React.Fragment, null, rowsFor(kind),
+                      h('button', { type: 'button', className: 'mv-cta mv-add-source', onClick: () => addSource(kind) },
+                        '+ ' + t('btn.add'))),
                   ),
           ),
           h(
@@ -626,13 +602,14 @@ const sourceFrameCount = (source) =>
               'div',
               { style: { display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 } },
               // The places tab saves on its own, so source restore/save do not apply there.
-              tab === 'places' ? null : h('button', { type: 'button', className: 'mv-cta', onClick: restore }, t('btn.restore')),
+              tab === 'resources' && !editing ? h('button', { type: 'button', className: 'mv-cta', onClick: restore }, t('btn.restore')) : null,
             ),
             h(
               'div',
               { className: 'right' },
-              h('button', { type: 'button', className: 'mv-cta', onClick: onClose }, t('btn.cancel')),
-              tab === 'places' ? null : h('button', { type: 'button', className: 'mv-cta primary', onClick: save }, t('btn.save')),
+              h('button', { type: 'button', className: 'mv-cta', onClick: onClose }, t(!dirty && (tab === 'places' || tab === 'about') ? 'btn.close' : 'btn.cancel')),
+              (dirty || tab === 'resources' || tab === 'appearance')
+                ? h('button', { type: 'button', className: 'mv-cta primary', disabled: saving, onClick: save }, t('btn.save')) : null,
             ),
           ),
         ),
