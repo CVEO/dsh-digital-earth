@@ -41,6 +41,7 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
   const [errorLine, setErrorLine] = React.useState('')
   const [exporting, setExporting] = React.useState(false)
   const [showAllProps, setShowAllProps] = React.useState(false)
+  const [showMore, setShowMore] = React.useState(false)
   const [prefs,setPrefs] = React.useState(() => {
     const defaults = {names:true, publicFallback:true, footprints:true, ai:'manual'}
     try { return {...defaults,...JSON.parse(localStorage.getItem('earth.identify') || '{}')} } catch { return defaults }
@@ -93,6 +94,7 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
     setBusy(false)
     setErrorLine('')
     setShowAllProps(false)
+    setShowMore(false)
     setReverseState({ loading: false, place: null })
   }, [controller])
 
@@ -112,6 +114,7 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
       setErrorLine('')
       setCard(null)
       setShowAllProps(false)
+      setShowMore(false)
       setReverseState({ loading: false, place: null })
       try {
         const result = await controller.identifyAt(position, { signal: request.signal })
@@ -337,6 +340,24 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
       ? t('selection.detailsSummary', { count: card?.sampling?.count ?? 0, min: Math.round(samplingMin), max: Math.round(samplingMax) })
       : t('selection.sampling', { count: card?.sampling?.count ?? 0, radii: radii.join('/') })
 
+  let contextAction = null
+  if (card?.footprintRing && onArea) {
+    contextAction = { label: 'identify.bbox', run: () => {
+      const ring = boundingRing(card.footprintRing)
+      if (ring) onArea(card, ring)
+    } }
+  } else if (card?.path && onProfile) {
+    contextAction = { label: 'analysis.title.profile', run: () => onProfile(card.path) }
+  } else if (card?.boundary && onArea) {
+    contextAction = { label: 'identify.range', run: () => onArea(card, card.boundary) }
+  } else if (type === 'building' && onMeasure && !locationOnly) {
+    contextAction = { label: 'selection.measure', run: measure }
+  } else if (type === 'point') {
+    contextAction = { label: 'selection.fly', run: flyNear }
+  } else if (onPlaces) {
+    contextAction = { label: 'identify.places', run: () => { dismiss(); onPlaces(card.point) } }
+  }
+
   const preferences = h('details',{className:'mv-sel-details'},h('summary',null,t('identify.prefs')),
             h('div',{className:'mv-sel-details-body'},['names','footprints','publicFallback'].map(key=>h('label',{key,style:{display:'block'}},
               h('input',{type:'checkbox',checked:prefs[key],onChange:e=>preference(key,e.target.checked)}),t('identify.'+key))),
@@ -345,7 +366,6 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
   return h(
     React.Fragment,
     null,
-    active && !card && !busy && h('div',{className:'mv-identify-preferences mv-glass'},preferences),
     h(
       'div',
       { ref: bracketRef, className: 'mv-sel-anchor', style: { display: 'none' }, 'aria-hidden': true },
@@ -467,37 +487,41 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
           h(
             'div',
             { className: 'mv-sel-actions' },
-            h('details', { className: 'mv-sel-more' },
-              h('summary', null, t('layers.more')),
-              h('div', { className: 'mv-sel-more-items' },
-                ai?.ring && onEditOutline && h('button',{type:'button',onClick:()=>onEditOutline(ai.ring)},t('identify.edit')),
-                !place && onConfigure && h('button',{type:'button',onClick:onConfigure},t('identify.connections')),
-                h('button',{type:'button',onClick:()=>identify(lastPosition.current,true)},t('identify.retry')),
-                prefs.ai !== 'off' && h('button',{type:'button',disabled:ai?.status==='pending',onClick:()=>analyze(card.point)},t(ai?.status==='pending'?'identify.pending':'identify.ai')),
-                h('button', { type: 'button', onClick: flyNear, title: t('selection.flyHint') }, t('selection.fly')),
-                onMeasure && !locationOnly ? h('button', { type: 'button', onClick: measure, title: t('selection.measureHint') }, t('selection.measure')) : null,
-                h('details', { className: 'mv-sel-export' },
-                  h('summary', null, t('selection.export')),
-                  onExportGeoJson ? h('button', { type: 'button', onClick: exportGeoJson, title: t('selection.exportGeoJsonHint') }, t('selection.exportGeoJson')) : null,
-                  h('button', { type: 'button', disabled: exporting, onClick: takeAway, title: t('selection.exportHint') }, exporting ? t('selection.exporting') : t('selection.takeAway')),
-                ),
-              )),
-            h('div', { className: 'mv-sel-actions-main' },
-              card.footprintRing ? h('button',{type:'button',onClick:()=>{
-                const ring=boundingRing(card.footprintRing)
-                if(ring) onArea?.(card,ring)
-              }},t('identify.bbox')) :
-                h('button',{type:'button',onClick:card.path && onProfile ? ()=>onProfile(card.path) : card.boundary && onArea ? ()=>onArea(card,card.boundary) : type==='building'?measure:type==='point'?flyNear:()=>{dismiss();onPlaces?.(card.point)}},t(card.path?'analysis.title.profile':card.boundary?'identify.range':type==='building'?'selection.measure':type==='point'?'selection.fly':'identify.places')),
-              ai?.ring && h('button',{type:'button',onClick:async()=>{
-                const req=requestRef.current
-                if(ai.status==='undo'){await identify(lastPosition.current,false,true);return}
-                const info=await controller.applyFootprintAt({card,anchor:anchorRef.current,footprintRing:ai.ring,signal:req.signal})
-                if(info && !req.signal.aborted){const updated={...card,...info,footprintSource:'ai'}; controller.updatePointCard?.(updated);setCard(updated);setAi({...ai,status:'undo'})}
-              }},t('identify.'+ai.status)),
-              ai?.status==='empty' && h('span',{role:'status'},t('identify.empty')),
-              typeof onAskAgent === 'function'
-                ? h('button', { type: 'button', className: 'mv-cta mv-sel-primary', title: t('selection.askAgentHint'), onClick: sendToChat }, t('selection.askAgent'))
-                : null,
+            ai?.status === 'empty' && h('p', { className: 'mv-sel-ai-status', role: 'status' }, t('identify.empty')),
+            h('div', { className: 'mv-sel-action-bar' },
+              h('button', {
+                className: 'mv-sel-more', type: 'button', 'aria-expanded': showMore,
+                onClick: () => setShowMore(open => !open),
+              }, t('layers.more')),
+              h('div', { className: 'mv-sel-actions-main' },
+                contextAction && h('button', { type: 'button', className: 'mv-cta', onClick: contextAction.run }, t(contextAction.label)),
+                ai?.ring && h('button',{type:'button',className:'mv-cta',onClick:async()=>{
+                  const req=requestRef.current
+                  if(ai.status==='undo'){await identify(lastPosition.current,false,true);return}
+                  const info=await controller.applyFootprintAt({card,anchor:anchorRef.current,footprintRing:ai.ring,signal:req.signal})
+                  if(info && !req.signal.aborted){const updated={...card,...info,footprintSource:'ai'}; controller.updatePointCard?.(updated);setCard(updated);setAi({...ai,status:'undo'})}
+                }},t('identify.'+ai.status)),
+                typeof onAskAgent === 'function'
+                  ? h('button', { type: 'button', className: 'mv-cta mv-sel-primary', title: t('selection.askAgentHint'), onClick: sendToChat }, t('selection.askAgent'))
+                  : null,
+              ),
+            ),
+            showMore && h('div', { className: 'mv-sel-more-items' },
+              h('div', { className: 'mv-sel-action-grid' },
+                h('button', { type: 'button', onClick: () => identify(lastPosition.current, true) }, t('identify.retry')),
+                prefs.ai !== 'off' && h('button', { type: 'button', disabled: ai?.status === 'pending', onClick: () => analyze(card.point) },
+                  t(ai?.status === 'pending' ? 'identify.pending' : 'identify.ai')),
+                contextAction?.run !== flyNear && h('button', { type: 'button', onClick: flyNear, title: t('selection.flyHint') }, t('selection.fly')),
+                onMeasure && !locationOnly && contextAction?.run !== measure &&
+                  h('button', { type: 'button', onClick: measure, title: t('selection.measureHint') }, t('selection.measure')),
+                ai?.ring && onEditOutline && h('button', { type: 'button', onClick: () => onEditOutline(ai.ring) }, t('identify.edit')),
+                !place && onConfigure && h('button', { type: 'button', onClick: onConfigure }, t('identify.connections')),
+              ),
+              h('div', { className: 'mv-sel-action-grid mv-sel-export' },
+                onExportGeoJson && h('button', { type: 'button', onClick: exportGeoJson, title: t('selection.exportGeoJsonHint') }, t('selection.exportGeoJson')),
+                h('button', { type: 'button', disabled: exporting, onClick: takeAway, title: t('selection.exportHint') },
+                  exporting ? t('selection.exporting') : t('selection.takeAway')),
+              ),
             ),
           ),
         )

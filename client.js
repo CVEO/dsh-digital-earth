@@ -6057,20 +6057,27 @@ var SELECTION_CSS = `
 .mv-select .props .mv-sel-prop:nth-child(odd){background:color-mix(in srgb,var(--mv-lift) 44%,transparent)}
 .mv-select .props .mv-sel-prop span{flex:none;max-width:44%;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mv-select .props .mv-sel-prop b{flex:1;min-width:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mv-sel-actions{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-top:6px;border-top:.5px solid var(--mv-line)}
-.mv-sel-more{min-width:0;flex:1}
-.mv-sel-more>summary{cursor:pointer;color:var(--mv-dim);padding:8px 0;font-size:12px}
-.mv-sel-more-items{display:grid;gap:2px}
-.mv-sel-export summary{cursor:pointer;padding:8px 4px}
-.mv-sel-export button{display:block;width:100%}
-.mv-sel-more-items button{text-align:start;white-space:normal}
-.mv-sel-actions-main{flex:none}
+.mv-sel-actions{display:grid;gap:8px;padding-top:8px;border-top:1px solid var(--mv-line)}
+.mv-sel-action-bar{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px 10px}
+.mv-sel-actions-main{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;margin-inline-start:auto;min-width:0}
+.mv-sel-actions .mv-cta,.mv-sel-more,.mv-sel-more-items button{min-height:32px;padding:6px 10px;border-radius:8px;font-size:12px;line-height:1.35}
+.mv-sel-actions .mv-cta{font-weight:600}
+.mv-sel-more{display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;background:none;color:var(--mv-dim);cursor:pointer}
+.mv-sel-more::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg)}
+.mv-sel-more[aria-expanded=true]::after{transform:translateY(1px) rotate(225deg)}
+.mv-sel-more:hover,.mv-sel-more[aria-expanded=true]{background:var(--mv-lift);border-color:var(--mv-line);color:var(--mv-text)}
+.mv-sel-more-items{display:grid;padding:4px;border:1px solid var(--mv-line);border-radius:10px;background:var(--mv-input)}
+.mv-sel-action-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:2px}
+.mv-sel-export{border-top:1px solid var(--mv-line);margin-top:4px;padding-top:4px}
+.mv-select .mv-sel-more-items button{width:100%;min-width:0;border:0;background:transparent;color:var(--mv-text);text-align:start;white-space:normal;overflow-wrap:anywhere}
+.mv-select .mv-sel-more-items button:hover:enabled{background:var(--mv-lift)}
+.mv-sel-actions button:disabled{opacity:.48;cursor:default}
+.mv-sel-ai-status{margin:0;color:var(--mv-dim);font-size:12px}
 .mv-sel-details-body p{margin:0;overflow-wrap:anywhere}
 .mv-select .mv-sel-sub{flex-wrap:wrap}
-.mv-sel-actions .mv-cta{padding:6px 9px;font-size:11px;line-height:1.35;border-radius:8px;white-space:nowrap}
-.mv-sel-actions .mv-cta.mv-sel-primary{background:var(--mv-accent);border-color:var(--mv-accent);color:#fff;font-weight:500;padding:6px 12px;margin-left:auto}
-.mv-sel-actions .mv-cta.mv-sel-primary:hover:not(:disabled){filter:brightness(1.06);background:var(--mv-accent);border-color:var(--mv-accent)}
-.mv-sel-actions .mv-cta:disabled{opacity:.48;cursor:default}
+.mv-sel-actions .mv-sel-primary{background:var(--mv-accent);border-color:var(--mv-accent);color:#fff}
+.mv-sel-actions .mv-sel-primary:hover:not(:disabled){filter:brightness(1.06);background:var(--mv-accent);border-color:var(--mv-accent)}
+@media (pointer:coarse){.mv-sel-actions .mv-cta,.mv-sel-more,.mv-select .mv-sel-more-items button{min-height:40px}}
 @container (max-width:400px){.mv-sel-kpis{grid-template-columns:1fr 1fr}}
 `;
 
@@ -6089,9 +6096,6 @@ var COMPACT_CSS = `
 .mv-root :where(button:not([class])):hover:enabled{background:var(--mv-lift)}
 .mv-root :where(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
 .mv-root :where(input[type=range],input[type=checkbox],input[type=radio]){accent-color:var(--mv-accent)}
-.mv-root .mv-sel-actions-main{display:flex;align-items:center;gap:8px}
-.mv-root .mv-sel-actions-main>button{min-height:32px;border-radius:8px;font-size:12px;font-weight:600}
-.mv-root .mv-sel-actions-main>button:not([class]){background:var(--mv-input);border:1px solid var(--mv-line);padding:6px 10px}
 @media(pointer:coarse){.mv-root :where(button:not([class]),select){min-height:40px}}
 .mv-root:fullscreen{height:100dvh}
 .mv-root .mv-modal{bottom:var(--mv-viewport-inset,0px)}
@@ -6107,9 +6111,7 @@ var COMPACT_CSS = `
 .mv-toast :is(details,button){pointer-events:auto}
 .mv-toast button,.mv-toast summary{cursor:pointer}
 .mv-toast:focus-within{outline:1px solid var(--mv-accent)}
-.mv-identify-preferences{position:absolute;bottom:44px;left:12px;z-index:8;max-width:calc(100% - 24px);border-radius:10px;padding:6px 10px}
-.mv-identify-preferences summary,.mv-select summary{cursor:pointer}
-.mv-select .mv-sel-actions-main{flex-wrap:wrap}
+.mv-select summary{cursor:pointer}
 .mv-select .mv-sel-details-body label{padding-block:3px}
 .mv-terrain-style{display:inline-flex;align-items:center;gap:4px}
 .mv-places .mv-place-control{display:grid;grid-template-columns:minmax(5em,auto) minmax(0,1fr);align-items:center;gap:8px;color:var(--mv-dim)}
@@ -37972,6 +37974,7 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
   const [errorLine, setErrorLine] = import_react63.default.useState("");
   const [exporting, setExporting] = import_react63.default.useState(false);
   const [showAllProps, setShowAllProps] = import_react63.default.useState(false);
+  const [showMore, setShowMore] = import_react63.default.useState(false);
   const [prefs, setPrefs] = import_react63.default.useState(() => {
     const defaults = { names: true, publicFallback: true, footprints: true, ai: "manual" };
     try {
@@ -38042,6 +38045,7 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
     setBusy(false);
     setErrorLine("");
     setShowAllProps(false);
+    setShowMore(false);
     setReverseState({ loading: false, place: null });
   }, [controller]);
   const identify = import_react63.default.useCallback(
@@ -38061,6 +38065,7 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
       setErrorLine("");
       setCard(null);
       setShowAllProps(false);
+      setShowMore(false);
       setReverseState({ loading: false, place: null });
       try {
         const result = await controller.identifyAt(position, { signal: request.signal });
@@ -38271,6 +38276,26 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
   const surfParts = numberParts(surface?.value);
   const reliefVal = numberParts(evidence.above_neighbor_median_m).num;
   const detailsSummary = samplingMin != null && samplingMax != null ? t2("selection.detailsSummary", { count: card?.sampling?.count ?? 0, min: Math.round(samplingMin), max: Math.round(samplingMax) }) : t2("selection.sampling", { count: card?.sampling?.count ?? 0, radii: radii.join("/") });
+  let contextAction = null;
+  if (card?.footprintRing && onArea) {
+    contextAction = { label: "identify.bbox", run: () => {
+      const ring = boundingRing(card.footprintRing);
+      if (ring) onArea(card, ring);
+    } };
+  } else if (card?.path && onProfile) {
+    contextAction = { label: "analysis.title.profile", run: () => onProfile(card.path) };
+  } else if (card?.boundary && onArea) {
+    contextAction = { label: "identify.range", run: () => onArea(card, card.boundary) };
+  } else if (type === "building" && onMeasure && !locationOnly) {
+    contextAction = { label: "selection.measure", run: measure };
+  } else if (type === "point") {
+    contextAction = { label: "selection.fly", run: flyNear };
+  } else if (onPlaces) {
+    contextAction = { label: "identify.places", run: () => {
+      dismiss();
+      onPlaces(card.point);
+    } };
+  }
   const preferences = h51(
     "details",
     { className: "mv-sel-details" },
@@ -38294,7 +38319,6 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
   return h51(
     import_react63.default.Fragment,
     null,
-    active && !card && !busy && h51("div", { className: "mv-identify-preferences mv-glass" }, preferences),
     h51(
       "div",
       { ref: bracketRef, className: "mv-sel-anchor", style: { display: "none" }, "aria-hidden": true },
@@ -38412,54 +38436,64 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
       h51(
         "div",
         { className: "mv-sel-actions" },
-        h51(
-          "details",
-          { className: "mv-sel-more" },
-          h51("summary", null, t2("layers.more")),
-          h51(
-            "div",
-            { className: "mv-sel-more-items" },
-            ai?.ring && onEditOutline && h51("button", { type: "button", onClick: () => onEditOutline(ai.ring) }, t2("identify.edit")),
-            !place && onConfigure && h51("button", { type: "button", onClick: onConfigure }, t2("identify.connections")),
-            h51("button", { type: "button", onClick: () => identify(lastPosition.current, true) }, t2("identify.retry")),
-            prefs.ai !== "off" && h51("button", { type: "button", disabled: ai?.status === "pending", onClick: () => analyze(card.point) }, t2(ai?.status === "pending" ? "identify.pending" : "identify.ai")),
-            h51("button", { type: "button", onClick: flyNear, title: t2("selection.flyHint") }, t2("selection.fly")),
-            onMeasure && !locationOnly ? h51("button", { type: "button", onClick: measure, title: t2("selection.measureHint") }, t2("selection.measure")) : null,
-            h51(
-              "details",
-              { className: "mv-sel-export" },
-              h51("summary", null, t2("selection.export")),
-              onExportGeoJson ? h51("button", { type: "button", onClick: exportGeoJson, title: t2("selection.exportGeoJsonHint") }, t2("selection.exportGeoJson")) : null,
-              h51("button", { type: "button", disabled: exporting, onClick: takeAway, title: t2("selection.exportHint") }, exporting ? t2("selection.exporting") : t2("selection.takeAway"))
-            )
-          )
-        ),
+        ai?.status === "empty" && h51("p", { className: "mv-sel-ai-status", role: "status" }, t2("identify.empty")),
         h51(
           "div",
-          { className: "mv-sel-actions-main" },
-          card.footprintRing ? h51("button", { type: "button", onClick: () => {
-            const ring = boundingRing(card.footprintRing);
-            if (ring) onArea?.(card, ring);
-          } }, t2("identify.bbox")) : h51("button", { type: "button", onClick: card.path && onProfile ? () => onProfile(card.path) : card.boundary && onArea ? () => onArea(card, card.boundary) : type === "building" ? measure : type === "point" ? flyNear : () => {
-            dismiss();
-            onPlaces?.(card.point);
-          } }, t2(card.path ? "analysis.title.profile" : card.boundary ? "identify.range" : type === "building" ? "selection.measure" : type === "point" ? "selection.fly" : "identify.places")),
-          ai?.ring && h51("button", { type: "button", onClick: async () => {
-            const req = requestRef.current;
-            if (ai.status === "undo") {
-              await identify(lastPosition.current, false, true);
-              return;
-            }
-            const info = await controller.applyFootprintAt({ card, anchor: anchorRef.current, footprintRing: ai.ring, signal: req.signal });
-            if (info && !req.signal.aborted) {
-              const updated = { ...card, ...info, footprintSource: "ai" };
-              controller.updatePointCard?.(updated);
-              setCard(updated);
-              setAi({ ...ai, status: "undo" });
-            }
-          } }, t2("identify." + ai.status)),
-          ai?.status === "empty" && h51("span", { role: "status" }, t2("identify.empty")),
-          typeof onAskAgent === "function" ? h51("button", { type: "button", className: "mv-cta mv-sel-primary", title: t2("selection.askAgentHint"), onClick: sendToChat }, t2("selection.askAgent")) : null
+          { className: "mv-sel-action-bar" },
+          h51("button", {
+            className: "mv-sel-more",
+            type: "button",
+            "aria-expanded": showMore,
+            onClick: () => setShowMore((open) => !open)
+          }, t2("layers.more")),
+          h51(
+            "div",
+            { className: "mv-sel-actions-main" },
+            contextAction && h51("button", { type: "button", className: "mv-cta", onClick: contextAction.run }, t2(contextAction.label)),
+            ai?.ring && h51("button", { type: "button", className: "mv-cta", onClick: async () => {
+              const req = requestRef.current;
+              if (ai.status === "undo") {
+                await identify(lastPosition.current, false, true);
+                return;
+              }
+              const info = await controller.applyFootprintAt({ card, anchor: anchorRef.current, footprintRing: ai.ring, signal: req.signal });
+              if (info && !req.signal.aborted) {
+                const updated = { ...card, ...info, footprintSource: "ai" };
+                controller.updatePointCard?.(updated);
+                setCard(updated);
+                setAi({ ...ai, status: "undo" });
+              }
+            } }, t2("identify." + ai.status)),
+            typeof onAskAgent === "function" ? h51("button", { type: "button", className: "mv-cta mv-sel-primary", title: t2("selection.askAgentHint"), onClick: sendToChat }, t2("selection.askAgent")) : null
+          )
+        ),
+        showMore && h51(
+          "div",
+          { className: "mv-sel-more-items" },
+          h51(
+            "div",
+            { className: "mv-sel-action-grid" },
+            h51("button", { type: "button", onClick: () => identify(lastPosition.current, true) }, t2("identify.retry")),
+            prefs.ai !== "off" && h51(
+              "button",
+              { type: "button", disabled: ai?.status === "pending", onClick: () => analyze(card.point) },
+              t2(ai?.status === "pending" ? "identify.pending" : "identify.ai")
+            ),
+            contextAction?.run !== flyNear && h51("button", { type: "button", onClick: flyNear, title: t2("selection.flyHint") }, t2("selection.fly")),
+            onMeasure && !locationOnly && contextAction?.run !== measure && h51("button", { type: "button", onClick: measure, title: t2("selection.measureHint") }, t2("selection.measure")),
+            ai?.ring && onEditOutline && h51("button", { type: "button", onClick: () => onEditOutline(ai.ring) }, t2("identify.edit")),
+            !place && onConfigure && h51("button", { type: "button", onClick: onConfigure }, t2("identify.connections"))
+          ),
+          h51(
+            "div",
+            { className: "mv-sel-action-grid mv-sel-export" },
+            onExportGeoJson && h51("button", { type: "button", onClick: exportGeoJson, title: t2("selection.exportGeoJsonHint") }, t2("selection.exportGeoJson")),
+            h51(
+              "button",
+              { type: "button", disabled: exporting, onClick: takeAway, title: t2("selection.exportHint") },
+              exporting ? t2("selection.exporting") : t2("selection.takeAway")
+            )
+          )
         )
       )
     ) : null

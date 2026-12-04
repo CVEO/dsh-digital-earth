@@ -446,7 +446,7 @@ test('识别点→近似选区：圆环面积接近 πr²，会话提交并标�
 test('点卡保留图层归属与导出操作，范围选择使用独立工具', () => {
   const overlay = readRepoFile('src/client/ui/selection-overlay.js')
   assert.doesNotMatch(overlay, /onSelectArea|selectAround/)
-  assert.match(overlay, /t\('selection\.export'\)/)
+  assert.match(overlay, /onClick: exportGeoJson[\s\S]*?t\('selection\.exportGeoJson'\)/)
   const tool = readRepoFile('src/client/ui/selection-tool.js')
   assert.match(tool, /selection\.approximate/)
 })

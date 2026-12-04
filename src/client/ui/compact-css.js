@@ -13,9 +13,6 @@ export const COMPACT_CSS = `
 .mv-root :where(button:not([class])):hover:enabled{background:var(--mv-lift)}
 .mv-root :where(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--mv-accent);outline-offset:2px}
 .mv-root :where(input[type=range],input[type=checkbox],input[type=radio]){accent-color:var(--mv-accent)}
-.mv-root .mv-sel-actions-main{display:flex;align-items:center;gap:8px}
-.mv-root .mv-sel-actions-main>button{min-height:32px;border-radius:8px;font-size:12px;font-weight:600}
-.mv-root .mv-sel-actions-main>button:not([class]){background:var(--mv-input);border:1px solid var(--mv-line);padding:6px 10px}
 @media(pointer:coarse){.mv-root :where(button:not([class]),select){min-height:40px}}
 .mv-root:fullscreen{height:100dvh}
 .mv-root .mv-modal{bottom:var(--mv-viewport-inset,0px)}
@@ -31,9 +28,7 @@ export const COMPACT_CSS = `
 .mv-toast :is(details,button){pointer-events:auto}
 .mv-toast button,.mv-toast summary{cursor:pointer}
 .mv-toast:focus-within{outline:1px solid var(--mv-accent)}
-.mv-identify-preferences{position:absolute;bottom:44px;left:12px;z-index:8;max-width:calc(100% - 24px);border-radius:10px;padding:6px 10px}
-.mv-identify-preferences summary,.mv-select summary{cursor:pointer}
-.mv-select .mv-sel-actions-main{flex-wrap:wrap}
+.mv-select summary{cursor:pointer}
 .mv-select .mv-sel-details-body label{padding-block:3px}
 .mv-terrain-style{display:inline-flex;align-items:center;gap:4px}
 .mv-places .mv-place-control{display:grid;grid-template-columns:minmax(5em,auto) minmax(0,1fr);align-items:center;gap:8px;color:var(--mv-dim)}
