@@ -22,12 +22,10 @@ function resourcePath(raw) {
   return raw
 }
 
-export function createProviderResourceHandler({ lookup, streamRemoteBody, fetchImpl = fetch, fetchConnection = (_provider, url, init, run) => run(url, init), base = PROVIDER_RESOURCES }) {
-  const cursors = new Map()
-  const endpoints = new Map()
-  const inflight = new Map()
-  const active = new Map()
-  async function upstream(provider, url, token, accept, signal, range) {
+const directFetch = (_provider, url, init, run) => run(url, init)
+
+function createUpstream(fetchConnection, fetchImpl) {
+  return async function upstream(provider, url, token, accept, signal, range) {
     const headers = { ...(token && { Authorization: `Bearer ${token}` }), ...(accept && { Accept: accept }), ...(range && { Range: range }) }
     const response = await fetchConnection(provider, url, { headers, signal, redirect: 'manual' }, fetchImpl)
     if (response.ok) return response
@@ -47,6 +45,44 @@ export function createProviderResourceHandler({ lookup, streamRemoteBody, fetchI
     await response.body?.cancel()
     throw fail(response.status === 404 ? 404 : 502, 'upstream')
   }
+}
+
+export function createIonAssetPager(fetchConnection = directFetch, fetchImpl = fetch) {
+  const cursors = new Map()
+  const upstream = createUpstream(fetchConnection, fetchImpl)
+  return async (provider, cursor, signal = AbortSignal.timeout(REMOTE_PROXY_TIMEOUT_MS)) => {
+    if (provider?.type !== 'ion') throw fail(404, 'provider')
+    if (!provider.key) throw fail(401, 'ion_token_missing')
+    const providerId = provider.id
+    const url = new URL('v1/assets', allowedEndpoint(provider.url.replace(/\/?$/, '/')))
+    if (cursor) {
+      const next = cursors.get(cursor)
+      if (!next || next.providerId !== providerId || next.path !== url.href || next.expires < Date.now()) throw fail(400, 'page')
+      url.search = next.search
+    }
+    const response = await upstream(provider, url, provider.key, 'application/json', signal)
+    const data = await response.json()
+    const items = (data.items || []).filter(a => ['IMAGERY','TERRAIN','3DTILES'].includes(a.type))
+      .map(({ id, name, type }) => ({ id, name, type }))
+    const link = /<([^>]+)>\s*;\s*rel="?next"?(?:,|$)/i.exec(response.headers.get('link') || '')
+    let nextPage = null
+    if (link) {
+      const next = new URL(link[1], url)
+      if (next.origin !== url.origin || next.pathname !== url.pathname || next.search === url.search) throw fail(502, 'page')
+      nextPage = randomUUID()
+      if (cursors.size >= 256) cursors.delete(cursors.keys().next().value)
+      cursors.set(nextPage, { providerId, path: url.origin + url.pathname, search: next.search, expires: Date.now() + 300_000 })
+    }
+    return { items, nextPage }
+  }
+}
+
+export function createProviderResourceHandler({ lookup, streamRemoteBody, fetchImpl = fetch, fetchConnection = directFetch, base = PROVIDER_RESOURCES }) {
+  const upstream = createUpstream(fetchConnection, fetchImpl)
+  const assetPage = createIonAssetPager(fetchConnection, fetchImpl)
+  const endpoints = new Map()
+  const inflight = new Map()
+  const active = new Map()
 
   async function stream(provider, target, token, req, res) {
     const controller = new AbortController()
@@ -112,7 +148,6 @@ export function createProviderResourceHandler({ lookup, streamRemoteBody, fetchI
       res.once('close', release)
       res.once('finish', release)
       const path = parts.join('/')
-      const signal = AbortSignal.timeout(REMOTE_PROXY_TIMEOUT_MS)
       if (provider.type === 'map' || provider.type === 'tianditu') {
         const proxied = !!provider.key || provider.proxy !== 'direct'
         if (path === 'policy') return sendJson(res, 200, { proxied })
@@ -139,27 +174,7 @@ export function createProviderResourceHandler({ lookup, streamRemoteBody, fetchI
       if (provider.type !== 'ion') throw fail(404, 'provider')
       if (!provider.key) throw fail(401, 'ion_token_missing')
       if (path === 'v1/assets') {
-        const url = new URL('v1/assets', allowedEndpoint(provider.url.replace(/\/?$/, '/')))
-        const cursor = new URLSearchParams(query).get('cursor')
-        if (cursor) {
-          const next = cursors.get(cursor)
-          if (!next || next.providerId !== providerId || next.path !== url.href || next.expires < Date.now()) throw fail(400, 'page')
-          url.search = next.search
-        }
-        const response = await upstream(provider, url, provider.key, 'application/json', signal)
-        const data = await response.json()
-        const items = (data.items || []).filter(a => ['IMAGERY','TERRAIN','3DTILES'].includes(a.type))
-          .map(({ id, name, type }) => ({ id, name, type }))
-        const link = /<([^>]+)>\s*;\s*rel="?next"?(?:,|$)/i.exec(response.headers.get('link') || '')
-        let nextPage = null
-        if (link) {
-          const next = new URL(link[1], url)
-          if (next.origin !== url.origin || next.pathname !== url.pathname || next.search === url.search) throw fail(502, 'page')
-          nextPage = randomUUID()
-          if (cursors.size >= 256) cursors.delete(cursors.keys().next().value)
-          cursors.set(nextPage, { providerId, path: url.origin + url.pathname, search: next.search, expires: Date.now() + 300_000 })
-        }
-        return sendJson(res, 200, { items, nextPage })
+        return sendJson(res, 200, await assetPage(provider, new URLSearchParams(query).get('cursor')))
       }
       const match = /^v1\/assets\/([1-9]\d*)\/endpoint$/.exec(path)
       if (match) {
