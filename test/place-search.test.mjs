@@ -510,3 +510,97 @@ test('connection tests probe bound Esri tiles and separate ion listing from asse
   status = 401
   assert.equal((await probe('ion')).status, 403)
 })
+
+test('Tianditu preserves query/region across real pages and keys the cache by offset and page size', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-place-pages-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const starts = []
+  const handler = createPlaceHandler({
+    keyFile: join(dir, 'keys.json'), env: { TIANDITU_TOKEN: 'test-only' },
+    fetchImpl: async url => {
+      const request = JSON.parse(url.searchParams.get('postStr'))
+      assert.equal(request.specify, '156420100')
+      assert.equal(request.count, 2)
+      starts.push(request.start)
+      const pois = ['南门', '东门', '西门'].slice(request.start, request.start + request.count)
+      return Response.json({ ...ok, count: '3', pois: pois.map(name => ({ name, lonlat: '114.3,30.6' })) })
+    },
+  })
+  const base = { provider: 'tianditu', query: '大学', region: '156420100', pageSize: 2 }
+  const first = (await call(handler, 'POST', base)).body
+  assert.deepEqual([first.page, first.total, first.nextPage, first.hasMore], [1, 3, 2, true])
+  const second = (await call(handler, 'POST', { ...base, page: 2 })).body
+  assert.deepEqual([second.results[0].name, second.nextPage, second.hasMore], ['西门', null, false])
+  assert.deepEqual((await call(handler, 'POST', base)).body, first)
+  assert.deepEqual(starts, [0, 2])
+})
+
+test('Amap suggestion identity survives homonyms, absent coordinates, detail lookup and address geocoding', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-place-identity-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const calls = []
+  const row = { id: 'B001', name: '青山公园', location: '114.37,30.62', district: '武汉市青山区', adcode: '420107', address: '和平大道' }
+  const handler = createPlaceHandler({
+    keyFile: join(dir, 'keys.json'), env: {},
+    fetchImpl: async url => {
+      calls.push(url.pathname)
+      switch (url.pathname) {
+        case '/v3/assistant/inputtips':
+          assert.equal(url.searchParams.get('citylimit'), 'true')
+          return Response.json({ status: 1, tips: [row, { ...row, id: 'B002', location: [] }] })
+        case '/v5/place/detail':
+          assert.equal(url.searchParams.has('keywords'), false)
+          assert.equal(url.searchParams.get('id'), 'B002')
+          return Response.json({ status: 1, pois: [row, { ...row, id: 'B002' }] })
+        case '/v3/geocode/geo':
+          assert.equal(url.searchParams.get('address'), '武汉市青山区和平大道1号')
+          return Response.json({ status: 1, geocodes: [
+            { formatted_address: '同名外地道路', adcode: '320100', level: '道路', location: '118,32' },
+            { formatted_address: '武汉市青山区和平大道1号', adcode: '420107', level: '门牌号', location: row.location },
+          ] })
+        default: assert.fail('Unexpected endpoint: ' + url.pathname)
+      }
+    },
+  })
+  const missing = await call(handler, 'POST', { provider: 'amap', query: '公园' })
+  assert.deepEqual(missing.body, { error: 'key', provider: 'amap', need: 'web_service_key' })
+  assert.deepEqual(calls, [])
+  await call(handler, 'PUT', { keys: { amap: 'fixture' } })
+  const rows = (await call(handler, 'POST', { provider: 'amap', query: '青山', region: '420107', scope: { mode: 'tips' } })).body.results
+  assert.deepEqual(rows.map(item => item.poiId), ['B001', 'B002'])
+  assert.equal(rows[0].address, '和平大道')
+  assert.equal(rows[1].lon, undefined)
+  const exact = (await call(handler, 'POST', { provider: 'amap', poiId: rows[1].poiId })).body
+  assert.deepEqual(exact.results.map(item => item.poiId), ['B002'])
+  assert.equal(exact.results[0].lon, rows[0].lon)
+  const address = (await call(handler, 'POST', { provider: 'amap', query: '武汉市青山区和平大道1号', region: '420107', scope: { mode: 'address' } })).body
+  assert.deepEqual(address.results.map(item => [item.adcode, item.level]), [['420107', '门牌号']])
+  assert.deepEqual(calls, ['/v3/assistant/inputtips', '/v5/place/detail', '/v3/geocode/geo'])
+})
+
+test('v5 full pages do not invent a total, capped pages finish, and unpaged sources reject page 2 before a request', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-place-more-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const queries = []
+  const handler = createPlaceHandler({ env: {}, keyFile: join(dir, 'keys.json'), fetchImpl: async url => {
+    queries.push(url)
+    const count = url.searchParams.get('page_num') === '2' ? 0 : Number(url.searchParams.get('page_size'))
+    return Response.json({ status: 1, count: String(count), pois: Array.from({ length: count }, (_, i) => ({ name: '站点' + i, location: '114,30' })) })
+  } })
+  const saved = await call(handler, 'PUT', { providers: [...providers({ photon: { enabled: true } }), { id: 'amap-v5', name: '高德 v5', type: 'amap', url: 'https://example.org/api/v5/place/text', key: 'fixture', enabled: true }] })
+  assert.equal(saved.status, 200, JSON.stringify(saved.body))
+  const base = { provider: 'amap-v5', query: '公交站', region: '420100', pageSize: 2 }
+  const first = (await call(handler, 'POST', base)).body
+  assert.deepEqual([first.total, first.hasMore, first.nextPage], [null, null, 2])
+  assert.equal(queries[0].searchParams.get('city_limit'), 'true')
+  assert.equal(queries[0].searchParams.get('region'), '420100')
+  const last = (await call(handler, 'POST', { ...base, page: 2 })).body
+  assert.deepEqual([last.results.length, last.nextPage, last.hasMore], [0, null, false])
+  const cap = (await call(handler, 'POST', { ...base, pageSize: 25, page: 8 })).body
+  assert.equal(cap.nextPage, null)
+  assert.equal(cap.maxResults, 200)
+  const blocked = await call(handler, 'POST', { ...base, pageSize: 25, page: 9 })
+  assert.equal(blocked.body.error, 'page')
+  assert.equal((await call(handler, 'POST', { provider: 'photon', query: '公交站', page: 2 })).body.error, 'page')
+  assert.equal(queries.length, 3)
+})

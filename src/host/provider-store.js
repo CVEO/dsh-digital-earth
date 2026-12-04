@@ -24,6 +24,15 @@ const label = value => typeof value === 'string' ? value.trim().slice(0, 400) : 
 const fail = (status, code) => Object.assign(new Error(code), { status, code })
 const isBuiltinId = id => BUILTIN_PROVIDERS.includes(id)
 
+export function entryNeedsKey(entry) {
+  return Boolean(PROVIDER_PRESETS[entry.type].needsKey || (entry.template && Object.values(entry.template.params).some(value => value.includes('{key}'))))
+}
+
+export function placeCapabilities(entry) {
+  if (entry.type !== 'amap' || entry.template || !/\/v[35]\/place\/text\/?$/.test(new URL(entry.url).pathname)) return {}
+  return { scopes: ['around', 'polygon', 'tips', 'address', 'district'], resolvePoi: true }
+}
+
 /** A service URL we are willing to store and call: absolute http(s), no template junk. */
 function serviceUrl(value) {
   if (typeof value !== 'string' || value.length > 400) return ''
@@ -322,7 +331,8 @@ export function createProviderStore({ env = process.env, keyFile = PROVIDERS_FIL
         url: entry.url,
         enabled: entry.enabled,
         builtin: isBuiltinId(entry.id),
-        needsKey: Boolean(PROVIDER_PRESETS[entry.type].needsKey || entry.type === 'http' && Object.values(entry.template.params).some(text => text.includes('{key}'))),
+        needsKey: entryNeedsKey(entry),
+        ...placeCapabilities(entry),
         kinds: PROVIDER_PRESETS[entry.type].kinds,
         ...connectionOptions(entry, entry.type),
         configured: Boolean(keyOf(entry)),

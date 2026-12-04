@@ -63,11 +63,9 @@ export function parseOsmMapBuildings(data) {
   const buildings = []
   for (const el of elements) {
     if (el?.type !== 'way' || !el.tags?.building || !Array.isArray(el.nodes) || el.nodes.length < 4) continue
-    const ring = el.nodes.map((id) => nodes.get(id)).filter(Boolean)
-    if (ring.length < 4) continue
-    if (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1]) {
-      ring.push([ring[0][0], ring[0][1]])
-    }
+    if (el.nodes[0] !== el.nodes[el.nodes.length - 1]) continue
+    const ring = el.nodes.map(id => nodes.get(id))
+    if (ring.some(node => !node)) continue
     const tags = el.tags
     const name =
       text(tags['name:zh']) ||
@@ -107,7 +105,8 @@ export function matchBuildingAt(buildings, lon, lat, heightM = null) {
     scored.push({ building: b, score, inside, edgeM })
   }
   scored.sort((a, b) => b.score - a.score)
-  return scored[0]?.building ?? null
+  const hit = scored[0]
+  return hit ? { ...hit.building, relation: hit.inside ? 'contains' : 'nearby', distanceM: hit.inside ? 0 : Math.round(hit.edgeM) } : null
 }
 
 export function createBuildingLookup({ fetchImpl = fetch, now = Date.now } = {}) {

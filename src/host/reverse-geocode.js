@@ -1,3 +1,4 @@
+import { checkAmapStatus } from './amap-scope.js'
 import gcoord from 'gcoord'
 import { PROVIDER_PRESETS } from '../shared/provider-presets.js'
 import { fetchConnection } from './provider-store.js'
@@ -13,12 +14,7 @@ const inChinaRegion = (lon, lat) => lon >= 73 && lon <= 135 && lat >= 18 && lat 
 
 /** Parse Amap /v3/geocode/regeo response into a single best building/place match. */
 export function parseAmapReverse(data) {
-  if (!data || String(data.status) !== '1') {
-    const info = String(data?.info ?? '')
-    if (/KEY|SIGNATURE|USER/i.test(info)) throw fail(403, 'denied')
-    if (/LIMIT|QUOTA|QPS/i.test(info)) throw fail(429, 'rate')
-    throw fail(502, 'provider')
-  }
+  checkAmapStatus(data)
   const regeo = data.regeocode ?? {}
   const comp = regeo.addressComponent ?? {}
   const aois = Array.isArray(regeo.aois)
@@ -44,7 +40,8 @@ export function parseAmapReverse(data) {
   const formatted = text(regeo.formatted_address)
   const address = street && district ? `${district} · ${street}` : formatted || district
   if (!name) return null
-  return { name, address, district, distanceM }
+  return { name, address, district, distanceM, relation: hitAoi && hitAoi.distance != null && String(hitAoi.distance).trim() !== '' && distanceM === 0 ? 'within' : 'nearby',
+    category: text(hitAoi?.type || hitPoi?.type) }
 }
 
 /** Parse Nominatim /reverse?format=jsonv2 response into a single best building/place match. */
@@ -69,7 +66,17 @@ export function parseNominatimReverse(data) {
   const district = districtParts.join(' · ')
   const addressParts = [roadLine, ...districtParts].filter(Boolean).filter((v) => v !== name)
   const address = addressParts.slice(0, 3).join(' · ') || district
-  return { name, address, district, distanceM: null }
+  return { name, address, district, distanceM: null, category: text(data.type || data.category), relation: 'nearby' }
+}
+
+function parsePhotonReverse(data) {
+  const place = data?.features?.[0]?.properties
+  if (!place) return null
+  const street = [text(place.street), text(place.housenumber)].filter(Boolean).join(' ')
+  const district = [text(place.district), text(place.city)].filter(Boolean).join(' · ')
+  const name = text(place.name) || street || district
+  return name ? { name, address: [street, district].filter(Boolean).join(' · '), district,
+    relation: 'nearby', category: text(place.osm_value), distanceM: null } : null
 }
 
 export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNominatim, now = Date.now }) {
@@ -78,7 +85,7 @@ export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNomina
 
   function pickCandidates(config, lon, lat, preferredId) {
     const enabled = (config?.providers ?? []).filter((entry) => {
-      if (!entry?.enabled || !['amap', 'nominatim'].includes(entry.type)) return false
+      if (!entry?.enabled || !['amap', 'nominatim', 'photon'].includes(entry.type)) return false
       return !PROVIDER_PRESETS[entry.type]?.needsKey || Boolean(keyOf(entry))
     })
     if (preferredId) {
@@ -100,9 +107,12 @@ export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNomina
     const heightM = typeof body?.heightM === 'number' && Number.isFinite(body.heightM) ? body.heightM : null
     const config = await store.get()
     const preferredId = typeof body?.provider === 'string' && body.provider.trim() ? body.provider.trim() : ''
-    const candidates = pickCandidates(config, lon, lat, preferredId)
+    const candidates = body.names === false ? [] : pickCandidates(config, lon, lat, preferredId)
+    if (body.names !== false && body.publicFallback === true && !candidates.some(entry => entry.type === 'photon')) {
+      candidates.push({ id: 'public-photon', type: 'photon', url: PROVIDER_PRESETS.photon.url, proxy: 'system' })
+    }
     const osmProvider = (config?.providers ?? []).find((entry) => entry?.enabled && entry.type === 'nominatim') ?? null
-    const buildingTask = osmProvider
+    const buildingTask = body.footprints !== false && (osmProvider || body.footprints === true)
       ? buildingLookup.lookup({
           lon,
           lat,
@@ -114,10 +124,12 @@ export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNomina
 
     let revPlace = null
     let lastErr = null
+    let receivedResults = false
     for (const entry of candidates) {
       const cacheKey = `${entry.id}:${lon.toFixed(4)}:${lat.toFixed(4)}:${language}`
       const hit = cache.get(cacheKey)
       if (hit && hit.expires > now()) {
+        receivedResults = true
         if (hit.place) { revPlace = hit.place; break }
         continue
       }
@@ -131,6 +143,10 @@ export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNomina
         target.searchParams.set('radius', '80')
         target.searchParams.set('extensions', 'all')
         target.searchParams.set('key', keyOf(entry))
+      } else if (entry.type === 'photon') {
+        target = new URL(entry.url)
+        target.pathname = target.pathname.replace(/\/api\/?$/, '').replace(/\/$/, '') + '/reverse'
+        target.search = new URLSearchParams({ lon: String(lon), lat: String(lat), limit: '1', radius: '0.25' }).toString()
       } else {
         target = new URL('/reverse', entry.url)
         target.searchParams.set('format', 'jsonv2')
@@ -156,7 +172,8 @@ export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNomina
         if (PROVIDER_PRESETS[entry.type].needsKey && [401, 403].includes(response.status)) throw fail(403, 'denied')
         if (!response.ok) throw fail(502, 'provider')
         const data = await response.json()
-        const parsed = entry.type === 'amap' ? parseAmapReverse(data) : parseNominatimReverse(data)
+        const parsed = entry.type === 'amap' ? parseAmapReverse(data) : entry.type === 'photon' ? parsePhotonReverse(data) : parseNominatimReverse(data)
+        receivedResults = true
         const place = parsed ? { ...parsed, provider: entry.id, providerType: entry.type } : null
         if (startedRev === revisionGetter()) {
           cache.set(cacheKey, { place, expires: now() + 86400000 })
@@ -172,20 +189,24 @@ export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNomina
     const building = await buildingTask.catch(() => null)
     if (building) {
       const merged = {
+        category: revPlace?.category, relation: revPlace?.relation,
         name: building.name || revPlace?.name || '',
         address: revPlace?.address || building.address || revPlace?.district || '',
         district: revPlace?.district || '',
-        distanceM: building.name ? 0 : revPlace?.distanceM ?? null,
+        distanceM: building.name ? building.distanceM : revPlace?.distanceM ?? null,
+        matchedBuildingName: building.relation === 'contains' ? building.name || null : null,
+        nearbyName: revPlace?.name ?? null,
+        footprintSource: building.relation === 'contains' ? 'osm_containing_building' : null,
         provider: revPlace?.provider || osmProvider?.id || 'nominatim',
         providerType: revPlace?.providerType || 'nominatim',
-        levels: building.levels,
-        footprintRing: building.ring,
+        levels: building.relation === 'contains' ? building.levels : null,
+        footprintRing: building.relation === 'contains' ? building.ring : null,
       }
       if (merged.name || merged.footprintRing) return { place: merged }
     }
     if (revPlace) return { place: revPlace }
-    if (lastErr && candidates.length === 0) throw lastErr
-    if (lastErr && !building) throw lastErr
+    if (body.names === true && !candidates.length) throw fail(409, 'no_reverse_provider')
+    if (lastErr && !building && !receivedResults) throw lastErr
     return { place: null }
   }
 

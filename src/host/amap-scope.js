@@ -1,0 +1,120 @@
+import gcoord from 'gcoord'
+import { toWgs84 } from './provider-template.js'
+
+const invalid = () => Object.assign(new Error('input'), { status: 400, code: 'input' })
+
+function gcjPoint(point) {
+  if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)
+      || Math.abs(point[0]) > 180 || Math.abs(point[1]) > 90) throw invalid()
+  return gcoord.transform(point.slice(), gcoord.WGS84, gcoord.GCJ02).map(n => n.toFixed(6)).join(',')
+}
+
+const text = value => typeof value === 'string' ? value.trim().slice(0, 400) : ''
+const poiIdPattern = /^[a-z0-9_-]{1,64}$/i
+const array = value => Array.isArray(value) ? value : []
+
+function amapRow(poi, allowMissingPoint = false) {
+  const name = text(poi?.name)
+  const parts = text(poi?.location).split(',')
+  const point = parts.length === 2 ? toWgs84(...parts, 'GCJ02') : null
+  if (!name || (!point && !allowMissingPoint)) return null
+  const address = text(poi.address)
+  const district = text(poi.district) || text(poi.adname)
+  const detail = [...new Set([poi.pname, poi.cityname, district, address].map(text).filter(Boolean))].join(' · ')
+  return {
+    name, detail,
+    ...(point && { lon: point[0], lat: point[1] }),
+    ...(poiIdPattern.test(text(poi.id)) && { poiId: poi.id }),
+    ...(address && { address }), ...(district && { district }),
+    ...(/^\d{6}$/.test(text(poi.adcode)) && { adcode: poi.adcode }),
+    ...(text(poi.type) && { typeLabel: text(poi.type) }),
+    ...(text(poi.level) && { level: text(poi.level) }),
+  }
+}
+
+export function checkAmapStatus(data) {
+  if (String(data?.status) !== '1') {
+    const info = text(data?.info)
+    const rate = String(data?.infocode) === '10045' || /LIMIT|QUOTA|QPS/i.test(info)
+    const denied = /KEY|SIGNATURE|USER|PRIVILEGE|PERMISSION/i.test(info)
+    const [status, code] = rate ? [429, 'rate'] : denied ? [403, 'denied'] : [502, 'provider']
+    throw Object.assign(new Error(code), { status, code })
+  }
+}
+
+export function amapResults(data, pageSize = 8) {
+  checkAmapStatus(data)
+  return array(data.pois).map(poi => amapRow(poi)).filter(Boolean).slice(0, pageSize)
+}
+
+export function inAmapRegion(adcode, region) {
+  if (!region || region === '100000') return true
+  const prefix = region.endsWith('0000') ? region.slice(0, 2) : region.endsWith('00') ? region.slice(0, 4) : region
+  return Boolean(adcode?.startsWith(prefix))
+}
+
+const paths = {
+  around: 'v5/place/around', polygon: 'v5/place/polygon', tips: 'v3/assistant/inputtips',
+  district: 'v3/config/district', address: 'v3/geocode/geo', poi: 'v5/place/detail',
+}
+
+// The configured origin and prefix also support user-owned reverse proxies.
+export function scopedAmapRequest(entry, query, scope, key, limit, parsePois = amapResults, { page = 1, region } = {}) {
+  if (entry.type !== 'amap' || entry.template) throw invalid()
+  if (!key) throw Object.assign(new Error('key'), { status: 409, code: 'key' })
+  const url = new URL(entry.url)
+  const mode = scope?.mode
+  if (!Object.hasOwn(paths, mode) || !/v[35]\/place\/text\/?$/.test(url.pathname)) throw invalid()
+  url.pathname = url.pathname.replace(/v[35]\/place\/text\/?$/, paths[mode])
+  url.search = new URLSearchParams({ key })
+  if (mode === 'poi') {
+    if (!poiIdPattern.test(text(scope.poiId))) throw invalid()
+    url.searchParams.set('id', scope.poiId)
+  } else if (mode === 'address') {
+    url.searchParams.set('address', query)
+    // County-level adcodes are not accepted by this geocoder's city field.
+    if (region?.endsWith('00')) url.searchParams.set('city', region)
+  } else {
+    url.searchParams.set('keywords', query)
+  }
+  if (mode === 'tips' && region) {
+    url.searchParams.set('city', region)
+    url.searchParams.set('citylimit', 'true')
+  }
+  if (mode === 'around') {
+    if (region) {
+      url.searchParams.set('region', region)
+      url.searchParams.set('city_limit', 'true')
+    }
+    const radius = scope.radius ?? 1000
+    if (!Number.isInteger(radius) || radius < 1 || radius > 50000) throw invalid()
+    url.searchParams.set('location', gcjPoint(scope.center))
+    url.searchParams.set('radius', String(radius))
+  }
+  if (mode === 'polygon') {
+    if (!Array.isArray(scope.ring) || scope.ring.length < 3 || scope.ring.length > 256) throw invalid()
+    const points = scope.ring.map(gcjPoint)
+    if (new Set(points).size < 3) throw invalid()
+    if (points[0] !== points.at(-1)) points.push(points[0])
+    url.searchParams.set('polygon', points.join('|'))
+  }
+  if (mode === 'district') url.searchParams.set('subdistrict', '0')
+  if (mode === 'around' || mode === 'polygon') {
+    url.searchParams.set('page_size', String(limit))
+    url.searchParams.set('page_num', String(page))
+  }
+  function parse(data) {
+    if (String(data?.status) !== '1') return parsePois(data, limit)
+    if (mode === 'poi') return parsePois(data, limit).filter(row => row.poiId === scope.poiId)
+    if (mode === 'tips') return array(data.tips).map(tip => amapRow(tip, true)).filter(Boolean).slice(0, limit)
+    if (mode === 'district') return array(data.districts).map(d => amapRow({
+      name: d.name, adcode: d.adcode, location: d.center, type: d.level, level: d.level,
+    }, true)).filter(Boolean).slice(0, limit)
+    if (mode === 'address') return array(data.geocodes).map(g => amapRow({
+      name: g.formatted_address, address: g.formatted_address, level: g.level, location: g.location,
+      adcode: g.adcode, pname: g.province, cityname: g.city, adname: g.district,
+    })).filter(Boolean).slice(0, limit)
+    return parsePois(data, limit)
+  }
+  return { url, request: {}, parse }
+}

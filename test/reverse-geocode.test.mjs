@@ -190,4 +190,8 @@ test('building-lookup matches tallest/named building polygon matching height ove
   assert.equal(hit.name, '9 College Road')
   assert.equal(hit.levels, 22)
   assert.equal(hit.ring.length, 5)
+  assert.equal(hit.relation, 'contains')
+  const adjacent = matchBuildingAt(buildings, 114.18423, 22.329, 60)
+  assert.equal(adjacent.relation, 'nearby')
+  assert.ok(adjacent.distanceM > 0)
 })

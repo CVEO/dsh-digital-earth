@@ -1,8 +1,10 @@
+export { amapResults } from './amap-scope.js'
+import { amapResults, inAmapRegion, scopedAmapRequest } from './amap-scope.js'
 import { PANEL_HEADER } from './constants.js'
 import { sendJson } from './http.js'
 import { PROVIDER_PRESETS } from '../shared/provider-presets.js'
-import { templateResults, renderParams, toWgs84 } from './provider-template.js'
-import { createProviderStore, geocodes, fetchConnection } from './provider-store.js'
+import { templateResults, renderParams } from './provider-template.js'
+import { createProviderStore, entryNeedsKey, placeCapabilities, geocodes, fetchConnection } from './provider-store.js'
 import { createReverseGeocoder } from './reverse-geocode.js'
 export { DEFAULT_ENABLED, PLACE_TYPES, normalizePlaceConfig, validateProviders, listMapConnections, resolveConnection, getMapCatalog, saveMapCatalog, fetchConnection } from './provider-store.js'
 
@@ -27,7 +29,7 @@ function bounds(parts) {
   return east > west && north > south ? { west, south, east, north } : null
 }
 
-export function tiandituResults(data) {
+export function tiandituResults(data, pageSize = limit) {
   const status = String(list(data?.status)[0]?.infocode ?? '')
   if (status === '3001') return []
   if (status !== '1000') throw fail(502, 'provider')
@@ -48,29 +50,11 @@ export function tiandituResults(data) {
       }
     }
   }
-  return rows.slice(0, limit)
-}
-
-/** Amap 地址/POI 检索：`status:"1"` 为成功，`status:"0"` 的业务码由 info 区分。 */
-export function amapResults(data) {
-  if (!data || String(data.status) !== '1') {
-    const info = String(data?.info ?? '')
-    if (/KEY|SIGNATURE|USER/i.test(info)) throw fail(403, 'denied')
-    if (/LIMIT|QUOTA|QPS/i.test(info)) throw fail(429, 'rate')
-    throw fail(502, 'provider')
-  }
-  const rows = []
-  for (const poi of list(data.pois)) {
-    const xy = coords(label(poi?.location).split(','), [180, 90])
-    const point = xy && toWgs84(xy[0], xy[1], 'GCJ02')
-    if (!point || !label(poi.name)) continue
-    rows.push({ name: label(poi.name), detail: unique([poi.pname, poi.cityname, poi.adname, poi.address]), lon: point[0], lat: point[1] })
-  }
-  return rows.slice(0, limit)
+  return rows.slice(0, pageSize)
 }
 
 /** Photon：GeoJSON FeatureCollection，`extent` 顺序是 [west, north, east, south]。 */
-export function photonResults(data) {
+export function photonResults(data, pageSize = limit) {
   if (!Array.isArray(data?.features)) throw fail(502, 'provider')
   const rows = []
   for (const feature of data.features) {
@@ -82,10 +66,10 @@ export function photonResults(data) {
     const detail = unique([props.street, props.district, props.city, props.state, props.country].filter(part => label(part) !== name))
     rows.push({ name, detail, lon: point[0], lat: point[1], bbox: bounds([west, south, east, north]) })
   }
-  return rows.slice(0, limit)
+  return rows.slice(0, pageSize)
 }
 
-export function osmResults(data) {
+export function osmResults(data, pageSize = limit) {
   if (!Array.isArray(data)) throw fail(502, 'provider')
   const rows = []
   for (const place of data) {
@@ -97,7 +81,7 @@ export function osmResults(data) {
     const detail = display.startsWith(name + ',') ? display.slice(name.length + 1).trim() : display === name ? '' : display
     rows.push({ name, detail, lon: point[0], lat: point[1], bbox: bounds([w, s, e, n]) })
   }
-  return rows.slice(0, limit)
+  return rows.slice(0, pageSize)
 }
 
 const resultParsers = { tianditu: tiandituResults, amap: amapResults, photon: photonResults, nominatim: osmResults }
@@ -136,11 +120,11 @@ export function createPlaceService(options = {}) {
   }
   const reverse = createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNominatim, now })
 
-  function requestUrl(entry, query, region, language) {
+  function requestUrl(entry, query, region, language, page, pageSize) {
     let url
     try { url = new URL(entry.url) } catch { throw fail(502, 'provider') }
     const params = entry.template?.params ?? PROVIDER_PRESETS[entry.type].params
-    const fields = renderParams(params, { query, language, key: keyOf(entry), limit })
+    const fields = renderParams(params, { query, language, key: keyOf(entry), limit: pageSize })
     const request = {}
     if (entry.template?.method === 'POST') {
       request.method = 'POST'
@@ -148,20 +132,34 @@ export function createPlaceService(options = {}) {
     } else {
       for (const [name, value] of fields) url.searchParams.set(name, value)
     }
-    if (entry.type === 'tianditu') {
+    if (!entry.template && entry.type === 'tianditu') {
       const scope = region ? { queryType: 12, specify: region } : { queryType: 1, level: 12, mapBound: '-180,-90,180,90' }
-      url.searchParams.set('postStr', JSON.stringify({ keyWord: query, ...scope, start: 0, count: limit }))
+      url.searchParams.set('postStr', JSON.stringify({ keyWord: query, ...scope, start: (page - 1) * pageSize, count: pageSize }))
     }
-    if (entry.type === 'amap' && region) url.searchParams.set('city', region)
+    if (!entry.template && entry.type === 'amap') {
+      const v5 = /\/v5\/place\/text\/?$/.test(url.pathname)
+      if (v5) for (const key of ['page', 'offset', 'extensions']) url.searchParams.delete(key)
+      url.searchParams.set(v5 ? 'page_num' : 'page', String(page))
+      url.searchParams.set(v5 ? 'page_size' : 'offset', String(pageSize))
+      if (region) {
+        url.searchParams.set(v5 ? 'region' : 'city', region)
+        url.searchParams.set(v5 ? 'city_limit' : 'citylimit', 'true')
+      }
+    }
     if (entry.type === 'photon' && language === 'en') url.searchParams.set('lang', 'en')
-    const parse = entry.template ? templateResults(entry.template, limit) : resultParsers[entry.type]
-    return { url, request, cacheKey: JSON.stringify([entry.id, entry.url, query, region, language]), parse }
+    const parse = entry.template ? templateResults(entry.template, pageSize) : data => resultParsers[entry.type](data, pageSize)
+    return { url, request, parse }
   }
 
   async function search(body, requestSignal) {
     const startedAtRevision = configRevision
     const query = typeof body?.query === 'string' ? body.query.trim() : ''
-    if (!query || query.length > 160) throw fail(400, 'input')
+    const poiId = body?.poiId
+    if ((!query && !poiId) || query.length > 160 || (poiId !== undefined && (body.scope || typeof poiId !== 'string' || !/^[a-z0-9_-]{1,64}$/i.test(poiId)))) throw fail(400, 'input')
+    const page = body.page ?? 1
+    const pageSize = body.pageSize ?? limit
+    if (!Number.isSafeInteger(page) || page < 1 || page > 10000 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 25) throw fail(400, 'input')
+
     const language = body.language === 'zh' ? 'zh' : 'en'
     const config = await store.get()
     const wanted = body?.provider === undefined || body?.provider === '' ? '' : label(body.provider)
@@ -174,17 +172,22 @@ export function createPlaceService(options = {}) {
     // Region refine is adapter specific: Tianditu takes a 9-digit adcode, Amap a 6-digit city code.
     const regionText = body.region == null || body.region === '' ? null : String(body.region)
     if (regionText && !(entry.type === 'tianditu' ? /^\d{9}$/.test(regionText) : entry.type === 'amap' ? /^\d{6}$/.test(regionText) : false)) throw fail(400, 'input')
-    const { url, request, cacheKey, parse } = requestUrl(entry, query, regionText, language)
+    if (entryNeedsKey(entry) && !keyOf(entry)) {
+      throw Object.assign(fail(409, 'key'), { provider: entry.id, need: entry.type === 'amap' ? 'web_service_key' : 'service_key' })
+    }
+    const scope = poiId ? { mode: 'poi', poiId } : body.scope
+    const paging = !entry.template && (entry.type === 'tianditu' || entry.type === 'amap' && (!scope || ['around', 'polygon'].includes(scope.mode)))
+    const start = (page - 1) * pageSize
+    const maxResults = entry.type === 'amap' && paging ? Math.min(200, 100 * pageSize) : null
+    if (page !== 1 && (!paging || maxResults !== null && start >= maxResults)) throw fail(400, 'page')
+    const { url, request, parse } = scope
+      ? scopedAmapRequest(entry, query, scope, keyOf(entry), pageSize, amapResults, { page, region: regionText })
+      : requestUrl(entry, query, regionText, language, page, pageSize)
+    const cacheKey = JSON.stringify([entry.id, query, regionText, language, scope, page, pageSize])
     const queryCache = cache
     const hit = queryCache.get(cacheKey)
-    if (hit && hit.expires > now()) return { provider: entry.id, type: entry.type, results: hit.rows }
-    if (url.hostname.toLowerCase().replace(/\.$/, '') === 'nominatim.openstreetmap.org') {
-      if (now() < publicNominatimAt) throw fail(429, 'rate')
-      publicNominatimAt = now() + 1100
-    } else if (entry.type === 'nominatim') {
-      if (now() < (mirrorRequests.get(url.origin) ?? 0)) throw fail(429, 'rate')
-      mirrorRequests.set(url.origin, now() + 1100)
-    }
+    if (hit && hit.expires > now()) return hit.value
+    if (entry.type === 'nominatim' || url.hostname.toLowerCase().replace(/\.$/, '') === 'nominatim.openstreetmap.org') await rateLimitNominatim(url)
     const headers = { 'User-Agent': USER_AGENT, Accept: 'application/json' }
     if (request.method === 'POST' && entry.template.encoding !== 'form') headers['content-type'] = 'application/json'
     const timeout = AbortSignal.timeout(12000)
@@ -194,12 +197,31 @@ export function createPlaceService(options = {}) {
     if (PROVIDER_PRESETS[entry.type].needsKey && [401, 403].includes(response.status)) throw fail(403, 'denied')
     if (PROVIDER_PRESETS[entry.type].needsKey && response.status === 400) throw fail(400, 'rejected')
     if (!response.ok) throw fail(502, 'provider')
-    const rows = parse(await response.json())
+    const data = await response.json()
+    let rows = parse(data)
+    const regionList = entry.type === 'tianditu' && Number(data.resultType) === 2
+    const canPage = paging && !regionList
+    const rawLength = entry.type === 'amap' ? list(data.pois).length : list(data.pois).length + list(data.area).length
+    if (regionText && entry.type === 'amap' && !entry.template) {
+      // Text requests set citylimit upstream. Other adapters must confirm a district code.
+      rows = rows.filter(row => row.adcode ? inAmapRegion(row.adcode, regionText) : !scope)
+    }
+    if (maxResults !== null) rows = rows.slice(0, maxResults - start)
+    const countKnown = canPage && (entry.type === 'tianditu' || entry.type === 'amap' && !url.pathname.includes('/v5/'))
+    const reported = countKnown && /^\d+$/.test(String(data.count ?? '')) ? Number(data.count) : null
+    const total = Number.isSafeInteger(reported) && reported >= (rawLength ? start + rawLength : 0) ? reported : null
+    const capped = maxResults !== null && page * pageSize >= maxResults
+    const hasMore = !canPage || capped || rawLength < pageSize ? false : total == null ? null : page * pageSize < total
+    const value = {
+      provider: entry.id, type: entry.type, results: rows, page, pageSize, total, hasMore,
+      ...(maxResults !== null && { maxResults }),
+      nextPage: hasMore === false ? null : page + 1, pagination: canPage ? 'pages' : 'limited',
+    }
     if (startedAtRevision === configRevision) {
-      queryCache.set(cacheKey, { rows, expires: now() + 86400000 })
+      queryCache.set(cacheKey, { value, expires: now() + 86400000 })
       if (queryCache.size > 256) queryCache.delete(queryCache.keys().next().value)
     }
-    return { provider: entry.id, type: entry.type, results: rows }
+    return value
   }
 
   async function places(req, res) {
@@ -259,10 +281,9 @@ export function createPlaceService(options = {}) {
         return sendJson(res, 200, { connected: true })
       }
 
-      const { results } = await search(body, req.signal)
-      return sendJson(res, 200, { results })
+      return sendJson(res, 200, await search(body, req.signal))
     } catch (err) {
-      return sendJson(res, err.status || 502, { error: err.status ? err.code : 'provider' })
+      return sendJson(res, err.status || 502, { error: err.status ? err.code : 'provider', ...(err.need && { provider: err.provider, need: err.need }) })
     }
   }
   async function listProviders() {
@@ -270,7 +291,9 @@ export function createPlaceService(options = {}) {
     return config.providers.filter((entry) => entry.enabled && geocodes(entry)).map((entry) => ({
       source: 'place:' + entry.id,
       name: entry.name || entry.id,
-      ready: !PROVIDER_PRESETS[entry.type].needsKey || Boolean(keyOf(entry)),
+      type: entry.type,
+      ...placeCapabilities(entry),
+      ready: !entryNeedsKey(entry) || Boolean(keyOf(entry)),
     }))
   }
 
