@@ -55,7 +55,16 @@ test('size guard: an exception dated in the past fails even when the file is und
   assert.match(result.failures[0], /exception expired on 2020-01-01/)
 })
 
-test('size guard: a pinned file exception has no growth headroom', () => {
+test('size guard: an expired function exception fails even when the function is at its pin', () => {
+  const text = overlongFunction(FUNCTION_BUDGET + 1)
+  const measured = scanFunctions(text)
+  const functionExceptions = new Map([[`src/client/probe.js#big`, { lines: measured[0].lines, maxLines: measured[0].lines, expires: '2020-01-01' }]])
+  const result = evaluateFile({ path: 'src/client/probe.js', bytes: text.length, lines: text.split('\n').length, text }, { functionExceptions })
+  assert.equal(result.failures.length, 1)
+  assert.match(result.failures[0], /function exception expired on 2020-01-01/)
+})
+
+test('size guard: a pinned function exception has no growth headroom', () => {
   const exceptions = new Map([
     ['src/client/probe.js', { bytes: 100, maxBytes: 100, lines: 5, maxLines: 5, expires: '2999-01-01' }],
   ])

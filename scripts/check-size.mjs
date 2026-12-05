@@ -107,7 +107,13 @@ export const EXCEPTIONS = new Map([
  * cannot grow by one line. Same ratchet as EXCEPTIONS — the gate warns when a
  * pinned function shrinks below its frozen length or disappears, so the debt list
  * cannot quietly outlive the debt.
+ *
+ * `expires` is mandatory, same date as the file exceptions: a pinned function is a
+ * debt with a deadline, not a permanent licence to grow. The split schedule lives
+ * in `_audit_2026-12-06/REMEDIATION-MAP.md` §13.3.
  */
+const FUNCTION_EXCEPTION_EXPIRES = '2027-06-30'
+
 export const FUNCTION_EXCEPTIONS = new Map([
   ['src/client/viewer/ViewerSurface.js#ViewerSurface', 2720],
   ['src/client/scene/selection-tools.js#createSelectionSession', 598],
@@ -125,7 +131,7 @@ export const FUNCTION_EXCEPTIONS = new Map([
   ['src/client/ui/add-layer-dialog.js#AddLayerDialog', 425],
   ['src/client/ui/dialogs.js#SourcesDialog', 425],
   ['src/client/scene/profile-edit.js#createProfileEdit', 420],
-].map(([key, lines]) => [key, { lines, maxLines: lines }]))
+].map(([key, lines]) => [key, { lines, maxLines: lines, expires: FUNCTION_EXCEPTION_EXPIRES }]))
 
 /** Share of a budget at which a file is reported as close to the limit. */
 const NEAR_LIMIT = 0.97
@@ -346,7 +352,7 @@ export function evaluateFile(file, config) {
     failures.push(`exception expired on ${override.expires} — land the extraction or re-justify it  ${path}`)
   }
   if (override) {
-    exceptionRows.push({ kind: 'file', path, detail: `bytes ${bytes}/${maxBytes} (${pct(bytes, maxBytes)})  lines ${lines}/${maxLines}` })
+    exceptionRows.push({ kind: 'file', path, expires: override.expires, detail: `${path}  bytes ${bytes}/${maxBytes} (${pct(bytes, maxBytes)})  lines ${lines}/${maxLines}` })
     if (bytes < override.bytes) warnings.push(`${path}: ${bytes} B is below the frozen ${override.bytes} B debt — lower the exception`)
     if (lines < override.lines) warnings.push(`${path}: ${lines} lines is below the frozen ${override.lines} lines — lower the exception`)
   } else if (dirRule && (bytes >= maxBytes * NEAR_LIMIT || lines >= maxLines * NEAR_LIMIT)) {
@@ -361,11 +367,14 @@ export function evaluateFile(file, config) {
     seen.add(key)
     const pinned = functionExceptions.get(key) ?? null
     const limit = pinned?.maxLines ?? functionBudget
+    if (pinned?.expires && Date.parse(`${pinned.expires}T00:00:00Z`) <= Date.now()) {
+      failures.push(`function exception expired on ${pinned.expires} — split the function or re-justify it  ${path}:${fn.startLine}`)
+    }
     if (fn.lines > limit) {
       const why = pinned ? `grew past its frozen ${limit}-line exception` : `> function budget ${functionBudget}`
       failures.push(`function ${fn.name} is ${fn.lines} lines ${why}  ${path}:${fn.startLine}`)
     } else if (pinned) {
-      exceptionRows.push({ kind: 'function', path, name: fn.name, detail: `${fn.lines}/${limit} lines (${pct(fn.lines, limit)})  ${path}:${fn.startLine}` })
+      exceptionRows.push({ kind: 'function', path, name: fn.name, expires: pinned.expires, detail: `${fn.lines}/${limit} lines (${pct(fn.lines, limit)})  ${path}:${fn.startLine}` })
       if (fn.lines < pinned.lines) warnings.push(`${path}#${fn.name}: ${fn.lines} lines is below the frozen ${pinned.lines} — lower the exception`)
     }
   }
@@ -437,7 +446,9 @@ export async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--list-exceptions')) {
     for (const row of exceptionRows) {
       const label = row.kind === 'function' ? `function ${row.name}` : 'file'
-      console.log(`EXC  ${label.padEnd(12)} ${row.detail}`)    }
+      const expiry = row.expires ? `  expires ${row.expires}` : ''
+      console.log(`EXC  ${label.padEnd(12)} ${row.detail}${expiry}`)
+    }
   }
 
   for (const warning of warnings) console.warn(`size guard: ${warning}`)
