@@ -92,7 +92,7 @@ jobs:
           test -d "$DEST/package/src/host" || { echo "::error::打包结果缺少 src/host"; exit 1; }
 
           ENTRY="$DEST/package/index.js"
-          node --input-type=module -e "const m = await import('$ENTRY'); if (typeof m.apply !== 'function') { console.error('index.js 未导出 apply()'); process.exit(1) }"
+          node --input-type=module -e "const { pathToFileURL } = await import('node:url'); const m = await import(pathToFileURL(process.argv[1]).href); if (typeof m.apply !== 'function') { console.error('index.js 未导出 apply()'); process.exit(1) }" "$ENTRY"
           echo "打包冒烟通过：$TARBALL"
 
       - name: Check tag / package.json version consistency
