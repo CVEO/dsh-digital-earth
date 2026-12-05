@@ -23,7 +23,7 @@ export const TASK_PROGRESS_CSS = `
 .mv-task-progress-cancel:hover:not(:disabled){border-color:color-mix(in srgb,var(--mv-danger) 44%,var(--mv-line));background:color-mix(in srgb,var(--mv-danger) 10%,transparent);color:var(--mv-danger)}
 .mv-task-progress-cancel:disabled{opacity:.5;cursor:not-allowed}
 .mv-task-progress-cancel:focus-visible{outline:2px solid var(--mv-ring);outline-offset:2px}
-@media (max-width:420px){.mv-task-progress{bottom:calc(96px + env(safe-area-inset-bottom,0px));padding:8px 10px}.mv-task-progress-meta{display:none}}
+@media (max-width:420px){.mv-task-progress{bottom:calc(var(--mv-viewport-inset,0px) + max(40px,env(safe-area-inset-bottom)) + 3 * 46px + 8px);padding:8px 10px}.mv-task-progress-meta{display:none}}
 @media (prefers-reduced-motion:reduce){.mv-task-progress-bar.is-indet{width:38%;animation:none}}
 @media (forced-colors:active){.mv-task-progress{border:1px solid CanvasText}.mv-task-progress-track{border:1px solid CanvasText}.mv-task-progress-bar{background:Highlight}}
 `

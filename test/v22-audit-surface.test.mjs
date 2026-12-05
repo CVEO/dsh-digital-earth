@@ -109,12 +109,32 @@ test('C5：toast 同键覆盖、重试不被挤掉、最多三条', () => {
   const source = moduleSource('toast-queue')
   assert.match(source, /React\.useRef\(new Map\(\)\)/)
   assert.match(source, /key: options\.key \?\? `toast-\$\{\(seq\.current \+= 1\)\}`/, '同键覆盖，不同键排队')
-  assert.match(source, /entry\.retry \? \[entry, \.\.\.pinned, \.\.\.rest\]/, '重试项必须留在最前')
+  assert.match(source, /const pinned = others\.filter\(\(item\) => item\.retry\)/)
+  assert.match(source, /if \(entry\.sticky && !entry\.retry\) return \[entry, \.\.\.pinned, \.\.\.sticky\.slice\(1\), \.\.\.rest\]/, '常驻状态行占最下位')
+  assert.match(source, /return \[\.\.\.\(entry\.retry \? \[entry\] : \[\]\)/, '重试项必须留在最前')
   assert.match(source, /const QUEUE_LIMIT = 3/, '队列上限三条，避免遮住画面')
   assert.match(source, /\.slice\(0, QUEUE_LIMIT\)/)
   assert.match(source, /className: 'mv-toast'/)
   assert.match(source, /'aria-live': 'polite'/)
   assert.match(surfaceSource(), /h\(ToastStack, \{ key: 'toasts', toasts, t, dismissToast, stopToastTimer \}\)/)
+})
+
+test('C3：在途 provider 状态走同一条 toast 通道，不再占第二个绝对定位盒', () => {
+  const source = moduleSource('toast-queue')
+  const surface = surfaceSource()
+  assert.match(source, /export function usePinnedStatus\(\{ text, active, showToast, dismissToast \}\)/, '常驻状态行由 hook 维护')
+  assert.match(source, /showToast\(text, \{ key: 'pinned-status', sticky: true \}\)/)
+  assert.match(source, /if \(!entry\.retry && !entry\.sticky\)/, '常驻行不参与 6 秒生命周期')
+  assert.match(source, /'data-pinned': entry\.sticky \? 'true' : undefined/, '常驻行有独立标记（只改外观不改定位）')
+  assert.match(surface, /usePinnedStatus\(\{\n\s+text: busy \|\| t\('toast\.loadingData'\),\n\s+active: imageryBusy \|\| terrainBusy,/)
+  assert.doesNotMatch(surface, /mv-busy-line/, '第二个底部绝对定位盒已移除')
+  const a11y = readRepoFile('src/client/ui/a11y-css.js')
+  assert.doesNotMatch(a11y, /\.mv-busy-line\{/, '旧定位规则已删除')
+  assert.match(a11y, /\.mv-toast\[data-pinned\]\{border-radius:var\(--mv-r-pill\);border-color:var\(--mv-line-strong\)\}/, '常驻行只覆盖外观')
+  // 单一通道 = 底部阶梯只由 --mv-toast-bottom 决定：任务卡按 3 个槽位让位。
+  const progress = readRepoFile('src/client/ui/task-progress-css.js')
+  assert.match(progress, /bottom:calc\(var\(--mv-toast-bottom\) \+ 3 \* 46px \+ 8px \+ env\(safe-area-inset-bottom,0px\)\)/, '桌面按三个槽位让位')
+  assert.match(progress, /@media \(max-width:420px\)\{\.mv-task-progress\{bottom:calc\(var\(--mv-viewport-inset,0px\) \+ max\(40px,env\(safe-area-inset-bottom\)\) \+ 3 \* 46px \+ 8px\)/, '窄屏收起 chrome 时按同一阶梯让位，不再硬编码 96px')
 })
 
 test('C8：页面隐藏时暂停默认渲染循环（保守修法，不动 requestRenderMode）', () => {

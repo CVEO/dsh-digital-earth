@@ -69,10 +69,10 @@ export const EXCEPTIONS = new Map([
   [
     'src/client/viewer/ViewerSurface.js',
     {
-      bytes: 135334,
-      maxBytes: 135334,
-      lines: 2843,
-      maxLines: 2843,
+      bytes: 135253,
+      maxBytes: 135253,
+      lines: 2842,
+      maxLines: 2842,
       expires: '2027-06-30',
       note: 'M3 scene-runtime extraction is still in progress (audit §六). The v1.8.0 audit slices landed in viewer/toast-queue.js, viewer/measure-session.js, viewer/layer-removal.js and viewer/viewport-keys.js; next slice: recent-directories menu wiring. Every landed slice lowers these caps.',
     },
@@ -109,7 +109,7 @@ export const EXCEPTIONS = new Map([
  * cannot quietly outlive the debt.
  */
 export const FUNCTION_EXCEPTIONS = new Map([
-  ['src/client/viewer/ViewerSurface.js#ViewerSurface', 2721],
+  ['src/client/viewer/ViewerSurface.js#ViewerSurface', 2720],
   ['src/client/scene/selection-tools.js#createSelectionSession', 598],
   ['src/client/analysis/engine.js#analyzeProfile', 577],
   ['src/client/ui/compare-panel.js#ComparePanel', 553],

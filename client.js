@@ -5931,7 +5931,7 @@ var LAYERS_CSS = `
   .mv-group-toggle{min-height:40px}
   .mv-layers .mv-group-actions .mv-icon-btn{width:var(--mv-h-touch);height:var(--mv-h-touch)}
   .mv-layer .mv-icon-btn{width:var(--mv-h-touch);height:var(--mv-h-touch)}
-  .mv-overlay-feature-act{width:var(--mv-h-touch);height:var(--mv-h-lg)}
+  .mv-overlay-feature-act{width:var(--mv-h-touch);height:var(--mv-h-touch)}
   .mv-row-menu .mv-menu-item{min-height:44px}
 }
 `;
@@ -6186,9 +6186,11 @@ var A11Y_CSS = `
    same neutralisation on engines without :has(). */
 .mv-root[data-mv-modal-open] :is(.mv-chrome,.mv-chrome.is-hidden,.mv-card,.mv-analysis,.mv-right,.mv-floating){backdrop-filter:none!important;filter:none!important;transform:none!important}
 .mv-root[data-mv-modal-open] :is(.mv-card,.mv-analysis,.mv-right,.mv-floating){overflow:visible!important}
-/* C3: the in-flight provider banner is its own status line, not a borrowed
-   measurement pill with an inline offset. */
-.mv-busy-line{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--mv-h-touch,44px) + 6px);z-index:var(--mv-z-panel);max-width:calc(100% - 24px);padding:6px 12px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-pill);background:var(--mv-glass-strong);color:var(--mv-text);font-size:var(--mv-fs-xl);box-shadow:var(--mv-shadow)}
+/* C3: the in-flight provider banner is a pinned row in the toast lane
+   (viewer/toast-queue.js sticky entry), so it inherits the lane's safe-area,
+   compact and collapsed-chrome offsets instead of hard-coding its own bottom.
+   Only its look differs: a pill radius and a stronger border. */
+.mv-toast[data-pinned]{border-radius:var(--mv-r-pill);border-color:var(--mv-line-strong)}
 `;
 
 // src/client/ui/task-progress-css.js
@@ -6207,7 +6209,7 @@ var TASK_PROGRESS_CSS = `
 .mv-task-progress-cancel:hover:not(:disabled){border-color:color-mix(in srgb,var(--mv-danger) 44%,var(--mv-line));background:color-mix(in srgb,var(--mv-danger) 10%,transparent);color:var(--mv-danger)}
 .mv-task-progress-cancel:disabled{opacity:.5;cursor:not-allowed}
 .mv-task-progress-cancel:focus-visible{outline:2px solid var(--mv-ring);outline-offset:2px}
-@media (max-width:420px){.mv-task-progress{bottom:calc(96px + env(safe-area-inset-bottom,0px));padding:8px 10px}.mv-task-progress-meta{display:none}}
+@media (max-width:420px){.mv-task-progress{bottom:calc(var(--mv-viewport-inset,0px) + max(40px,env(safe-area-inset-bottom)) + 3 * 46px + 8px);padding:8px 10px}.mv-task-progress-meta{display:none}}
 @media (prefers-reduced-motion:reduce){.mv-task-progress-bar.is-indet{width:38%;animation:none}}
 @media (forced-colors:active){.mv-task-progress{border:1px solid CanvasText}.mv-task-progress-track{border:1px solid CanvasText}.mv-task-progress-bar{background:Highlight}}
 `;
@@ -15709,9 +15711,11 @@ var QUEUE_LIMIT = 3;
 var LIFETIME_MS = 6e3;
 function enqueue(list, entry2) {
   const others = list.filter((item) => item.key !== entry2.key);
+  const sticky = others.filter((item) => item.sticky && !item.retry);
   const pinned = others.filter((item) => item.retry);
-  const rest = others.filter((item) => !item.retry);
-  return (entry2.retry ? [entry2, ...pinned, ...rest] : [...pinned, ...rest, entry2]).slice(0, QUEUE_LIMIT);
+  const rest = others.filter((item) => !item.retry && !item.sticky);
+  if (entry2.sticky && !entry2.retry) return [entry2, ...pinned, ...sticky.slice(1), ...rest].slice(0, QUEUE_LIMIT);
+  return [...entry2.retry ? [entry2] : [], ...pinned.filter((item) => item !== entry2), ...sticky, ...entry2.retry ? rest : [...rest, entry2]].slice(0, QUEUE_LIMIT);
 }
 function useToastQueue() {
   const [toasts, setToasts] = import_react10.default.useState([]);
@@ -15731,7 +15735,7 @@ function useToastQueue() {
     const entry2 = { text: text2, ...options, key: options.key ?? `toast-${seq.current += 1}` };
     stopToastTimer(entry2.key);
     setToasts((list) => enqueue(list, entry2));
-    if (!entry2.retry) timers.current.set(entry2.key, setTimeout(() => dismissToast(entry2.key), LIFETIME_MS));
+    if (!entry2.retry && !entry2.sticky) timers.current.set(entry2.key, setTimeout(() => dismissToast(entry2.key), LIFETIME_MS));
   }, [dismissToast, stopToastTimer]);
   import_react10.default.useEffect(() => () => {
     for (const timer of timers.current.values()) clearTimeout(timer);
@@ -15739,12 +15743,22 @@ function useToastQueue() {
   }, []);
   return { toasts, showToast, dismissToast, stopToastTimer };
 }
+function usePinnedStatus({ text: text2, active, showToast, dismissToast }) {
+  import_react10.default.useEffect(() => {
+    if (!active) {
+      dismissToast("pinned-status");
+      return;
+    }
+    showToast(text2, { key: "pinned-status", sticky: true });
+  }, [text2, active, showToast, dismissToast]);
+}
 function ToastStack({ toasts, t: t2, dismissToast, stopToastTimer }) {
   return toasts.map((entry2, index) => h4(
     "div",
     {
       key: entry2.key,
       className: "mv-toast",
+      "data-pinned": entry2.sticky ? "true" : void 0,
       role: "status",
       "aria-live": "polite",
       style: { "--mv-toast-index": index }
@@ -43534,6 +43548,12 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   const [terrainBusy, setTerrainBusy] = import_react72.default.useState(false);
   const [terrainError, setTerrainError] = import_react72.default.useState("");
   const [imageryBusy, setImageryBusy] = import_react72.default.useState(false);
+  usePinnedStatus({
+    text: busy || t2("toast.loadingData"),
+    active: imageryBusy || terrainBusy,
+    showToast,
+    dismissToast
+  });
   const [rasterFrames, setRasterFrames] = import_react72.default.useState({});
   const rasterFramesRef = import_react72.default.useRef({});
   const [meta, setMeta] = import_react72.default.useState(null);
@@ -45844,12 +45864,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       accessBusy,
       onAllowAccess: allowPathAccess,
       onDenyAccess: () => settleAccess({ allowed: false, message: t2("access.denied") })
-    }),
-    imageryBusy || terrainBusy ? h58(
-      "div",
-      { key: "busy", className: "mv-busy-line", role: "status", "aria-live": "polite" },
-      busy || t2("toast.loadingData")
-    ) : null
+    })
   );
 }
 

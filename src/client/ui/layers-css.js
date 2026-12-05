@@ -71,7 +71,7 @@ export const LAYERS_CSS = `
   .mv-group-toggle{min-height:40px}
   .mv-layers .mv-group-actions .mv-icon-btn{width:var(--mv-h-touch);height:var(--mv-h-touch)}
   .mv-layer .mv-icon-btn{width:var(--mv-h-touch);height:var(--mv-h-touch)}
-  .mv-overlay-feature-act{width:var(--mv-h-touch);height:var(--mv-h-lg)}
+  .mv-overlay-feature-act{width:var(--mv-h-touch);height:var(--mv-h-touch)}
   .mv-row-menu .mv-menu-item{min-height:44px}
 }
 `

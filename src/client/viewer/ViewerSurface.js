@@ -44,7 +44,7 @@ import { createPointerTools } from '../scene/pointer-tools.js'
 import { createMeasurePreview } from '../scene/measure-preview.js'
 import { createLayerRemoval } from './layer-removal.js'
 import { applyToolMode, clearAllMeasurements as clearAllMeasurementsIn, clearMeasure as clearMeasureIn, commitMeasurement as commitMeasurementIn, redrawMeasure as redrawMeasureIn } from './measure-session.js'
-import { ToastStack, useToastQueue } from './toast-queue.js'
+import { ToastStack, usePinnedStatus, useToastQueue } from './toast-queue.js'
 import { useViewportKeys, useVisibilityRenderLoop } from './viewport-keys.js'
 import { pickProfilePosition, pickSurfaceAt, pickSurfaceLocation } from '../scene/pick-surface.js'
 import { createProfileTool } from '../scene/profile-tool.js'
@@ -260,6 +260,15 @@ const TOOL_WINDOW_OF_MODE = {
       // of toasting on every automatic restore attempt.
       const [terrainError, setTerrainError] = React.useState('')
       const [imageryBusy, setImageryBusy] = React.useState(false)
+      // C3: the in-flight provider status is a sticky toast row in the single
+      // overlay lane (see viewer/toast-queue.js usePinnedStatus), so it cannot
+      // overlap the toast stack the way a second absolute pill did.
+      usePinnedStatus({
+        text: busy || t('toast.loadingData'),
+        active: imageryBusy || terrainBusy,
+        showToast,
+        dismissToast,
+      })
       const [rasterFrames, setRasterFrames] = React.useState({})
       const rasterFramesRef = React.useRef({})
       const [meta, setMeta] = React.useState(null)
@@ -2826,16 +2835,6 @@ const TOOL_WINDOW_OF_MODE = {
           onAllowAccess: allowPathAccess,
           onDenyAccess: () => settleAccess({ allowed: false, message: t('access.denied') }),
         }),
-        imageryBusy || terrainBusy
-          // C3: show the specific in-flight reason ("正在加载地形…") instead of one
-          // generic label for every provider swap; the generic line is only the
-          // fallback when no caller supplied text. role=status announces it.
-          ? h(
-            'div',
-            { key: 'busy', className: 'mv-busy-line', role: 'status', 'aria-live': 'polite' },
-            busy || t('toast.loadingData'),
-          )
-          : null,
       )
     }
 
