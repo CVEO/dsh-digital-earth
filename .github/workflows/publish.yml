@@ -74,7 +74,8 @@ jobs:
         # 与 ci.yml 相同：真实打包 → 解包 → 检查随包资源 → import 宿主入口。
         run: |
           set -euo pipefail
-          DEST="$(mktemp -d)"
+          DEST=".package-smoke-$$"
+          mkdir -p "$DEST"
           TARBALL=""
           cleanup() {
             rm -rf "$DEST"
