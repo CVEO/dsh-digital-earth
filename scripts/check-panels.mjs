@@ -8,9 +8,11 @@
  * labels, a panel that is not kept mounted while inactive, or the old 7-entry
  * toolbar creeping back.
  */
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { scanPersistence } from './persistence-scan.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const problems = []
@@ -108,9 +110,60 @@ for (const rel of walk('src/client').filter((file) => file.endsWith('.js'))) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Storage persistence contract (ratcheted).
+//
+// The audit's fourth blind spot is fake persistence: a value saved into
+// localStorage that nothing ever reads back, a persisted state field nothing
+// consumes, a shared size slot, or a second key silently shadowing the kernel
+// width. The scan itself lives in scripts/persistence-scan.mjs so it is unit
+// tested; the stock cases are frozen in scripts/panels-baseline.json and any
+// new one fails this gate.
+const BASELINE_PATH = join(root, 'scripts/panels-baseline.json')
+const clientFiles = walk('src/client')
+  .filter((rel) => rel.endsWith('.js'))
+  .map((rel) => ({ rel: rel.replaceAll('\\', '/'), text: readFileSync(join(root, rel), 'utf8') }))
+const { storage, findings: persistFindings } = scanPersistence(clientFiles)
+const findings = [...persistFindings]
+
+const baseline = (() => {
+  try {
+    return JSON.parse(readFileSync(BASELINE_PATH, 'utf8'))
+  } catch {
+    return null
+  }
+})()
+const uniqueFindings = [...new Set(findings)].sort()
+if (process.argv.includes('--update-baseline')) {
+  const payload = {
+    generatedAt: new Date().toISOString(),
+    counts: { storageKeys: storage.size, findings: uniqueFindings.length },
+    findings: uniqueFindings,
+  }
+  writeFileSync(BASELINE_PATH, `${JSON.stringify(payload, null, 2)}\n`)
+  console.log(`panels baseline: frozen ${payload.counts.findings} persistency finding(s) over ${payload.counts.storageKeys} storage key(s) at ${payload.generatedAt}`)
+} else {
+  const frozen = new Set(baseline?.findings ?? [])
+  if (!baseline) problems.push('scripts/panels-baseline.json is missing - run node scripts/check-panels.mjs --update-baseline once')
+  if (process.argv.includes('--report')) {
+    for (const finding of uniqueFindings) console.log(`PERSIST ${frozen.has(finding) ? 'frozen' : 'NEW   '} ${finding}`)
+  } else {
+    for (const finding of uniqueFindings) {
+      if (!frozen.has(finding)) problems.push(`NEW persistency finding: ${finding}`)
+    }
+  }
+  for (const key of frozen) {
+    if (!uniqueFindings.includes(key)) console.warn(`check-panels: STALE ${key} - no longer present; drop it with --update-baseline`)
+  }
+}
+
 if (problems.length) {
   console.error(`check-panels: ${problems.length} problem(s)`)
   for (const problem of problems) console.error(`  - ${problem}`)
   process.exit(1)
 }
 console.log('check-panels: single rail, 5 destinations, master-detail and persistence intact')
+if (!process.argv.includes('--update-baseline')) {
+  const staleCount = [...(baseline?.findings ?? [])].filter((key) => !uniqueFindings.includes(key)).length
+  console.log(`check-panels: ${storage.size} storage key(s) read/written in pairs - ${uniqueFindings.length - staleCount} baselined persistency finding(s)${staleCount ? `, ${staleCount} stale` : ''}`)
+}

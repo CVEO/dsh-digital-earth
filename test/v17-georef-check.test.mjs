@@ -58,9 +58,15 @@ test('i18n：世界定位提示中英齐全', () => {
     assert.equal(typeof MESSAGES.zh[key], 'string', `缺少 zh ${key}`)
     assert.equal(typeof MESSAGES.en[key], 'string', `缺少 en ${key}`)
   }
-  // The message must point at the data-side fix instead of promising a rewrite.
-  assert.match(MESSAGES.zh['toast.notGeoreferenced'], /georef-osgb/)
-  assert.match(MESSAGES.en['toast.notGeoreferenced'], /georef-osgb/)
+  // The message must point at the data-side fix instead of promising a rewrite,
+  // and must stay in operator language: no internal script or ECEF vocabulary
+  // (the tool itself stays documented in README only).
+  const zhText = MESSAGES.zh['toast.notGeoreferenced']
+  const enText = MESSAGES.en['toast.notGeoreferenced']
+  assert.doesNotMatch(zhText, /georef-osgb|EFEC|ECEF|transform|README/)
+  assert.doesNotMatch(enText, /georef-osgb|EFEC|ECEF|transform|README/)
+  assert.match(zhText, /数据提供方/)
+  assert.match(enText, /data provider/i)
 })
 
 test('README/CHANGELOG 记录一次性修复工具，插件运行时不读 sidecar', () => {

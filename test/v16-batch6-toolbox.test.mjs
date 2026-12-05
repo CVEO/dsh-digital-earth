@@ -181,9 +181,9 @@ test('i18n：新文案中英齐全，五个分组标签不再带层级后缀', (
   assert.equal(MESSAGES.en['layers.tab.surface'], 'Surface')
   assert.equal(MESSAGES.zh['layers.tab.map'], undefined)
   assert.equal(MESSAGES.en['layers.tab.map'], undefined)
-  // 卡片与工具栏同名 —— 管理的就是一个「场景」。
-  assert.equal(MESSAGES.zh['btn.layers'], '场景')
-  assert.equal(MESSAGES.zh['layers.title'], '场景')
+  // 卡片与工具栏同名 —— 管理的就是一个「图层」。
+  assert.equal(MESSAGES.zh['btn.layers'], '图层')
+  assert.equal(MESSAGES.zh['layers.title'], '图层')
   // The annotation entry reads annotation.* copy: it must reach the merged catalog.
   for (const locale of ['zh', 'en']) {
     assert.equal(MESSAGES[locale]['annotation.tool'], ANNOTATION_MESSAGES[locale]['annotation.tool'])

@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-05T18:29:18.362Z",
+  "counts": {
+    "storageKeys": 10,
+    "findings": 10
+  },
+  "findings": [
+    "panel state field 'objectSeq' is persisted but never read outside panel-state.js",
+    "second panel width truth: 'mv.panel-sizes.v1' in src/client/ui/resizable.js shadows the panel kernel width",
+    "second panel width truth: 'mv.panel.pos.v1' in src/client/ui/floating.js shadows the panel kernel width",
+    "shared panel-size slot 'tool-window' in src/client/ui/tool-window.js cannot distinguish tool windows",
+    "src/client/ui/cards.js saves floating geometry under a storage key but restoreSaved is false",
+    "src/client/ui/layers-panel.js saves floating geometry under a storage key but restoreSaved is false",
+    "src/client/ui/scene-details.js saves floating geometry under a storage key but restoreSaved is false",
+    "src/client/ui/tool-window.js saves floating geometry under a storage key but restoreSaved is false",
+    "src/client/ui/tools-panel.js saves floating geometry under a storage key but restoreSaved is false",
+    "src/client/ui/vector-card.js saves floating geometry under a storage key but restoreSaved is false"
+  ]
+}

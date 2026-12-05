@@ -431,7 +431,9 @@ test('client 显示：停靠 / 真全屏（DOM Fullscreen API），不再重复�
   assert.match(client, /addEventListener\('fullscreenchange'/)
   assert.match(client, /\.mv-root:fullscreen\{position:fixed;inset:0;width:100vw;height:100vh/)
   assert.doesNotMatch(client, /btn\.immersive/)
-  assert.match(client, /\.mv-btn:focus-visible\{outline:2px solid var\(--mv-accent\);outline-offset:1px\}/)
+  // 焦点环统一走 --mv-ring 令牌（并发时不再散落 accent 字面量），且覆盖面包含按钮。
+  assert.match(client, /\.mv-btn:focus-visible\{outline:2px solid var\(--mv-ring\)/)
+  assert.match(client, /:where\(button,input,select,textarea,summary\):focus-visible\{outline:2px solid var\(--mv-ring\)/)
 })
 
 test('client 窄宽 dock：420px 容器查询收起分隔符并收窄图层卡', () => {

@@ -130,7 +130,7 @@ export function createAnalysisEngine(deps) {
         if (withData < ANALYSIS_MIN_SAMPLES) {
           throw new Error(
             heightMode === 'terrain'
-              ? 'analysis: [no_height_data] 地形没有返回可采样的高程。next: 在「地图」Tab 打开地形，或改用 source="tiles" 的 mesh 图层。'
+              ? 'analysis: [no_height_data] 地形没有返回可采样的高程。next: 加载地形数据后，或改用 source="tiles" 的 mesh 图层。'
               : 'analysis: [no_height_data] 所选图层没有返回可采样的表面高程（3DGS 不提供表面高程）。next: 选择 source="terrain" 并加载地形，或改用 mesh 3D Tiles 图层。',
           )
         }
@@ -251,7 +251,7 @@ export function createAnalysisEngine(deps) {
         if (!eyeSample) {
           throw new Error(
             heightMode === 'terrain'
-              ? 'analysis: [no_height_data] 观察点没有可采样的地形高程。next: 在「地图」Tab 打开地形后重试。'
+              ? 'analysis: [no_height_data] 观察点没有可采样的地形高程。next: 加载地形数据后重试。'
               : 'analysis: [no_height_data] 观察点没有可采样的 3D 表面高程（3DGS 不提供表面高程，或该点不在 mesh 覆盖范围内）。next: 改用地形模式，或把观察点移到 mesh 覆盖范围内。',
           )
         }
@@ -277,7 +277,7 @@ export function createAnalysisEngine(deps) {
         if (withData < ANALYSIS_MIN_SAMPLES || points.length === 0) {
           throw new Error(
             heightMode === 'terrain'
-              ? 'analysis: [no_height_data] 地形没有返回可采样的高程。next: 在「地图」Tab 打开地形后重试。'
+              ? 'analysis: [no_height_data] 地形没有返回可采样的高程。next: 加载地形数据后重试。'
               : 'analysis: [no_height_data] 所选图层没有返回可采样的表面高程（3DGS 不提供表面高程）。next: 选择 source="terrain" 并加载地形，或改用 mesh 3D Tiles 图层。',
           )
         }
@@ -378,7 +378,7 @@ export function createAnalysisEngine(deps) {
         const floodSource = args.source === 'surface' ? 'surface' : 'terrain'
         if (floodSource === 'terrain' && !sampler.hasRealTerrain()) {
           throw new Error(
-            'analysis: [no_height_data] 淹没默认使用地形，但当前没有加载地形。next: 在「地图」Tab 打开地形；或用 source="surface" 对 3D Tiles 表面做近似（含屋顶/植被，非严格地面）。',
+            'analysis: [no_height_data] 淹没默认使用地形，但当前没有加载地形。next: 先加载地形数据；或用 source="surface" 对 3D Tiles 表面做近似（含屋顶/植被，非严格地面）。',
           )
         }
         if (floodSource === 'surface' && (!layer || layer.visible === false || !layer.tileset)) {
@@ -408,7 +408,7 @@ export function createAnalysisEngine(deps) {
           throw new Error(
             floodSource === 'surface'
               ? 'analysis: [no_height_data] 3D 表面没有返回可采样的高程（3DGS 不提供表面高程）。next: 改用 source="terrain" 并加载地形，或加载 mesh 3D Tiles。'
-              : 'analysis: [no_height_data] 地形没有返回可采样的高程。next: 在「地图」Tab 打开地形后重试，或改用 source="surface" 做近似。',
+              : 'analysis: [no_height_data] 地形没有返回可采样的高程。next: 加载地形数据后重试，或改用 source="surface" 做近似。',
           )
         }
         clearAnalysis()

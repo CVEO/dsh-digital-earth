@@ -137,7 +137,7 @@ test('B4 版本：package.json 为合法 semver，未新增依赖/未改 scripts
   assert.equal(pkg.scripts?.test, 'node --test')
   assert.equal(
     pkg.scripts?.check,
-    'node --check index.js && node --check client.js && npm run build:client -- --check && node scripts/check-size.mjs && node scripts/check-i18n.mjs && node scripts/check-tokens.mjs && node scripts/check-a11y.mjs && node scripts/check-panels.mjs && node --test',
+    'node --check index.js && node --check client.js && npm run build:client -- --check && node scripts/check-size.mjs && node scripts/check-i18n.mjs && node scripts/check-tokens.mjs && node scripts/check-dead-code.mjs && node scripts/check-a11y.mjs && node scripts/check-panels.mjs && node --test',
   )
   // 发布白名单不包含测试与 QA 资料。
   assert.ok(!(pkg.files ?? []).some((name) => name.startsWith('test/')), 'files 不应包含 test/')

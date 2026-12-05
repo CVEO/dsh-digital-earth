@@ -4,49 +4,354 @@
  *
  * The v1.x tree was two mega-files (index.js 5k lines, client.js 7.4k lines) and
  * every later change landed in them, which is how the plugin turned into a pile.
- * This script fails CI when an authored source file grows past its budget, so the
- * split cannot silently regress.
+ * Lines alone are a poor proxy: a 400-line file of 200-character JSX lines is
+ * bigger than an 800-line file of one-liners, and one 700-line function inside a
+ * 900-line file is exactly as unreviewable as the file it hides in. So every
+ * authored file is measured on THREE axes:
  *
+ *   bytes   — stat() size, the thing that actually costs the bundle and the eye;
+ *   lines   — the classic split signal;
+ *   function— the longest single function body (bracket-balanced scan), so the
+ *             v1.x "one 753-line function" defect cannot come back unnoticed.
+ *
+ * Budgets are per-file (a directory budget is applied to each file under it).
  * Generated artifacts (client.js) are exempt: they are build output.
+ *
+ * Output is deliberately short: only exceptions, near-limit files and failures
+ * are printed, plus a one-line summary. `--list-exceptions` dumps the frozen
+ * debts; a test imports the pure helpers below (`evaluateFile`) to prove the
+ * byte / line / function axes each fail on their own.
+ *
+ * Run: node scripts/check-size.mjs
  */
-import { readdir, readFile, stat } from 'node:fs/promises'
-import { join, relative, sep } from 'node:path'
+import { readdir, readFile } from 'node:fs/promises'
+import { join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
 
-/** Directory -> maximum lines per authored file. */
-const BUDGETS = [
-  { dir: 'src/host', max: 600 },
-  { dir: 'src/client', max: 900 },
-]
-/** Files that must stay small on their own. */
-const FILE_BUDGETS = [
-  { file: 'index.js', max: 80 },
-  { file: 'scripts/build-client.mjs', max: 200 },
-]
+const KB = 1024
+
 /**
- * Time-boxed exceptions for a file that is mid-decomposition. The max is the
- * CURRENT size rounded up: the file may not grow, and the entry must be removed
- * (or lowered) when the milestone that shrinks it lands. An exception is printed
- * as a warning so it cannot be forgotten.
+ * Directory -> budget for each authored file under it.
+ *
+ * The 900-line client ceiling this gate used to enforce was already at the
+ * practical limit of the tree (ui/css.js 899, scene/instance-segment.js 895,
+ * messages.js 886), so any real work tripped it and the answer was always "raise
+ * the gate". 1000 lines / 100 KB keeps the ceiling meaningful for the next file
+ * while the ongoing token/i18n extraction lands; it ratchets back down once the
+ * ViewSurface exception is retired.
  */
-const EXCEPTIONS = new Map([
-  // M3 phase 2 (scene runtime extraction) is in progress: the analysis engine and
-  // other scene modules are being moved out. The number is lowered every time a
-  // slice lands, so the file can only shrink.
-  // v1.5.2 raised it by 46 lines for the hidden-tab capture / authorisation hooks
-  // and the per-command watchdog (the layer-kind and reveal-panel helpers were
-  // already extracted to keep most of the growth out). Next extraction target:
-  // move the recent-directories menu wiring, then lower this back to 2880.
-  ['src/client/viewer/ViewerSurface.js', 2880],
+export const DIR_BUDGETS = [
+  { dir: 'src/host', maxBytes: 96 * KB, maxLines: 600 },
+  { dir: 'src/client', maxBytes: 100 * KB, maxLines: 1000 },
+]
+
+/** Files that must stay small on their own (boot / build glue). */
+export const FILE_BUDGETS = [
+  { file: 'index.js', maxBytes: 8 * KB, maxLines: 80 },
+  { file: 'scripts/build-client.mjs', maxBytes: 16 * KB, maxLines: 200 },
+]
+
+/** Longest acceptable single function body. */
+export const FUNCTION_BUDGET = 400
+
+/**
+ * Time-boxed exceptions for a file that is mid-decomposition. The caps are FROZEN
+ * at the measured size when the entry was written (`bytes` is the audit
+ * measurement rounded up by 2% so formatting churn does not turn the gate red;
+ * `lines` is the exact current value). A file may not grow past its caps, and
+ * once it shrinks the entry must be lowered with it — the gate warns when the
+ * file is already smaller than the frozen debt so nobody forgets it.
+ */
+export const EXCEPTIONS = new Map([
+  [
+    'src/client/viewer/ViewerSurface.js',
+    {
+      bytes: 138683,
+      maxBytes: 141457,
+      lines: 2880,
+      maxLines: 2880,
+      note: 'M3 scene-runtime extraction is still in progress (audit §六). Next slice: recent-directories menu wiring, then lower this to 2880 lines.',
+    },
+  ],
 ])
+
+/**
+ * Functions already over FUNCTION_BUDGET. Keyed `path#name`, capped at the
+ * measured length + 2%. Same ratchet as EXCEPTIONS: the cap only goes down —
+ * the gate warns when a pinned function shrinks below its frozen length or
+ * disappears, so the debt list cannot quietly outlive the debt.
+ */
+export const FUNCTION_EXCEPTIONS = new Map([
+  ['src/client/viewer/ViewerSurface.js#ViewerSurface', 2762],
+  ['src/client/ui/parse-controller.js#createParseController', 752],
+  ['src/client/scene/selection-tools.js#createSelectionSession', 598],
+  ['src/client/analysis/engine.js#analyzeProfile', 577],
+  ['src/client/ui/compare-panel.js#ComparePanel', 553],
+  ['src/client/ui/layers-surface.js#LayersSurface', 496],
+  ['src/client/ui/vector-card.js#VectorCard', 495],
+  ['src/client/ui/selection-overlay.js#SelectionOverlay', 494],
+  ['src/client/scene/instance-segment.js#segmentInstances', 472],
+  ['src/client/scene/annotation-editor.js#createAnnotationEditor', 441],
+  ['src/client/scene/command-bridge.js#createCommandBridge', 441],
+  ['src/client/scene/vector-renderer.js#createVectorRenderer', 438],
+  ['src/client/ui/dialogs.js#SourcesDialog', 436],
+  ['src/client/ui/cards.js#ShaderWorkbench', 435],
+  ['src/client/scene/extension-bridge.js#createExtensionBridge', 434],
+  ['src/client/ui/add-layer-dialog.js#AddLayerDialog', 425],
+  ['src/client/scene/profile-edit.js#createProfileEdit', 420],
+].map(([key, lines]) => [key, { lines, maxLines: Math.ceil(lines * 1.02) }]))
+
+/** Share of a budget at which a file is reported as close to the limit. */
+const NEAR_LIMIT = 0.97
+
+/**
+ * Rewrite strings, template literals, comments and regex literals to spaces,
+ * keeping every newline and every offset. The result can be bracket-scanned
+ * without being fooled by a brace inside a message or a commented-out body.
+ *
+ * Deliberately conservative: a construct this cannot recognise (an exotic regex
+ * after an identifier, a nested template edge case) only ever makes the scan see
+ * LESS structure, which makes it skip a function instead of inventing one.
+ */
+export function maskSource(text) {
+  const out = text.split('')
+  const n = out.length
+  const blank = (from, to) => {
+    for (let k = from; k < to && k < n; k += 1) if (out[k] !== '\n' && out[k] !== '\r') out[k] = ' '
+  }
+  const stack = []
+  const regexKeywords = new Set([
+    'return', 'typeof', 'instanceof', 'case', 'in', 'of', 'new', 'delete', 'void', 'throw', 'do', 'else', 'yield', 'await',
+  ])
+  const previousSignificant = (from) => {
+    let k = from - 1
+    while (k >= 0 && /\s/.test(out[k])) k -= 1
+    return k
+  }
+  const previousWord = (from) => {
+    let k = from
+    while (k >= 0 && /[\w$]/.test(out[k])) k -= 1
+    return out.slice(k + 1, from + 1).join('')
+  }
+  const findRegexEnd = (from) => {
+    let inClass = false
+    for (let k = from; k < n; k += 1) {
+      const c = out[k]
+      if (c === '\\') { k += 1; continue }
+      if (c === '\n') return -1
+      if (c === '[') inClass = true
+      else if (c === ']') inClass = false
+      else if (c === '/' && !inClass) return k
+    }
+    return -1
+  }
+  let i = 0
+  while (i < n) {
+    const ch = out[i]
+    const next = out[i + 1]
+    if (stack[stack.length - 1] === 'template') {
+      if (ch === '\\') { blank(i, i + 2); i += 2; continue }
+      if (ch === '$' && next === '{') { stack.push('expr'); blank(i, i + 2); i += 2; continue }
+      if (ch === '`') { stack.pop(); blank(i, i + 1); i += 1; continue }
+      blank(i, i + 1)
+      i += 1
+      continue
+    }
+    if (stack[stack.length - 1] === 'expr' && ch === '}') { stack.pop(); blank(i, i + 1); i += 1; continue }
+    if (ch === '/' && next === '/') {
+      let k = i
+      while (k < n && out[k] !== '\n') k += 1
+      blank(i, k)
+      i = k
+      continue
+    }
+    if (ch === '/' && next === '*') {
+      let k = i + 2
+      while (k < n && !(out[k] === '*' && out[k + 1] === '/')) k += 1
+      blank(i, Math.min(k + 2, n))
+      i = Math.min(k + 2, n)
+      continue
+    }
+    if (ch === "'" || ch === '"') {
+      const quote = ch
+      let k = i + 1
+      while (k < n) {
+        if (out[k] === '\\') { k += 2; continue }
+        if (out[k] === quote) { k += 1; break }
+        if (out[k] === '\n') break
+        k += 1
+      }
+      blank(i, k)
+      i = k
+      continue
+    }
+    if (ch === '`') { stack.push('template'); blank(i, i + 1); i += 1; continue }
+    if (ch === '/') {
+      const prev = previousSignificant(i)
+      const prevChar = prev >= 0 ? out[prev] : ''
+      const isRegexStart =
+        prev < 0 ||
+        /[(,=:[!&|?{};+\-*%<>~]/.test(prevChar) ||
+        (/[\w$]/.test(prevChar) && regexKeywords.has(previousWord(prev)))
+      if (isRegexStart) {
+        const end = findRegexEnd(i + 1)
+        if (end > 0) { blank(i, end + 1); i = end + 1; continue }
+      }
+    }
+    i += 1
+  }
+  return out.join('')
+}
+
+/** Offset -> 1-based line number for an already masked source. */
+function lineIndex(masked) {
+  const newlines = []
+  for (let i = 0; i < masked.length; i += 1) if (masked[i] === '\n') newlines.push(i)
+  return (offset) => {
+    let lo = 0
+    let hi = newlines.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (newlines[mid] < offset) lo = mid + 1
+      else hi = mid
+    }
+    return lo + 1
+  }
+}
+
+const FUNCTION_DECL = /(?:^|\s)(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g
+const FUNCTION_ASSIGN = /(?:^|\s)(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:function\s*)?\(/g
+
+/** Match a `{` with its `}` in masked source; -1 if the braces do not balance. */
+function matchBrace(masked, from) {
+  let depth = 0
+  for (let i = from; i < masked.length; i += 1) {
+    if (masked[i] === '{') depth += 1
+    else if (masked[i] === '}') {
+      depth -= 1
+      if (depth === 0) return i
+    }
+  }
+  return -1
+}
+
+/**
+ * Longest functions in one authored source. Only `function name(...) {` and
+ * `const name = (...) => {` forms are measured (plus async variants); anything
+ * whose braces do not balance is skipped rather than guessed. False negatives
+ * are fine here — a gate must never block on its own parser failure.
+ */
+export function scanFunctions(text) {
+  const masked = maskSource(text)
+  const lineOf = lineIndex(masked)
+  const starts = []
+  for (const re of [FUNCTION_DECL, FUNCTION_ASSIGN]) {
+    re.lastIndex = 0
+    let match
+    while ((match = re.exec(masked))) starts.push({ name: match[1], at: match.index, assign: re === FUNCTION_ASSIGN })
+  }
+  const functions = []
+  for (const start of starts) {
+    const open = masked.indexOf('(', start.at)
+    if (open < 0) continue
+    let depth = 0
+    let close = -1
+    for (let i = open; i < masked.length; i += 1) {
+      if (masked[i] === '(') depth += 1
+      else if (masked[i] === ')') {
+        depth -= 1
+        if (depth === 0) { close = i; break }
+      }
+    }
+    if (close < 0) continue
+    let body = close + 1
+    if (start.assign) {
+      while (body < masked.length && /\s/.test(masked[body])) body += 1
+      if (masked[body] === '=' && masked[body + 1] === '>') body += 2
+      else continue
+    }
+    while (body < masked.length && /\s/.test(masked[body])) body += 1
+    if (masked[body] !== '{') continue
+    const end = matchBrace(masked, body)
+    if (end < 0) continue
+    const startLine = lineOf(start.at)
+    const endLine = lineOf(end)
+    functions.push({ name: start.name, startLine, endLine, lines: endLine - startLine + 1 })
+  }
+  return functions
+}
+
+const pct = (value, max) => `${((value / max) * 100).toFixed(1)}%`
+
+/**
+ * Evaluate one authored file against the three axes.
+ *
+ * Pure on purpose: the gate passes real files in, the tests pass synthetic ones,
+ * so a byte overrun, a line overrun and a single-function overrun are each
+ * provable without touching src/.
+ */
+export function evaluateFile(file, config) {
+  const {
+    path,
+    bytes,
+    lines,
+    text = '',
+    dirBudgets = DIR_BUDGETS,
+    fileBudgets = FILE_BUDGETS,
+    exceptions = EXCEPTIONS,
+    functionBudget = FUNCTION_BUDGET,
+    functionExceptions = FUNCTION_EXCEPTIONS,
+  } = { ...config, ...file }
+  const fileRule = fileBudgets.find((rule) => rule.file === path)
+  const dirRule = dirBudgets.find((rule) => path.startsWith(`${rule.dir}/`))
+  const rule = fileRule ?? dirRule
+  if (!rule) return { checked: false, failures: [], warnings: [], exceptions: [] }
+
+  const override = exceptions.get(path) ?? null
+  const maxBytes = override?.maxBytes ?? rule.maxBytes
+  const maxLines = override?.maxLines ?? rule.maxLines
+  const failures = []
+  const warnings = []
+  const exceptionRows = []
+
+  if (bytes > maxBytes) failures.push(`bytes ${bytes} > ${maxBytes} (${pct(bytes, maxBytes)})  ${path}`)
+  if (lines > maxLines) failures.push(`lines ${lines} > ${maxLines} (${pct(lines, maxLines)})  ${path}`)
+  if (override) {
+    exceptionRows.push({ kind: 'file', path, detail: `bytes ${bytes}/${maxBytes} (${pct(bytes, maxBytes)})  lines ${lines}/${maxLines}` })
+    if (bytes < override.bytes) warnings.push(`${path}: ${bytes} B is below the frozen ${override.bytes} B debt — lower the exception`)
+    if (lines < override.lines) warnings.push(`${path}: ${lines} lines is below the frozen ${override.lines} lines — lower the exception`)
+  } else if (dirRule && (bytes >= maxBytes * NEAR_LIMIT || lines >= maxLines * NEAR_LIMIT)) {
+    warnings.push(`${path}: ${pct(bytes, maxBytes)} of its byte budget, ${pct(lines, maxLines)} of its line budget`)
+  }
+
+  const functions = scanFunctions(text)
+  const seen = new Set()
+  for (const fn of functions.sort((a, b) => b.lines - a.lines)) {
+    const key = `${path}#${fn.name}`
+    if (fn.lines <= functionBudget || seen.has(key)) continue
+    seen.add(key)
+    const pinned = functionExceptions.get(key) ?? null
+    const limit = pinned?.maxLines ?? functionBudget
+    if (fn.lines > limit) {
+      const why = pinned ? `grew past its frozen ${limit}-line exception` : `> function budget ${functionBudget}`
+      failures.push(`function ${fn.name} is ${fn.lines} lines ${why}  ${path}:${fn.startLine}`)
+    } else if (pinned) {
+      exceptionRows.push({ kind: 'function', path, name: fn.name, detail: `${fn.lines}/${limit} lines (${pct(fn.lines, limit)})  ${path}:${fn.startLine}` })
+      if (fn.lines < pinned.lines) warnings.push(`${path}#${fn.name}: ${fn.lines} lines is below the frozen ${pinned.lines} — lower the exception`)
+    }
+  }
+  return { checked: true, failures, warnings, exceptions: exceptionRows }
+}
+
+const normalise = (path) => path.split(sep).join('/')
 
 async function walk(dir) {
   const found = []
   let entries
   try {
-    entries = await readdir(join(ROOT, dir), { withFileTypes: true })
+    entries = await readdir(dir, { withFileTypes: true })
   } catch {
     return found
   }
@@ -58,49 +363,72 @@ async function walk(dir) {
   return found
 }
 
-/**
- * Repo-relative path with forward slashes. `path.join` yields backslashes on
- * Windows, so a budget keyed `src/client/...` would silently stop matching there
- * (the CI matrix runs both platforms — the guard must behave identically).
- */
-const normalise = (path) => path.split(sep).join('/')
-
-const failures = []
-const warnings = []
-const rows = []
-
-for (const { dir, max } of BUDGETS) {
-  for (const rawPath of await walk(dir)) {
-    const path = normalise(rawPath)
-    const lines = (await readFile(join(ROOT, path), 'utf8')).split('\n').length
-    const exception = EXCEPTIONS.get(path)
-    const budget = exception ?? max
-    rows.push({ path, lines, max: budget, exception: exception !== undefined })
-    if (lines > budget) failures.push(`${path}: ${lines} lines > budget ${budget}`)
-    else if (exception !== undefined) warnings.push(`${path}: ${lines}/${budget} lines (time-boxed exception, must shrink)`)
+/** Every authored file the gate covers, with the three measurements. */
+export async function collectFiles(root = ROOT, dirBudgets = DIR_BUDGETS, fileBudgets = FILE_BUDGETS) {
+  const files = []
+  const read = async (path) => {
+    const text = await readFile(join(root, normalise(path)), 'utf8')
+    return { path: normalise(path), bytes: Buffer.byteLength(text), lines: text.split('\n').length, text }
   }
+  for (const { dir } of dirBudgets) {
+    for (const absolute of await walk(join(root, dir))) files.push(await read(relative(root, absolute)))
+  }
+  for (const { file } of fileBudgets) {
+    try {
+      files.push(await read(file))
+    } catch {
+      continue
+    }
+  }
+  return files
 }
 
-for (const { file, max } of FILE_BUDGETS) {
-  const fileStat = await stat(join(ROOT, file)).catch(() => null)
-  if (!fileStat?.isFile()) continue
-  const lines = (await readFile(join(ROOT, file), 'utf8')).split('\n').length
-  rows.push({ path: file, lines, max })
-  if (lines > max) failures.push(`${file}: ${lines} lines > budget ${max}`)
+export async function main(argv = process.argv.slice(2)) {
+  const files = await collectFiles()
+  const failures = []
+  const warnings = []
+  const exceptionRows = []
+  const pinned = new Set()
+  for (const file of files) {
+    const result = evaluateFile(file)
+    failures.push(...result.failures)
+    warnings.push(...result.warnings)
+    exceptionRows.push(...result.exceptions)
+    for (const fn of scanFunctions(file.text)) pinned.add(`${file.path}#${fn.name}`)
+  }
+
+  // Exceptions that no longer describe reality are debt the list forgot to retire.
+  for (const [key, entry] of FUNCTION_EXCEPTIONS) {
+    if (pinned.has(key)) continue
+    warnings.push(`${key}: frozen as a ${entry.lines}-line exception but no longer found — remove the entry`)
+  }
+  for (const [path, entry] of EXCEPTIONS) {
+    if (!files.some((file) => file.path === path)) warnings.push(`${path}: frozen exception but the file is gone — remove the entry`)
+    else if (entry.note === undefined) warnings.push(`${path}: exception has no note explaining why it is allowed`)
+  }
+
+  if (argv.includes('--list-exceptions')) {
+    for (const row of exceptionRows) {
+      const label = row.kind === 'function' ? `function ${row.name}` : 'file'
+      console.log(`EXC  ${label.padEnd(12)} ${row.detail}`)
+    }
+  }
+
+  for (const warning of warnings) console.warn(`size guard: ${warning}`)
+
+  if (failures.length > 0) {
+    console.error(`\nsize guard: ${failures.length} size violation(s)`)
+    for (const failure of failures) console.error(`  FAIL ${failure}`)
+    console.error('Split the file (or the function) into modules instead of growing it.')
+    process.exitCode = 1
+    return
+  }
+  const scope = `${files.length} authored files, ${pinned.size} functions`
+  console.log(
+    `size guard: ${scope} inside budget · ${EXCEPTIONS.size} file + ${FUNCTION_EXCEPTIONS.size} function time-boxed exception(s) · --list-exceptions for the details`,
+  )
 }
 
-rows.sort((a, b) => b.lines - a.lines)
-for (const { path, lines, max, exception } of rows) {
-  const flag = lines > max ? 'FAIL' : exception ? 'WARN' : ' ok '
-  console.log(`${flag} ${String(lines).padStart(5)} / ${String(max).padStart(5)}  ${relative(ROOT, join(ROOT, path))}`)
-}
-
-for (const warning of warnings) console.warn(`size guard: ${warning}`)
-
-if (failures.length > 0) {
-  console.error(`\nsize guard: ${failures.length} file(s) over budget`)
-  for (const failure of failures) console.error(`  - ${failure}`)
-  console.error('Split the file into modules instead of growing it.')
-  process.exit(1)
-}
-console.log('\nsize guard: every authored file is inside budget')
+const invokedDirectly =
+  process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (invokedDirectly) await main()

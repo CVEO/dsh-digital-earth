@@ -65,7 +65,7 @@ test('toolbar loses the brand card and exposes the hide action + shortcut hint',
 
 test('CSS makes the toolbar and dock one surface with one border and shadow', () => {
   const css = read('src/client/ui/css.js')
-  assert.match(css, /\.mv-chrome\{[^}]*background:var\(--mv-glass\)[^}]*border:\.5px solid var\(--mv-line\)[^}]*border-radius:14px[^}]*box-shadow/)
+  assert.match(css, /\.mv-chrome\{[^}]*background:var\(--mv-glass\)[^}]*border:\.5px solid var\(--mv-line\)[^}]*border-radius:var\(--mv-r-xl\)[^}]*box-shadow/)
   assert.match(css, /\.mv-top\{[^}]*border-bottom:\.5px solid var\(--mv-line\)/)
   assert.doesNotMatch(css, /\.mv-chrome\.is-flush/)
   assert.match(css, /\.mv-right\{[^}]*background:transparent[^}]*border:0/)
