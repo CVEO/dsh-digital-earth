@@ -133,6 +133,7 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
           material: lineColor,
           depthFailMaterial: lineColor.withAlpha(0.55),
           clampToGround: !relative && !fixed,
+          ...((fixed || relative) && Cesium?.ArcType?.NONE !== undefined ? { arcType: Cesium.ArcType.NONE } : {}),
           ...(properties?.height_mode === 'terrain' ? { classificationType: Cesium.ClassificationType.TERRAIN } : {}),
         },
       })
@@ -202,6 +203,7 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
             material: polyColor,
             depthFailMaterial: polyColor.withAlpha(0.55),
             clampToGround: !isPerPos3d && !isExtruded,
+            ...((isPerPos3d || isExtruded) && Cesium?.ArcType?.NONE !== undefined ? { arcType: Cesium.ArcType.NONE } : {}),
           },
         })
       }

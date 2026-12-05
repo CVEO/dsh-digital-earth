@@ -173,15 +173,11 @@ export function SunTimeline({ t, getCesium, getViewer, getLayers, onBeforeEnable
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, playing, speed, day, zoneMode, shadows, effects])
 
-  // The card lives in the "三维" tab: leaving that tab must restore the scene.
+  // Keep sunlight active when the right rail is collapsed or another tab is viewed;
+  // only pause animation while hidden, and restore when toggled off or unmounted.
   React.useEffect(() => {
-    if (active !== false || !enabled) return
-    setPlaying(false)
-    sunRef.current.restore()
-    setEnabled(false)
-    setReadout(null)
-    setFailed(null)
-  }, [active, enabled])
+    if (active === false && playing) setPlaying(false)
+  }, [active, playing])
 
   React.useEffect(
     () => () => {

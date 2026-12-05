@@ -704,7 +704,7 @@ const h = React.createElement
           h(
             'div',
             { className: 'row' },
-            h('button', { type: 'button', className: 'mv-cta primary', disabled: visibleLayers.length === 0 || elevation.busy, onClick: runApply }, t('shader.apply')),
+            h('button', { type: 'button', className: 'mv-cta primary', disabled: eligibleCount === 0 || elevation.busy, onClick: runApply }, t('shader.apply')),
             h(
               'button',
               {

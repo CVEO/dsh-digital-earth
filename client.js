@@ -4136,7 +4136,7 @@ var MESSAGES = {
     "shader.layerAutoNamed": "自动选择（{name}）",
     "shader.targetAuto": "自动目标：{name}（最上层的可见 3D Tiles）",
     "shader.targetFixed": "已固定：{name}",
-    "shader.targetHint": "视觉特效只作用于 3D Tiles（mesh）图层：3DGS 与地形不参与；每层只保留一个效果。",
+    "shader.targetHint": "3D Tiles 模式仅作用于网格（mesh）图层，3DGS 不参与；地形与底图请切至上方「地形与底图」。每层只保留一个效果。",
     "shader.orderLabel": "叠加顺序",
     "shader.moveUp": "上移一层",
     "shader.moveDown": "下移一层",
@@ -4555,7 +4555,7 @@ var MESSAGES = {
     "shader.layerAutoNamed": "Auto select ({name})",
     "shader.targetAuto": "Auto target: {name} (topmost visible 3D Tiles)",
     "shader.targetFixed": "Pinned: {name}",
-    "shader.targetHint": "Visual effects apply only to 3D Tiles (mesh) layers; 3DGS and terrain are not sampled. One effect per layer.",
+    "shader.targetHint": "3D Tiles mode applies to mesh layers only (not 3DGS); switch to Terrain & basemap above for globe effects. One effect per layer.",
     "shader.orderLabel": "Stack order",
     "shader.moveUp": "Move up",
     "shader.moveDown": "Move down",
@@ -24696,7 +24696,7 @@ function ShaderWorkbench({
       h12(
         "div",
         { className: "row" },
-        h12("button", { type: "button", className: "mv-cta primary", disabled: visibleLayers.length === 0 || elevation.busy, onClick: runApply }, t2("shader.apply")),
+        h12("button", { type: "button", className: "mv-cta primary", disabled: eligibleCount === 0 || elevation.busy, onClick: runApply }, t2("shader.apply")),
         h12(
           "button",
           {
@@ -31786,13 +31786,8 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
     return () => cancelAnimationFrame(frameId);
   }, [enabled, playing, speed, day, zoneMode, shadows, effects]);
   import_react46.default.useEffect(() => {
-    if (active !== false || !enabled) return;
-    setPlaying(false);
-    sunRef.current.restore();
-    setEnabled(false);
-    setReadout(null);
-    setFailed(null);
-  }, [active, enabled]);
+    if (active === false && playing) setPlaying(false);
+  }, [active, playing]);
   import_react46.default.useEffect(
     () => () => {
       sunRef.current?.restore();
@@ -40078,6 +40073,7 @@ function createVectorRenderer({ getState, getVector, t: t2, markSceneDirty, sync
           material: lineColor,
           depthFailMaterial: lineColor.withAlpha(0.55),
           clampToGround: !relative && !fixed,
+          ...(fixed || relative) && Cesium?.ArcType?.NONE !== void 0 ? { arcType: Cesium.ArcType.NONE } : {},
           ...properties?.height_mode === "terrain" ? { classificationType: Cesium.ClassificationType.TERRAIN } : {}
         }
       });
@@ -40139,7 +40135,8 @@ function createVectorRenderer({ getState, getVector, t: t2, markSceneDirty, sync
             width: 2,
             material: polyColor,
             depthFailMaterial: polyColor.withAlpha(0.55),
-            clampToGround: !isPerPos3d && !isExtruded
+            clampToGround: !isPerPos3d && !isExtruded,
+            ...(isPerPos3d || isExtruded) && Cesium?.ArcType?.NONE !== void 0 ? { arcType: Cesium.ArcType.NONE } : {}
           }
         });
       }
