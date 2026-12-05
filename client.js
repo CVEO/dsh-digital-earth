@@ -5931,7 +5931,7 @@ var LAYERS_CSS = `
   .mv-group-toggle{min-height:40px}
   .mv-layers .mv-group-actions .mv-icon-btn{width:var(--mv-h-touch);height:var(--mv-h-touch)}
   .mv-layer .mv-icon-btn{width:var(--mv-h-touch);height:var(--mv-h-touch)}
-  .mv-overlay-feature-act{width:32px;height:var(--mv-h-lg)}
+  .mv-overlay-feature-act{width:var(--mv-h-touch);height:var(--mv-h-lg)}
   .mv-row-menu .mv-menu-item{min-height:44px}
 }
 `;
@@ -6087,13 +6087,13 @@ var COMPACT_CSS = `
   .mv-settings .mv-form .grid,.mv-dialog .mv-ion-grid{grid-template-columns:minmax(0,1fr)}
   .mv-settings .mv-src .badge{display:none}
   .mv-root .mv-select{box-sizing:border-box;bottom:calc(var(--mv-viewport-inset,0px) + max(8px,env(safe-area-inset-bottom)));max-height:min(68%,calc(100% - var(--mv-viewport-inset,0px) - 16px));overflow:auto;z-index:var(--mv-z-overlay)}
-  .mv-root .mv-toast{bottom:auto;top:max(8px,env(safe-area-inset-top));max-width:calc(100% - 32px)}
-  .mv-root:has(.mv-chrome:not(:has(.mv-dock:not(.is-collapsed)))) .mv-toast{top:auto;bottom:calc(var(--mv-viewport-inset,0px) + max(40px,env(safe-area-inset-bottom)))}
+  .mv-root .mv-toast{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + var(--mv-toast-index,0) * 46px);max-width:calc(100% - 32px)}
+  .mv-root:has(.mv-chrome:not(:has(.mv-dock:not(.is-collapsed)))) .mv-toast{top:auto;bottom:calc(var(--mv-viewport-inset,0px) + max(40px,env(safe-area-inset-bottom)) + var(--mv-toast-index,0) * 46px)}
   .mv-root .mv-places-source{flex-wrap:wrap}
   .mv-root .mv-places-source select{min-width:0}
 }
 @media(pointer:coarse){
-  .mv-root :is(.mv-top .mv-btn,.mv-top-close,.mv-menu-item,.mv-tab,.mv-places-submit,.mv-places-row,.mv-icon-btn,.mv-place-link,.mv-seg button){min-height:44px}
+  .mv-root :is(.mv-top .mv-btn,.mv-top-close,.mv-menu-item,.mv-tab,.mv-places-submit,.mv-places-row,.mv-icon-btn,.mv-place-link,.mv-seg button,.mv-toast button){min-height:44px}
   .mv-root :is(.mv-top .mv-btn,.mv-top-close,.mv-icon-btn){min-width:44px}
   .mv-root .mv-places input[type=search],.mv-root .mv-settings .mv-field :is(input,select){font-size:16px}
 }
@@ -6181,11 +6181,19 @@ var A11Y_CSS = `
 .mv-dialog[role="dialog"]{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto}
 .mv-chrome:has(.mv-chart-modal),.mv-chrome.is-hidden:has(.mv-chart-modal),.mv-card:has(.mv-chart-modal),.mv-analysis:has(.mv-chart-modal),.mv-right:has(.mv-chart-modal),.mv-floating:has(.mv-chart-modal){backdrop-filter:none!important;filter:none!important;transform:none!important}
 .mv-card:has(.mv-chart-modal),.mv-analysis:has(.mv-chart-modal),.mv-right:has(.mv-chart-modal),.mv-floating:has(.mv-chart-modal){overflow:visible!important}
+/* B2 without :has(): the shared modal hook mirrors "a dialog is open" onto the
+   panel root as data-mv-modal-open, so every dialog (not just the chart) gets the
+   same neutralisation on engines without :has(). */
+.mv-root[data-mv-modal-open] :is(.mv-chrome,.mv-chrome.is-hidden,.mv-card,.mv-analysis,.mv-right,.mv-floating){backdrop-filter:none!important;filter:none!important;transform:none!important}
+.mv-root[data-mv-modal-open] :is(.mv-card,.mv-analysis,.mv-right,.mv-floating){overflow:visible!important}
+/* C3: the in-flight provider banner is its own status line, not a borrowed
+   measurement pill with an inline offset. */
+.mv-busy-line{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--mv-h-touch,44px) + 6px);z-index:var(--mv-z-panel);max-width:calc(100% - 24px);padding:6px 12px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-pill);background:var(--mv-glass-strong);color:var(--mv-text);font-size:var(--mv-fs-xl);box-shadow:var(--mv-shadow)}
 `;
 
 // src/client/ui/task-progress-css.js
 var TASK_PROGRESS_CSS = `
-.mv-task-progress{box-sizing:border-box;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:var(--mv-z-toast);display:flex;flex-direction:column;gap:6px;width:min(360px,calc(100% - 24px));padding:10px 12px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-lg);background:var(--mv-glass-strong);color:var(--mv-text);box-shadow:var(--mv-shadow-lift);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);pointer-events:auto;animation:mv-fade var(--mv-dur-3) var(--mv-ease-out)}
+.mv-task-progress{box-sizing:border-box;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--mv-toast-bottom) + 3 * 46px + 8px + env(safe-area-inset-bottom,0px));z-index:var(--mv-z-toast);display:flex;flex-direction:column;gap:6px;width:min(360px,calc(100% - 24px));padding:10px 12px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-lg);background:var(--mv-glass-strong);color:var(--mv-text);box-shadow:var(--mv-shadow-lift);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);pointer-events:auto;animation:mv-fade var(--mv-dur-3) var(--mv-ease-out)}
 .mv-task-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .mv-task-progress-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--mv-fs-lg);font-weight:600;color:var(--mv-text)}
 .mv-task-progress-stage{font-size:var(--mv-fs-xl);line-height:1.4;color:var(--mv-text);overflow-wrap:anywhere}
@@ -6208,7 +6216,7 @@ var TASK_PROGRESS_CSS = `
 var CSS = `
 .mv-root{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--mv-bg);color:var(--mv-text);font:12px/1.5 var(--mv-font-stack);--mv-console-top:10px;--mv-console-right:10px;--mv-console-gap:4px;--mv-console-width:max-content;--mv-bg:var(--dsw-alias-bg-base,#fff);--mv-text:var(--dsw-alias-label-primary,#0f1115);--mv-dim:var(--dsw-alias-label-secondary,#5b6068);--mv-line:var(--dsw-alias-border-l2,#0000001a);--mv-accent:var(--dsw-alias-state-business-primary,#4176e6);--mv-profile-line:#1d4ed8;--mv-profile-design:#c2610a;--mv-lift:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#fff);--mv-input:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-danger:var(--dsw-alias-state-error-primary,#d33b3b);--mv-fg:var(--mv-text);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#0f172a);--mv-line-strong:var(--dsw-alias-border-l1,#7dd3fc);--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(24,34,50,.28);
 --mv-font-stack:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mv-fs-2xs:9.5px;--mv-fs-xs:10px;--mv-fs-sm:10.5px;--mv-fs-md:11px;--mv-fs-lg:11.5px;--mv-fs-xl:12px;--mv-fs-2xl:13px;--mv-r-xs:4px;--mv-r-sm:7px;--mv-r-md:9px;--mv-r-lg:12px;--mv-r-xl:14px;--mv-r-pill:999px;--mv-h-sm:24px;--mv-h-md:30px;--mv-h-lg:32px;--mv-h-touch:44px;--mv-dur-1:.12s;--mv-dur-2:.16s;--mv-dur-3:.18s;--mv-dur-4:.24s;--mv-ease-out:cubic-bezier(.16,1,.3,1);--mv-ease:cubic-bezier(.4,0,.2,1);--mv-ring:var(--mv-accent);
---mv-shadow-lift:0 24px 64px rgba(15,23,42,.22);--mv-shadow-soft:0 6px 18px rgba(15,23,42,.14);--mv-on-accent:#fff;--mv-warn:light-dark(#8a5208,#f0be65);--mv-ok:light-dark(#167344,#76e0a4);--mv-error:light-dark(#b52b35,#ffadb4);--mv-warn-fill:color-mix(in srgb,var(--mv-warn) 14%,transparent);--mv-warn-line:color-mix(in srgb,var(--mv-warn) 38%,transparent);--mv-error-fill:color-mix(in srgb,var(--mv-error) 12%,transparent);--mv-error-line:color-mix(in srgb,var(--mv-error) 46%,transparent);--mv-paper:#fff;--mv-z-scene:3;--mv-z-rail:9;--mv-z-panel:12;--mv-z-float:13;--mv-z-tool:14;--mv-z-overlay:20;--mv-z-details:30;--mv-z-popover:40;--mv-z-menu:41;--mv-z-toast:60;--mv-z-modal:100;--mv-z-modal-top:110}
+--mv-shadow-lift:0 24px 64px rgba(15,23,42,.22);--mv-shadow-soft:0 6px 18px rgba(15,23,42,.14);--mv-on-accent:#fff;--mv-warn:light-dark(#8a5208,#f0be65);--mv-ok:light-dark(#167344,#76e0a4);--mv-error:light-dark(#b52b35,#ffadb4);--mv-warn-fill:color-mix(in srgb,var(--mv-warn) 14%,transparent);--mv-warn-line:color-mix(in srgb,var(--mv-warn) 38%,transparent);--mv-error-fill:color-mix(in srgb,var(--mv-error) 12%,transparent);--mv-error-line:color-mix(in srgb,var(--mv-error) 46%,transparent);--mv-paper:#fff;--mv-z-scene:3;--mv-z-rail:9;--mv-z-panel:12;--mv-z-float:13;--mv-z-tool:14;--mv-z-overlay:20;--mv-z-details:30;--mv-z-popover:40;--mv-z-menu:41;--mv-z-toast:60;--mv-z-modal:100;--mv-z-modal-top:110;--mv-toast-bottom:64px;--mv-toast-index:0}
 /* The dark branch carries the full semantic set so a host without dark aliases
    still gets dark surfaces; light-dark() above resolves against this color-scheme. */
 .mv-root[data-mv-scheme="dark"]{color-scheme:dark;--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(3,7,13,.62);--mv-paper:#e9eef5;--mv-bg:var(--dsw-alias-bg-base,#0b1119);--mv-text:var(--dsw-alias-label-primary,#edf5ff);--mv-dim:var(--dsw-alias-label-secondary,#a8b6c6);--mv-line:var(--dsw-alias-border-l2,#ffffff26);--mv-line-strong:var(--dsw-alias-border-l1,#3c4d63);--mv-lift:var(--dsw-alias-interactive-bg-hover,#ffffff14);--mv-input:var(--dsw-alias-interactive-bg-hover,#ffffff14);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#0e1620) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#0e1620);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#17212f);--mv-shadow:0 8px 28px rgba(0,0,0,.55);--mv-shadow-lift:0 24px 64px rgba(0,0,0,.6)}
@@ -6681,7 +6689,7 @@ var CSS = `
 .mv-measure-actions{display:inline-flex;align-items:center;gap:5px;pointer-events:auto}
 .mv-analysis-actions{display:flex;gap:6px;border-top:.5px solid var(--mv-line);padding-top:7px;margin-top:3px}
 .mv-analysis-actions .mv-cta{flex:1;padding:6px 8px;font-size:var(--mv-fs-md)}
-.mv-toast{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:64px;z-index:var(--mv-z-toast);background:var(--mv-glass-strong);border:.5px solid var(--mv-line);color:var(--mv-text);padding:8px 14px;border-radius:var(--mv-r-md);font-size:var(--mv-fs-xl);max-width:72%;word-break:break-all;box-shadow:var(--mv-shadow)}
+.mv-toast{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(var(--mv-toast-bottom) + var(--mv-toast-index,0) * 46px);z-index:var(--mv-z-toast);background:var(--mv-glass-strong);border:.5px solid var(--mv-line);color:var(--mv-text);padding:8px 14px;border-radius:var(--mv-r-md);font-size:var(--mv-fs-xl);max-width:72%;word-break:break-all;box-shadow:var(--mv-shadow)}
 .mv-overlay{position:absolute;inset:0;z-index:var(--mv-z-overlay);display:flex;align-items:center;justify-content:center;padding:24px;background:var(--mv-overlay);pointer-events:none}
 .mv-overlay.dim{background:var(--mv-scrim)}
 .mv-empty{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:470px;pointer-events:auto;padding:24px 28px;border-radius:16px;background:var(--mv-glass-strong);border:.5px solid var(--mv-line);box-shadow:var(--mv-shadow-lift)}
@@ -11273,6 +11281,92 @@ function translateAnnotation(feature, dLon, dLat) {
   return { ok: true, feature: withRings(feature, rings, editable.kind) };
 }
 
+// src/client/scene/motion.js
+var EARTH_RADIUS_M = 63710088e-1;
+var toRad = (degrees2) => degrees2 * Math.PI / 180;
+function viewDistanceM(from, to) {
+  if (!from || !to) return 0;
+  const lat1 = Number(from.lat);
+  const lon1 = Number(from.lon);
+  const lat2 = Number(to.lat);
+  const lon2 = Number(to.lon);
+  if (![lat1, lon1, lat2, lon2].every((value) => Number.isFinite(value))) return 0;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  const ground = 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
+  const dh = Number(from.height);
+  const targetDh = Number(to.height);
+  const vertical = Number.isFinite(dh) && Number.isFinite(targetDh) ? targetDh - dh : 0;
+  return Math.hypot(ground, vertical);
+}
+function prefersReducedMotion() {
+  try {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+  } catch {
+    return false;
+  }
+}
+function flightDuration(distanceM, { min = 1.2, mid = 1.6, max = 2.4 } = {}) {
+  if (prefersReducedMotion()) return 0;
+  const low = Number.isFinite(min) ? min : 1.2;
+  const middle = Number.isFinite(mid) ? Math.max(mid, low) : Math.max(1.6, low);
+  const high = Number.isFinite(max) ? Math.max(max, middle) : Math.max(2.4, middle);
+  if (typeof distanceM !== "number" || !Number.isFinite(distanceM) || distanceM <= 0) return low;
+  if (distanceM < 2e3) return low;
+  if (distanceM < 5e4) return middle;
+  return high;
+}
+function motionDuration(seconds) {
+  if (prefersReducedMotion()) return 0;
+  return Number.isFinite(seconds) ? seconds : 0;
+}
+function cameraKeyAction(viewer, key) {
+  const camera = viewer?.camera;
+  if (!camera || typeof key !== "string") return false;
+  const height = Number(camera.positionCartographic?.height);
+  const altitude = Number.isFinite(height) && height > 0 ? height : 1e3;
+  const moves = {
+    ArrowLeft: "moveLeft",
+    ArrowRight: "moveRight",
+    ArrowUp: "moveUp",
+    ArrowDown: "moveDown",
+    "+": "zoomIn",
+    "=": "zoomIn",
+    "-": "zoomOut"
+  };
+  const method = moves[key];
+  if (!method || typeof camera[method] !== "function") return false;
+  const zoom = method === "zoomIn" || method === "zoomOut";
+  const amount = zoom ? Math.max(10, altitude * 0.35) : Math.max(10, altitude * 0.25);
+  try {
+    camera[method](amount);
+    viewer.scene?.requestRender?.();
+    return true;
+  } catch {
+    return false;
+  }
+}
+function cameraView(viewer, Cesium) {
+  const camera = viewer?.camera;
+  if (!camera || !Cesium?.Cartographic) return null;
+  try {
+    const position = camera.positionWC ?? camera.position;
+    const carto = Cesium.Cartographic.fromCartesian(position);
+    if (!carto) return null;
+    return {
+      lon: Cesium.Math.toDegrees(carto.longitude),
+      lat: Cesium.Math.toDegrees(carto.latitude),
+      height: carto.height,
+      heading: Cesium.Math.toDegrees(camera.heading ?? 0),
+      pitch: Cesium.Math.toDegrees(camera.pitch ?? 0)
+    };
+  } catch {
+    return null;
+  }
+}
+
 // src/client/scene/agent-overlays.js
 var OVERLAY_ORIGINS = ["agent", "user", "import"];
 function overlayOriginOf(command) {
@@ -11604,7 +11698,7 @@ function flyToBbox(viewer, Cesium, bbox) {
         Math.min(180, east + padLon),
         Math.min(90, north + padLat)
       ),
-      duration: 1
+      duration: motionDuration(1)
     });
     return true;
   }
@@ -11614,7 +11708,7 @@ function flyToBbox(viewer, Cesium, bbox) {
   const height = Math.max(800, Math.min(25e5, approxMeters > 0 ? approxMeters * 2.4 : 1200));
   camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(lon, lat, height),
-    duration: 1
+    duration: motionDuration(1)
   });
   return true;
 }
@@ -12538,88 +12632,6 @@ function createLayerKindProbe({ getMeta, sourceOfLayer: sourceOfLayer2, layerRun
   };
 }
 
-// src/client/scene/motion.js
-var EARTH_RADIUS_M = 63710088e-1;
-var toRad = (degrees2) => degrees2 * Math.PI / 180;
-function viewDistanceM(from, to) {
-  if (!from || !to) return 0;
-  const lat1 = Number(from.lat);
-  const lon1 = Number(from.lon);
-  const lat2 = Number(to.lat);
-  const lon2 = Number(to.lon);
-  if (![lat1, lon1, lat2, lon2].every((value) => Number.isFinite(value))) return 0;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  const ground = 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
-  const dh = Number(from.height);
-  const targetDh = Number(to.height);
-  const vertical = Number.isFinite(dh) && Number.isFinite(targetDh) ? targetDh - dh : 0;
-  return Math.hypot(ground, vertical);
-}
-function prefersReducedMotion() {
-  try {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
-  } catch {
-    return false;
-  }
-}
-function flightDuration(distanceM, { min = 1.2, mid = 1.6, max = 2.4 } = {}) {
-  if (prefersReducedMotion()) return 0;
-  const low = Number.isFinite(min) ? min : 1.2;
-  const middle = Number.isFinite(mid) ? Math.max(mid, low) : Math.max(1.6, low);
-  const high = Number.isFinite(max) ? Math.max(max, middle) : Math.max(2.4, middle);
-  if (typeof distanceM !== "number" || !Number.isFinite(distanceM) || distanceM <= 0) return low;
-  if (distanceM < 2e3) return low;
-  if (distanceM < 5e4) return middle;
-  return high;
-}
-function cameraKeyAction(viewer, key) {
-  const camera = viewer?.camera;
-  if (!camera || typeof key !== "string") return false;
-  const height = Number(camera.positionCartographic?.height);
-  const altitude = Number.isFinite(height) && height > 0 ? height : 1e3;
-  const moves = {
-    ArrowLeft: "moveLeft",
-    ArrowRight: "moveRight",
-    ArrowUp: "moveUp",
-    ArrowDown: "moveDown",
-    "+": "zoomIn",
-    "=": "zoomIn",
-    "-": "zoomOut"
-  };
-  const method = moves[key];
-  if (!method || typeof camera[method] !== "function") return false;
-  const zoom = method === "zoomIn" || method === "zoomOut";
-  const amount = zoom ? Math.max(10, altitude * 0.35) : Math.max(10, altitude * 0.25);
-  try {
-    camera[method](amount);
-    viewer.scene?.requestRender?.();
-    return true;
-  } catch {
-    return false;
-  }
-}
-function cameraView(viewer, Cesium) {
-  const camera = viewer?.camera;
-  if (!camera || !Cesium?.Cartographic) return null;
-  try {
-    const position = camera.positionWC ?? camera.position;
-    const carto = Cesium.Cartographic.fromCartesian(position);
-    if (!carto) return null;
-    return {
-      lon: Cesium.Math.toDegrees(carto.longitude),
-      lat: Cesium.Math.toDegrees(carto.latitude),
-      height: carto.height,
-      heading: Cesium.Math.toDegrees(camera.heading ?? 0),
-      pitch: Cesium.Math.toDegrees(camera.pitch ?? 0)
-    };
-  } catch {
-    return null;
-  }
-}
-
 // src/client/scene/bookmarks.js
 var BOOKMARK_STORAGE_KEY = "dsh-de:bookmarks:v1";
 var MAX_BOOKMARKS = 20;
@@ -12803,7 +12815,9 @@ function removeBookmark(list, id) {
 function flyToBookmark(viewer, Cesium, view, duration) {
   const normalized = normalizeBookmarkView(view);
   if (!viewer?.camera || !Cesium?.Cartesian3 || normalized === null) return false;
-  const travel = Number.isFinite(duration) ? duration : flightDuration(viewDistanceM(cameraView(viewer, Cesium), normalized));
+  const travel = motionDuration(
+    Number.isFinite(duration) ? duration : flightDuration(viewDistanceM(cameraView(viewer, Cesium), normalized))
+  );
   try {
     if (finite(normalized.fov) && viewer.camera.frustum && "fov" in viewer.camera.frustum) {
       viewer.camera.frustum.fov = Cesium.Math.toRadians(normalized.fov);
@@ -12906,7 +12920,7 @@ function flyToCoordinates(viewer, Cesium, target, duration = 1.2) {
   camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(target.lon, target.lat, height),
     orientation: { heading, pitch, roll: 0 },
-    duration: Number.isFinite(duration) ? duration : 1.2
+    duration: motionDuration(Number.isFinite(duration) ? duration : 1.2)
   });
   return true;
 }
@@ -12937,7 +12951,7 @@ function flyToPlace3D(viewer, Cesium, place, duration = 1.2) {
   camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(lon, destLat, height),
     orientation: { heading: 0, pitch: pitchRad, roll: 0 },
-    duration: Number.isFinite(duration) ? duration : 1.2
+    duration: motionDuration(Number.isFinite(duration) ? duration : 1.2)
   });
   return true;
 }
@@ -13589,6 +13603,14 @@ var import_react8 = __toESM(require("react"), 1);
 var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 var HIDDEN_ANCESTOR = '[hidden], [inert], [aria-hidden="true"]';
 var modalStack = [];
+var modalOpenCount = 0;
+function markModalOpen() {
+  if (typeof document === "undefined" || typeof document.querySelector !== "function") return;
+  const root = document.querySelector(".mv-root");
+  if (!root || typeof root.setAttribute !== "function") return;
+  if (modalOpenCount > 0) root.setAttribute("data-mv-modal-open", "");
+  else root.removeAttribute?.("data-mv-modal-open");
+}
 function isReachable(element) {
   if (!element) return false;
   if (typeof element.closest === "function" && element.closest(HIDDEN_ANCESTOR)) return false;
@@ -13621,6 +13643,8 @@ function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {}) {
     const previous = typeof document.activeElement !== "undefined" ? document.activeElement : null;
     const token = {};
     modalStack.push({ token, dialog: dialogRef.current });
+    modalOpenCount += 1;
+    markModalOpen();
     const dialog = () => {
       const node = dialogRef.current;
       return node && typeof node.querySelectorAll === "function" ? node : null;
@@ -13704,6 +13728,8 @@ function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {}) {
       document.removeEventListener?.("focusin", onFocusIn, true);
       const at = modalStack.findIndex((entry2) => entry2.token === token);
       if (at >= 0) modalStack.splice(at, 1);
+      modalOpenCount = Math.max(0, modalOpenCount - 1);
+      markModalOpen();
       if (!restoreRef.current) return;
       const node = dialogRef.current;
       const target = previous && previous !== document.body && previous.isConnected !== false && previous !== node && previous !== dialogRef.current ? previous : fallbackRestoreTarget(node);
@@ -15721,7 +15747,7 @@ function ToastStack({ toasts, t: t2, dismissToast, stopToastTimer }) {
       className: "mv-toast",
       role: "status",
       "aria-live": "polite",
-      style: { bottom: `${64 + index * 46}px` }
+      style: { "--mv-toast-index": index }
     },
     entry2.text,
     entry2.detail && h4(
@@ -15740,7 +15766,7 @@ function ToastStack({ toasts, t: t2, dismissToast, stopToastTimer }) {
       dismissToast(entry2.key);
       void entry2.retry();
     } }, t2("btn.retry")),
-    (entry2.retry || entry2.detail || entry2.action) && h4("button", { type: "button", onClick: () => dismissToast(entry2.key), "aria-label": t2("btn.close") }, "×")
+    (entry2.retry || entry2.detail || entry2.action) && h4("button", { type: "button", onClick: () => dismissToast(entry2.key), "aria-label": t2("btn.close") }, "✕")
   ));
 }
 
@@ -20830,7 +20856,7 @@ function createCommandBridge(deps) {
       const height = clampNumber(args.height, 1500, 1, 4e7);
       const heading = clampNumber(args.heading, 0, -360, 360);
       const pitch = clampNumber(args.pitch, -45, -90, 90);
-      const duration = clampNumber(args.duration, 1.2, 0, 5);
+      const duration = motionDuration(clampNumber(args.duration, 1.2, 0, 5));
       const destination = Cesium.Cartesian3.fromDegrees(args.lon, args.lat, height);
       const orientation = {
         heading: Cesium.Math.toRadians(heading),
@@ -27195,7 +27221,8 @@ function Compass({ getViewer, t: t2 }) {
     viewer.camera.flyTo({
       destination: camera.positionWC,
       orientation: { heading: 0, pitch: camera.pitch, roll: 0 },
-      duration: 0.5
+      // C1: reduced motion turns the north reset into a jump.
+      duration: motionDuration(0.5)
     });
   };
   return h19(
@@ -27603,7 +27630,7 @@ function dataMenuItems({
     }
   }
   if (recent.length > 0) {
-    items.push(h62("span", { key: "recent-label", className: "mv-menu-section" }, t2("menu.recent")));
+    items.push(h62("span", { key: "recent-label", className: "mv-menu-section", role: "presentation" }, t2("menu.recent")));
     items.push(...recent);
   }
   return items;
@@ -27645,7 +27672,7 @@ function outputMenuItems({
     )
   ];
   if (sessionId || typeof onOpenBeside === "function") {
-    items.push(h62("i", { key: "sep2", className: "mv-sep", style: MENU_SEP }));
+    items.push(h62("i", { key: "sep2", className: "mv-sep", style: MENU_SEP, role: "presentation" }));
   }
   if (typeof onAskAgent === "function") {
     items.push(h62(MenuItem2, { key: "ask", icon: icon("chat"), onClick: run(onAskAgent) }, t2("btn.askAgent")));
@@ -27690,7 +27717,7 @@ function viewMenuItems({
     )
   ];
   if (typeof onOpenBookmarks === "function" || typeof onShowSceneDetails === "function") {
-    items.push(h62("i", { key: "sep", className: "mv-sep", style: MENU_SEP }));
+    items.push(h62("i", { key: "sep", className: "mv-sep", style: MENU_SEP, role: "presentation" }));
   }
   if (typeof onOpenBookmarks === "function") {
     items.push(h62(MenuItem2, { key: "bookmarks", icon: icon("history"), onClick: run(onOpenBookmarks) }, t2("menu.bookmarks")));
@@ -27701,7 +27728,7 @@ function viewMenuItems({
     );
   }
   if (typeof onToggleChrome === "function") {
-    items.push(h62("i", { key: "chrome-sep", className: "mv-sep", style: MENU_SEP }));
+    items.push(h62("i", { key: "chrome-sep", className: "mv-sep", style: MENU_SEP, role: "presentation" }));
     items.push(
       h62(
         MenuItem2,
@@ -27864,7 +27891,7 @@ function TopBar({
       "aside",
       { className: "mv-add-hint mv-glass" },
       t2("panel.empty.hint"),
-      h24("button", { type: "button", className: "mv-icon-btn", onClick: dismissAddHint, "aria-label": t2("panel.empty.dismiss") }, "×")
+      h24("button", { type: "button", className: "mv-icon-btn", onClick: dismissAddHint, "aria-label": t2("panel.empty.dismiss") }, "✕")
     ) : null,
     openMenu === id ? h24("div", { className: "mv-menu-panel mv-glass", role: "menu", "aria-label": label, ref: fitMenuPanel, onKeyDown: onMenuKeyDown }, items) : null
   );
@@ -29382,7 +29409,7 @@ function LayerRow({
       "div",
       { className: `mv-row-menu mv-glass${up ? " up" : ""}`, role: "menu", "aria-label": t2("layers.more") },
       menu.map(
-        (item, index) => item?.sep ? h28("i", { key: item.key ?? `sep-${index}`, className: "mv-sep" }) : h28(
+        (item, index) => item?.sep ? h28("i", { key: item.key ?? `sep-${index}`, className: "mv-sep", role: "presentation" }) : h28(
           MenuItem,
           {
             key: item.key ?? `item-${index}`,
@@ -36470,7 +36497,8 @@ function createActionsBlock(ctl) {
         viewer.camera?.flyTo?.({
           destination: Cesium.Cartesian3.fromDegrees(centerLon, centerLat, altitude),
           orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
-          duration: 0.9
+          // C1: reduced motion jumps straight to the candidate.
+          duration: motionDuration(0.9)
         });
       } catch {
       }
@@ -39318,7 +39346,8 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
     try {
       viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(target, 2), {
         offset: new Cesium.HeadingPitchRange(heading, pitch, range),
-        duration: 1.4
+        // C1: reduced motion re-centres instantly.
+        duration: motionDuration(1.4)
       });
     } catch {
     }
@@ -44420,8 +44449,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     viewer.camera.flyTo({
       destination: Cesium.Cartesian3.fromDegrees(104, 31, 14e6),
       // The longest flight in the panel (ground → 14,000 km): give it room
-      // instead of the old 1.2 s yank.
-      duration: 2.4
+      // instead of the old 1.2 s yank. C1: reduced motion still jumps.
+      duration: motionDuration(2.4)
     });
   }
   const drawCaptureOverlay = createCaptureHud({
@@ -44532,7 +44561,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     const center = layer.tileset?.boundingSphere?.center;
     const distance = Cesium && center ? Cesium.Cartesian3.distance(viewer.camera.positionWC, center) : 0;
     try {
-      viewer.flyTo(layer.tileset, { duration: flightDuration(distance) });
+      viewer.flyTo(layer.tileset, { duration: motionDuration(flightDuration(distance)) });
     } catch {
       return false;
     }
@@ -45818,7 +45847,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }),
     imageryBusy || terrainBusy ? h58(
       "div",
-      { key: "busy", className: "mv-measure mv-glass", role: "status", "aria-live": "polite", style: { bottom: "44px" } },
+      { key: "busy", className: "mv-busy-line", role: "status", "aria-live": "polite" },
       busy || t2("toast.loadingData")
     ) : null
   );

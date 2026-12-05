@@ -31,6 +31,21 @@ const HIDDEN_ANCESTOR = '[hidden], [inert], [aria-hidden="true"]'
 
 const modalStack = []
 
+/** How many dialogs are open right now (stacked dialogs close one at a time). */
+let modalOpenCount = 0
+
+/** Mirror `modalOpenCount > 0` onto the panel root as `data-mv-modal-open`.
+ * a11y-css.js uses that attribute for the two things a panel must do while a
+ * dialog is up: neutralise the blurred chrome behind it (B2) and give the modal
+ * its own elevation outside the chrome's stacking context. */
+function markModalOpen() {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return
+  const root = document.querySelector('.mv-root')
+  if (!root || typeof root.setAttribute !== 'function') return
+  if (modalOpenCount > 0) root.setAttribute('data-mv-modal-open', '')
+  else root.removeAttribute?.('data-mv-modal-open')
+}
+
 /** True when the element participates in the tab order (cheap feature-detect). */
 function isReachable(element) {
   if (!element) return false
@@ -86,6 +101,13 @@ export function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {
     const previous = typeof document.activeElement !== 'undefined' ? document.activeElement : null
     const token = {}
     modalStack.push({ token, dialog: dialogRef.current })
+    // B2: while a dialog is open the panel chrome must stop compositing — a
+    // backdrop-filter or blur layer re-rasters the whole panel on every dialog
+    // frame and, on weak GPUs, leaves the dialog without its shadow. The shared
+    // hook owns the flag so every modal surface gets it, and the counter keeps it
+    // set while stacked dialogs close one at a time. CSS lives in a11y-css.js.
+    modalOpenCount += 1
+    markModalOpen()
     const dialog = () => {
       const node = dialogRef.current
       return node && typeof node.querySelectorAll === 'function' ? node : null
@@ -186,6 +208,8 @@ export function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {
       document.removeEventListener?.('focusin', onFocusIn, true)
       const at = modalStack.findIndex((entry) => entry.token === token)
       if (at >= 0) modalStack.splice(at, 1)
+      modalOpenCount = Math.max(0, modalOpenCount - 1)
+      markModalOpen()
 
       if (!restoreRef.current) return
       const node = dialogRef.current

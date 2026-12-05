@@ -30,7 +30,9 @@ export function ProfileChartDialog({ metrics, t, onClose }) {
   // button, so a dialog holding an <img> let focus walk out). The shared modal
   // contract now owns initial focus, the wrap, Escape and focus restore.
   const dialogRef = useDialogA11y({ open: true, onEscape: onClose })
-
+  // B2: the panel-root flag that neutralises the blurred/clipping ancestors is
+  // owned by useDialogA11y (data-mv-modal-open), so it now covers every dialog
+  // and this component stays behaviour-free, as test/v22-audit-a11y.test.mjs pins.
   const svg = profileSvg(metrics, profileChartLabels(t))
   const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
   return h(

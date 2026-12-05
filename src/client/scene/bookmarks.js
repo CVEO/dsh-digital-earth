@@ -7,7 +7,7 @@
  * talks to the Cesium viewer directly, exactly like the reset/fly buttons.
  */
 
-import { cameraView, flightDuration, viewDistanceM } from './motion.js'
+import { cameraView, flightDuration, motionDuration, viewDistanceM } from './motion.js'
 
 export const BOOKMARK_STORAGE_KEY = 'dsh-de:bookmarks:v1'
 export const MAX_BOOKMARKS = 20
@@ -239,9 +239,12 @@ export function removeBookmark(list, id) {
 export function flyToBookmark(viewer, Cesium, view, duration) {
   const normalized = normalizeBookmarkView(view)
   if (!viewer?.camera || !Cesium?.Cartesian3 || normalized === null) return false
-  const travel = Number.isFinite(duration)
-    ? duration
-    : flightDuration(viewDistanceM(cameraView(viewer, Cesium), normalized))
+  // C1: an explicit duration still respects reduced motion (jump cut).
+  const travel = motionDuration(
+    Number.isFinite(duration)
+      ? duration
+      : flightDuration(viewDistanceM(cameraView(viewer, Cesium), normalized)),
+  )
   try {
     if (finite(normalized.fov) && viewer.camera.frustum && 'fov' in viewer.camera.frustum) {
       viewer.camera.frustum.fov = Cesium.Math.toRadians(normalized.fov)

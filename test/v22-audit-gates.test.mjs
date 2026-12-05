@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { findFocusRing, scanIllegalMenuChildren, scanUnlabelledModals } from '../scripts/check-a11y.mjs'
+import { findFocusRing, scanIllegalMenuChildren, scanUngatedFlights, scanUnlabelledModals } from '../scripts/check-a11y.mjs'
 import { evaluateFile, scanFunctions, FUNCTION_BUDGET } from '../scripts/check-size.mjs'
 import { scanExports, scanShadowVars, unreferencedClasses, zeroRefExports } from '../scripts/check-dead-code.mjs'
 import { pairStorageKeys, scanPersistence } from '../scripts/persistence-scan.mjs'
@@ -44,6 +44,54 @@ test('size guard: a function at the budget passes', () => {
   assert.equal(scanFunctions(text).length, 1)
   const result = evaluateFile({ path: 'src/client/probe.js', bytes: 2000, lines: 5, text })
   assert.deepEqual(result.failures, [])
+})
+
+test('size guard: an exception dated in the past fails even when the file is under its caps', () => {
+  const exceptions = new Map([
+    ['src/client/probe.js', { bytes: 100, maxBytes: 100, lines: 5, maxLines: 5, expires: '2020-01-01' }],
+  ])
+  const result = evaluateFile({ path: 'src/client/probe.js', bytes: 100, lines: 5, text: '', exceptions })
+  assert.equal(result.failures.length, 1)
+  assert.match(result.failures[0], /exception expired on 2020-01-01/)
+})
+
+test('size guard: a pinned file exception has no growth headroom', () => {
+  const exceptions = new Map([
+    ['src/client/probe.js', { bytes: 100, maxBytes: 100, lines: 5, maxLines: 5, expires: '2999-01-01' }],
+  ])
+  const probe = (bytes) => evaluateFile({ path: 'src/client/probe.js', bytes, lines: 5, text: '', exceptions })
+  assert.deepEqual(probe(100).failures, [])
+  assert.match(probe(101).failures[0], /bytes 101 > 100 \(101\.0%\)/)
+})
+
+test('size guard: the client directory ceiling is the 900-line budget, not a raised one', () => {
+  const result = evaluateFile({ path: 'src/client/probe.js', bytes: 1024, lines: 901, text: '' })
+  assert.equal(result.failures.length, 1)
+  assert.match(result.failures[0], /lines 901 > 900/)
+})
+
+test('reduced motion: a flight that passes flightDuration alone is not gated', () => {
+  const text = 'export function go(viewer, d) {\n  viewer.flyTo(x, { duration: flightDuration(d) })\n}\n'
+  const found = scanUngatedFlights([clientFile('scene/fly.js', text)])
+  assert.equal(found.length, 1)
+  assert.equal(found[0].value, 'flightDuration(d)')
+})
+
+test('reduced motion: motionDuration and a prefersReducedMotion local both pass', () => {
+  const direct = 'export function go(viewer) {\n  viewer.camera.flyTo({ duration: motionDuration(1.2) })\n}\n'
+  const local = [
+    'export function go(viewer, d) {',
+    '  const travel = prefersReducedMotion() ? 0 : flightDuration(d)',
+    '  viewer.camera.flyTo({ duration: travel })',
+    '}',
+  ].join('\n')
+  assert.deepEqual(scanUngatedFlights([clientFile('scene/a.js', direct)]), [])
+  assert.deepEqual(scanUngatedFlights([clientFile('scene/b.js', local)]), [])
+})
+
+test('reduced motion: prose in a comment cannot trip the gate', () => {
+  const text = '// still passes a literal `duration:` to camera.flyTo is a bug\nexport const note = 1\n'
+  assert.deepEqual(scanUngatedFlights([clientFile('scene/motion.js', text)]), [])
 })
 
 test('dead code: an export no other module mentions is reported', () => {

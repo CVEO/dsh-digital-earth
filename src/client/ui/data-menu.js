@@ -56,7 +56,7 @@ export function dataMenuItems({
     }
   }
   if (recent.length > 0) {
-    items.push(h('span', { key: 'recent-label', className: 'mv-menu-section' }, t('menu.recent')))
+    items.push(h('span', { key: 'recent-label', className: 'mv-menu-section', role: 'presentation' }, t('menu.recent')))
     items.push(...recent)
   }
   return items

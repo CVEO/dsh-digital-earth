@@ -59,13 +59,13 @@ export const COMPACT_CSS = `
   .mv-settings .mv-form .grid,.mv-dialog .mv-ion-grid{grid-template-columns:minmax(0,1fr)}
   .mv-settings .mv-src .badge{display:none}
   .mv-root .mv-select{box-sizing:border-box;bottom:calc(var(--mv-viewport-inset,0px) + max(8px,env(safe-area-inset-bottom)));max-height:min(68%,calc(100% - var(--mv-viewport-inset,0px) - 16px));overflow:auto;z-index:var(--mv-z-overlay)}
-  .mv-root .mv-toast{bottom:auto;top:max(8px,env(safe-area-inset-top));max-width:calc(100% - 32px)}
-  .mv-root:has(.mv-chrome:not(:has(.mv-dock:not(.is-collapsed)))) .mv-toast{top:auto;bottom:calc(var(--mv-viewport-inset,0px) + max(40px,env(safe-area-inset-bottom)))}
+  .mv-root .mv-toast{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + var(--mv-toast-index,0) * 46px);max-width:calc(100% - 32px)}
+  .mv-root:has(.mv-chrome:not(:has(.mv-dock:not(.is-collapsed)))) .mv-toast{top:auto;bottom:calc(var(--mv-viewport-inset,0px) + max(40px,env(safe-area-inset-bottom)) + var(--mv-toast-index,0) * 46px)}
   .mv-root .mv-places-source{flex-wrap:wrap}
   .mv-root .mv-places-source select{min-width:0}
 }
 @media(pointer:coarse){
-  .mv-root :is(.mv-top .mv-btn,.mv-top-close,.mv-menu-item,.mv-tab,.mv-places-submit,.mv-places-row,.mv-icon-btn,.mv-place-link,.mv-seg button){min-height:44px}
+  .mv-root :is(.mv-top .mv-btn,.mv-top-close,.mv-menu-item,.mv-tab,.mv-places-submit,.mv-places-row,.mv-icon-btn,.mv-place-link,.mv-seg button,.mv-toast button){min-height:44px}
   .mv-root :is(.mv-top .mv-btn,.mv-top-close,.mv-icon-btn){min-width:44px}
   .mv-root .mv-places input[type=search],.mv-root .mv-settings .mv-field :is(input,select){font-size:16px}
 }

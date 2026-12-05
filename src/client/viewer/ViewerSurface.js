@@ -34,7 +34,7 @@ import { flyToCoordinates, flyToPlace3D, parseLonLat } from '../scene/fly-target
 import { isGlobalTilesetLayer, syncGlobeVisibilityForGlobalTilesets } from '../scene/global-tileset.js'
 import { buildBuildingAskSelection, downloadBuildingGeoJson } from '../scene/building-export.js'
 import { tilesetGeorefIssue } from '../scene/georef-check.js'
-import { flightDuration } from '../scene/motion.js'
+import { flightDuration, motionDuration } from '../scene/motion.js'
 import { openIonLayer } from '../scene/ion-layer.js'
 import { SceneDraft } from '../ui/scene-draft.js'
 import { createAskAgent } from '../scene/ask-agent.js'
@@ -1316,8 +1316,8 @@ const TOOL_WINDOW_OF_MODE = {
         viewer.camera.flyTo({
           destination: Cesium.Cartesian3.fromDegrees(104, 31, 14000000),
           // The longest flight in the panel (ground → 14,000 km): give it room
-          // instead of the old 1.2 s yank.
-          duration: 2.4,
+          // instead of the old 1.2 s yank. C1: reduced motion still jumps.
+          duration: motionDuration(2.4),
         })
       }
       // Capture-HUD text painter lives in src/client/scene/capture-hud.js; the
@@ -1458,7 +1458,7 @@ const TOOL_WINDOW_OF_MODE = {
         const center = layer.tileset?.boundingSphere?.center
         const distance = Cesium && center ? Cesium.Cartesian3.distance(viewer.camera.positionWC, center) : 0
         try {
-          viewer.flyTo(layer.tileset, { duration: flightDuration(distance) })
+          viewer.flyTo(layer.tileset, { duration: motionDuration(flightDuration(distance)) })
         } catch {
           return false
         }
@@ -2832,7 +2832,7 @@ const TOOL_WINDOW_OF_MODE = {
           // fallback when no caller supplied text. role=status announces it.
           ? h(
             'div',
-            { key: 'busy', className: 'mv-measure mv-glass', role: 'status', 'aria-live': 'polite', style: { bottom: '44px' } },
+            { key: 'busy', className: 'mv-busy-line', role: 'status', 'aria-live': 'polite' },
             busy || t('toast.loadingData'),
           )
           : null,

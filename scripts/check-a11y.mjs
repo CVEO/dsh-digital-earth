@@ -123,6 +123,35 @@ function closingParen(masked, open) {
   return -1
 }
 
+/** C1: a camera flight that ignores `prefers-reduced-motion` keeps animating for
+ * users who asked the OS to stop motion. Every `duration:` in a module that flies
+ * the camera must therefore be `motionDuration(...)` — directly, or through a
+ * local constant whose initialiser consults motionDuration/prefersReducedMotion
+ * (the two valid styles in scene/frame.js and scene/bookmarks.js). Bare
+ * `flightDuration(...)` is NOT enough: it sizes the animation but never disables
+ * it. No baseline: this list must stay empty. */
+export function scanUngatedFlights(files) {
+  const found = []
+  const flightSource = /\b(?:flyTo|flyToBoundingSphere|zoomTo|flyToCartographic|flyToBookmark)\b/
+  for (const file of files) {
+    if (!flightSource.test(file.text)) continue
+    // Scan the comment-stripped source: motion.js documents the rule in prose and
+    // a comment must never be able to satisfy or trip a gate.
+    const masked = maskSource(file.text)
+    for (const match of masked.matchAll(/\bduration:\s*([^,}\n]+)/g)) {
+      const value = match[1].trim()
+      if (/^motionDuration\(/.test(value)) continue
+      if (/^[A-Za-z_$][\w$]*$/.test(value)) {
+        const declaration = new RegExp(`(?:const|let|var)\\s+${value}\\s*=\\s*[^\\n]*(?:\\n[^\\n]*){0,3}`)
+        const window = declaration.exec(masked)?.[0] ?? ''
+        if (/motionDuration\(|prefersReducedMotion\(/.test(window)) continue
+      }
+      found.push({ rel: file.rel, line: lineOf(file.text, match.index), value })
+    }
+  }
+  return found
+}
+
 const readRole = (props) => /\brole:\s*'([a-z]+)'/.exec(props)?.[1] ?? null
 
 /** The props object of `h('tag', { ... })` starting right after the tag string,
@@ -370,6 +399,11 @@ export function main(argv = []) {
   // 9) Modal surfaces are named, menu children are legal (ratcheted, see head).
   const modalViolations = scanUnlabelledModals(files)
   const menuViolations = scanIllegalMenuChildren(files)
+  // 10) Reduced motion covers every camera flight. Hard gate, no baseline.
+  const ungatedFlights = scanUngatedFlights(files)
+  for (const entry of ungatedFlights) {
+    problems.push(`${entry.rel}:${entry.line}: camera flight duration is not reduced-motion gated —${entry.value}`)
+  }
   const updateBaseline = argv.includes('--update-baseline')
   const report = argv.includes('--report')
 
@@ -411,6 +445,9 @@ export function main(argv = []) {
     }
     for (const entry of menuViolations) {
       console.log(`MENU   ${entry.rel}:${entry.line}  <${entry.tag}> ${entry.reason}  ${entry.snippet}`)
+    }
+    for (const entry of ungatedFlights) {
+      console.log(`FLIGHT ${entry.rel}:${entry.line}  duration: ${entry.value}`)
     }
   }
   for (const entry of modalState.added) {

@@ -11,6 +11,7 @@
  *     measureCommands: [{ mode, points, draw, result, origin?, hidden? }] }
  */
 import { annotationExtrusionOf } from './annotation-model.js'
+import { motionDuration } from './motion.js'
 
 /**
  * Who created an overlay command. The distinction is a safety contract, not a
@@ -427,7 +428,7 @@ export function flyToBbox(viewer, Cesium, bbox) {
         Math.min(180, east + padLon),
         Math.min(90, north + padLat),
       ),
-      duration: 1.0,
+      duration: motionDuration(1.0),
     })
     return true
   }
@@ -437,7 +438,7 @@ export function flyToBbox(viewer, Cesium, bbox) {
   const height = Math.max(800, Math.min(2_500_000, approxMeters > 0 ? approxMeters * 2.4 : 1200))
   camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(lon, lat, height),
-    duration: 1.0,
+    duration: motionDuration(1.0),
   })
   return true
 }

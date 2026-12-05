@@ -9,6 +9,7 @@
 import { clearExtractionOverlay, runAgentExtraction } from './agent-extract.js'
 import { pickFromCaptureView } from './capture-view.js'
 import { canvasCssSize } from './screen-coords.js'
+import { motionDuration } from './motion.js'
 import { pickViewportPoints } from './screen-pick.js'
 import { selectSceneLayer } from './select-layer.js'
 import { mountTaskProgress, progressPatch } from '../ui/task-progress.js'
@@ -281,7 +282,7 @@ export function createCommandBridge(deps) {
           const height = clampNumber(args.height, 1500, 1, 40000000)
           const heading = clampNumber(args.heading, 0, -360, 360)
           const pitch = clampNumber(args.pitch, -45, -90, 90)
-          const duration = clampNumber(args.duration, 1.2, 0, 5)
+          const duration = motionDuration(clampNumber(args.duration, 1.2, 0, 5))
           const destination = Cesium.Cartesian3.fromDegrees(args.lon, args.lat, height)
           const orientation = {
             heading: Cesium.Math.toRadians(heading),

@@ -34,4 +34,12 @@ export const A11Y_CSS = `
 .mv-dialog[role="dialog"]{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto}
 .mv-chrome:has(.mv-chart-modal),.mv-chrome.is-hidden:has(.mv-chart-modal),.mv-card:has(.mv-chart-modal),.mv-analysis:has(.mv-chart-modal),.mv-right:has(.mv-chart-modal),.mv-floating:has(.mv-chart-modal){backdrop-filter:none!important;filter:none!important;transform:none!important}
 .mv-card:has(.mv-chart-modal),.mv-analysis:has(.mv-chart-modal),.mv-right:has(.mv-chart-modal),.mv-floating:has(.mv-chart-modal){overflow:visible!important}
+/* B2 without :has(): the shared modal hook mirrors "a dialog is open" onto the
+   panel root as data-mv-modal-open, so every dialog (not just the chart) gets the
+   same neutralisation on engines without :has(). */
+.mv-root[data-mv-modal-open] :is(.mv-chrome,.mv-chrome.is-hidden,.mv-card,.mv-analysis,.mv-right,.mv-floating){backdrop-filter:none!important;filter:none!important;transform:none!important}
+.mv-root[data-mv-modal-open] :is(.mv-card,.mv-analysis,.mv-right,.mv-floating){overflow:visible!important}
+/* C3: the in-flight provider banner is its own status line, not a borrowed
+   measurement pill with an inline offset. */
+.mv-busy-line{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--mv-h-touch,44px) + 6px);z-index:var(--mv-z-panel);max-width:calc(100% - 24px);padding:6px 12px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-pill);background:var(--mv-glass-strong);color:var(--mv-text);font-size:var(--mv-fs-xl);box-shadow:var(--mv-shadow)}
 `

@@ -42,7 +42,7 @@ export function viewMenuItems({
     ),
   ]
   if (typeof onOpenBookmarks === 'function' || typeof onShowSceneDetails === 'function') {
-    items.push(h('i', { key: 'sep', className: 'mv-sep', style: MENU_SEP }))
+    items.push(h('i', { key: 'sep', className: 'mv-sep', style: MENU_SEP, role: 'presentation' }))
   }
   if (typeof onOpenBookmarks === 'function') {
     items.push(h(MenuItem, { key: 'bookmarks', icon: icon('history'), onClick: run(onOpenBookmarks) }, t('menu.bookmarks')))
@@ -53,7 +53,7 @@ export function viewMenuItems({
     )
   }
   if (typeof onToggleChrome === 'function') {
-    items.push(h('i', { key: 'chrome-sep', className: 'mv-sep', style: MENU_SEP }))
+    items.push(h('i', { key: 'chrome-sep', className: 'mv-sep', style: MENU_SEP, role: 'presentation' }))
     items.push(
       h(
         MenuItem,

@@ -13,6 +13,7 @@
 import React from 'react'
 import { resolvePointContext, identifyType, geometryReading, inferBuilding, boundingRing } from '../scene/identify-place.js'
 import { coordinateText, groundSourceLabelKey, pointEvidence, selectionMetric, shownProperties } from '../scene/selection.js'
+import { motionDuration } from '../scene/motion.js'
 
 const h = React.createElement
 
@@ -251,7 +252,8 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
     try {
       viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(target, 2), {
         offset: new Cesium.HeadingPitchRange(heading, pitch, range),
-        duration: 1.4,
+        // C1: reduced motion re-centres instantly.
+        duration: motionDuration(1.4),
       })
     } catch {
       /* destroyed viewer */

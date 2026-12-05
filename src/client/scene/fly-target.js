@@ -7,6 +7,8 @@
  * without Cesium or a real camera.
  */
 
+import { motionDuration } from './motion.js'
+
 export function placeBounds({ lon, lat, bbox }) {
   if (bbox) return bbox
   const radius = 0.005
@@ -64,7 +66,7 @@ export function flyToCoordinates(viewer, Cesium, target, duration = 1.2) {
   camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(target.lon, target.lat, height),
     orientation: { heading, pitch, roll: 0 },
-    duration: Number.isFinite(duration) ? duration : 1.2,
+    duration: motionDuration(Number.isFinite(duration) ? duration : 1.2),
   })
   return true
 }
@@ -100,7 +102,7 @@ export function flyToPlace3D(viewer, Cesium, place, duration = 1.2) {
   camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(lon, destLat, height),
     orientation: { heading: 0, pitch: pitchRad, roll: 0 },
-    duration: Number.isFinite(duration) ? duration : 1.2,
+    duration: motionDuration(Number.isFinite(duration) ? duration : 1.2),
   })
   return true
 }

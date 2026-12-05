@@ -19,6 +19,24 @@
  * STALE and dropped by `--update-baseline`. That keeps the ratchet one-way:
  * stock debt is allowed, new debt is not, and paying debt is always welcome.
  *
+ * Counting basis (why the numbers differ from the audit report). The v1.8.0 UI
+ * audit quoted "~40 zero-reference exports" and "58 unreferenced classes of 619";
+ * this gate currently freezes 116 exports and 22 classes. Both are honest counts
+ * of different things, so they are not interchangeable:
+ *  - exports: the gate scans every `src/**` module plus its JSX/re-export chains
+ *    through the masked source, so it sees exports in scene/*, viewer/* and the
+ *    host bridge that the audit's hand count skipped (it sampled ui/ and
+ *    scene/ entry modules). It also counts re-exports that exist only to keep a
+ *    test import path alive.
+ *  - classes: the audit counted every selector in every sheet, including
+ *    `--mv-*`-adjacent utility rules and classes only ever built by string
+ *    concatenation; the gate counts `.mv-*` class names with zero textual use
+ *    outside css, and its `unreferencedClasses` test shows a dynamically built
+ *    class name is treated as used when its static prefix appears.
+ * The gate's frozen list is the machine-checked number and the only one that
+ * gates a commit; the audit figures stay as the design-time estimate and are
+ * marked 未核实 for equivalence in the remediation report.
+ *
  * Run:
  *   node scripts/check-dead-code.mjs                  # gate (new debt only)
  *   node scripts/check-dead-code.mjs --report         # full lists

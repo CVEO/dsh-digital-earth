@@ -77,10 +77,12 @@ test('大气与相机节奏：地平线有大气，复位与框全使用自适�
   const client = clientSource()
   assert.match(client, /viewer\.scene\.globe\.showGroundAtmosphere/)
   assert.match(client, /viewer\.scene\.skyAtmosphere\.show/)
-  // Reset is the longest flight in the panel: 2.4 s, not the old 1.2 s yank.
-  assert.match(client, /destination: Cesium\.Cartesian3\.fromDegrees\(104, 31, 14000000\),[\s\S]{0,220}duration: 2\.4/)
-  // Layer fly + frame-all derive their duration from the actual distance.
-  assert.match(client, /viewer\.flyTo\(layer\.tileset, \{ duration: flightDuration\(distance\) \}\)/)
+  // Reset is the longest flight in the panel: 2.4 s, not the old 1.2 s yank — and
+  // since C1 it must go through motionDuration() so reduced motion gets 0 s.
+  assert.match(client, /destination: Cesium\.Cartesian3\.fromDegrees\(104, 31, 14000000\),[\s\S]{0,220}duration: motionDuration\(2\.4\)/)
+  // Layer fly + frame-all derive their duration from the actual distance, and both
+  // respect reduced motion.
+  assert.match(client, /viewer\.flyTo\(layer\.tileset, \{ duration: motionDuration\(flightDuration\(distance\)\) \}\)/)
   assert.match(client, /flyToBoundingSphere\(target, \{ duration: travel \}\)/)
 })
 

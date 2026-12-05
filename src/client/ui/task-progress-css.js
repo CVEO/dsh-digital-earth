@@ -9,7 +9,7 @@
  * bar becomes a static 38 % fill when motion is reduced.
  */
 export const TASK_PROGRESS_CSS = `
-.mv-task-progress{box-sizing:border-box;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:var(--mv-z-toast);display:flex;flex-direction:column;gap:6px;width:min(360px,calc(100% - 24px));padding:10px 12px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-lg);background:var(--mv-glass-strong);color:var(--mv-text);box-shadow:var(--mv-shadow-lift);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);pointer-events:auto;animation:mv-fade var(--mv-dur-3) var(--mv-ease-out)}
+.mv-task-progress{box-sizing:border-box;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--mv-toast-bottom) + 3 * 46px + 8px + env(safe-area-inset-bottom,0px));z-index:var(--mv-z-toast);display:flex;flex-direction:column;gap:6px;width:min(360px,calc(100% - 24px));padding:10px 12px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-lg);background:var(--mv-glass-strong);color:var(--mv-text);box-shadow:var(--mv-shadow-lift);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);pointer-events:auto;animation:mv-fade var(--mv-dur-3) var(--mv-ease-out)}
 .mv-task-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .mv-task-progress-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--mv-fs-lg);font-weight:600;color:var(--mv-text)}
 .mv-task-progress-stage{font-size:var(--mv-fs-xl);line-height:1.4;color:var(--mv-text);overflow-wrap:anywhere}

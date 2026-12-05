@@ -21,6 +21,7 @@ import { createExtractionFrame, bboxToRing } from '../scene/extraction-frame.js'
 import { segmentInstances } from '../scene/instance-segment.js'
 import { createSamRefiner } from '../scene/sam-refiner.js'
 import { getSelectionTool, peekSelection, subscribeSelection } from '../scene/selection-tools.js'
+import { motionDuration } from '../scene/motion.js'
 import { bboxFromSelection, isAoiSelectionCapable } from '../scene/aoi.js'
 import { DEFAULT_CLASSES, SPORTS_CLASSES, TAXONOMY_LIMITS, buildClassCatalog, sanitizeCustomLabel } from '../../shared/taxonomy.js'
 import { isChinese } from '../i18n.js'
@@ -833,7 +834,8 @@ function createActionsBlock(ctl) {
         viewer.camera?.flyTo?.({
           destination: Cesium.Cartesian3.fromDegrees(centerLon, centerLat, altitude),
           orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
-          duration: 0.9,
+          // C1: reduced motion jumps straight to the candidate.
+          duration: motionDuration(0.9),
         })
       } catch { /* the camera may already be flying */ }
       emit()

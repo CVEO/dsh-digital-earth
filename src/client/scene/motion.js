@@ -61,6 +61,19 @@ export function flightDuration(distanceM, { min = 1.2, mid = 1.6, max = 2.4 } = 
 }
 
 /**
+ * C1: the single gate for every *fixed* camera animation (compass reset, agent
+ * overlay framing, place search, parse focus, selection fly-to, explicit Agent
+ * `fly` duration). Flights that pick their own duration from a distance go
+ * through `flightDuration` instead, which already collapses to 0. Anything that
+ * still passes a literal `duration:` to `camera.flyTo` is a bug: reduced motion
+ * would animate there and only there.
+ */
+export function motionDuration(seconds) {
+  if (prefersReducedMotion()) return 0
+  return Number.isFinite(seconds) ? seconds : 0
+}
+
+/**
  * E1: one keystroke on the focused globe viewport. Arrow keys pan, `+`/`-` zoom;
  * the step scales with the camera altitude so it feels the same at every zoom
  * level. Returns true when the key was consumed (the caller then prevents the

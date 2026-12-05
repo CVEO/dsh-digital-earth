@@ -8,6 +8,7 @@
 import React from 'react'
 
 import { headingDegrees } from '../scene/heading.js'
+import { motionDuration } from '../scene/motion.js'
 
 const h = React.createElement
 
@@ -60,7 +61,8 @@ export function Compass({ getViewer, t }) {
     viewer.camera.flyTo({
       destination: camera.positionWC,
       orientation: { heading: 0, pitch: camera.pitch, roll: 0 },
-      duration: 0.5,
+      // C1: reduced motion turns the north reset into a jump.
+      duration: motionDuration(0.5),
     })
   }
 

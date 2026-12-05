@@ -55,16 +55,19 @@ export function useToastQueue() {
 
 /** One row per queued toast, each lifting by one slot; aria-live keeps focus put. */
 export function ToastStack({ toasts, t, dismissToast, stopToastTimer }) {
+  // The slot is a CSS variable, never an inline `bottom`: the compact media query
+  // flips the stack to the top edge and an inline bottom would both defeat it and
+  // stretch the row (top + bottom + height:auto). See ui/css.js `.mv-toast`.
   return toasts.map((entry, index) => h('div', {
     key: entry.key,
     className: 'mv-toast',
     role: 'status',
     'aria-live': 'polite',
-    style: { bottom: `${64 + index * 46}px` },
+    style: { '--mv-toast-index': index },
   }, entry.text,
     entry.detail && h('details', { onToggle: (e) => { if (e.currentTarget.open) stopToastTimer(entry.key) } },
       h('summary', null, t('draft.details')), h('span', null, entry.detail)),
     entry.action && h('button', { type: 'button', onClick: () => { dismissToast(entry.key); entry.action.run?.() } }, entry.action.label),
     entry.retry && h('button', { type: 'button', onClick: () => { dismissToast(entry.key); void entry.retry() } }, t('btn.retry')),
-    (entry.retry || entry.detail || entry.action) && h('button', { type: 'button', onClick: () => dismissToast(entry.key), 'aria-label': t('btn.close') }, '×')))
+    (entry.retry || entry.detail || entry.action) && h('button', { type: 'button', onClick: () => dismissToast(entry.key), 'aria-label': t('btn.close') }, '✕')))
 }

@@ -1,15 +1,9 @@
 {
-  "generatedAt": "2026-12-05T19:43:03.956Z",
+  "generatedAt": "2026-12-05T20:35:55.960Z",
   "counts": {
     "modals": 0,
-    "menuChildren": 5
+    "menuChildren": 0
   },
   "modals": [],
-  "menuChildren": [
-    "menu:src/client/ui/data-menu.js:{ key: 'recent-label', className: 'mv-menu-section' }",
-    "menu:src/client/ui/layer-row.js:{ key: item.key ?? `sep-${index}`, className: 'mv-sep' }",
-    "menu:src/client/ui/toolbar-output.js:{ key: 'sep2', className: 'mv-sep', style: MENU_SEP }",
-    "menu:src/client/ui/toolbar-view.js:{ key: 'chrome-sep', className: 'mv-sep', style: MENU_SEP }",
-    "menu:src/client/ui/toolbar-view.js:{ key: 'sep', className: 'mv-sep', style: MENU_SEP }"
-  ]
+  "menuChildren": []
 }

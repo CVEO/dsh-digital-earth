@@ -141,7 +141,7 @@ export function TopBar({
       ),
       id === 'data' && showAddHint && !openMenu
         ? h('aside', { className: 'mv-add-hint mv-glass' }, t('panel.empty.hint'),
-            h('button', { type: 'button', className: 'mv-icon-btn', onClick: dismissAddHint, 'aria-label': t('panel.empty.dismiss') }, '×'))
+            h('button', { type: 'button', className: 'mv-icon-btn', onClick: dismissAddHint, 'aria-label': t('panel.empty.dismiss') }, '✕'))
         : null,
       openMenu === id
         ? h('div', { className: 'mv-menu-panel mv-glass', role: 'menu', 'aria-label': label, ref: fitMenuPanel, onKeyDown: onMenuKeyDown }, items)

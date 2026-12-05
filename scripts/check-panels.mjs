@@ -153,8 +153,24 @@ if (process.argv.includes('--update-baseline')) {
     }
   }
   for (const key of frozen) {
-    if (!uniqueFindings.includes(key)) console.warn(`check-panels: STALE ${key} - no longer present; drop it with --update-baseline`)
+    if (!uniqueFindings.includes(key)) problems.push(`STALE persistency finding: ${key} - it is gone, so the frozen list must shrink with it: node scripts/check-panels.mjs --update-baseline`)
   }
+}
+
+// Accounted-for debt. A frozen finding is a known problem; a DECLARED one is a
+// deliberate decision not to pay it in this release. Declaring it is not a fix:
+// the entry must name the key, say why it is still there, and name the condition
+// that retires it. The declaration is also self-polishing — when the underlying
+// state disappears the stale declaration fails the gate, so the list cannot
+// outlive the debt it describes.
+const DECLARED_DEBT = new Map([
+  ['mv.panel-sizes.v1', 'Legacy per-panel width slot written by ui/resizable.js while the v2 panel kernel is the width truth. Kept for one migration window: a mixed-version session must not read the kernel width back into a stale slot. Retired (one writer, one reader) when the resize path moves into panel-state.js.'],
+  ['mv.panel.pos.v1', 'Legacy floating-window origin slot with the same migration window and the same retirement condition.'],
+])
+for (const [key, reason] of DECLARED_DEBT) {
+  const hit = uniqueFindings.some((finding) => finding.includes(`'${key}'`))
+  if (!hit) problems.push(`DECLARED_DEBT ${key}: the persistence finding is gone - delete the declaration instead of leaving it to rot`)
+  if (typeof reason !== 'string' || reason.length < 40) problems.push(`DECLARED_DEBT ${key}: needs a written reason and retirement condition`)
 }
 
 if (problems.length) {
@@ -165,5 +181,5 @@ if (problems.length) {
 console.log('check-panels: single rail, 5 destinations, master-detail and persistence intact')
 if (!process.argv.includes('--update-baseline')) {
   const staleCount = [...(baseline?.findings ?? [])].filter((key) => !uniqueFindings.includes(key)).length
-  console.log(`check-panels: ${storage.size} storage key(s) read/written in pairs - ${uniqueFindings.length - staleCount} baselined persistency finding(s)${staleCount ? `, ${staleCount} stale` : ''}`)
+  console.log(`check-panels: ${storage.size} storage key(s) read/written in pairs - ${uniqueFindings.length - staleCount} baselined persistency finding(s)${staleCount ? `, ${staleCount} stale` : ''}, ${DECLARED_DEBT.size} declared-unpaid`)
 }

@@ -153,7 +153,7 @@ export function LayerRow({
           { className: `mv-row-menu mv-glass${up ? ' up' : ''}`, role: 'menu', 'aria-label': t('layers.more') },
           menu.map((item, index) =>
             item?.sep
-              ? h('i', { key: item.key ?? `sep-${index}`, className: 'mv-sep' })
+              ? h('i', { key: item.key ?? `sep-${index}`, className: 'mv-sep', role: 'presentation' })
               : h(
                   MenuItem,
                   {

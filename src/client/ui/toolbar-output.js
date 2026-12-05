@@ -44,7 +44,7 @@ export function outputMenuItems({
     ),
   ]
   if (sessionId || typeof onOpenBeside === 'function') {
-    items.push(h('i', { key: 'sep2', className: 'mv-sep', style: MENU_SEP }))
+    items.push(h('i', { key: 'sep2', className: 'mv-sep', style: MENU_SEP, role: 'presentation' }))
   }
   if (typeof onAskAgent === 'function') {
     items.push(h(MenuItem, { key: 'ask', icon: icon('chat'), onClick: run(onAskAgent) }, t('btn.askAgent')))

@@ -35,16 +35,16 @@ const KB = 1024
 /**
  * Directory -> budget for each authored file under it.
  *
- * The 900-line client ceiling this gate used to enforce was already at the
- * practical limit of the tree (ui/css.js 899, scene/instance-segment.js 895,
- * messages.js 886), so any real work tripped it and the answer was always "raise
- * the gate". 1000 lines / 100 KB keeps the ceiling meaningful for the next file
- * while the ongoing token/i18n extraction lands; it ratchets back down once the
- * ViewSurface exception is retired.
+ * The client ceiling is 900 lines / 100 KB. It was not raised for the v1.8.0
+ * audit: the two files that crossed it (`ui/css.js`, `ui/parse-controller.js`)
+ * carry dated EXCEPTIONS instead, and every exception is a debt the gate keeps
+ * pointing at rather than a budget change. Anything at or above 97% of a budget
+ * is also reported as near-limit, so a file approaching the ceiling is visible
+ * before it trips.
  */
 export const DIR_BUDGETS = [
   { dir: 'src/host', maxBytes: 96 * KB, maxLines: 600 },
-  { dir: 'src/client', maxBytes: 100 * KB, maxLines: 1000 },
+  { dir: 'src/client', maxBytes: 100 * KB, maxLines: 900 },
 ]
 
 /** Files that must stay small on their own (boot / build glue). */
@@ -57,50 +57,75 @@ export const FILE_BUDGETS = [
 export const FUNCTION_BUDGET = 400
 
 /**
- * Time-boxed exceptions for a file that is mid-decomposition. The caps are FROZEN
- * at the measured size when the entry was written (`bytes` is the audit
- * measurement rounded up by 2% so formatting churn does not turn the gate red;
- * `lines` is the exact current value). A file may not grow past its caps, and
- * once it shrinks the entry must be lowered with it — the gate warns when the
- * file is already smaller than the frozen debt so nobody forgets it.
+ * Time-boxed exceptions for a file that is mid-decomposition. Both caps are FROZEN
+ * at the measured size when the entry was written — no headroom, no percentage
+ * slack — so the file cannot grow by a single line without turning the gate red.
+ * Once it shrinks the entry must be lowered with it (the gate warns otherwise),
+ * and an `expires` date is mandatory for every real entry: after that date the
+ * exception fails the gate, so it is a deadline rather than a parking space.
+ * `expires` stays optional only so synthetic test entries stay valid.
  */
 export const EXCEPTIONS = new Map([
   [
     'src/client/viewer/ViewerSurface.js',
     {
-      bytes: 135288,
-      maxBytes: 137994,
+      bytes: 135334,
+      maxBytes: 135334,
       lines: 2843,
       maxLines: 2843,
+      expires: '2027-06-30',
       note: 'M3 scene-runtime extraction is still in progress (audit §六). The v1.8.0 audit slices landed in viewer/toast-queue.js, viewer/measure-session.js, viewer/layer-removal.js and viewer/viewport-keys.js; next slice: recent-directories menu wiring. Every landed slice lowers these caps.',
+    },
+  ],
+  [
+    'src/client/ui/css.js',
+    {
+      bytes: 101310,
+      maxBytes: 101310,
+      lines: 902,
+      maxLines: 902,
+      expires: '2027-06-30',
+      note: 'Single base stylesheet: one rule per line with no helper abstraction (audit §六). The scheduled slice is the scene-chrome block (compass/attribution/credits, ~40 lines in css.js:41-48) into ui/scene-css.js, and the analysis-card block into ui/analysis-css.js; both are blocked on the token audit so a rule does not land in two sheets.',
+    },
+  ],
+  [
+    'src/client/ui/parse-controller.js',
+    {
+      bytes: 39803,
+      maxBytes: 39803,
+      lines: 976,
+      maxLines: 976,
+      expires: '2027-06-30',
+      note: 'Nine block factories already extracted (createParseState … createActionsBlock); the remaining debt is the queue/actions tail merged with the panel wiring. The scheduled slice is createSnapshotBlock + the vision queue into ui/parse-snapshot.js once the vision CSS split lands.',
     },
   ],
 ])
 
 /**
- * Functions already over FUNCTION_BUDGET. Keyed `path#name`, capped at the
- * measured length + 2%. Same ratchet as EXCEPTIONS: the cap only goes down —
- * the gate warns when a pinned function shrinks below its frozen length or
- * disappears, so the debt list cannot quietly outlive the debt.
+ * Functions already over FUNCTION_BUDGET. Keyed `path#name`, capped at exactly the
+ * measured length when the entry was written: no headroom, so a pinned function
+ * cannot grow by one line. Same ratchet as EXCEPTIONS — the gate warns when a
+ * pinned function shrinks below its frozen length or disappears, so the debt list
+ * cannot quietly outlive the debt.
  */
 export const FUNCTION_EXCEPTIONS = new Map([
   ['src/client/viewer/ViewerSurface.js#ViewerSurface', 2721],
   ['src/client/scene/selection-tools.js#createSelectionSession', 598],
   ['src/client/analysis/engine.js#analyzeProfile', 577],
   ['src/client/ui/compare-panel.js#ComparePanel', 553],
-  ['src/client/ui/layers-surface.js#LayersSurface', 496],
+  ['src/client/ui/selection-overlay.js#SelectionOverlay', 503],
+  ['src/client/ui/layers-surface.js#LayersSurface', 500],
   ['src/client/ui/vector-card.js#VectorCard', 495],
-  ['src/client/ui/selection-overlay.js#SelectionOverlay', 494],
   ['src/client/scene/instance-segment.js#segmentInstances', 472],
   ['src/client/scene/annotation-editor.js#createAnnotationEditor', 441],
-  ['src/client/scene/command-bridge.js#createCommandBridge', 434],
+  ['src/client/ui/cards.js#ShaderWorkbench', 438],
   ['src/client/scene/vector-renderer.js#createVectorRenderer', 438],
-  ['src/client/ui/dialogs.js#SourcesDialog', 425],
-  ['src/client/ui/cards.js#ShaderWorkbench', 435],
+  ['src/client/scene/command-bridge.js#createCommandBridge', 434],
   ['src/client/scene/extension-bridge.js#createExtensionBridge', 434],
   ['src/client/ui/add-layer-dialog.js#AddLayerDialog', 425],
+  ['src/client/ui/dialogs.js#SourcesDialog', 425],
   ['src/client/scene/profile-edit.js#createProfileEdit', 420],
-].map(([key, lines]) => [key, { lines, maxLines: Math.ceil(lines * 1.02) }]))
+].map(([key, lines]) => [key, { lines, maxLines: lines }]))
 
 /** Share of a budget at which a file is reported as close to the limit. */
 const NEAR_LIMIT = 0.97
@@ -317,6 +342,9 @@ export function evaluateFile(file, config) {
 
   if (bytes > maxBytes) failures.push(`bytes ${bytes} > ${maxBytes} (${pct(bytes, maxBytes)})  ${path}`)
   if (lines > maxLines) failures.push(`lines ${lines} > ${maxLines} (${pct(lines, maxLines)})  ${path}`)
+  if (override?.expires && Date.parse(`${override.expires}T00:00:00Z`) <= Date.now()) {
+    failures.push(`exception expired on ${override.expires} — land the extraction or re-justify it  ${path}`)
+  }
   if (override) {
     exceptionRows.push({ kind: 'file', path, detail: `bytes ${bytes}/${maxBytes} (${pct(bytes, maxBytes)})  lines ${lines}/${maxLines}` })
     if (bytes < override.bytes) warnings.push(`${path}: ${bytes} B is below the frozen ${override.bytes} B debt — lower the exception`)
@@ -409,8 +437,7 @@ export async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--list-exceptions')) {
     for (const row of exceptionRows) {
       const label = row.kind === 'function' ? `function ${row.name}` : 'file'
-      console.log(`EXC  ${label.padEnd(12)} ${row.detail}`)
-    }
+      console.log(`EXC  ${label.padEnd(12)} ${row.detail}`)    }
   }
 
   for (const warning of warnings) console.warn(`size guard: ${warning}`)
