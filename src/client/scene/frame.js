@@ -8,7 +8,7 @@
  * Both take the Cesium namespace as an argument so the maths is unit-testable
  * with a tiny fake.
  */
-import { flightDuration } from './motion.js'
+import { flightDuration, prefersReducedMotion } from './motion.js'
 
 /**
  * Bounding sphere that encloses every visible layer's tileset.
@@ -69,9 +69,12 @@ export function frameAllLayers(viewer, Cesium, layers, duration) {
   const target = new Cesium.BoundingSphere(sphere.center, sphere.radius * 1.15)
   // Undefined duration → distance-adaptive, so framing a whole province does not
   // feel like a jump cut while a single block still snaps quickly.
-  const travel = Number.isFinite(duration)
-    ? duration
-    : flightDuration(Cesium.Cartesian3.distance(viewer.camera.positionWC, target.center))
+  // C1: reduced motion always jumps (duration 0), even when the caller asked for one.
+  const travel = prefersReducedMotion()
+    ? 0
+    : Number.isFinite(duration)
+      ? duration
+      : flightDuration(Cesium.Cartesian3.distance(viewer.camera.positionWC, target.center))
   viewer.camera.flyToBoundingSphere(target, { duration: travel })
   return true
 }
@@ -86,10 +89,12 @@ export function flyToCartographic(viewer, Cesium, carto, duration = 0.8) {
   if (!camera || !Cesium || !carto) return false
   if (!Number.isFinite(carto.longitude) || !Number.isFinite(carto.latitude)) return false
   const height = camera.positionCartographic.height
+  // C1: a reduced-motion fly is an instant re-centre.
+  const travel = prefersReducedMotion() ? 0 : Number.isFinite(duration) ? duration : 0.8
   viewer.camera.flyTo({
     destination: Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, height),
     orientation: { heading: camera.heading, pitch: camera.pitch, roll: 0 },
-    duration,
+    duration: travel,
   })
   return true
 }

@@ -312,6 +312,12 @@ export function LayersEntities({
               onClick: () => onToggleOverlayVisible(row.kind, row.index, row.hidden === true),
             }
           : null,
+        // B5: layer properties were reachable only by double-clicking the name —
+        // a hidden gesture with no touch or keyboard equivalent. The row menu now
+        // carries the same action.
+        onOpenLayerProperties
+          ? { key: 'props', label: t('layers.properties'), onClick: () => onOpenLayerProperties({ kind: 'vector', index: row.index }) }
+          : null,
         { key: 'sep', sep: true },
         { key: 'remove', label: t('layers.removeFromScene'), danger: true, onClick: () => onRemoveAgentOverlay?.(row.kind, row.index) },
       ].filter(Boolean),

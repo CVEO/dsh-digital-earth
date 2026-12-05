@@ -8,7 +8,7 @@
  * text. Pure functions only; the React story bar is ui/tour-bar.js.
  */
 import { normalizeBookmarkView } from './bookmarks.js'
-import { flightDuration, viewDistanceM } from './motion.js'
+import { flightDuration, prefersReducedMotion, viewDistanceM } from './motion.js'
 
 /** Flight window for tour stops: a little slower than a single bookmark hop. */
 export const TOUR_MIN_DURATION = 1.6
@@ -56,8 +56,10 @@ export function stopCaption(stop, index, t) {
   return typeof t === 'function' ? t('tour.stop', { n }) : `第 ${n} 站`
 }
 
-/** Adaptive flight time between two stops (1.6 / 2.0 / 2.4 s). */
+/** Adaptive flight time between two stops (1.6 / 2.0 / 2.4 s); 0 with reduced motion. */
 export function tourDuration(fromView, toView) {
+  // C1: with `prefers-reduced-motion` a stop is a jump cut, not a flight.
+  if (prefersReducedMotion()) return 0
   if (!fromView || !toView) return TOUR_MIN_DURATION
   return flightDuration(viewDistanceM(fromView, toView), {
     min: TOUR_MIN_DURATION,

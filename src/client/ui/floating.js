@@ -11,6 +11,7 @@ const BASE_Z_INDEX = 12
 const DRAG_THRESHOLD_PX = 4
 
 let focusOrder = []
+let liveFloatingWindows = 0
 const focusListeners = new Set()
 
 function notifyFocus() {
@@ -229,6 +230,18 @@ export function useFloatingWindow({
   const zIndex = useFloatingZIndex(storageKey)
 
   React.useEffect(() => () => dragCleanupRef.current?.(), [])
+
+  // A15: `focusOrder` is module-level state. It used to survive every panel
+  // unmount, so a workspace reopened later inherited a stale stacking order and a
+  // fresh window could come up behind an old key. Clearing it when the last live
+  // floating window goes away is the only point where the list is provably unused.
+  React.useEffect(() => {
+    liveFloatingWindows += 1
+    return () => {
+      liveFloatingWindows = Math.max(0, liveFloatingWindows - 1)
+      if (liveFloatingWindows === 0) resetFloatingFocusOrder()
+    }
+  }, [])
 
   const activePos = dragPos ?? savedPos ?? autoPos
   const moved = activePos !== null

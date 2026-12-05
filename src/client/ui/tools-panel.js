@@ -8,7 +8,7 @@
 import React from 'react'
 
 import { ToolsExtensionHost } from './extension-slots.js'
-import { ResizeHandle, usePanelResize } from './resizable.js'
+import { ResizeHandle, resizeHandleProps, usePanelResize } from './resizable.js'
 import { mergeRefs, useFloatingWindow } from './floating.js'
 import { TOOLS_MINIMIZED_KEY, readPanelFlag, writePanelFlag } from './panel-prefs.js'
 import { TOOL_ENTRIES, toolEntry, toolGroups } from './tool-catalog.js'
@@ -77,6 +77,10 @@ export function ToolsPanel({
         className: `mv-tool-entry${active ? ' on' : ''}`,
         'aria-pressed': active,
         title: t(item.hintKey),
+        // A9 (kept by design): 「效果」 is the one entry that opens the shader
+        // workbench directly rather than an intermediate window — pinned by
+        // test/v16-batch17-phase1-ui.test.mjs:304-313. Every other entry uses the
+        // normal tool-window channel below.
         onClick: () => {
           if (item.id === 'effects') {
             const openEffect = onOpenEffect ?? onOpenShader
@@ -142,19 +146,37 @@ export function ToolsPanel({
         'div',
         { className: 'mv-head-actions' },
         floating.resetButton,
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'mv-icon-btn',
-            title: t(indexMinimized ? 'tools.indexExpand' : 'tools.indexMinimize'),
-            'aria-label': t(indexMinimized ? 'tools.indexExpand' : 'tools.indexMinimize'),
-            'aria-expanded': !indexMinimized,
-            onClick: toggleIndexMinimized,
-          },
-          indexMinimized ? '▸' : '▾',
-        ),
-        h('button', { type: 'button', className: 'mv-icon-btn', title: t('tools.collapse'), 'aria-label': t('tools.collapse'), onClick: onCollapse }, '✕'),
+        // A8: in the dock the index cannot be minimized (the dock already renders
+        // it at panel height), so the ▾ button wrote a flag that changed nothing.
+        embedded
+          ? null
+          : h(
+              'button',
+              {
+                type: 'button',
+                className: 'mv-icon-btn',
+                title: t(indexMinimized ? 'tools.indexExpand' : 'tools.indexMinimize'),
+                'aria-label': t(indexMinimized ? 'tools.indexExpand' : 'tools.indexMinimize'),
+                'aria-expanded': !indexMinimized,
+                onClick: toggleIndexMinimized,
+              },
+              indexMinimized ? '▸' : '▾',
+            ),
+        // A8: the ✕ is a real "collapse this panel" action and must only appear
+        // when a handler exists — in the dock it used to render a dead button.
+        typeof onCollapse === 'function'
+          ? h(
+              'button',
+              {
+                type: 'button',
+                className: 'mv-icon-btn',
+                title: t('tools.collapse'),
+                'aria-label': t('tools.collapse'),
+                onClick: onCollapse,
+              },
+              '✕',
+            )
+          : null,
       ),
     ),
     floating.liveRegion,
@@ -175,27 +197,9 @@ export function ToolsPanel({
         ),
     indexMinimized
       ? null
-      : h(ResizeHandle, {
-          axis: 'height',
-          edge: 'bottom',
-          label: t('resize.height'),
-          value: resize.size.height,
-          onPointerDown: resize.beginHeight,
-          onKeyDown: resize.keyHeight,
-          min: resize.minHeight,
-          max: resize.maxHeight,
-        }),
+      : h(ResizeHandle, resizeHandleProps(resize, 'height', t('resize.height'))),
     indexMinimized || !floating.moved
       ? null
-      : h(ResizeHandle, {
-          axis: 'corner',
-          edge: 'corner',
-          label: t('resize.size'),
-          value: resize.size.width,
-          onPointerDown: resize.beginCorner,
-          onKeyDown: resize.keyWidth,
-          min: resize.minWidth,
-          max: resize.maxWidth,
-        }),
+      : h(ResizeHandle, resizeHandleProps(resize, 'corner', t('resize.size'))),
   )
 }

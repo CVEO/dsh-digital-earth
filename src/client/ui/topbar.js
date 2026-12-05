@@ -2,7 +2,7 @@
 import React from 'react'
 
 import { GlyphIcon } from './icons.js'
-import { MenuItem } from './menu-item.js'
+import { MenuItem, installMenuRoving, menuRovingItems, menuRovingTarget } from './menu-item.js'
 import { dataMenuItems } from './data-menu.js'
 import { outputMenuItems } from './toolbar-output.js'
 import { viewMenuItems } from './toolbar-view.js'
@@ -19,6 +19,10 @@ const h = React.createElement
  */
 export function fitMenuPanel(el) {
   if (!el || typeof el.getBoundingClientRect !== 'function') return
+  // E4: a role="menu" panel is one tab stop; arrow keys (installed below on the
+  // panel) move the roving tabindex. Fake/DOM-less nodes have no children, so
+  // this is a no-op for callers that only pass a `style` bag.
+  if (typeof el.querySelectorAll === 'function') installMenuRoving(el)
   const rect = el.getBoundingClientRect()
   if (!rect.height) return
   const root = typeof el.closest === 'function' ? el.closest('.mv-root') : null
@@ -64,6 +68,54 @@ export function TopBar({
   dismissAddHint,
 }) {
   const closeMenu = () => setOpenMenu(null)
+
+  /** Roving-tabindex focus move shared by the arrow/Home/End handlers. */
+  const focusMenuItem = (panel, index) => {
+    const items = menuRovingItems(panel)
+    if (items.length === 0) return
+    const at = Math.min(Math.max(index, 0), items.length - 1)
+    items.forEach((item, position) => { item.tabIndex = position === at ? 0 : -1 })
+    items[at].focus?.()
+  }
+  const menuTriggerOf = (panel) => panel?.parentElement?.querySelector?.('[data-mv-menu]')
+
+  /**
+   * E4: ArrowUp/Down wrap, Home/End jump, Esc closes the menu (and only the
+   * menu — `preventDefault` makes the shared escape stack skip the press), Tab
+   * closes it and parks focus back on the trigger.
+   */
+  const onMenuKeyDown = (event) => {
+    const panel = event.currentTarget
+    if (event.key === 'Escape' || event.key === 'Esc' || event.key === 'Tab') {
+      event.preventDefault()
+      event.stopPropagation?.()
+      closeMenu()
+      menuTriggerOf(panel)?.focus?.()
+      return
+    }
+    const items = menuRovingItems(panel)
+    const active = typeof document !== 'undefined' ? document.activeElement : null
+    const next = menuRovingTarget(items.indexOf(active), items.length, event.key)
+    if (next < 0) return
+    event.preventDefault()
+    focusMenuItem(panel, next)
+  }
+
+  /** ArrowDown/ArrowUp on a closed trigger opens the menu on the first/last row. */
+  const onTriggerKeyDown = (event, id) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Down' && event.key !== 'Up') return
+    event.preventDefault()
+    if (openMenu !== id) setOpenMenu(id)
+    const trigger = event.currentTarget
+    const reveal = () => {
+      const panel = trigger?.parentElement?.querySelector?.('.mv-menu-panel')
+      if (!panel) return
+      focusMenuItem(panel, event.key === 'ArrowUp' || event.key === 'Up' ? menuRovingItems(panel).length - 1 : 0)
+    }
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reveal)
+    else if (typeof setTimeout === 'function') setTimeout(reveal, 0)
+  }
+
   const menu = (id, label, items, icon) =>
     h(
       'div',
@@ -78,6 +130,7 @@ export function TopBar({
           'aria-expanded': openMenu === id,
           'aria-label': label,
           title: label,
+          onKeyDown: (event) => onTriggerKeyDown(event, id),
           onClick: () => {
             if (id === 'data') dismissAddHint?.()
             setOpenMenu(openMenu === id ? null : id)
@@ -91,7 +144,7 @@ export function TopBar({
             h('button', { type: 'button', className: 'mv-icon-btn', onClick: dismissAddHint, 'aria-label': t('panel.empty.dismiss') }, '×'))
         : null,
       openMenu === id
-        ? h('div', { className: 'mv-menu-panel mv-glass', role: 'menu', 'aria-label': label, ref: fitMenuPanel }, items)
+        ? h('div', { className: 'mv-menu-panel mv-glass', role: 'menu', 'aria-label': label, ref: fitMenuPanel, onKeyDown: onMenuKeyDown }, items)
         : null,
     )
 
@@ -142,11 +195,13 @@ export function TopBar({
       ),
       h('div', { key: 'quick', className: 'mv-quick', role: 'group', 'aria-label': t('panel.title') }, h(ToolbarQuick, { t, ...quick })),
       menu('more', t('menu.more'), [
-        h('span', { key: 'output-section', className: 'mv-menu-section' }, t('btn.output')),
+        // E4: section headings are not menu items — mark them presentational so
+        // the role="menu" subtree only contains legal children.
+        h('span', { key: 'output-section', className: 'mv-menu-section', role: 'presentation' }, t('btn.output')),
         ...outputMenuItems({ h, MenuItem, t, closeMenu, ...output }),
-        h('span', { key: 'view-section', className: 'mv-menu-section' }, t('btn.view')),
+        h('span', { key: 'view-section', className: 'mv-menu-section', role: 'presentation' }, t('btn.view')),
         ...viewMenuItems({ h, MenuItem, t, closeMenu, ...view }),
-        h('span', { key: 'manage-section', className: 'mv-menu-section' }, t('menu.manage')),
+        h('span', { key: 'manage-section', className: 'mv-menu-section', role: 'presentation' }, t('menu.manage')),
         data?.agentOverlayCount > 0 && h(MenuItem, { key: 'clearAgent', danger: true, onClick: () => { closeMenu(); data.onClearAgent() } }, t('menu.clearAgent')),
         h('div', { key: 'settings-pin', className: 'mv-menu-pin', role: 'none' },
           h(MenuItem, { key: 'settings', onClick: () => { closeMenu(); onOpenSettings() } }, t('btn.settings'))),

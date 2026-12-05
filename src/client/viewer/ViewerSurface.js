@@ -18,6 +18,7 @@ import { createOverlayActions } from '../scene/overlay-actions.js'
 import { earthworkSites, applyOverlayHidden, buildAgentOverlayDetails, buildAgentOverlayExtrusions, buildAgentOverlayList, clearAgentOverlays as clearAgentOverlaysInState, flyToAgentOverlay, flyToBbox, flyToOverlayFeature, manualMeasurementRow, overlayOriginOf, overlayRowsWithEntities, overlayStats, removeAgentOverlay, removeAgentOverlayRows, setAgentOverlayHidden } from '../scene/agent-overlays.js'
 import { ACCESS_TIMEOUT_MS, tilesetResource, imageryProvider, loadCesium, loadCesiumStyle, loadMeta, loadSources, persistSources, prefetchTerrainProvider, scanLocalDirectory, terrainProvider } from '../api.js'
 import { sampleCursor } from '../cursor.js'
+import { applyToolCursor } from '../scene/cursor.js'
 import { arrayBufferToBase64, b64url, clone, escapeHtml, formatArea, formatDistance, formatHeight, formatValue, geodesicLength, message, planarArea, redactUrl } from '../format.js'
 import { isChinese, t, useTranslation } from '../i18n.js'
 import { folderName } from '../preferences.js'
@@ -41,7 +42,10 @@ import { createCaptureService } from '../scene/capture.js'
 import { createCaptureHud } from '../scene/capture-hud.js'
 import { createPointerTools } from '../scene/pointer-tools.js'
 import { createMeasurePreview } from '../scene/measure-preview.js'
-import { commitMeasurementToOverlay, drawMeasurePreview } from '../scene/measure-render.js'
+import { createLayerRemoval } from './layer-removal.js'
+import { applyToolMode, clearAllMeasurements as clearAllMeasurementsIn, clearMeasure as clearMeasureIn, commitMeasurement as commitMeasurementIn, redrawMeasure as redrawMeasureIn } from './measure-session.js'
+import { ToastStack, useToastQueue } from './toast-queue.js'
+import { useViewportKeys, useVisibilityRenderLoop } from './viewport-keys.js'
 import { pickProfilePosition, pickSurfaceAt, pickSurfaceLocation } from '../scene/pick-surface.js'
 import { createProfileTool } from '../scene/profile-tool.js'
 import { createVectorInteraction } from '../scene/vector-interaction.js'
@@ -137,7 +141,10 @@ const TOOL_WINDOW_OF_MODE = {
       // L3 raster overlays above the basemap (several layers, each with alpha).
       const overlayLayersRef = React.useRef(null)
       const sourcesRef = React.useRef(null)
-      const toastTimer = React.useRef(0)
+      // C5: keyed toast queue (timers, overwrite rules and rows live in toast-queue.js).
+      const { toasts, showToast, dismissToast, stopToastTimer } = useToastQueue()
+      // P0-2: the single layer kept for the one-level "undo remove".
+      const removedLayerRef = React.useRef(null)
       const captureReadoutRef = React.useRef(null)
       const commandChainRef = React.useRef(Promise.resolve())
       const commandRef = React.useRef(null)
@@ -173,6 +180,9 @@ const TOOL_WINDOW_OF_MODE = {
       const [sources, setSources] = React.useState(null)
       const [defaults, setDefaults] = React.useState(null)
       const [tool, setTool] = React.useState('identify')
+      // A7: the basis handed to the measure select has to be state, not a ref read
+      // during render — the select used to spring back to its default on re-render.
+      const [measureBasis, setMeasureBasis] = React.useState(null)
       const [fps, setFps] = React.useState(null)
       const fpsRef = React.useRef(null)
       // True while the panel root is the document's fullscreen element.
@@ -195,7 +205,6 @@ const TOOL_WINDOW_OF_MODE = {
       const [urlBar, setUrlBar] = React.useState(false)
       const [urlInput, setUrlInput] = React.useState('')
       const [busy, setBusy] = React.useState('')
-      const [toast, setToast] = React.useState('')
       const [openMenu, setOpenMenu] = React.useState(null)
       const [recentDirs, setRecentDirs] = React.useState([])
       const [recentUrls, setRecentUrls] = React.useState(() => readRecentUrls())
@@ -271,11 +280,16 @@ const TOOL_WINDOW_OF_MODE = {
       const activeTerrainId = sources?.settings?.terrain ?? null
       const activeImagery = sources?.imagery?.find((source) => source.id === activeImageryId) ?? null
 
-      const showToast = (text, options = {}) => {
-        setToast({ text, ...options })
-        clearTimeout(toastTimer.current)
-        if (!options.retry) toastTimer.current = setTimeout(() => setToast(''), 6000)
-      }
+      // C9: the canvas cursor names the armed tool; identify restores the default.
+      React.useEffect(() => {
+        applyToolCursor(globeRef.current, tool)
+      }, [tool])
+
+      // E1: the Cesium container is created by the viewer, so its region semantics and
+      // keyboard path (arrows pan, +/- zoom) are attached here instead of in the JSX
+      // props — the canvas was otherwise mouse-only and invisible to a screen reader.
+      useViewportKeys({ globeRef, viewerRef, label: t('panel.title') })
+      useVisibilityRenderLoop(viewerRef)
 
       /** Wake every command waiting for the viewer: resolve when ready, reject on failure. */
       const settleReadyWaiters = (error) => {
@@ -763,86 +777,24 @@ const TOOL_WINDOW_OF_MODE = {
         syncOverlays: list => overlayLayersRef.current?.sync(list).catch(() => {}),
       })
 
+      // Measuring session rules (A6/A7) live in viewer/measure-session.js; refs and
+      // callbacks are injected per call so the rules stay free of a React tree.
+      function measureDeps() {
+        return {
+          toolRef, measureRef, measurePreviewRef, profileToolRef, vectorRef, agentOverlayRef,
+          cesiumRef, viewerRef, setMeasureInfo, setMeasureBasis, setTool, setOpenMenu, cancelSelection,
+          clearAgentOverlays, syncAgentOverlayCount, markSceneDirty, t,
+          clearMeasure, clearAllMeasurements, commitMeasurement, redrawMeasure,
+        }
+      }
       function setToolMode(mode, basis) {
-        if (basis && mode === toolRef.current) {
-          measureRef.current.basis = basis
-          if (measureRef.current.points.length) redrawMeasure(mode)
-          viewerRef.current?.scene?.requestRender?.()
-          return
-        }
-        cancelSelection(viewerRef.current)
-        commitMeasurement()
-        // Identify is the DEFAULT pointer behaviour (click an object → its card),
-        // so leaving any other tool falls back to it instead of a dead canvas.
-        measureRef.current.basis = basis
         const next = mode ?? 'identify'
-        toolRef.current = next
-        setTool(next)
-        if (next !== 'profile') profileToolRef.current?.clear()
-        if (next !== 'distance' && next !== 'area' && next !== 'height') measurePreviewRef.current?.clear()
-        vectorRef.current?.clearSelection()
-        if (next !== 'identify' || measureRef.current.points.length < (measureRef.current.mode === 'area' ? 3 : 2)) clearMeasure({ keepProfile: next === 'profile' })
-        setOpenMenu(null)
+        return applyToolMode(measureDeps(), next, basis)
       }
-
-      function clearMeasure({ keepProfile = false } = {}) {
-        measurePreviewRef.current?.clear()
-        if (!keepProfile) profileToolRef.current?.clear()
-        const viewer = viewerRef.current
-        const state = measureRef.current
-        if (viewer) {
-          for (const entity of state.entities) viewer.entities.remove(entity)
-        }
-        state.entities = []
-        state.points = []
-        setMeasureInfo(null)
-        viewer?.scene?.requestRender?.()
-      }
-
-      /** Clear measurement overlays while preserving independent analysis results. */
-      function clearAllMeasurements() {
-        clearMeasure({ keepProfile: true })
-        if (agentOverlayRef.current.measure.length > 0) clearAgentOverlays('measure')
-        if (['distance', 'area', 'height'].includes(toolRef.current)) {
-          toolRef.current = 'identify'
-          setTool('identify')
-        }
-        viewerRef.current?.scene?.requestRender?.()
-      }
-
-      /**
-       * Persist the manual measurement that is currently on screen into the shared
-       * overlay list (origin 'user') so it survives leaving the tool and shows up
-       * under 场景 → 量测. The entities are moved, not redrawn.
-       */
-      function commitMeasurement() {
-        const Cesium = cesiumRef.current
-        const viewer = viewerRef.current
-        if (!Cesium || !viewer) return false
-        const command = commitMeasurementToOverlay({ Cesium, state: measureRef.current, overlay: agentOverlayRef.current })
-        if (!command) return false
-        setMeasureInfo(null)
-        syncAgentOverlayCount()
-        markSceneDirty()
-        viewer.scene?.requestRender?.()
-        return true
-      }
-
-      function redrawMeasure(mode) {
-        const Cesium = cesiumRef.current
-        const viewer = viewerRef.current
-        if (!Cesium || !viewer) return
-        drawMeasurePreview({
-          Cesium,
-          viewer,
-          state: measureRef.current,
-          mode,
-          t,
-          vector: vectorRef.current,
-          onInfo: setMeasureInfo,
-        })
-        if (toolRef.current === mode) measurePreviewRef.current?.sync(mode)
-      }
+      function clearMeasure(options) { return clearMeasureIn(measureDeps(), options) }
+      function clearAllMeasurements() { return clearAllMeasurementsIn(measureDeps()) }
+      function commitMeasurement() { return commitMeasurementIn(measureDeps()) }
+      function redrawMeasure(mode) { return redrawMeasureIn(measureDeps(), mode) }
 
       //#region Agent overlays (annotations + measurements) ---------------------
       // Overlays the Agent asked for live in their own entity lists: they do not
@@ -1559,6 +1511,14 @@ const TOOL_WINDOW_OF_MODE = {
         void overlayLayersRef.current?.sync(list).catch(() => {})
       }
 
+      // P0-2: the remove confirmation, its side-effect text and the one-level undo
+      // live in viewer/layer-removal.js; `removeLayer` below stays the sync path.
+      const { removeLayerWithConfirm } = createLayerRemoval({
+        confirm, t, layersRef, viewerRef, analysisRef, shaderEntriesRef, removedLayerRef,
+        removeLayer, clearAnalysis, detachShaderForLayer, syncGlobeVisibilityForGlobalTilesets,
+        syncLayers, saveSceneSnapshot, showToast,
+      })
+
       function removeLayer(id) {
         const viewer = viewerRef.current
         const index = layersRef.current.findIndex((item) => item.id === id)
@@ -2010,7 +1970,6 @@ const TOOL_WINDOW_OF_MODE = {
           saveSceneSnapshot(true)
           readyGateRef.current.ready = false
           settleReadyWaiters(new Error(t('agent.notReady')))
-          clearTimeout(toastTimer.current)
           try {
             handlerRef.current?.destroy()
           } catch {
@@ -2588,7 +2547,7 @@ const TOOL_WINDOW_OF_MODE = {
             onFlyLayer: flyToLayer,
             onFrameAll: () => frameAllLayers(viewerRef.current, cesiumRef.current, layersRef.current),
             onToggleLayer: toggleLayer,
-            onRemoveLayer: removeLayer,
+            onRemoveLayer: removeLayerWithConfirm,
             shaderActive,
             onEditLayerShader: openLayerShader,
             onAddLayer: openAddLayer,
@@ -2641,7 +2600,7 @@ const TOOL_WINDOW_OF_MODE = {
             openRequest: toolRequest,
             onCollapse: () => setShowTools(false),
             onStartTool: setToolMode,
-            measureBasis: measureRef.current.basis,
+            measureBasis: measureBasis ?? measureRef.current.basis,
             onClearMeasure: clearAllMeasurements,
             onStartProfile: (options) => profileTool.start(options),
             onStartAnnotation: annotationTool.start,
@@ -2731,7 +2690,9 @@ const TOOL_WINDOW_OF_MODE = {
             })
           : null,
         // v1.7 P0: 指认 card + corner brackets (panel-only) and the tour bar.
-        !chromeHidden && !tool && h(SelectionActions, { viewer: viewerRef.current, t,
+        // P0-1: `tool` is always a mode string, so `!tool` could never be true and the
+        // bar never mounted. Identify is the mode that shows a picked object's actions.
+        !chromeHidden && tool === 'identify' && h(SelectionActions, { viewer: viewerRef.current, t,
           onAdd: askAgentService.askSelection, onDetails: () => requestToolWindow('select') }),
         h(SelectionOverlay, {
           key: 'selection',
@@ -2795,14 +2756,9 @@ const TOOL_WINDOW_OF_MODE = {
           onOpenResult: () => requestDock('result', 'activate'),
           onRedraw: () => profileTool.start({ source: analysis.result?.height_mode, layer: analysis.layerId, samples: analysis.result?.requested_samples }), onClear: () => clearAnalysis(),
         }),
-        // aria-live: screen readers announce scene feedback without stealing focus.
-        toast
-          ? h('div', { key: 'toast', className: 'mv-toast', role: 'status', 'aria-live': 'polite' }, toast.text,
-            toast.detail && h('details', { onToggle: e => { if (e.currentTarget.open) clearTimeout(toastTimer.current) } },
-              h('summary', null, t('draft.details')), h('span', null, toast.detail)),
-            toast.retry && h('button', { type: 'button', onClick: () => { setToast(''); void toast.retry() } }, t('btn.retry')),
-            (toast.retry || toast.detail) && h('button', { type: 'button', onClick: () => setToast(''), 'aria-label': t('btn.close') }, '×'))
-          : null,
+        // C5: the keyed toast rows (markup, aria-live and the details-open timer
+        // stop) live in viewer/toast-queue.js.
+        h(ToastStack, { key: 'toasts', toasts, t, dismissToast, stopToastTimer }),
         sceneDraft && sceneDraft.session === sessionId && h(SceneDraft, {
           draft: sceneDraft, t, onClose: () => setSceneDraft(null), onSent: () => {
             setSceneDraft(null)
@@ -2871,7 +2827,14 @@ const TOOL_WINDOW_OF_MODE = {
           onDenyAccess: () => settleAccess({ allowed: false, message: t('access.denied') }),
         }),
         imageryBusy || terrainBusy
-          ? h('div', { key: 'busy', className: 'mv-measure mv-glass', style: { bottom: '44px' } }, t('toast.loadingData'))
+          // C3: show the specific in-flight reason ("正在加载地形…") instead of one
+          // generic label for every provider swap; the generic line is only the
+          // fallback when no caller supplied text. role=status announces it.
+          ? h(
+            'div',
+            { key: 'busy', className: 'mv-measure mv-glass', role: 'status', 'aria-live': 'polite', style: { bottom: '44px' } },
+            busy || t('toast.loadingData'),
+          )
           : null,
       )
     }

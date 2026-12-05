@@ -27,6 +27,59 @@ const h = React.createElement
 
 const OVERLAY_KIND_LABEL = { wms: 'WMS', xyz: 'XYZ', arcgis: 'ArcGIS' }
 
+/** C2: how long a requested basemap/terrain switch stays announced as pending. */
+const SWITCH_PENDING_MS = 8000
+/** C2: sentinel for "switch to no source" - null would mean "not pending". */
+const OFF_TARGET = '__off__'
+
+/**
+ * C2 helper: one pending slot per group, cleared when the applied value matches the
+ * request or, worst case, after SWITCH_PENDING_MS so a failed switch never spins
+ * forever (the failure itself is reported by terrainError and by the provider).
+ */
+function useSwitchPending({ onSelectImagery, onSelectTerrain, imageryActive, terrainActive }) {
+  const [pending, setPending] = React.useState({ imagery: null, terrain: null })
+  const mark = (kind, id) => setPending((cur) => (cur[kind] === id ? cur : { ...cur, [kind]: id }))
+  const pickImagery = (id) => {
+    mark('imagery', id == null ? OFF_TARGET : id)
+    onSelectImagery?.(id)
+  }
+  const pickTerrain = (id) => {
+    mark('terrain', id == null ? OFF_TARGET : id)
+    onSelectTerrain?.(id)
+  }
+  React.useEffect(() => {
+    setPending((cur) => (cur.imagery == null ? cur : { ...cur, imagery: null }))
+  }, [imageryActive])
+  React.useEffect(() => {
+    setPending((cur) => (cur.terrain == null ? cur : { ...cur, terrain: null }))
+  }, [terrainActive])
+  React.useEffect(() => {
+    if (pending.imagery == null && pending.terrain == null) return undefined
+    const timer = globalThis.setTimeout?.(() => setPending({ imagery: null, terrain: null }), SWITCH_PENDING_MS)
+    return () => globalThis.clearTimeout?.(timer)
+  }, [pending.imagery, pending.terrain])
+  return { pending, pickImagery, pickTerrain }
+}
+
+/** One radio row of the imagery/terrain groups, with its C2 pending marker. */
+function choiceRow(key, label, active, onClick, busy = false) {
+  return h(
+    'button',
+    {
+      key,
+      type: 'button',
+      className: `mv-layer mv-choice${active ? ' on' : ''}${busy ? ' is-pending' : ''}`,
+      'aria-pressed': active,
+      'aria-busy': busy || undefined,
+      onClick,
+    },
+    h('span', { className: 'name' }, h('span', { className: 'mv-row-name' }, label)),
+    h('span', { className: 'tick', 'aria-hidden': true }, active ? '\u2713' : ''),
+    busy ? h('span', { className: 'mv-btn-dot is-busy', 'aria-hidden': true }) : null,
+  )
+}
+
 export function LayersSurface({
   t,
   config,
@@ -115,6 +168,18 @@ export function LayersSurface({
     },
   })
 
+  // C2: switching the basemap or the terrain is asynchronous, but the row gave no
+  // feedback until the new source appeared, so a slow switch looked like a dead
+  // click. The requested target is tracked locally, the row carries aria-busy, and
+  // the marker clears once the applied value matches (or after a timeout, so a
+  // failed switch cannot spin forever; the failure itself stays visible).
+  const { pending, pickImagery, pickTerrain } = useSwitchPending({
+    onSelectImagery,
+    onSelectTerrain,
+    imageryActive: settings?.imagery,
+    terrainActive,
+  })
+
   const imageryVisible = settings?.imagery != null
   const fallbackImageryId = lastImageryRef.current ?? imagerySources[0]?.id ?? null
   const imageryGroupEye = h(RowEye, {
@@ -124,9 +189,9 @@ export function LayersSurface({
     onToggle: () => {
       if (imageryVisible) {
         lastImageryRef.current = settings.imagery
-        onSelectImagery?.(null)
+        pickImagery(null)
       } else if (fallbackImageryId !== null) {
-        onSelectImagery?.(fallbackImageryId)
+        pickImagery(fallbackImageryId)
       }
     },
   })
@@ -140,20 +205,12 @@ export function LayersSurface({
     onToggle: () => {
       if (terrainVisible) {
         lastTerrainRef.current = terrainActive
-        onSelectTerrain?.(null)
+        pickTerrain(null)
       } else if (fallbackTerrainId !== null) {
-        onSelectTerrain?.(fallbackTerrainId)
+        pickTerrain(fallbackTerrainId)
       }
     },
   })
-
-  const radioRow = (key, label, active, onClick) =>
-    h(
-      'button',
-      { key, type: 'button', className: `mv-layer mv-choice${active ? ' on' : ''}`, 'aria-pressed': active, onClick },
-      h('span', { className: 'name' }, h('span', { className: 'mv-row-name' }, label)),
-      h('span', { className: 'tick', 'aria-hidden': true }, active ? '✓' : ''),
-    )
 
   const action = (icon, label, onClick, disabled = false) =>
     h(
@@ -465,9 +522,9 @@ export function LayersSurface({
       h(
         React.Fragment,
         null,
-        radioRow('i-off', t('menu.none'), settings?.imagery == null, () => onSelectImagery(null)),
+        choiceRow('i-off', t('menu.none'), settings?.imagery == null, () => pickImagery(null), pending.imagery === OFF_TARGET),
         imagerySources.map((source) =>
-          radioRow(`i-${source.id}`, source.name, settings?.imagery === source.id, () => onSelectImagery(source.id)),
+          choiceRow(`i-${source.id}`, source.name, settings?.imagery === source.id, () => pickImagery(source.id), pending.imagery === source.id),
         ),
         h('p', { className: 'mv-none mv-imagery-hint' }, t('layers.imageryCoverageHint')),
       ),
@@ -502,9 +559,9 @@ export function LayersSurface({
       h(
         React.Fragment,
         null,
-        radioRow('t-off', t('menu.terrainOff'), terrainActive === null, () => onSelectTerrain(null)),
+        choiceRow('t-off', t('menu.terrainOff'), terrainActive === null, () => pickTerrain(null), pending.terrain === OFF_TARGET),
         terrainSources.map((source) =>
-          radioRow(`t-${source.id}`, source.name, settings?.terrain === source.id, () => onSelectTerrain(source.id)),
+          choiceRow(`t-${source.id}`, source.name, settings?.terrain === source.id, () => pickTerrain(source.id), pending.terrain === source.id),
         ),
       ),
     ),

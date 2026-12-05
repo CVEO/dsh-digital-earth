@@ -14,6 +14,8 @@ import { ION_CSS } from './ion-css.js'
 import { SELECTION_CSS } from './selection-css.js'
 import { COMPACT_CSS } from './compact-css.js'
 import { SPATIAL_CSS } from './spatial-css.js'
+import { A11Y_CSS } from './a11y-css.js'
+import { TASK_PROGRESS_CSS } from './task-progress-css.js'
 
     const CSS = `
 .mv-root{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--mv-bg);color:var(--mv-text);font:12px/1.5 var(--mv-font-stack);--mv-console-top:10px;--mv-console-right:10px;--mv-console-gap:4px;--mv-console-width:max-content;--mv-bg:var(--dsw-alias-bg-base,#fff);--mv-text:var(--dsw-alias-label-primary,#0f1115);--mv-dim:var(--dsw-alias-label-secondary,#5b6068);--mv-line:var(--dsw-alias-border-l2,#0000001a);--mv-accent:var(--dsw-alias-state-business-primary,#4176e6);--mv-profile-line:#1d4ed8;--mv-profile-design:#c2610a;--mv-lift:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#fff);--mv-input:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-danger:var(--dsw-alias-state-error-primary,#d33b3b);--mv-fg:var(--mv-text);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#0f172a);--mv-line-strong:var(--dsw-alias-border-l1,#7dd3fc);--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(24,34,50,.28);
@@ -358,11 +360,11 @@ import { SPATIAL_CSS } from './spatial-css.js'
 .mv-layer .mv-warn{flex:none;color:var(--mv-warn);font-size:var(--mv-fs-lg);line-height:1;cursor:help;padding:0 2px}
 .mv-layer .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--mv-fs-xl);cursor:pointer}
 .mv-layer.off .name{color:var(--mv-dim);text-decoration:none}
-.mv-layer.has-shader{border-left:2px solid color-mix(in srgb,#3ddc97 70%,transparent);box-sizing:border-box}
-.mv-layer.has-shader:hover{background:color-mix(in srgb,#3ddc97 8%,transparent)}
+.mv-layer.has-shader{border-left:2px solid color-mix(in srgb,var(--mv-ok) 70%,transparent);box-sizing:border-box}
+.mv-layer.has-shader:hover{background:color-mix(in srgb,var(--mv-ok) 8%,transparent)}
 .mv-layer{position:relative}
-.mv-layer .mv-shader-edit{color:#3ddc97}
-.mv-layer .mv-shader-edit.on{color:#3ddc97}
+.mv-layer .mv-shader-edit{color:var(--mv-ok)}
+.mv-layer .mv-shader-edit.on{color:var(--mv-ok)}
 .mv-layer .mv-shader-edit:disabled{opacity:.34;cursor:default;color:var(--mv-dim)}
 .mv-layer .mv-shader-edit:disabled:hover{background:transparent;color:var(--mv-dim)}
 .mv-row-more.on{background:color-mix(in srgb,var(--mv-accent) 26%,transparent);color:var(--mv-text)}
@@ -370,7 +372,7 @@ import { SPATIAL_CSS } from './spatial-css.js'
 .mv-row-menu{background:var(--mv-glass-strong)}
 .mv-row-menu.up{top:auto;bottom:calc(100% + 4px)}
 .mv-row-menu .mv-sep{width:auto;height:.5px;margin:4px 6px;background:var(--mv-line)}
-.mv-layer .mv-shader-edit:hover{background:color-mix(in srgb,#3ddc97 18%,transparent);color:#7ff0c4}
+.mv-layer .mv-shader-edit:hover{background:color-mix(in srgb,var(--mv-ok) 18%,transparent);color:color-mix(in srgb,var(--mv-ok) 70%,var(--mv-text))}
 .mv-icon-btn{appearance:none;border:0;background:transparent;color:var(--mv-dim);width:26px;height:26px;border-radius:var(--mv-r-sm);cursor:pointer;font:inherit;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .mv-layer{gap:3px;padding:5px 7px;align-items:center}
 .mv-layer .mv-icon-btn{font-size:14px;color:color-mix(in srgb,var(--mv-text) 66%,transparent)}
@@ -868,6 +870,14 @@ ${COMPACT_CSS}
 .mv-ext-overlay>*{pointer-events:auto}
 .mv-ext-tool-group{flex:none;padding:10px 10px 10px;border-top:.5px solid var(--mv-line);margin:0}
 .mv-ext-tool-group>.mv-group-title{margin:0 0 7px;padding:0 2px;color:var(--mv-dim);font-size:var(--mv-fs-sm);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+/* C2: terrain/imagery switch feedback. The row stays mounted and readable while the
+   provider swap is in flight, so the click never looks lost; the dot is the only
+   moving part (the reduced-motion block above kills the animation). */
+.mv-root .mv-layer.mv-choice.is-pending{opacity:.72;cursor:progress}
+.mv-root .mv-btn-dot.is-busy{animation:mv-busy-pulse .9s var(--mv-ease) infinite}
+@keyframes mv-busy-pulse{0%,100%{opacity:.25}50%{opacity:1}}
+${A11Y_CSS}
+${TASK_PROGRESS_CSS}
 `
     /**
      * The panel's own stylesheet only exists inside an `mv-root`, but the tool

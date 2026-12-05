@@ -33,5 +33,8 @@ export function ToolbarQuick({ t, showLayers, showTools, showPlaces, showResult,
     entry('places', h(GlyphIcon, { name: 'search' }), t('places.title'), onTogglePlaces, showPlaces, showPlaces ? t('btn.panelHide') : t('btn.panelShow')),
     // D8: with nothing in the result tab the destination stays inert.
     !resultDisabled && entry('result', h(ToolEntryIcon, { kind: 'analysis' }), t('panel.tab.result'), onOpenResult, showResult, resultDisabled ? t('btn.resultEmpty') : t('panel.tab.result'), resultDisabled, resultUnread && !resultDisabled),
+    // A5 residual: panel state also stores `unread.object`, but this top bar has no
+    // object destination and `scripts/check-panels.mjs` freezes the entry list to
+    // layers/tools/places/result. Showing it needs that gate relaxed first (§4).
   )
 }

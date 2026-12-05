@@ -99,6 +99,21 @@ export function drawMeasurePreview({ Cesium, viewer, state, mode, t, vector, onI
 }
 
 /**
+ * Whether a live draft has enough points to survive as a measurement.
+ *
+ * Same rules as `measureResultOf`, minus the Cesium dependency: a tool switch must
+ * not promote a half-finished draft (one stray click) into the overlay lists, while
+ * a draft that already reads as a result is kept.
+ */
+export function isMeasureComplete(state) {
+  const count = Array.isArray(state?.points) ? state.points.length : 0
+  if (state?.mode === 'area') return count >= 3
+  if (state?.mode === 'height') return count === 2
+  if (state?.mode === 'distance') return count >= 2
+  return false
+}
+
+/**
  * Move the finished measurement's entities into the overlay lists.
  *
  * Entities are transferred, not redrawn, so nothing changes visually; only the

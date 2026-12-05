@@ -31,6 +31,48 @@ const h = React.createElement
 
 const ZONE_MODES = ['scene', 'browser', 'utc']
 const PLAYBACK_SPEEDS = [15, 60, 180] // simulated minutes per real second
+const SUN_MINUTES_PER_DAY = 1440
+
+// C4 (audit 2026-12-06): the sweep re-created the SunLight, re-wrote every
+// tileset's shadow mode and recomputed the sun angles on EVERY animation frame —
+// 60 heavy scene writes per second at the fastest speed, and it kept animating a
+// document nobody could see. Scene writes are now rate-limited to
+// SUN_SCENE_STEP_MS and skipped unless the simulated clock actually advanced,
+// the readout sync is decoupled from the scene cadence, and a hidden document
+// stops the loop entirely (the exact clock lives in a ref, so it resumes where it
+// left off instead of jumping).
+export const SUN_SCENE_STEP_MS = 80
+export const SUN_MIN_ADVANCE_MINUTES = 0.2
+export const SUN_UI_SYNC_MS = 200
+
+/** Advance the simulated clock by one frame, wrapping at midnight. */
+export function advanceSunClock(current, dtSeconds, speed) {
+  const base = Number.isFinite(current) ? current : 0
+  const step = Math.max(0, Number.isFinite(dtSeconds) ? dtSeconds : 0) * Math.max(0, Number.isFinite(speed) ? speed : 0)
+  const next = (base + step) % SUN_MINUTES_PER_DAY
+  return next < 0 ? next + SUN_MINUTES_PER_DAY : next
+}
+
+/** One frame may touch the scene only when it is due AND the clock really moved. */
+export function shouldApplySunStep({ now, lastSceneMs, advancedMinutes }) {
+  const last = Number.isFinite(lastSceneMs) ? lastSceneMs : Number.NEGATIVE_INFINITY
+  const at = Number.isFinite(now) ? now : 0
+  if (at - last < SUN_SCENE_STEP_MS) return false
+  return (Number.isFinite(advancedMinutes) ? advancedMinutes : 0) >= SUN_MIN_ADVANCE_MINUTES
+}
+
+/** `document.hidden`, declared before paint and kept in sync; safe without a DOM. */
+function useDocumentHidden() {
+  const [hidden, setHidden] = React.useState(false)
+  React.useEffect(() => {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return undefined
+    const sync = () => setHidden(document.visibilityState === 'hidden')
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [])
+  return hidden
+}
 
 /** Read one t() key without letting a missing key break the whole card. */
 function translate(t, key, vars) {
@@ -55,6 +97,7 @@ export function SunTimeline({ t, getCesium, getViewer, getLayers, onBeforeEnable
   const [failed, setFailed] = React.useState(null)
   const sunRef = React.useRef(null)
   const exactMinutesRef = React.useRef(10 * 60)
+  const hidden = useDocumentHidden()
   // The layer list changes as data loads; keep the latest getter without
   // recreating the scene controller (which would lose its restore snapshot).
   const layersRef = React.useRef(getLayers)
@@ -141,37 +184,43 @@ export function SunTimeline({ t, getCesium, getViewer, getLayers, onBeforeEnable
     if (enabled) apply(day, exactMinutesRef.current, shadows, next, effects)
   }
 
-  // Smooth solar sweep animation while playing.
+  // Smooth solar sweep animation while playing (throttled, see SUN_SCENE_STEP_MS).
   React.useEffect(() => {
-    if (!enabled || !playing || typeof requestAnimationFrame !== 'function') return undefined
+    if (!enabled || !playing || hidden || typeof requestAnimationFrame !== 'function') return undefined
     let frameId = 0
     let lastTime = performance.now()
+    let lastScene = Number.NEGATIVE_INFINITY
     let lastUiSync = lastTime
+    let lastApplied = exactMinutesRef.current
     const tick = (now) => {
       const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000))
       lastTime = now
-      let nextExact = exactMinutesRef.current + dt * speed
-      if (nextExact >= 1440) nextExact %= 1440
+      const nextExact = advanceSunClock(exactMinutesRef.current, dt, speed)
       exactMinutesRef.current = nextExact
-      const instant = dateFor(day, nextExact, zoneMode)
-      const ok = sunRef.current.apply(instant, { shadows, effects })
-      if (!ok) {
-        setPlaying(false)
-        setReadout(null)
-        setFailed(sunRef.current.getError() || '')
-        return
-      }
-      if (now - lastUiSync >= 80) {
-        lastUiSync = now
-        setMinutes(Math.floor(nextExact))
-        setReadout(sunRef.current.readout(instant))
+      const advanced = (nextExact - lastApplied + SUN_MINUTES_PER_DAY) % SUN_MINUTES_PER_DAY
+      if (shouldApplySunStep({ now, lastSceneMs: lastScene, advancedMinutes: advanced })) {
+        lastScene = now
+        lastApplied = nextExact
+        const instant = dateFor(day, nextExact, zoneMode)
+        const ok = sunRef.current.apply(instant, { shadows, effects })
+        if (!ok) {
+          setPlaying(false)
+          setReadout(null)
+          setFailed(sunRef.current.getError() || '')
+          return
+        }
+        if (now - lastUiSync >= SUN_UI_SYNC_MS) {
+          lastUiSync = now
+          setMinutes(Math.floor(nextExact))
+          setReadout(sunRef.current.readout(instant))
+        }
       }
       frameId = requestAnimationFrame(tick)
     }
     frameId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frameId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, playing, speed, day, zoneMode, shadows, effects])
+  }, [enabled, playing, speed, day, zoneMode, shadows, effects, hidden])
 
   // Keep sunlight active when the right rail is collapsed or another tab is viewed;
   // only pause animation while hidden, and restore when toggled off or unmounted.

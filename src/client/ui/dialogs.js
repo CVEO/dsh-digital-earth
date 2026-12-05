@@ -179,6 +179,64 @@ const sourceFrameCount = (source) =>
       )
     }
 
+    // E5: the settings page tabs used to be plain buttons inside a div. They are
+    // now a real tablist (roving tabindex, aria-selected/controls, automatic
+    // activation on arrow keys). Extracted from SourcesDialog so that dialog
+    // keeps its size budget.
+    const SETTINGS_TABS = [
+      ['resources', 'settings.tab.resources'],
+      ['places', 'settings.tab.places'],
+      ['appearance', 'settings.tab.appearance'],
+      ['about', 'settings.tab.about'],
+    ]
+
+    function SettingsTabs({ t, tab, onChange }) {
+      return h(
+        'div',
+        {
+          className: 'mv-tabs',
+          role: 'tablist',
+          'aria-label': t('settings.title'),
+          onKeyDown: (event) => {
+            const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]')]
+            if (tabs.length === 0) return
+            const active = tabs.indexOf(typeof document === 'undefined' ? null : document.activeElement)
+            const next =
+              event.key === 'ArrowRight' || event.key === 'ArrowDown'
+                ? (active + 1 + tabs.length) % tabs.length
+                : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                  ? (active < 0 ? tabs.length - 1 : (active - 1 + tabs.length) % tabs.length)
+                  : event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? tabs.length - 1
+                      : -1
+            if (next < 0) return
+            event.preventDefault()
+            tabs[next].focus?.()
+            tabs[next].click?.()
+          },
+        },
+        SETTINGS_TABS.map(([value, key]) =>
+          h(
+            'button',
+            {
+              key: value,
+              type: 'button',
+              id: `mv-settings-tab-${value}`,
+              className: `mv-tab${tab === value ? ' on' : ''}`,
+              role: 'tab',
+              'aria-selected': tab === value,
+              'aria-controls': `mv-settings-panel-${value}`,
+              tabIndex: tab === value ? 0 : -1,
+              onClick: () => onChange(value),
+            },
+            t(key),
+          ),
+        ),
+      )
+    }
+
     function SourcesDialog({ initialProvider, config, defaults, environmentDark, themeMode, onPickLocal, onSave, onClose, messages, meta, bridgeOn, bridgeReload, askConfirm, notify }) {
       const t = messages
       const dialogRef = useDialogA11y({ open: true, onEscape: onClose })
@@ -546,27 +604,16 @@ const sourceFrameCount = (source) =>
             h('b', null, t('settings.title')),
             h('button', { type: 'button', className: 'mv-icon-btn', onClick: onClose, title: t('btn.close') }, '✕'),
           ),
+          h(SettingsTabs, { t, tab, onChange: setTab }),
           h(
             'div',
-            { className: 'mv-tabs' },
-            [['resources', t('settings.tab.resources')], ['places', t('settings.tab.places')], ['appearance', t('settings.tab.appearance')], ['about', t('settings.tab.about')]].map(
-              ([value, label]) =>
-                h(
-                  'button',
-                  {
-                    key: value,
-                    type: 'button',
-                    className: `mv-tab${tab === value ? ' on' : ''}`,
-                    'aria-pressed': tab === value,
-                    onClick: () => setTab(value),
-                  },
-                  label,
-                ),
-            ),
-          ),
-          h(
-            'div',
-            { className: 'body' },
+            {
+              className: 'body',
+              role: 'tabpanel',
+              id: `mv-settings-panel-${tab}`,
+              'aria-labelledby': `mv-settings-tab-${tab}`,
+              tabIndex: 0,
+            },
             tab === 'about'
               ? about
               : tab === 'appearance'
@@ -716,7 +763,7 @@ const sourceFrameCount = (source) =>
         { className: 'mv-modal', onPointerDown: (event) => event.target === event.currentTarget && onClose() },
         h(
           'div',
-          { ref: dialogRef, className: 'mv-dialog mv-health', role: 'dialog', 'aria-modal': true },
+          { ref: dialogRef, className: 'mv-dialog mv-health', role: 'dialog', 'aria-modal': true, 'aria-label': t('health.title') },
           h(
             'header',
             null,
@@ -807,7 +854,7 @@ const sourceFrameCount = (source) =>
         { className: 'mv-modal', onPointerDown: (event) => event.target === event.currentTarget && onClose() },
         h(
           'div',
-          { ref: dialogRef, className: 'mv-dialog', role: 'dialog', 'aria-modal': true },
+          { ref: dialogRef, className: 'mv-dialog', role: 'dialog', 'aria-modal': true, 'aria-label': t('layers.title') },
           h(
             'header',
             null,

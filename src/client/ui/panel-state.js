@@ -173,6 +173,15 @@ export function panelReducer(state, action) {
       if (!isPanelTab(tabId) || !current.unread[tabId]) return current
       return clearUnread(current, tabId)
     }
+    case 'notify': {
+      // A14: a dock request aimed at a destination that does not exist right now
+      // used to be parked silently and then auto-jumped the user seconds later.
+      // The rail acknowledges it immediately instead: the unread dot is the
+      // feedback, and no delayed tab switch is queued.
+      const tabId = action.tabId
+      if (!isPanelTab(tabId) || current.unread[tabId]) return current
+      return { ...current, unread: { ...current.unread, [tabId]: true } }
+    }
     case 'prune': {
       const available = Array.isArray(action.available) ? action.available.filter(isPanelTab) : PANEL_TABS
       if (available.includes(current.activeTab)) return current
@@ -190,9 +199,14 @@ export function panelReducer(state, action) {
  * The tabs a rail should render, in stable order. `layers`/`tools` are the
  * baseline workspace; `result` and `object` appear only when they have content.
  */
-export function visiblePanelTabs({ hasResult = false, hasObject = false } = {}) {
+export function visiblePanelTabs({ hasResult, hasObject = false } = {}) {
   return PANEL_TABS.filter((id) => {
     if (id === 'object') return hasObject
+    // `hasResult === false` prunes the empty 结果 tab (A12: the rail used to
+    // always render an empty tab). Omitting the flag keeps the historical
+    // always-visible behaviour for callers that have no data access; the live
+    // adapter (`right-stack.js`) always passes the explicit boolean.
+    if (id === 'result') return hasResult !== false
     return true
   })
 }
@@ -231,8 +245,13 @@ export function readPanelState(storage = globalThis.localStorage) {
     const raw = storage?.getItem?.(PANEL_STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
-      const state = normalizePanelState(parsed)
-      return parsed?.version === 2 ? state : state
+      // A13: only a record this kernel actually wrote is trusted. Any other
+      // payload (a v1-era object, a hand-edited blob, a future version) has a
+      // shape we cannot verify, so it is discarded and the legacy right-dock key
+      // below is migrated instead of half-reading it.
+      if (parsed && typeof parsed === 'object' && Number(parsed.version) === 2) {
+        return normalizePanelState(parsed)
+      }
     }
     const legacyRaw = storage?.getItem?.(PANEL_LEGACY_DOCK_KEY)
     if (legacyRaw) {

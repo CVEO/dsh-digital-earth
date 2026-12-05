@@ -68,11 +68,11 @@ export const EXCEPTIONS = new Map([
   [
     'src/client/viewer/ViewerSurface.js',
     {
-      bytes: 138683,
-      maxBytes: 141457,
-      lines: 2880,
-      maxLines: 2880,
-      note: 'M3 scene-runtime extraction is still in progress (audit §六). Next slice: recent-directories menu wiring, then lower this to 2880 lines.',
+      bytes: 135288,
+      maxBytes: 137994,
+      lines: 2843,
+      maxLines: 2843,
+      note: 'M3 scene-runtime extraction is still in progress (audit §六). The v1.8.0 audit slices landed in viewer/toast-queue.js, viewer/measure-session.js, viewer/layer-removal.js and viewer/viewport-keys.js; next slice: recent-directories menu wiring. Every landed slice lowers these caps.',
     },
   ],
 ])
@@ -84,8 +84,7 @@ export const EXCEPTIONS = new Map([
  * disappears, so the debt list cannot quietly outlive the debt.
  */
 export const FUNCTION_EXCEPTIONS = new Map([
-  ['src/client/viewer/ViewerSurface.js#ViewerSurface', 2762],
-  ['src/client/ui/parse-controller.js#createParseController', 752],
+  ['src/client/viewer/ViewerSurface.js#ViewerSurface', 2721],
   ['src/client/scene/selection-tools.js#createSelectionSession', 598],
   ['src/client/analysis/engine.js#analyzeProfile', 577],
   ['src/client/ui/compare-panel.js#ComparePanel', 553],
@@ -94,9 +93,9 @@ export const FUNCTION_EXCEPTIONS = new Map([
   ['src/client/ui/selection-overlay.js#SelectionOverlay', 494],
   ['src/client/scene/instance-segment.js#segmentInstances', 472],
   ['src/client/scene/annotation-editor.js#createAnnotationEditor', 441],
-  ['src/client/scene/command-bridge.js#createCommandBridge', 441],
+  ['src/client/scene/command-bridge.js#createCommandBridge', 434],
   ['src/client/scene/vector-renderer.js#createVectorRenderer', 438],
-  ['src/client/ui/dialogs.js#SourcesDialog', 436],
+  ['src/client/ui/dialogs.js#SourcesDialog', 425],
   ['src/client/ui/cards.js#ShaderWorkbench', 435],
   ['src/client/scene/extension-bridge.js#createExtensionBridge', 434],
   ['src/client/ui/add-layer-dialog.js#AddLayerDialog', 425],

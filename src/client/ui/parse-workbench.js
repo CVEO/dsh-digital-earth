@@ -15,6 +15,12 @@ import { formatArea } from '../format.js'
 
 const h = React.createElement
 
+/** Elapsed-clock refresh for the status row: 500ms is smooth enough, cheap enough. */
+export const PARSE_CLOCK_TICK_MS = 500
+
+/** In-window stage credit while one window is still being refined/located. */
+export const PARSE_STAGE_FRACTIONS = Object.freeze({ refining: 0.62, locating: 0.22, scanning: 0.08 })
+
 /* ------------------------------------------------------------------ helpers */
 
 /** Candidates shown by the current filter, in queue order. */
@@ -212,7 +218,7 @@ function renderStatus(t, state, elapsed = 0) {
     : stage?.step === 'locating'
       ? t('parse.stageLocating')
       : null
-  const stageFrac = stage?.step === 'refining' ? 0.62 : stage?.step === 'locating' ? 0.22 : 0.08
+  const stageFrac = PARSE_STAGE_FRACTIONS[stage?.step] ?? PARSE_STAGE_FRACTIONS.scanning
   const knownTotal = state?.phase === 'segmenting' && total > 0
   const pct = knownTotal
     ? Math.max(8, Math.min(100, Math.round(((done + (done < total ? stageFrac : 0)) / total) * 100)))
@@ -540,7 +546,7 @@ function useWorkbenchUi(t, state, actions) {
   const [, setClock] = React.useState(0)
   React.useEffect(() => {
     if (state?.busy !== true || !(state?.startedAt > 0)) return undefined
-    const timer = setInterval(() => setClock((n) => (n + 1) % 10000), 500)
+    const timer = setInterval(() => setClock((n) => (n + 1) % 10000), PARSE_CLOCK_TICK_MS)
     return () => clearInterval(timer)
   }, [state?.busy, state?.startedAt])
   const elapsed = state?.busy === true && state?.startedAt > 0

@@ -18,7 +18,7 @@ import React from 'react'
 
 import { LayersEntities, splitEntityRows } from './layers-entities.js'
 import { LayersSurface } from './layers-surface.js'
-import { ResizeHandle, usePanelResize } from './resizable.js'
+import { ResizeHandle, resizeHandleProps, usePanelResize } from './resizable.js'
 import { mergeRefs, useFloatingWindow } from './floating.js'
 import { readPanelFlag, writePanelFlag } from './panel-prefs.js'
 import { normalizeOverlayDraft } from '../scene/overlay-layers.js'
@@ -279,27 +279,7 @@ export function LayersPanel({
             onAddLayer,
           }),
     ),
-    h(ResizeHandle, {
-      axis: 'height',
-      edge: 'bottom',
-      label: t('resize.height'),
-      value: resize.size.height,
-      onPointerDown: resize.beginHeight,
-      onKeyDown: resize.keyHeight,
-      min: resize.minHeight,
-      max: resize.maxHeight,
-    }),
-    floating.moved
-      ? h(ResizeHandle, {
-          axis: 'corner',
-          edge: 'corner',
-          label: t('resize.size'),
-          value: resize.size.width,
-          onPointerDown: resize.beginCorner,
-          onKeyDown: resize.keyWidth,
-          min: resize.minWidth,
-          max: resize.maxWidth,
-        })
-      : null,
+    h(ResizeHandle, resizeHandleProps(resize, 'height', t('resize.height'))),
+    floating.moved ? h(ResizeHandle, resizeHandleProps(resize, 'corner', t('resize.size'))) : null,
   )
 }

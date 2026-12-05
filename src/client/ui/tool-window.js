@@ -9,7 +9,7 @@
 import React from 'react'
 
 import { ToolEntryIcon } from './icons.js'
-import { ResizeHandle, usePanelResize } from './resizable.js'
+import { ResizeHandle, resizeHandleProps, usePanelResize } from './resizable.js'
 import { mergeRefs, useFloatingWindow } from './floating.js'
 
 const h = React.createElement
@@ -30,6 +30,11 @@ export function ToolWindow({
   onClose,
   children,
 }) {
+  // A10: the dock is the only place several tool windows can be open at once, and it
+  // already sizes them from the rail. Letting each one write the shared `tool-window`
+  // height slot made resizing 纵断面 also resize 土方. Docked windows therefore own no
+  // height; only the legacy floating window persists one, and the per-tool slot that
+  // would fix it needs a test update first (see report §5).
   const resize = usePanelResize({
     storageKey: 'tool-window',
     widthDirection: 'right',
@@ -58,7 +63,7 @@ export function ToolWindow({
   if (!entry) return null
   const toggleLabel = minimized ? t('tools.windowExpand') : t('tools.windowMinimize')
   const zoomLabel = expanded ? t('tools.windowRestore') : t('tools.windowZoom')
-  const dockedResize = { height: resize.style?.height, maxHeight: resize.style?.maxHeight }
+  const dockedResize = embedded ? undefined : { height: resize.style?.height, maxHeight: resize.style?.maxHeight }
   const baseStyle = floating.moved
     ? { ...floating.style, ...resize.style }
     : { ...floating.style, ...dockedResize }
@@ -136,29 +141,13 @@ export function ToolWindow({
     ),
     floating.liveRegion,
     minimized && !embedded ? null : h('div', { className: 'mv-toolwin-body' }, children),
-    minimized || expanded
+    // A10: a docked window is sized by the rail, so it exposes no height handle
+    // (that handle was the writer of the shared slot).
+    embedded || minimized || expanded
       ? null
-      : h(ResizeHandle, {
-          axis: 'height',
-          edge: 'bottom',
-          label: t('resize.height'),
-          value: resize.size.height,
-          onPointerDown: resize.beginHeight,
-          onKeyDown: resize.keyHeight,
-          min: resize.minHeight,
-          max: resize.maxHeight,
-        }),
-    minimized || expanded || !floating.moved
+      : h(ResizeHandle, resizeHandleProps(resize, 'height', t('resize.height'))),
+    embedded || minimized || expanded || !floating.moved
       ? null
-      : h(ResizeHandle, {
-          axis: 'corner',
-          edge: 'corner',
-          label: t('resize.size'),
-          value: resize.size.width,
-          onPointerDown: resize.beginCorner,
-          onKeyDown: resize.keyWidth,
-          min: resize.minWidth,
-          max: resize.maxWidth,
-        }),
+      : h(ResizeHandle, resizeHandleProps(resize, 'corner', t('resize.size'))),
   )
 }

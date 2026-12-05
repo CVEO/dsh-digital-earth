@@ -224,11 +224,19 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
 
   React.useEffect(() => {
     if (!active) return undefined
+    // A4: an open modal owns Escape (its own capture handler suppresses the
+    // shared stack), so this layer must not dismiss the identify card underneath
+    // it. Capture phase + guards keep it working with the minimal DOM/event
+    // doubles the lifecycle tests use.
     const onKey = (event) => {
-      if (event.key === 'Escape') dismiss()
+      if (event?.key !== 'Escape' && event?.key !== 'Esc') return
+      if (typeof document !== 'undefined' && document.querySelector?.('[role="dialog"][aria-modal="true"]')) return
+      if (typeof event.preventDefault === 'function') event.preventDefault()
+      event.stopPropagation?.()
+      dismiss()
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
   }, [active, dismiss])
 
   const flyNear = () => {

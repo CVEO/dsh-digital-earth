@@ -1299,7 +1299,7 @@ __export(index_exports, {
 module.exports = __toCommonJS(index_exports);
 
 // src/client/plugin.js
-var import_react73 = __toESM(require("react"), 1);
+var import_react75 = __toESM(require("react"), 1);
 
 // src/client/messages-ion.js
 var ION_MESSAGES = {
@@ -6164,6 +6164,46 @@ var SPATIAL_CSS = `
 @container (max-width:250px){.mv-sp-grid,.mv-analysis-kpis.cols-3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 
+// src/client/ui/a11y-css.js
+var A11Y_CSS = `
+.mv-analysis .chart{touch-action:pan-y;cursor:crosshair}
+.mv-analysis .chart:focus{outline:none}
+.mv-analysis .chart:focus-visible{outline:2px solid var(--mv-ring);outline-offset:2px;border-radius:6px}
+.mv-menu-panel [role="menuitem"]:focus-visible,.mv-menu-panel [role="menuitemcheckbox"]:focus-visible,.mv-menu-panel [role="menuitemradio"]:focus-visible{outline:2px solid var(--mv-ring);outline-offset:-2px;border-radius:var(--mv-r-sm,8px)}
+.mv-profile-bar{flex-wrap:wrap;max-width:min(100%,540px)}
+.mv-profile-bar .mv-measure-actions{flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.mv-profile-bar .mv-measure-actions .mv-measure-end{min-height:var(--mv-h-touch,44px)}
+.mv-profile-bar .mv-measure-actions .mv-measure-end.danger{order:-1}
+.mv-modal.mv-chart-modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;z-index:var(--mv-z-modal-top,101)}
+.mv-chart-modal .mv-chart-dialog{position:relative;width:min(100%,calc(100vw - 24px));max-width:min(100%,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+.mv-chart-modal .mv-chart-body img{max-width:100%;height:auto;max-height:calc(100vh - 176px);max-height:calc(100dvh - 176px)}
+.mv-chart-modal .mv-chart-dialog .mv-icon-btn{min-width:var(--mv-h-touch,44px);min-height:var(--mv-h-touch,44px)}
+.mv-dialog[role="dialog"]{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+.mv-chrome:has(.mv-chart-modal),.mv-chrome.is-hidden:has(.mv-chart-modal),.mv-card:has(.mv-chart-modal),.mv-analysis:has(.mv-chart-modal),.mv-right:has(.mv-chart-modal),.mv-floating:has(.mv-chart-modal){backdrop-filter:none!important;filter:none!important;transform:none!important}
+.mv-card:has(.mv-chart-modal),.mv-analysis:has(.mv-chart-modal),.mv-right:has(.mv-chart-modal),.mv-floating:has(.mv-chart-modal){overflow:visible!important}
+`;
+
+// src/client/ui/task-progress-css.js
+var TASK_PROGRESS_CSS = `
+.mv-task-progress{box-sizing:border-box;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:var(--mv-z-toast);display:flex;flex-direction:column;gap:6px;width:min(360px,calc(100% - 24px));padding:10px 12px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-lg);background:var(--mv-glass-strong);color:var(--mv-text);box-shadow:var(--mv-shadow-lift);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);pointer-events:auto;animation:mv-fade var(--mv-dur-3) var(--mv-ease-out)}
+.mv-task-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.mv-task-progress-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--mv-fs-lg);font-weight:600;color:var(--mv-text)}
+.mv-task-progress-stage{font-size:var(--mv-fs-xl);line-height:1.4;color:var(--mv-text);overflow-wrap:anywhere}
+.mv-task-progress-track{position:relative;height:6px;border-radius:var(--mv-r-pill);background:var(--mv-input);overflow:hidden}
+.mv-task-progress-bar{height:100%;width:0;border-radius:var(--mv-r-pill);background:var(--mv-accent);transition:width var(--mv-dur-2) var(--mv-ease-out)}
+.mv-task-progress-bar.is-indet{width:38%;animation:mv-task-progress-slide 1.4s var(--mv-ease) infinite}
+@keyframes mv-task-progress-slide{from{margin-left:-38%}to{margin-left:100%}}
+.mv-task-progress-meta{font-size:var(--mv-fs-md);line-height:1.4;color:var(--mv-dim);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mv-task-progress-meta[hidden]{display:none}
+.mv-task-progress-cancel{flex:none;appearance:none;display:inline-flex;align-items:center;justify-content:center;min-block-size:var(--mv-h-touch);min-inline-size:var(--mv-h-touch);padding:0 12px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-md);background:var(--mv-lift);color:var(--mv-text);font:inherit;font-size:var(--mv-fs-xl);cursor:pointer;transition:background var(--mv-dur-1) var(--mv-ease),border-color var(--mv-dur-1) var(--mv-ease),color var(--mv-dur-1) var(--mv-ease)}
+.mv-task-progress-cancel:hover:not(:disabled){border-color:color-mix(in srgb,var(--mv-danger) 44%,var(--mv-line));background:color-mix(in srgb,var(--mv-danger) 10%,transparent);color:var(--mv-danger)}
+.mv-task-progress-cancel:disabled{opacity:.5;cursor:not-allowed}
+.mv-task-progress-cancel:focus-visible{outline:2px solid var(--mv-ring);outline-offset:2px}
+@media (max-width:420px){.mv-task-progress{bottom:calc(96px + env(safe-area-inset-bottom,0px));padding:8px 10px}.mv-task-progress-meta{display:none}}
+@media (prefers-reduced-motion:reduce){.mv-task-progress-bar.is-indet{width:38%;animation:none}}
+@media (forced-colors:active){.mv-task-progress{border:1px solid CanvasText}.mv-task-progress-track{border:1px solid CanvasText}.mv-task-progress-bar{background:Highlight}}
+`;
+
 // src/client/ui/css.js
 var CSS = `
 .mv-root{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--mv-bg);color:var(--mv-text);font:12px/1.5 var(--mv-font-stack);--mv-console-top:10px;--mv-console-right:10px;--mv-console-gap:4px;--mv-console-width:max-content;--mv-bg:var(--dsw-alias-bg-base,#fff);--mv-text:var(--dsw-alias-label-primary,#0f1115);--mv-dim:var(--dsw-alias-label-secondary,#5b6068);--mv-line:var(--dsw-alias-border-l2,#0000001a);--mv-accent:var(--dsw-alias-state-business-primary,#4176e6);--mv-profile-line:#1d4ed8;--mv-profile-design:#c2610a;--mv-lift:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#fff);--mv-input:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-danger:var(--dsw-alias-state-error-primary,#d33b3b);--mv-fg:var(--mv-text);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#0f172a);--mv-line-strong:var(--dsw-alias-border-l1,#7dd3fc);--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(24,34,50,.28);
@@ -6508,11 +6548,11 @@ var CSS = `
 .mv-layer .mv-warn{flex:none;color:var(--mv-warn);font-size:var(--mv-fs-lg);line-height:1;cursor:help;padding:0 2px}
 .mv-layer .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--mv-fs-xl);cursor:pointer}
 .mv-layer.off .name{color:var(--mv-dim);text-decoration:none}
-.mv-layer.has-shader{border-left:2px solid color-mix(in srgb,#3ddc97 70%,transparent);box-sizing:border-box}
-.mv-layer.has-shader:hover{background:color-mix(in srgb,#3ddc97 8%,transparent)}
+.mv-layer.has-shader{border-left:2px solid color-mix(in srgb,var(--mv-ok) 70%,transparent);box-sizing:border-box}
+.mv-layer.has-shader:hover{background:color-mix(in srgb,var(--mv-ok) 8%,transparent)}
 .mv-layer{position:relative}
-.mv-layer .mv-shader-edit{color:#3ddc97}
-.mv-layer .mv-shader-edit.on{color:#3ddc97}
+.mv-layer .mv-shader-edit{color:var(--mv-ok)}
+.mv-layer .mv-shader-edit.on{color:var(--mv-ok)}
 .mv-layer .mv-shader-edit:disabled{opacity:.34;cursor:default;color:var(--mv-dim)}
 .mv-layer .mv-shader-edit:disabled:hover{background:transparent;color:var(--mv-dim)}
 .mv-row-more.on{background:color-mix(in srgb,var(--mv-accent) 26%,transparent);color:var(--mv-text)}
@@ -6520,7 +6560,7 @@ var CSS = `
 .mv-row-menu{background:var(--mv-glass-strong)}
 .mv-row-menu.up{top:auto;bottom:calc(100% + 4px)}
 .mv-row-menu .mv-sep{width:auto;height:.5px;margin:4px 6px;background:var(--mv-line)}
-.mv-layer .mv-shader-edit:hover{background:color-mix(in srgb,#3ddc97 18%,transparent);color:#7ff0c4}
+.mv-layer .mv-shader-edit:hover{background:color-mix(in srgb,var(--mv-ok) 18%,transparent);color:color-mix(in srgb,var(--mv-ok) 70%,var(--mv-text))}
 .mv-icon-btn{appearance:none;border:0;background:transparent;color:var(--mv-dim);width:26px;height:26px;border-radius:var(--mv-r-sm);cursor:pointer;font:inherit;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .mv-layer{gap:3px;padding:5px 7px;align-items:center}
 .mv-layer .mv-icon-btn{font-size:14px;color:color-mix(in srgb,var(--mv-text) 66%,transparent)}
@@ -7018,6 +7058,14 @@ ${COMPACT_CSS}
 .mv-ext-overlay>*{pointer-events:auto}
 .mv-ext-tool-group{flex:none;padding:10px 10px 10px;border-top:.5px solid var(--mv-line);margin:0}
 .mv-ext-tool-group>.mv-group-title{margin:0 0 7px;padding:0 2px;color:var(--mv-dim);font-size:var(--mv-fs-sm);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+/* C2: terrain/imagery switch feedback. The row stays mounted and readable while the
+   provider swap is in flight, so the click never looks lost; the dot is the only
+   moving part (the reduced-motion block above kills the animation). */
+.mv-root .mv-layer.mv-choice.is-pending{opacity:.72;cursor:progress}
+.mv-root .mv-btn-dot.is-busy{animation:mv-busy-pulse .9s var(--mv-ease) infinite}
+@keyframes mv-busy-pulse{0%,100%{opacity:.25}50%{opacity:1}}
+${A11Y_CSS}
+${TASK_PROGRESS_CSS}
 `;
 var TOOL_CSS = `
 .mv-toolrow{display:flex;align-items:center;min-width:0;height:calc(24px + var(--dsh-content-font-delta,0px));color:var(--dsw-alias-label-tertiary,#8a8f98);font-size:var(--dsh-content-font-size-secondary,13px);line-height:calc(24px + var(--dsh-content-font-delta,0px))}
@@ -7999,7 +8047,7 @@ var selectionCapsuleUserTextRule = Object.freeze({
 });
 
 // src/client/ui/layout.js
-var import_react71 = __toESM(require("react"), 1);
+var import_react73 = __toESM(require("react"), 1);
 
 // src/client/ui/use-panel-viewport.js
 var import_react6 = __toESM(require("react"), 1);
@@ -8926,7 +8974,7 @@ function serializeScene(Cesium, viewer, { layers: layers2, overlays, surface, an
 }
 
 // src/client/viewer/ViewerSurface.js
-var import_react70 = __toESM(require("react"), 1);
+var import_react72 = __toESM(require("react"), 1);
 
 // src/client/analysis/earthwork-preview.js
 var EARTHWORK_COLORS = { cut: "#de7742", fill: "#309bd1", level: "#88b78f", missing: "#71747e" };
@@ -9442,7 +9490,7 @@ function integrateTerrain({ points, faces }, heights, design) {
     surface += Math.hypot(dx, dy, 2 * area) / 2;
     longest = Math.max(longest, Math.hypot(a.x - b.x, a.y - b.y), Math.hypot(b.x - c.x, b.y - c.y), Math.hypot(c.x - a.x, c.y - a.y));
     if (design === void 0) continue;
-    const [lo, mid, hi] = levels.map((h61) => h61 - design).sort((x, y) => x - y);
+    const [lo, mid, hi] = levels.map((h62) => h62 - design).sort((x, y) => x - y);
     const net = area * (lo + mid + hi) / 3;
     if (lo >= 0) cut += net;
     else if (hi <= 0) fill -= net;
@@ -11727,6 +11775,31 @@ var formatCursor = (Cesium, carto) => {
   return `${lon}, ${lat} · ${t("hud.elevation", { value: formatHeight(height) })}`;
 };
 
+// src/client/scene/cursor.js
+var CURSOR_BY_TOOL = Object.freeze({
+  identify: "",
+  distance: "crosshair",
+  area: "crosshair",
+  height: "crosshair",
+  profile: "crosshair",
+  select: "pointer",
+  drag: "grabbing",
+  pan: "grab",
+  load: "progress"
+});
+function cursorForTool(tool) {
+  const value = CURSOR_BY_TOOL[tool];
+  return typeof value === "string" ? value : "";
+}
+function applyToolCursor(element, tool) {
+  if (!element || !element.style) return null;
+  const value = cursorForTool(tool);
+  const canvas = element.querySelector?.("canvas");
+  const targets = canvas?.style ? [canvas, element] : [element];
+  for (const target of targets) target.style.cursor = value;
+  return value;
+}
+
 // src/client/scene-store.js
 var SCENE_STORE_PREFIX = "dsh.digital-earth.scene.";
 var SCENE_STORE_VERSION = 1;
@@ -12066,7 +12139,7 @@ function createOverlayLayers({ Cesium, viewer, providerFactory, onError = () => 
       return null;
     }
   };
-  function enqueue(task) {
+  function enqueue2(task) {
     const run = chain.then(task);
     chain = run.catch(() => {
     });
@@ -12125,20 +12198,20 @@ function createOverlayLayers({ Cesium, viewer, providerFactory, onError = () => 
   return {
     /** Add (or replace) one overlay and return its entry, or null on failure. */
     add(source, initialFrameIndex = 0) {
-      return enqueue(() => addNow(source, initialFrameIndex));
+      return enqueue2(() => addNow(source, initialFrameIndex));
     },
     /** Remove one overlay; returns true when it existed. */
     remove(id) {
-      return enqueue(() => removeNow(id));
+      return enqueue2(() => removeNow(id));
     },
     /** Remove every overlay (used when the panel is destroyed). */
     clear() {
-      return enqueue(() => {
+      return enqueue2(() => {
         for (const id of [...entries.keys()]) removeNow(id);
       });
     },
     setOpacity(id, opacity) {
-      return enqueue(() => {
+      return enqueue2(() => {
         const entry2 = entries.get(id);
         if (!entry2) return false;
         entry2.source.opacity = Math.min(1, Math.max(0, Number(opacity) || 0));
@@ -12147,7 +12220,7 @@ function createOverlayLayers({ Cesium, viewer, providerFactory, onError = () => 
       });
     },
     setVisible(id, visible) {
-      return enqueue(() => {
+      return enqueue2(() => {
         const entry2 = entries.get(id);
         if (!entry2) return false;
         entry2.source.visible = visible !== false;
@@ -12163,7 +12236,7 @@ function createOverlayLayers({ Cesium, viewer, providerFactory, onError = () => 
     setFrame(id, nextIndex, refreshConnection = false) {
       const seq = (frameSeqs.get(id) ?? 0) + 1;
       frameSeqs.set(id, seq);
-      return enqueue(async () => {
+      return enqueue2(async () => {
         if (frameSeqs.get(id) !== seq) return { ok: false, stale: true };
         const entry2 = entries.get(id);
         if (!entry2 || !refreshConnection && entry2.frames.length === 0) return { ok: false, reason: "unavailable" };
@@ -12214,7 +12287,7 @@ function createOverlayLayers({ Cesium, viewer, providerFactory, onError = () => 
      * stack can never drift from `sources.json`.
      */
     sync(sources, frameMap = null) {
-      return enqueue(async () => {
+      return enqueue2(async () => {
         const next = Array.isArray(sources) ? sources.filter((item) => item && typeof item.id === "string") : [];
         const wanted = new Set(next.map((item) => item.id));
         const summary = { added: 0, removed: 0, updated: 0, failed: 0 };
@@ -12291,7 +12364,7 @@ function createOverlayLayers({ Cesium, viewer, providerFactory, onError = () => 
     },
     /** Remove every layer and forget the stack (viewer teardown). */
     dispose() {
-      return enqueue(() => {
+      return enqueue2(() => {
         for (const id of [...entries.keys()]) removeNow(id);
         frameSeqs.clear();
         chain = Promise.resolve();
@@ -12484,7 +12557,16 @@ function viewDistanceM(from, to) {
   const vertical = Number.isFinite(dh) && Number.isFinite(targetDh) ? targetDh - dh : 0;
   return Math.hypot(ground, vertical);
 }
+function prefersReducedMotion() {
+  try {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+  } catch {
+    return false;
+  }
+}
 function flightDuration(distanceM, { min = 1.2, mid = 1.6, max = 2.4 } = {}) {
+  if (prefersReducedMotion()) return 0;
   const low = Number.isFinite(min) ? min : 1.2;
   const middle = Number.isFinite(mid) ? Math.max(mid, low) : Math.max(1.6, low);
   const high = Number.isFinite(max) ? Math.max(max, middle) : Math.max(2.4, middle);
@@ -12492,6 +12574,32 @@ function flightDuration(distanceM, { min = 1.2, mid = 1.6, max = 2.4 } = {}) {
   if (distanceM < 2e3) return low;
   if (distanceM < 5e4) return middle;
   return high;
+}
+function cameraKeyAction(viewer, key) {
+  const camera = viewer?.camera;
+  if (!camera || typeof key !== "string") return false;
+  const height = Number(camera.positionCartographic?.height);
+  const altitude = Number.isFinite(height) && height > 0 ? height : 1e3;
+  const moves = {
+    ArrowLeft: "moveLeft",
+    ArrowRight: "moveRight",
+    ArrowUp: "moveUp",
+    ArrowDown: "moveDown",
+    "+": "zoomIn",
+    "=": "zoomIn",
+    "-": "zoomOut"
+  };
+  const method = moves[key];
+  if (!method || typeof camera[method] !== "function") return false;
+  const zoom = method === "zoomIn" || method === "zoomOut";
+  const amount = zoom ? Math.max(10, altitude * 0.35) : Math.max(10, altitude * 0.25);
+  try {
+    camera[method](amount);
+    viewer.scene?.requestRender?.();
+    return true;
+  } catch {
+    return false;
+  }
 }
 function cameraView(viewer, Cesium) {
   const camera = viewer?.camera;
@@ -12755,7 +12863,7 @@ function frameAllLayers(viewer, Cesium, layers2, duration) {
   const sphere = combinedBoundingSphere(Cesium, layers2);
   if (sphere === null) return false;
   const target = new Cesium.BoundingSphere(sphere.center, sphere.radius * 1.15);
-  const travel = Number.isFinite(duration) ? duration : flightDuration(Cesium.Cartesian3.distance(viewer.camera.positionWC, target.center));
+  const travel = prefersReducedMotion() ? 0 : Number.isFinite(duration) ? duration : flightDuration(Cesium.Cartesian3.distance(viewer.camera.positionWC, target.center));
   viewer.camera.flyToBoundingSphere(target, { duration: travel });
   return true;
 }
@@ -12764,10 +12872,11 @@ function flyToCartographic(viewer, Cesium, carto, duration = 0.8) {
   if (!camera || !Cesium || !carto) return false;
   if (!Number.isFinite(carto.longitude) || !Number.isFinite(carto.latitude)) return false;
   const height = camera.positionCartographic.height;
+  const travel = prefersReducedMotion() ? 0 : Number.isFinite(duration) ? duration : 0.8;
   viewer.camera.flyTo({
     destination: Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, height),
     orientation: { heading: camera.heading, pitch: camera.pitch, roll: 0 },
-    duration
+    duration: travel
   });
   return true;
 }
@@ -13477,54 +13586,136 @@ async function sendSceneDraft({ sessions: sessions6, target, draft, question, in
 
 // src/client/ui/use-dialog-a11y.js
 var import_react8 = __toESM(require("react"), 1);
-var modalStack = [];
 var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+var HIDDEN_ANCESTOR = '[hidden], [inert], [aria-hidden="true"]';
+var modalStack = [];
+function isReachable(element) {
+  if (!element) return false;
+  if (typeof element.closest === "function" && element.closest(HIDDEN_ANCESTOR)) return false;
+  if (element.disabled) return false;
+  if (typeof element.getClientRects === "function") {
+    const rects = element.getClientRects();
+    if (rects && rects.length === 0) return false;
+  }
+  return true;
+}
+function dialogFocusables(dialog) {
+  if (!dialog || typeof dialog.querySelectorAll !== "function") return [];
+  return [...dialog.querySelectorAll(FOCUSABLE)].filter(isReachable);
+}
+var topModal = () => modalStack[modalStack.length - 1] ?? null;
+function fallbackRestoreTarget(dialog) {
+  const root = typeof dialog?.closest === "function" ? dialog.closest(".mv-root") : null;
+  if (!root || typeof root.querySelector !== "function") return null;
+  return root.querySelector("[data-mv-modal-trigger]") ?? root.querySelector('[data-mv-menu="more"]') ?? root.querySelector(FOCUSABLE.split(",")[0]);
+}
 function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {}) {
   const dialogRef = import_react8.default.useRef(null);
-  const restoreRef = import_react8.default.useRef(null);
-  const handlerRef = import_react8.default.useRef({ onEscape });
-  handlerRef.current = { onEscape };
+  const escapeRef = import_react8.default.useRef(onEscape);
+  escapeRef.current = onEscape;
+  const restoreRef = import_react8.default.useRef(true);
+  restoreRef.current = restoreFocus;
   import_react8.default.useEffect(() => {
     if (!open) return void 0;
-    restoreRef.current = typeof document !== "undefined" ? document.activeElement : null;
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    modalStack.push(dialog);
-    const nextFocus = dialog.querySelector("[autofocus]") ?? dialog.querySelector(FOCUSABLE);
-    if (!dialog.contains(document.activeElement)) nextFocus?.focus({ preventScroll: true });
-    const panel = dialog.closest(".mv-root");
+    if (typeof document === "undefined" || typeof document.addEventListener !== "function") return void 0;
+    const previous = typeof document.activeElement !== "undefined" ? document.activeElement : null;
+    const token = {};
+    modalStack.push({ token, dialog: dialogRef.current });
+    const dialog = () => {
+      const node = dialogRef.current;
+      return node && typeof node.querySelectorAll === "function" ? node : null;
+    };
+    const focusInitial = () => {
+      const node = dialog();
+      if (!node) return;
+      if (typeof node.focus === "function" && node.tabIndex < 0 && !node.hasAttribute?.("tabindex")) {
+        node.setAttribute?.("tabindex", "-1");
+      }
+      const autofocus = typeof node.querySelector === "function" ? node.querySelector("[autofocus]") : null;
+      if (autofocus && typeof autofocus.focus === "function") {
+        autofocus.focus();
+        return;
+      }
+      const items = dialogFocusables(node);
+      if (items.length > 0 && typeof items[0].focus === "function") items[0].focus();
+      else if (typeof node.focus === "function") node.focus();
+    };
     const onKeyDown2 = (event) => {
-      if (modalStack.at(-1) !== dialog) return;
+      const node = dialog();
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        handlerRef.current.onEscape?.();
+        if (typeof escapeRef.current === "function") escapeRef.current(event);
         return;
       }
       if (event.key !== "Tab") return;
-      const nodes = Array.from(dialogRef.current?.querySelectorAll(FOCUSABLE) ?? []).filter((node) => !node.disabled);
-      if (nodes.length === 0) return;
-      const first = nodes[0];
-      const last = nodes[nodes.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      if (!node) return;
+      const items = dialogFocusables(node);
+      if (items.length === 0) {
         event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      const inside3 = node.contains?.(active) ?? false;
+      if (!inside3) {
         event.preventDefault();
-        first.focus();
+        const target = event.shiftKey ? last : first;
+        target.focus?.();
+        return;
+      }
+      if (event.shiftKey && (active === first || active === node)) {
+        event.preventDefault();
+        last.focus?.();
+      } else if (!event.shiftKey && (active === last || active === node)) {
+        event.preventDefault();
+        first.focus?.();
       }
     };
-    document.addEventListener("keydown", onKeyDown2, true);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown2, true);
-      const index = modalStack.indexOf(dialog);
-      if (index >= 0) modalStack.splice(index, 1);
-      const previous = restoreRef.current;
-      if (!restoreFocus) return;
-      if (previous?.isConnected && previous !== document.body) previous.focus();
-      else (modalStack.at(-1)?.querySelector(FOCUSABLE) ?? panel?.querySelector('[data-mv-menu="more"]'))?.focus();
+    const onFocusIn = (event) => {
+      const node = dialog();
+      if (!node) return;
+      if (topModal()?.token !== token) return;
+      const target = event.target;
+      if (!target || target === node) return;
+      if (node.contains?.(target)) return;
+      const items = dialogFocusables(node);
+      const next = items[0] ?? node;
+      next.focus?.();
     };
-  }, [open, restoreFocus]);
+    document.addEventListener("keydown", onKeyDown2, true);
+    document.addEventListener?.("focusin", onFocusIn, true);
+    focusInitial();
+    let frame = 0;
+    if (!dialogRef.current && typeof requestAnimationFrame === "function") {
+      frame = requestAnimationFrame(() => {
+        focusInitial();
+        const frame2 = requestAnimationFrame(() => {
+          const node = modalStack.find((entry2) => entry2.token === token);
+          if (node) node.dialog = dialogRef.current;
+        });
+        frame = frame2;
+      });
+    }
+    return () => {
+      if (frame) cancelAnimationFrame?.(frame);
+      document.removeEventListener("keydown", onKeyDown2, true);
+      document.removeEventListener?.("focusin", onFocusIn, true);
+      const at = modalStack.findIndex((entry2) => entry2.token === token);
+      if (at >= 0) modalStack.splice(at, 1);
+      if (!restoreRef.current) return;
+      const node = dialogRef.current;
+      const target = previous && previous !== document.body && previous.isConnected !== false && previous !== node && previous !== dialogRef.current ? previous : fallbackRestoreTarget(node);
+      if (!target) return;
+      if (typeof target.focus === "function") {
+        target.focus();
+      } else if (typeof target.querySelector === "function") {
+        const items = dialogFocusables(target);
+        items[0]?.focus?.();
+      }
+    };
+  }, [open]);
   return dialogRef;
 }
 
@@ -13676,10 +13867,10 @@ function paintFrameCredits(viewer, context, width, height) {
     const google = /google/i.test([img.alt, img.title, img.src].join(" "));
     const padding = google ? 10 : 4;
     const scale = Math.min((google ? 18 : 24) / img.naturalHeight, (width - 2 * padding) / img.naturalWidth);
-    const w = img.naturalWidth * scale, h61 = img.naturalHeight * scale;
-    y -= h61 + 2 * padding;
-    context.fillRect(0, y, w + 2 * padding, h61 + 2 * padding);
-    context.drawImage(img, padding, y + padding, w, h61);
+    const w = img.naturalWidth * scale, h62 = img.naturalHeight * scale;
+    y -= h62 + 2 * padding;
+    context.fillRect(0, y, w + 2 * padding, h62 + 2 * padding);
+    context.drawImage(img, padding, y + padding, w, h62);
     if (google) googleLogo = true;
   }
   context.restore();
@@ -14711,7 +14902,7 @@ function createPointerTools(deps) {
   const measureRef = deps.measureRef;
   const showToast = deps.showToast;
   const pickSurface = deps.pickSurface;
-  const redrawMeasure = deps.redrawMeasure;
+  const redrawMeasure2 = deps.redrawMeasure;
   const onFinishTool = deps.onFinishTool;
   const formatValue2 = deps.formatValue;
   const layerLabel = deps.layerLabel;
@@ -14777,7 +14968,7 @@ function createPointerTools(deps) {
     if (mode === "height" && measureRef.current.points.length > 2) {
       measureRef.current.points.splice(0, measureRef.current.points.length - 2);
     }
-    redrawMeasure(mode);
+    redrawMeasure2(mode);
   }
   function finishMeasure() {
     if (["distance", "area", "height", "profile"].includes(toolRef.current)) {
@@ -15178,6 +15369,64 @@ function createMeasurePreview({
   return { clear, sync, onMove, dispose: clear };
 }
 
+// src/client/viewer/layer-removal.js
+function createLayerRemoval(deps) {
+  const {
+    confirm,
+    t: t2,
+    layersRef,
+    viewerRef,
+    analysisRef,
+    shaderEntriesRef,
+    removedLayerRef,
+    removeLayer,
+    clearAnalysis,
+    detachShaderForLayer,
+    syncGlobeVisibilityForGlobalTilesets: syncGlobeVisibilityForGlobalTilesets2,
+    syncLayers,
+    saveSceneSnapshot,
+    showToast
+  } = deps;
+  function restoreRemovedLayer() {
+    const entry2 = removedLayerRef.current;
+    removedLayerRef.current = null;
+    const viewer = viewerRef.current;
+    if (!entry2 || !viewer) return;
+    layersRef.current.splice(Math.min(entry2.index, layersRef.current.length), 0, entry2.layer);
+    try {
+      viewer.scene.primitives.add(entry2.layer.tileset);
+    } catch {
+    }
+    syncGlobeVisibilityForGlobalTilesets2(viewer, layersRef.current);
+    syncLayers();
+    saveSceneSnapshot(true);
+    viewer.scene.requestRender?.();
+  }
+  function confirmRemoveLayer(layer, sideEffects) {
+    return confirm({
+      title: t2("confirm.removeOverlayTitle"),
+      message: layer.name,
+      detail: sideEffects.length > 0 ? `${t2("confirm.clear")}: ${sideEffects.join(" · ")}` : "",
+      confirmLabel: t2("confirm.remove"),
+      cancelLabel: t2("btn.cancel"),
+      danger: true
+    });
+  }
+  async function removeLayerWithConfirm(id) {
+    const index = layersRef.current.findIndex((item) => item.id === id);
+    const layer = layersRef.current[index];
+    if (!layer) return null;
+    const sideEffects = [analysisRef.current.layerId === id ? t2("panel.tab.result") : "", shaderEntriesRef.current.has(id) ? t2("layers.propsShader") : ""].filter(Boolean);
+    if (await confirmRemoveLayer(layer, sideEffects) !== true) return null;
+    const removed = removeLayer(id);
+    if (!removed) return null;
+    removedLayerRef.current = { layer: removed, index };
+    showToast(t2("toast.overlayRemoved"), { key: "layer-removed", action: { label: t2("parse.undo"), run: restoreRemovedLayer } });
+    return removed;
+  }
+  return { removeLayerWithConfirm };
+}
+
 // src/client/scene/measure-commit.js
 var round = (value, digits = 3) => Math.round(value * 10 ** digits) / 10 ** digits;
 var degrees = (radians) => radians * 180 / Math.PI;
@@ -15313,6 +15562,13 @@ function drawMeasurePreview({ Cesium, viewer, state, mode, t: t2, vector, onInfo
   descriptor.summary = state.entities.map((entity) => entity.label?.text?.getValue?.()).filter(Boolean).join(" · ");
   vector.refresh(descriptor);
 }
+function isMeasureComplete(state) {
+  const count = Array.isArray(state?.points) ? state.points.length : 0;
+  if (state?.mode === "area") return count >= 3;
+  if (state?.mode === "height") return count === 2;
+  if (state?.mode === "distance") return count >= 2;
+  return false;
+}
 function commitMeasurementToOverlay({ Cesium, state, overlay }) {
   if (!Cesium || !state || !overlay) return null;
   const result = state.result ?? measureResultOf(Cesium, state.mode, state.points, state.basis);
@@ -15328,6 +15584,193 @@ function commitMeasurementToOverlay({ Cesium, state, overlay }) {
   state.result = null;
   state.mode = null;
   return command;
+}
+
+// src/client/viewer/measure-session.js
+function commitMeasurement(deps) {
+  const { cesiumRef, viewerRef, measureRef, agentOverlayRef, setMeasureInfo, syncAgentOverlayCount, markSceneDirty } = deps;
+  const Cesium = cesiumRef.current;
+  const viewer = viewerRef.current;
+  if (!Cesium || !viewer) return false;
+  const command = commitMeasurementToOverlay({ Cesium, state: measureRef.current, overlay: agentOverlayRef.current });
+  if (!command) return false;
+  setMeasureInfo(null);
+  syncAgentOverlayCount();
+  markSceneDirty();
+  viewer.scene?.requestRender?.();
+  return true;
+}
+function clearMeasure(deps, { keepProfile = false } = {}) {
+  const { measurePreviewRef, profileToolRef, viewerRef, measureRef, setMeasureInfo } = deps;
+  measurePreviewRef.current?.clear();
+  if (!keepProfile) profileToolRef.current?.clear();
+  const viewer = viewerRef.current;
+  const state = measureRef.current;
+  if (viewer) {
+    for (const entity of state.entities) viewer.entities.remove(entity);
+  }
+  state.entities = [];
+  state.points = [];
+  setMeasureInfo(null);
+  viewer?.scene?.requestRender?.();
+}
+function clearAllMeasurements(deps) {
+  const { clearMeasure: clearDraft, agentOverlayRef, clearAgentOverlays: clearAgentOverlays2, toolRef, setTool, viewerRef } = deps;
+  clearDraft({ keepProfile: true });
+  if (agentOverlayRef.current.measure.length > 0) clearAgentOverlays2("measure");
+  if (["distance", "area", "height"].includes(toolRef.current)) {
+    toolRef.current = "identify";
+    setTool("identify");
+  }
+  viewerRef.current?.scene?.requestRender?.();
+}
+function redrawMeasure(deps, mode) {
+  const { cesiumRef, viewerRef, measureRef, t: t2, vectorRef, setMeasureInfo, toolRef, measurePreviewRef } = deps;
+  const Cesium = cesiumRef.current;
+  const viewer = viewerRef.current;
+  if (!Cesium || !viewer) return;
+  drawMeasurePreview({
+    Cesium,
+    viewer,
+    state: measureRef.current,
+    mode,
+    t: t2,
+    vector: vectorRef.current,
+    onInfo: setMeasureInfo
+  });
+  if (toolRef.current === mode) measurePreviewRef.current?.sync(mode);
+}
+function applyToolMode(deps, next, basis) {
+  const {
+    toolRef,
+    measureRef,
+    setMeasureBasis,
+    redrawMeasure: redraw,
+    viewerRef,
+    cancelSelection: cancelSelection2,
+    commitMeasurement: commit,
+    profileToolRef,
+    measurePreviewRef,
+    vectorRef,
+    setTool,
+    clearMeasure: clearDraft,
+    setOpenMenu
+  } = deps;
+  if (basis && next === toolRef.current) {
+    measureRef.current.basis = basis;
+    setMeasureBasis(basis);
+    if (measureRef.current.points.length) redraw(next);
+    viewerRef.current?.scene?.requestRender?.();
+    return;
+  }
+  cancelSelection2(viewerRef.current);
+  if (isMeasureComplete(measureRef.current)) commit();
+  measureRef.current.basis = basis;
+  setMeasureBasis(basis ?? null);
+  toolRef.current = next;
+  setTool(next);
+  if (next !== "profile") profileToolRef.current?.clear();
+  if (next !== "distance" && next !== "area" && next !== "height") measurePreviewRef.current?.clear();
+  vectorRef.current?.clearSelection();
+  if (next !== "identify" || !isMeasureComplete(measureRef.current)) clearDraft({ keepProfile: next === "profile" });
+  setOpenMenu(null);
+}
+
+// src/client/viewer/toast-queue.js
+var import_react10 = __toESM(require("react"), 1);
+var h4 = import_react10.default.createElement;
+var QUEUE_LIMIT = 3;
+var LIFETIME_MS = 6e3;
+function enqueue(list, entry2) {
+  const others = list.filter((item) => item.key !== entry2.key);
+  const pinned = others.filter((item) => item.retry);
+  const rest = others.filter((item) => !item.retry);
+  return (entry2.retry ? [entry2, ...pinned, ...rest] : [...pinned, ...rest, entry2]).slice(0, QUEUE_LIMIT);
+}
+function useToastQueue() {
+  const [toasts, setToasts] = import_react10.default.useState([]);
+  const timers = import_react10.default.useRef(/* @__PURE__ */ new Map());
+  const seq = import_react10.default.useRef(0);
+  const stopToastTimer = import_react10.default.useCallback((key) => {
+    const timer = timers.current.get(key);
+    if (!timer) return;
+    clearTimeout(timer);
+    timers.current.delete(key);
+  }, []);
+  const dismissToast = import_react10.default.useCallback((key) => {
+    stopToastTimer(key);
+    setToasts((list) => list.filter((item) => item.key !== key));
+  }, [stopToastTimer]);
+  const showToast = import_react10.default.useCallback((text2, options = {}) => {
+    const entry2 = { text: text2, ...options, key: options.key ?? `toast-${seq.current += 1}` };
+    stopToastTimer(entry2.key);
+    setToasts((list) => enqueue(list, entry2));
+    if (!entry2.retry) timers.current.set(entry2.key, setTimeout(() => dismissToast(entry2.key), LIFETIME_MS));
+  }, [dismissToast, stopToastTimer]);
+  import_react10.default.useEffect(() => () => {
+    for (const timer of timers.current.values()) clearTimeout(timer);
+    timers.current.clear();
+  }, []);
+  return { toasts, showToast, dismissToast, stopToastTimer };
+}
+function ToastStack({ toasts, t: t2, dismissToast, stopToastTimer }) {
+  return toasts.map((entry2, index) => h4(
+    "div",
+    {
+      key: entry2.key,
+      className: "mv-toast",
+      role: "status",
+      "aria-live": "polite",
+      style: { bottom: `${64 + index * 46}px` }
+    },
+    entry2.text,
+    entry2.detail && h4(
+      "details",
+      { onToggle: (e) => {
+        if (e.currentTarget.open) stopToastTimer(entry2.key);
+      } },
+      h4("summary", null, t2("draft.details")),
+      h4("span", null, entry2.detail)
+    ),
+    entry2.action && h4("button", { type: "button", onClick: () => {
+      dismissToast(entry2.key);
+      entry2.action.run?.();
+    } }, entry2.action.label),
+    entry2.retry && h4("button", { type: "button", onClick: () => {
+      dismissToast(entry2.key);
+      void entry2.retry();
+    } }, t2("btn.retry")),
+    (entry2.retry || entry2.detail || entry2.action) && h4("button", { type: "button", onClick: () => dismissToast(entry2.key), "aria-label": t2("btn.close") }, "×")
+  ));
+}
+
+// src/client/viewer/viewport-keys.js
+var import_react11 = __toESM(require("react"), 1);
+function useViewportKeys({ globeRef, viewerRef, label }) {
+  const onKeyDown2 = import_react11.default.useCallback((event) => {
+    if (event.target !== event.currentTarget) return;
+    if (cameraKeyAction(viewerRef.current, event.key)) event.preventDefault();
+  }, [viewerRef]);
+  import_react11.default.useEffect(() => {
+    const element = globeRef.current;
+    if (!element?.addEventListener) return void 0;
+    element.setAttribute("role", "region");
+    element.setAttribute("tabindex", "0");
+    element.setAttribute("aria-label", label);
+    element.addEventListener("keydown", onKeyDown2);
+    return () => element.removeEventListener("keydown", onKeyDown2);
+  }, [globeRef, label, onKeyDown2]);
+}
+function useVisibilityRenderLoop(viewerRef) {
+  import_react11.default.useEffect(() => {
+    const syncRenderLoop = () => {
+      const viewer = viewerRef.current;
+      if (!viewer) return;
+      viewer.useDefaultRenderLoop = document.visibilityState !== "hidden";
+    };
+    document.addEventListener("visibilitychange", syncRenderLoop);
+    return () => document.removeEventListener("visibilitychange", syncRenderLoop);
+  }, [viewerRef]);
 }
 
 // src/client/scene/profile-tool.js
@@ -16200,11 +16643,11 @@ function extractRadialBuildingRadii({
     let edgeDist = null;
     let sawValid = false;
     for (let s = 0; s < stepsM.length; s += 1) {
-      const h61 = list[base + s];
+      const h62 = list[base + s];
       const d = stepsM[s];
-      if (typeof h61 !== "number" || !Number.isFinite(h61)) continue;
+      if (typeof h62 !== "number" || !Number.isFinite(h62)) continue;
       sawValid = true;
-      if (h61 >= cutoff) {
+      if (h62 >= cutoff) {
         lastRoofDist = d;
       } else {
         edgeDist = s === 0 ? Math.max(3, d * 0.65) : (lastRoofDist + d) / 2;
@@ -16256,7 +16699,7 @@ async function samplePolygonRoofRange({
   try {
     const probes = targets.map(([x, y]) => new Cesium.Cartographic(Cesium.Math.toRadians(x), Cesium.Math.toRadians(y)));
     const res = await heightService.sampleMany(probes, { mode: "surface", detailed: false, signal });
-    const valid = (res?.values ?? []).map((v) => v?.height).filter((h61) => typeof h61 === "number" && Number.isFinite(h61));
+    const valid = (res?.values ?? []).map((v) => v?.height).filter((h62) => typeof h62 === "number" && Number.isFinite(h62));
     const roofHeightM = valid.length ? Math.max(fallbackRoofM ?? -Infinity, ...valid) : fallbackRoofM;
     return { roofHeightM, groundHeightM: fallbackGroundM };
   } catch {
@@ -17700,9 +18143,9 @@ function traceWindows(boxes, window2, width, height, classes) {
     const x = rect.left + rect.width * (b[0] + b[2]) / 2e3;
     const y = rect.top + rect.height * (b[1] + b[3]) / 2e3;
     const w = rect.width * (b[2] - b[0]) / 1e3;
-    const h61 = rect.height * (b[3] - b[1]) / 1e3;
-    if (w < 2 || h61 < 2 || x < core.left || x >= core.left + core.width || y < core.top || y >= core.top + core.height) continue;
-    const dx = Math.min(511, Math.max(5, w * 0.78)), dy = Math.min(511, Math.max(5, h61 * 0.78));
+    const h62 = rect.height * (b[3] - b[1]) / 1e3;
+    if (w < 2 || h62 < 2 || x < core.left || x >= core.left + core.width || y < core.top || y >= core.top + core.height) continue;
+    const dx = Math.min(511, Math.max(5, w * 0.78)), dy = Math.min(511, Math.max(5, h62 * 0.78));
     const left = Math.max(0, Math.floor(x - dx)), top = Math.max(0, Math.floor(y - dy));
     const right = Math.min(width, Math.ceil(x + dx)), bottom = Math.min(height, Math.ceil(y + dy));
     const targetRect = { left, top, width: right - left, height: bottom - top };
@@ -17713,7 +18156,7 @@ function traceWindows(boxes, window2, width, height, classes) {
       core,
       mode: "trace",
       classId: item.classId,
-      proposal: { left: x - w / 2, top: y - h61 / 2, width: w, height: h61 }
+      proposal: { left: x - w / 2, top: y - h62 / 2, width: w, height: h62 }
     });
   }
   const byClass = /* @__PURE__ */ new Map();
@@ -17938,40 +18381,40 @@ function smoothBinaryMask(mask, width, height) {
 }
 function extractMaskPolygons(mask, width, height, options = {}) {
   const w = Math.floor(Number(width));
-  const h61 = Math.floor(Number(height));
-  if (!(w >= 2) || !(h61 >= 2) || !mask || mask.length < w * h61) return [];
+  const h62 = Math.floor(Number(height));
+  if (!(w >= 2) || !(h62 >= 2) || !mask || mask.length < w * h62) return [];
   const minPixels = Math.max(4, Math.round(Number(options.minPixels) || 16));
   const maxVertices = Math.max(4, Math.min(64, Math.round(Number(options.maxVertices) || 36)));
   const maxComponents = options.maxComponents > 0 ? Math.round(Number(options.maxComponents)) : Infinity;
   const minEpsilon = Number(options.minEpsilon) > 0 ? Number(options.minEpsilon) : 1e-3;
   const normalize = options.normalize !== false;
-  const src = options.smooth === true ? smoothBinaryMask(mask, w, h61) : mask;
-  const visited = new Uint8Array(w * h61);
-  const queue = new Int32Array(w * h61);
+  const src = options.smooth === true ? smoothBinaryMask(mask, w, h62) : mask;
+  const visited = new Uint8Array(w * h62);
+  const queue = new Int32Array(w * h62);
   const components = [];
-  for (let idx = 0; idx < w * h61; idx += 1) {
+  for (let idx = 0; idx < w * h62; idx += 1) {
     if (!src[idx] || visited[idx]) continue;
-    const comp = floodComponent(src, visited, queue, w, h61, idx);
+    const comp = floodComponent(src, visited, queue, w, h62, idx);
     if (comp.area >= minPixels) components.push(comp);
   }
   components.sort((a, b) => b.area - a.area);
   const limited = Number.isFinite(maxComponents) ? components.slice(0, maxComponents) : components;
   const results = [];
   for (const comp of limited) {
-    const rawRing = traceMooreBoundary(src, w, h61, comp.startX, comp.startY);
+    const rawRing = traceMooreBoundary(src, w, h62, comp.startX, comp.startY);
     const cleaned = dropCollinear(rawRing);
     if (cleaned.length < 3) continue;
-    const unitRing = cleaned.map(([x, y]) => [x / w, y / h61]);
+    const unitRing = cleaned.map(([x, y]) => [x / w, y / h62]);
     const { ring: simplifiedUnit } = simplifyRingToLimit(unitRing, maxVertices, minEpsilon);
     const finalRing = simplifiedUnit.map(
-      ([ux, uy]) => normalize ? [Math.max(0, Math.min(1e3, Math.round(ux * 1e3))), Math.max(0, Math.min(1e3, Math.round(uy * 1e3)))] : [Number((ux * w).toFixed(2)), Number((uy * h61).toFixed(2))]
+      ([ux, uy]) => normalize ? [Math.max(0, Math.min(1e3, Math.round(ux * 1e3))), Math.max(0, Math.min(1e3, Math.round(uy * 1e3)))] : [Number((ux * w).toFixed(2)), Number((uy * h62).toFixed(2))]
     );
     const deduped = dropCollinear(finalRing);
     if (deduped.length < 3) continue;
     if (ringCrossesItself(deduped)) {
       const gentle = dropCollinear(
         unitRing.map(
-          ([ux, uy]) => normalize ? [Math.max(0, Math.min(1e3, Math.round(ux * 1e3))), Math.max(0, Math.min(1e3, Math.round(uy * 1e3)))] : [Number((ux * w).toFixed(2)), Number((uy * h61).toFixed(2))]
+          ([ux, uy]) => normalize ? [Math.max(0, Math.min(1e3, Math.round(ux * 1e3))), Math.max(0, Math.min(1e3, Math.round(uy * 1e3)))] : [Number((ux * w).toFixed(2)), Number((uy * h62).toFixed(2))]
         )
       );
       if (gentle.length >= 3 && gentle.length <= 64 && !ringCrossesItself(gentle)) {
@@ -19864,6 +20307,290 @@ function pickViewportPoints({ viewer, Cesium, size, points, overlays, pickResult
   return results;
 }
 
+// src/client/ui/task-progress.js
+var TASK_PROGRESS_THROTTLE_MS = 120;
+function taskProgressView(t2, state = {}, nowMs = 0) {
+  const translate2 = typeof t2 === "function" ? t2 : (key) => key;
+  const done = Math.max(0, Math.floor(Number(state.done) || 0));
+  const total = Math.max(0, Math.floor(Number(state.total) || 0));
+  const found = Math.max(0, Math.floor(Number(state.found) || 0));
+  const startedAt = Number(state.startedAt) || 0;
+  const finishedAt = Number(state.finishedAt) || 0;
+  const at = Number(nowMs) || 0;
+  const endAt = finishedAt > 0 ? finishedAt : at;
+  const elapsedSec = startedAt > 0 && endAt > startedAt ? Math.max(0, Math.round((endAt - startedAt) / 1e3)) : 0;
+  const cancelled = state.cancelled === true || state.cancelRequested === true;
+  const stopped = finishedAt > 0 || cancelled;
+  let stageText = "";
+  if (cancelled) stageText = translate2("parse.cancelled");
+  else if (state.stage === "starting") stageText = translate2("parse.phaseCapturing");
+  else if (state.stage === "done") stageText = translate2("parse.reportComplete", { n: found });
+  else if (state.stage === "segmenting" && total > 0) stageText = translate2("parse.phaseSegmenting", { done: Math.min(done, total), total });
+  else stageText = translate2("parse.phaseWorking");
+  const meta = [];
+  if (found > 0) meta.push(translate2("parse.progressFound", { n: found }));
+  if (elapsedSec > 0) meta.push(translate2("parse.progressElapsed", { s: elapsedSec }));
+  const metaText = meta.join(" · ");
+  const percent = total > 0 ? Math.max(0, Math.min(stopped ? 100 : 99, Math.round(done / total * 100))) : null;
+  const indeterminate = percent === null;
+  const ariaValueText = metaText ? `${stageText} · ${metaText}` : stageText;
+  return {
+    title: typeof state.title === "string" ? state.title : "",
+    stageText,
+    metaText,
+    percent,
+    indeterminate,
+    ariaValueNow: indeterminate ? null : percent,
+    ariaValueMin: 0,
+    ariaValueMax: 100,
+    ariaValueText,
+    elapsedSec,
+    cancelled,
+    running: !stopped,
+    cancelLabel: translate2("parse.stop"),
+    cancelHint: translate2("parse.stopHint")
+  };
+}
+function createTaskProgressModel(options = {}) {
+  const throttleMs = Number.isFinite(options.throttleMs) ? Math.max(0, Number(options.throttleMs)) : TASK_PROGRESS_THROTTLE_MS;
+  const now = typeof options.now === "function" ? options.now : () => Date.now();
+  const setTimer = typeof options.setTimer === "function" ? options.setTimer : (fn, ms) => setTimeout(fn, ms);
+  const clearTimer = typeof options.clearTimer === "function" ? options.clearTimer : (id) => clearTimeout(id);
+  const listeners2 = /* @__PURE__ */ new Set();
+  const state = {
+    title: "",
+    stage: "starting",
+    done: 0,
+    total: 0,
+    found: 0,
+    startedAt: now(),
+    finishedAt: 0,
+    cancelled: false,
+    cancelRequested: false
+  };
+  let timer = null;
+  let paintedAt = Number.NEGATIVE_INFINITY;
+  let dirty = false;
+  let disposed = false;
+  const snapshot = () => ({ ...state });
+  const emit = () => {
+    dirty = false;
+    paintedAt = now();
+    for (const listener of [...listeners2]) {
+      try {
+        listener(snapshot());
+      } catch {
+      }
+    }
+  };
+  const schedule = () => {
+    if (disposed) return;
+    if (timer !== null) {
+      dirty = true;
+      return;
+    }
+    const elapsed = now() - paintedAt;
+    if (!(elapsed < throttleMs)) {
+      emit();
+      return;
+    }
+    dirty = true;
+    timer = setTimer(() => {
+      timer = null;
+      if (dirty && !disposed) emit();
+    }, throttleMs - elapsed);
+  };
+  const flush = () => {
+    if (timer !== null) {
+      clearTimer(timer);
+      timer = null;
+    }
+    if (dirty && !disposed) emit();
+  };
+  return {
+    subscribe(listener) {
+      if (typeof listener !== "function") return () => {
+      };
+      listeners2.add(listener);
+      return () => {
+        listeners2.delete(listener);
+      };
+    },
+    getState: snapshot,
+    patch(next = {}) {
+      if (disposed || !next || typeof next !== "object") return;
+      if (typeof next.title === "string") state.title = next.title;
+      if (typeof next.stage === "string") state.stage = next.stage;
+      if (Number.isFinite(next.done)) state.done = Math.max(state.done, Math.max(0, Math.floor(next.done)));
+      if (Number.isFinite(next.total)) state.total = Math.max(state.total, Math.max(0, Math.floor(next.total)));
+      if (Number.isFinite(next.found)) state.found = Math.max(state.found, Math.max(0, Math.floor(next.found)));
+      if (next.cancelled === true) state.cancelled = true;
+      if (next.cancelRequested === true) state.cancelRequested = true;
+      schedule();
+    },
+    /** Elapsed-time tick; repaints only when the throttle window allows it. */
+    refresh() {
+      if (disposed) return;
+      dirty = true;
+      schedule();
+    },
+    cancel() {
+      if (disposed) return;
+      state.cancelled = true;
+      state.cancelRequested = true;
+      dirty = true;
+      flush();
+    },
+    finish(next = {}) {
+      if (disposed) return;
+      if (Number.isFinite(next.found)) state.found = Math.max(state.found, Math.max(0, Math.floor(next.found)));
+      state.finishedAt = now();
+      state.stage = typeof next.stage === "string" ? next.stage : state.cancelled || state.cancelRequested ? "cancelled" : "done";
+      dirty = true;
+      flush();
+    },
+    dispose() {
+      disposed = true;
+      listeners2.clear();
+      if (timer !== null) {
+        clearTimer(timer);
+        timer = null;
+      }
+    }
+  };
+}
+function progressPatch(event) {
+  const patch = {};
+  if (!event || typeof event !== "object") return patch;
+  if (Number.isFinite(event.done)) patch.done = event.done;
+  if (Number.isFinite(event.total)) patch.total = event.total;
+  if (Number.isFinite(event.found)) patch.found = event.found;
+  if (patch.done !== void 0 || patch.total !== void 0 || patch.found !== void 0) patch.stage = "segmenting";
+  return patch;
+}
+function resolveMountHost(doc) {
+  const root = typeof doc.querySelector === "function" ? doc.querySelector(".mv-root") : null;
+  return root || doc.body || null;
+}
+function mountTaskProgress(options = {}) {
+  const doc = options.doc ?? (typeof document === "undefined" ? null : document);
+  if (!doc || typeof doc.createElement !== "function") return null;
+  const t2 = typeof options.t === "function" ? options.t : (key) => key;
+  const host = resolveMountHost(doc);
+  if (!host || typeof host.appendChild !== "function") return null;
+  const now = typeof options.now === "function" ? options.now : () => Date.now();
+  const model = createTaskProgressModel(options);
+  const titleText = typeof options.title === "string" ? options.title : t2(options.titleKey ?? "");
+  model.patch({ title: titleText, stage: "starting" });
+  const root = doc.createElement("div");
+  root.className = "mv-task-progress";
+  root.setAttribute("data-mv-task-progress", "");
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-busy", "true");
+  const head = doc.createElement("div");
+  head.className = "mv-task-progress-head";
+  const title = doc.createElement("span");
+  title.className = "mv-task-progress-title";
+  const cancel = doc.createElement("button");
+  cancel.className = "mv-task-progress-cancel";
+  cancel.setAttribute("type", "button");
+  const stage = doc.createElement("div");
+  stage.className = "mv-task-progress-stage";
+  stage.setAttribute("aria-live", "polite");
+  stage.setAttribute("aria-atomic", "true");
+  const track = doc.createElement("div");
+  track.className = "mv-task-progress-track";
+  track.setAttribute("role", "progressbar");
+  track.setAttribute("aria-valuemin", "0");
+  track.setAttribute("aria-valuemax", "100");
+  const bar = doc.createElement("div");
+  bar.className = "mv-task-progress-bar";
+  const meta = doc.createElement("div");
+  meta.className = "mv-task-progress-meta";
+  track.appendChild(bar);
+  head.appendChild(title);
+  head.appendChild(cancel);
+  root.appendChild(head);
+  root.appendChild(stage);
+  root.appendChild(track);
+  root.appendChild(meta);
+  host.appendChild(root);
+  let fired = false;
+  const onCancel = (event) => {
+    if (fired) return;
+    fired = true;
+    if (event && typeof event.preventDefault === "function") event.preventDefault();
+    model.cancel();
+    if (typeof options.onCancel === "function") {
+      try {
+        options.onCancel();
+      } catch {
+      }
+    }
+  };
+  cancel.addEventListener("click", onCancel);
+  let finished = false;
+  const render = () => {
+    const view = taskProgressView(t2, model.getState(), now());
+    finished = !view.running;
+    title.textContent = view.title;
+    cancel.textContent = view.cancelLabel;
+    cancel.setAttribute("title", view.cancelHint);
+    cancel.setAttribute("aria-label", view.cancelHint);
+    cancel.disabled = !view.running;
+    stage.textContent = view.stageText;
+    if (view.metaText) meta.removeAttribute("hidden");
+    else meta.setAttribute("hidden", "");
+    meta.textContent = view.metaText;
+    root.setAttribute("aria-busy", view.running ? "true" : "false");
+    track.setAttribute("aria-valuetext", view.ariaValueText);
+    if (view.indeterminate) {
+      track.removeAttribute("aria-valuenow");
+      bar.className = "mv-task-progress-bar is-indet";
+      bar.style.setProperty("width", "");
+    } else {
+      track.setAttribute("aria-valuenow", String(view.ariaValueNow));
+      bar.className = "mv-task-progress-bar";
+      bar.style.setProperty("width", `${view.percent}%`);
+    }
+  };
+  model.subscribe(render);
+  render();
+  const tickerMs = Number.isFinite(options.tickerMs) ? Number(options.tickerMs) : 1e3;
+  const setIntervalImpl = typeof options.setInterval === "function" ? options.setInterval : typeof setInterval === "function" ? setInterval : null;
+  const clearIntervalImpl = typeof options.clearInterval === "function" ? options.clearInterval : typeof clearInterval === "function" ? clearInterval : null;
+  let ticker = null;
+  if (setIntervalImpl && clearIntervalImpl && tickerMs > 0) {
+    ticker = setIntervalImpl(() => {
+      if (!finished) model.refresh();
+    }, tickerMs);
+  }
+  const handle = {
+    model,
+    element: root,
+    update(next) {
+      model.patch(next);
+    },
+    finish(next) {
+      model.finish(next);
+    },
+    cancel() {
+      onCancel();
+    },
+    dispose() {
+      if (ticker !== null && clearIntervalImpl) {
+        clearIntervalImpl(ticker);
+        ticker = null;
+      }
+      cancel.removeEventListener("click", onCancel);
+      model.dispose();
+      if (typeof root.remove === "function") root.remove();
+      else if (root.parentNode && typeof root.parentNode.removeChild === "function") root.parentNode.removeChild(root);
+    }
+  };
+  return handle;
+}
+
 // src/client/scene/command-bridge.js
 function createCommandBridge(deps) {
   const cesiumRef = { get current() {
@@ -19913,6 +20640,7 @@ function createCommandBridge(deps) {
   const buildSceneReport = deps.buildSceneReport;
   const getSelection = deps.getSelection;
   const setRasterFrame = deps.setRasterFrame;
+  let agentExtractActive = false;
   async function runCommand(action, args = {}, session = null) {
     const Cesium = cesiumRef.current;
     const viewer = viewerRef.current;
@@ -20153,36 +20881,25 @@ function createCommandBridge(deps) {
       return { view: (await collectSceneStatus()).view };
     }
     if (action === "extract") {
-      const abort = new AbortController();
-      const timer = setTimeout(() => abort.abort(), 23e4);
+      if (agentExtractActive) {
+        throw new Error(`[busy] ${t2("parse.err.busy")} next: 等当前提取结束，或在进度浮层上按「停止」后再试。`);
+      }
+      agentExtractActive = true;
       try {
-        return await runAgentExtraction({
+        return await runAgentExtractCommand({
           viewer,
           Cesium,
           meta: metaRef.current,
-          bbox: args.bbox ?? null,
-          classes: args.classes ?? null,
+          args,
           sessionId: deps.getSession?.(),
-          separateClasses: args.separate_classes === true,
-          reuse: args.reuse !== false,
-          namedLabels: args.named_labels === true,
-          multiScale: args.multi_scale === true,
-          maxFeatures: args.max_features,
-          maxCalls: args.max_calls,
-          label: typeof args.label === "string" ? args.label : void 0,
-          clear: args.clear === true,
-          clearAgent: () => clearExtractionOverlay({ state: agentOverlayRef.current, viewer }),
-          signal: abort.signal,
-          draw: drawAgentOverlay
+          t: t2,
+          message: message2,
+          drawAgentOverlay,
+          agentOverlayState: agentOverlayRef.current,
+          extract: deps.runAgentExtraction
         });
-      } catch (error) {
-        if (error?.code === "restricted_source") {
-          throw Object.assign(new Error("[restricted_source] " + t2("selection.restricted")), { code: error.code });
-        }
-        const text2 = message2(error);
-        throw new Error(text2.includes("next:") ? text2 : `${text2} next: 检查面板是否已打开、视觉模型是否可用，或缩小范围后重试。`);
       } finally {
-        clearTimeout(timer);
+        agentExtractActive = false;
       }
     }
     if (action === "pick") {
@@ -20263,6 +20980,92 @@ function createCommandBridge(deps) {
     throw new Error(t2("agent.badAction", { action: String(action) }));
   }
   return { runCommand };
+}
+var AGENT_EXTRACT_IDLE_MS = 9e4;
+var AGENT_EXTRACT_CEILING_MS = 2e5;
+async function runAgentExtractCommand(options) {
+  const { viewer, Cesium, meta, args, sessionId, t: t2, message: message2, drawAgentOverlay, agentOverlayState } = options;
+  const extract = typeof options.extract === "function" ? options.extract : runAgentExtraction;
+  const abort = new AbortController();
+  let cancelledByUser = false;
+  let stalled = false;
+  let expired = false;
+  const progress = mountTaskProgress({
+    t: t2,
+    titleKey: "tool.action.extract",
+    onCancel: () => {
+      if (cancelledByUser) return;
+      cancelledByUser = true;
+      abort.abort();
+    }
+  });
+  const idle = () => {
+    stalled = true;
+    abort.abort();
+  };
+  let idleTimer = setTimeout(idle, AGENT_EXTRACT_IDLE_MS);
+  const ceilingTimer = setTimeout(() => {
+    expired = true;
+    abort.abort();
+  }, AGENT_EXTRACT_CEILING_MS);
+  const touch = () => {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(idle, AGENT_EXTRACT_IDLE_MS);
+  };
+  const onProgress = (event) => {
+    touch();
+    const patch = progressPatch(event);
+    if (progress && Object.keys(patch).length > 0) progress.update(patch);
+  };
+  try {
+    const result = await extract({
+      viewer,
+      Cesium,
+      meta,
+      bbox: args.bbox ?? null,
+      classes: args.classes ?? null,
+      sessionId,
+      separateClasses: args.separate_classes === true,
+      reuse: args.reuse !== false,
+      namedLabels: args.named_labels === true,
+      multiScale: args.multi_scale === true,
+      maxFeatures: args.max_features,
+      maxCalls: args.max_calls,
+      label: typeof args.label === "string" ? args.label : void 0,
+      clear: args.clear === true,
+      clearAgent: () => clearExtractionOverlay({ state: agentOverlayState, viewer }),
+      signal: abort.signal,
+      onProgress,
+      draw: drawAgentOverlay
+    });
+    if (cancelledByUser) return { ...result, cancelled: true, stopped: true, message: t2("parse.cancelled") };
+    if (stalled) {
+      throw Object.assign(
+        new Error(`[timeout] ${t2("parse.err.timeout")} next: 面板可能被切到后台或视觉模型长时间无响应；重试，或先缩小画面范围。`),
+        { code: "timeout" }
+      );
+    }
+    if (expired) {
+      throw Object.assign(
+        new Error(`[timeout] ${t2("agent.commandTimeout", { seconds: Math.round(AGENT_EXTRACT_CEILING_MS / 1e3) })}`),
+        { code: "timeout" }
+      );
+    }
+    progress?.finish({ found: result?.count });
+    return result;
+  } catch (error) {
+    if (cancelledByUser) return { cancelled: true, stopped: true, count: 0, message: t2("parse.cancelled") };
+    if (error?.code === "timeout") throw error;
+    if (error?.code === "restricted_source") {
+      throw Object.assign(new Error("[restricted_source] " + t2("selection.restricted")), { code: error.code });
+    }
+    const text2 = message2(error);
+    throw new Error(text2.includes("next:") ? text2 : `${text2} next: 检查面板是否已打开、视觉模型是否可用，或缩小范围后重试。`);
+  } finally {
+    clearTimeout(idleTimer);
+    clearTimeout(ceilingTimer);
+    progress?.dispose();
+  }
 }
 var NO_GEOMETRY_SELECTION_KINDS = /* @__PURE__ */ new Set(["screen", "objects"]);
 var POLYGON_SELECTION_KINDS = /* @__PURE__ */ new Set(["rectangle", "box", "lasso", "vision", "area"]);
@@ -21935,7 +22738,7 @@ function createShaderEngine(deps) {
 }
 
 // src/client/theme.js
-var import_react10 = __toESM(require("react"), 1);
+var import_react12 = __toESM(require("react"), 1);
 var darkFromEnvironment = () => {
   const theme = service("theme");
   const snapshot = theme?.getTheme?.();
@@ -21951,7 +22754,7 @@ var darkFromEnvironment = () => {
   return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 };
 function useEnvironmentDark() {
-  const subscribe = import_react10.default.useCallback((callback) => {
+  const subscribe = import_react12.default.useCallback((callback) => {
     const theme = service("theme");
     const disposers = [];
     if (theme && typeof getAppCtx()?.on === "function") disposers.push(getAppCtx().on("theme/change", callback));
@@ -21964,12 +22767,12 @@ function useEnvironmentDark() {
       for (const dispose of disposers) dispose();
     };
   }, []);
-  return import_react10.default.useSyncExternalStore(subscribe, darkFromEnvironment);
+  return import_react12.default.useSyncExternalStore(subscribe, darkFromEnvironment);
 }
 
 // src/client/ui/feature-highlight.js
-var import_react11 = __toESM(require("react"), 1);
-var h4 = import_react11.default.createElement;
+var import_react13 = __toESM(require("react"), 1);
+var h5 = import_react13.default.createElement;
 function viewCategories(C, viewer, layer) {
   const values = /* @__PURE__ */ new Map();
   const canvas = viewer.scene.canvas;
@@ -21988,18 +22791,18 @@ function viewCategories(C, viewer, layer) {
   return values;
 }
 function FeatureHighlight({ t: t2, target, getScene }) {
-  const [fields, setFields] = import_react11.default.useState(null);
-  const [field, setField] = import_react11.default.useState("");
-  const [value, setValue] = import_react11.default.useState(void 0);
-  const [mode, setMode] = import_react11.default.useState("match");
-  const [failed, setFailed] = import_react11.default.useState(false);
+  const [fields, setFields] = import_react13.default.useState(null);
+  const [field, setField] = import_react13.default.useState("");
+  const [value, setValue] = import_react13.default.useState(void 0);
+  const [mode, setMode] = import_react13.default.useState("match");
+  const [failed, setFailed] = import_react13.default.useState(false);
   const { Cesium, viewer } = getScene?.() ?? {};
-  import_react11.default.useEffect(() => {
+  import_react13.default.useEffect(() => {
     setFields(null);
     setField("");
     setValue(void 0);
   }, [target]);
-  import_react11.default.useEffect(() => {
+  import_react13.default.useEffect(() => {
     if (!viewer || !target || !fields?.has(field) || value === void 0) return;
     const prior = target.style;
     const style = new Cesium.Cesium3DTileStyle();
@@ -22047,120 +22850,120 @@ function FeatureHighlight({ t: t2, target, getScene }) {
   const choices = [...fields?.get(field) ?? []];
   const numeric = choices.length > 0 && choices.every(Number.isFinite);
   const min = numeric ? Math.min(...choices) : 0, max = numeric ? Math.max(...choices) : 0;
-  return h4(
+  return h5(
     "details",
     { onToggle: (e) => {
       if (!e.currentTarget.open) setValue(void 0);
     } },
-    h4("summary", null, t2("shader.metadata")),
-    h4("button", { type: "button", onClick: inspect }, t2("shader.readFields")),
-    (failed || fields?.size === 0) && h4("p", { className: "hint" }, t2("shader.noFields")),
-    fields?.size > 0 && h4("label", null, t2("shader.field"), h4("select", { value: field, onChange: (e) => {
+    h5("summary", null, t2("shader.metadata")),
+    h5("button", { type: "button", onClick: inspect }, t2("shader.readFields")),
+    (failed || fields?.size === 0) && h5("p", { className: "hint" }, t2("shader.noFields")),
+    fields?.size > 0 && h5("label", null, t2("shader.field"), h5("select", { value: field, onChange: (e) => {
       setValue(void 0);
       setMode("match");
       setField(e.target.value);
-    } }, [...fields.keys()].map((key) => h4("option", { key }, key)))),
-    choices.length > 0 && h4("label", null, t2("shader.fieldMode"), h4("select", { value: mode, onChange: (e) => {
+    } }, [...fields.keys()].map((key) => h5("option", { key }, key)))),
+    choices.length > 0 && h5("label", null, t2("shader.fieldMode"), h5("select", { value: mode, onChange: (e) => {
       setMode(e.target.value);
       setValue(e.target.value === "range" ? choices[0] : void 0);
-    } }, Object.entries({ match: t2("shader.match"), filter: t2("shader.filter"), ...numeric && { above: t2("shader.above") }, ...min < max && { range: t2("shader.range") } }).map(([id, title]) => h4("option", { key: id, value: id }, title)))),
-    choices.length > 0 && mode === "range" && h4("small", null, t2("shader.rangeLegend", {
+    } }, Object.entries({ match: t2("shader.match"), filter: t2("shader.filter"), ...numeric && { above: t2("shader.above") }, ...min < max && { range: t2("shader.range") } }).map(([id, title]) => h5("option", { key: id, value: id }, title)))),
+    choices.length > 0 && mode === "range" && h5("small", null, t2("shader.rangeLegend", {
       lower: Number((min + (max - min) / 3).toPrecision(4)),
       upper: Number((max - (max - min) / 3).toPrecision(4))
     })),
-    choices.length > 0 && mode === "above" && h4("label", null, t2("shader.fieldValue"), h4("input", {
+    choices.length > 0 && mode === "above" && h5("label", null, t2("shader.fieldValue"), h5("input", {
       type: "number",
       step: "any",
       value: value ?? "",
       onChange: (e) => setValue(Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : void 0)
     })),
-    choices.length > 0 && (mode === "match" || mode === "filter") && h4("label", null, t2("shader.fieldValue"), h4(
+    choices.length > 0 && (mode === "match" || mode === "filter") && h5("label", null, t2("shader.fieldValue"), h5(
       "select",
       { value: choices.indexOf(value), onChange: (e) => setValue(choices[Number(e.target.value)]) },
-      h4("option", { value: -1 }, t2("shader.original")),
-      choices.map((v, i) => h4("option", { key: i, value: i }, String(v)))
+      h5("option", { value: -1 }, t2("shader.original")),
+      choices.map((v, i) => h5("option", { key: i, value: i }, String(v)))
     ))
   );
 }
 
 // src/client/ui/shader-thumbnail.js
-var import_react12 = __toESM(require("react"), 1);
-var h5 = import_react12.default.createElement;
+var import_react14 = __toESM(require("react"), 1);
+var h6 = import_react14.default.createElement;
 function shaderThumbnail(preset) {
   const viewBox = "0 0 96 40";
   const common = { viewBox, preserveAspectRatio: "none", className: "thumb-svg", "aria-hidden": true };
   if (preset === "height-false-color") {
-    return h5(
+    return h6(
       "svg",
       common,
-      h5(
+      h6(
         "defs",
         null,
-        h5(
+        h6(
           "linearGradient",
           { id: "mv-thumb-ramp", x1: "0", y1: "0", x2: "1", y2: "0" },
-          h5("stop", { offset: "0", stopColor: "#172466" }),
-          h5("stop", { offset: "0.28", stopColor: "#157db3" }),
-          h5("stop", { offset: "0.52", stopColor: "#3dcc99" }),
-          h5("stop", { offset: "0.78", stopColor: "#fcc951" }),
-          h5("stop", { offset: "1", stopColor: "#f05c4d" })
+          h6("stop", { offset: "0", stopColor: "#172466" }),
+          h6("stop", { offset: "0.28", stopColor: "#157db3" }),
+          h6("stop", { offset: "0.52", stopColor: "#3dcc99" }),
+          h6("stop", { offset: "0.78", stopColor: "#fcc951" }),
+          h6("stop", { offset: "1", stopColor: "#f05c4d" })
         )
       ),
-      h5("rect", { width: "96", height: "40", fill: "url(#mv-thumb-ramp)", opacity: "0.9" }),
-      h5("path", { d: "M0 34 L18 22 L34 28 L52 12 L70 18 L96 6 L96 40 L0 40 Z", fill: "rgba(8,14,24,.35)" })
+      h6("rect", { width: "96", height: "40", fill: "url(#mv-thumb-ramp)", opacity: "0.9" }),
+      h6("path", { d: "M0 34 L18 22 L34 28 L52 12 L70 18 L96 6 L96 40 L0 40 Z", fill: "rgba(8,14,24,.35)" })
     );
   }
   if (preset === "clay" || preset === "hillshade") {
-    return h5(
+    return h6(
       "svg",
       common,
-      h5("rect", { width: 96, height: 40, fill: "#3c4d63" }),
-      h5("path", {
+      h6("rect", { width: 96, height: 40, fill: "#3c4d63" }),
+      h6("path", {
         d: "M0 38L26 14L39 26L61 5L96 38Z",
         fill: preset === "clay" ? "#d0d4da" : "#a8adb5"
       }),
-      h5("path", { d: "M61 5L54 36L96 38Z", fill: "#5b6068" })
+      h6("path", { d: "M61 5L54 36L96 38Z", fill: "#5b6068" })
     );
   }
   if (preset === "scan") {
-    return h5(
+    return h6(
       "svg",
       common,
-      h5("rect", { width: "96", height: "40", fill: "#0b1119" }),
+      h6("rect", { width: "96", height: "40", fill: "#0b1119" }),
       ...[0, 1, 2, 3, 4].map(
-        (index) => h5("line", { key: index, x1: "0", y1: 8 + index * 8, x2: "96", y2: 8 + index * 8, stroke: "#243244", strokeWidth: "0.5" })
+        (index) => h6("line", { key: index, x1: "0", y1: 8 + index * 8, x2: "96", y2: 8 + index * 8, stroke: "#243244", strokeWidth: "0.5" })
       ),
-      h5(
+      h6(
         "defs",
         null,
-        h5(
+        h6(
           "linearGradient",
           { id: "mv-thumb-scan", x1: "0", y1: "0", x2: "1", y2: "0" },
-          h5("stop", { offset: "0", stopColor: "rgba(55,230,255,0)" }),
-          h5("stop", { offset: "0.5", stopColor: "rgba(55,230,255,.85)" }),
-          h5("stop", { offset: "1", stopColor: "rgba(55,230,255,0)" })
+          h6("stop", { offset: "0", stopColor: "rgba(55,230,255,0)" }),
+          h6("stop", { offset: "0.5", stopColor: "rgba(55,230,255,.85)" }),
+          h6("stop", { offset: "1", stopColor: "rgba(55,230,255,0)" })
         )
       ),
-      h5("rect", { x: "30", y: "14", width: "36", height: "12", fill: "url(#mv-thumb-scan)" })
+      h6("rect", { x: "30", y: "14", width: "36", height: "12", fill: "url(#mv-thumb-scan)" })
     );
   }
   if (preset === "water") {
-    return h5(
+    return h6(
       "svg",
       common,
-      h5(
+      h6(
         "defs",
         null,
-        h5(
+        h6(
           "linearGradient",
           { id: "mv-thumb-water", x1: "0", y1: "0", x2: "0", y2: "1" },
-          h5("stop", { offset: "0", stopColor: "#0b2b52" }),
-          h5("stop", { offset: "1", stopColor: "#1b6fae" })
+          h6("stop", { offset: "0", stopColor: "#0b2b52" }),
+          h6("stop", { offset: "1", stopColor: "#1b6fae" })
         )
       ),
-      h5("rect", { width: "96", height: "40", fill: "url(#mv-thumb-water)" }),
+      h6("rect", { width: "96", height: "40", fill: "url(#mv-thumb-water)" }),
       ...[0, 1, 2].map(
-        (index) => h5("path", {
+        (index) => h6("path", {
           key: index,
           d: `M0 ${14 + index * 8} Q 12 ${8 + index * 8}, 24 ${14 + index * 8} T 48 ${14 + index * 8} T 72 ${14 + index * 8} T 96 ${14 + index * 8}`,
           fill: "none",
@@ -22171,35 +22974,35 @@ function shaderThumbnail(preset) {
       )
     );
   }
-  return h5(
+  return h6(
     "svg",
     common,
-    h5(
+    h6(
       "defs",
       null,
-      h5(
+      h6(
         "linearGradient",
         { id: "mv-thumb-depth", x1: "0", y1: "0", x2: "0", y2: "1" },
-        h5("stop", { offset: "0", stopColor: "#67e8f9" }),
-        h5("stop", { offset: "0.55", stopColor: "#0e7490" }),
-        h5("stop", { offset: "1", stopColor: "#0b1e4b" })
+        h6("stop", { offset: "0", stopColor: "#67e8f9" }),
+        h6("stop", { offset: "0.55", stopColor: "#0e7490" }),
+        h6("stop", { offset: "1", stopColor: "#0b1e4b" })
       )
     ),
-    h5("rect", { width: "96", height: "40", fill: "url(#mv-thumb-depth)" }),
-    h5("line", { x1: "0", y1: "16", x2: "96", y2: "16", stroke: "rgba(255,255,255,.65)", strokeWidth: "0.8" })
+    h6("rect", { width: "96", height: "40", fill: "url(#mv-thumb-depth)" }),
+    h6("line", { x1: "0", y1: "16", x2: "96", y2: "16", stroke: "rgba(255,255,255,.65)", strokeWidth: "0.8" })
   );
 }
 
 // src/client/ui/terrain-effect-controls.js
-var import_react13 = __toESM(require("react"), 1);
-var h6 = import_react13.default.createElement;
+var import_react15 = __toESM(require("react"), 1);
+var h7 = import_react15.default.createElement;
 function TerrainEffectControls({ t: t2, command, applied, range, supported, imageryLayer, imageryTone, onTone }) {
-  const [preset, setPreset] = import_react13.default.useState(applied?.preset ?? "elevation");
-  const [interval, setInterval2] = import_react13.default.useState(String(applied?.interval ?? 20));
-  const [low, setLow] = import_react13.default.useState(applied?.min_height ?? "");
-  const [high, setHigh] = import_react13.default.useState(applied?.max_height ?? "");
-  const [opacity, setOpacity] = import_react13.default.useState(applied?.opacity ?? 0.65);
-  const [error, setError] = import_react13.default.useState("");
+  const [preset, setPreset] = import_react15.default.useState(applied?.preset ?? "elevation");
+  const [interval, setInterval2] = import_react15.default.useState(String(applied?.interval ?? 20));
+  const [low, setLow] = import_react15.default.useState(applied?.min_height ?? "");
+  const [high, setHigh] = import_react15.default.useState(applied?.max_height ?? "");
+  const [opacity, setOpacity] = import_react15.default.useState(applied?.opacity ?? 0.65);
+  const [error, setError] = import_react15.default.useState("");
   async function run(reset) {
     try {
       const args = { surface: "terrain", action: reset ? "reset" : "apply" };
@@ -22219,24 +23022,24 @@ function TerrainEffectControls({ t: t2, command, applied, range, supported, imag
       setError(err.message);
     }
   }
-  const number = (label, val, change, props = {}) => h6(
+  const number = (label, val, change, props = {}) => h7(
     "label",
     null,
     t2(label),
-    h6("input", { type: "number", "aria-label": t2(label), value: val, placeholder: t2("shader.param.auto"), ...props, onChange: (e) => change(e.target.value) })
+    h7("input", { type: "number", "aria-label": t2(label), value: val, placeholder: t2("shader.param.auto"), ...props, onChange: (e) => change(e.target.value) })
   );
-  return h6(
+  return h7(
     "div",
     { className: "body mv-surface-style" },
-    h6("label", null, t2("shader.presetLabel"), h6(
+    h7("label", null, t2("shader.presetLabel"), h7(
       "select",
       { "aria-label": t2("shader.presetLabel"), value: preset, onChange: (e) => setPreset(e.target.value) },
-      ...TERRAIN_EFFECTS.map((id) => h6("option", { key: id, value: id }, t2("shader.preset." + id)))
+      ...TERRAIN_EFFECTS.map((id) => h7("option", { key: id, value: id }, t2("shader.preset." + id)))
     )),
     preset === "contour" && number("shader.param.interval", interval, setInterval2, { min: 1, max: 500 }),
     preset === "elevation" && number("shader.param.minHeight", low, setLow),
     preset === "elevation" && number("shader.param.maxHeight", high, setHigh),
-    supported(preset) && h6("label", null, t2("shader.opacity"), h6("input", {
+    supported(preset) && h7("label", null, t2("shader.opacity"), h7("input", {
       type: "range",
       min: 0,
       max: 1,
@@ -22244,21 +23047,21 @@ function TerrainEffectControls({ t: t2, command, applied, range, supported, imag
       value: opacity,
       onChange: (e) => setOpacity(Number(e.target.value))
     }), Math.round(opacity * 100) + "%"),
-    !supported(preset) && h6("p", { className: "hint" }, t2("shader.normals")),
-    applied && !supported(applied.preset) && h6("p", { role: "status" }, t2("shader.pending")),
-    applied && supported(applied.preset) && h6("p", { role: "status" }, t2("shader.preset." + applied.preset), range && ` · ${range.minimum.toFixed(1)}–${range.maximum.toFixed(1)} m`),
-    error && h6("p", { role: "alert" }, error),
-    h6(
+    !supported(preset) && h7("p", { className: "hint" }, t2("shader.normals")),
+    applied && !supported(applied.preset) && h7("p", { role: "status" }, t2("shader.pending")),
+    applied && supported(applied.preset) && h7("p", { role: "status" }, t2("shader.preset." + applied.preset), range && ` · ${range.minimum.toFixed(1)}–${range.maximum.toFixed(1)} m`),
+    error && h7("p", { role: "alert" }, error),
+    h7(
       "div",
       { className: "actions" },
-      h6("button", { type: "button", disabled: !supported(preset), onClick: () => run(false) }, t2("shader.apply")),
-      h6("button", { type: "button", disabled: !applied, onClick: () => run(true) }, t2("shader.resetLayer"))
+      h7("button", { type: "button", disabled: !supported(preset), onClick: () => run(false) }, t2("shader.apply")),
+      h7("button", { type: "button", disabled: !applied, onClick: () => run(true) }, t2("shader.resetLayer"))
     ),
-    imageryLayer && h6(
+    imageryLayer && h7(
       "details",
       null,
-      h6("summary", null, t2("shader.tone")),
-      TONE_KEYS.map((key, i) => h6("label", { key }, [t2("shader.brightness"), t2("shader.contrast"), t2("shader.saturation")][i], h6("input", {
+      h7("summary", null, t2("shader.tone")),
+      TONE_KEYS.map((key, i) => h7("label", { key }, [t2("shader.brightness"), t2("shader.contrast"), t2("shader.saturation")][i], h7("input", {
         type: "range",
         min: 0,
         max: 2,
@@ -22266,13 +23069,13 @@ function TerrainEffectControls({ t: t2, command, applied, range, supported, imag
         value: imageryTone[key] ?? 1,
         onChange: (e) => onTone({ ...imageryTone, [key]: Number(e.target.value) })
       }))),
-      h6("button", { type: "button", onClick: () => onTone({}) }, t2("shader.original"))
+      h7("button", { type: "button", onClick: () => onTone({}) }, t2("shader.original"))
     )
   );
 }
 
 // src/client/ui/cards.js
-var import_react19 = __toESM(require("react"), 1);
+var import_react21 = __toESM(require("react"), 1);
 
 // src/client/analysis/profile-metrics.js
 var DEFAULT_WIDTH_M = 7;
@@ -23111,16 +23914,16 @@ function createLocalDirectoryWiring({
 }
 
 // src/client/ui/shader-elevation.js
-var import_react14 = __toESM(require("react"), 1);
-var h7 = import_react14.default.createElement;
+var import_react16 = __toESM(require("react"), 1);
+var h8 = import_react16.default.createElement;
 function useShaderElevation(target, getScene) {
   const tileset = target?.layer?.tileset;
-  const sceneRef = import_react14.default.useRef(getScene);
+  const sceneRef = import_react16.default.useRef(getScene);
   sceneRef.current = getScene;
-  const abortRef = import_react14.default.useRef(null);
-  const [range, setRange] = import_react14.default.useState(null);
-  const [busy, setBusy] = import_react14.default.useState(false);
-  const refresh = import_react14.default.useCallback(async (force = false) => {
+  const abortRef = import_react16.default.useRef(null);
+  const [range, setRange] = import_react16.default.useState(null);
+  const [busy, setBusy] = import_react16.default.useState(false);
+  const refresh = import_react16.default.useCallback(async (force = false) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -23148,7 +23951,7 @@ function useShaderElevation(target, getScene) {
       if (!controller.signal.aborted) setBusy(false);
     }
   }, [tileset]);
-  import_react14.default.useEffect(() => {
+  import_react16.default.useEffect(() => {
     void refresh();
     return () => abortRef.current?.abort();
   }, [refresh]);
@@ -23163,20 +23966,20 @@ function elevationSliderBounds(range, form) {
 }
 function ElevationLegend({ range, minimum, maximum, t: t2, onFit, busy }) {
   const outside = range && (maximum < range.minimum || minimum > range.maximum);
-  return h7(
+  return h8(
     "div",
     { className: "mv-elevation-legend" },
-    h7("p", null, t2("shader.elevationPurpose")),
-    h7("div", { className: "ramp", role: "img", "aria-label": t2("shader.elevationScale", { min: minimum.toFixed(1), max: maximum.toFixed(1) }) }),
-    h7("div", { className: "ticks" }, h7("span", null, `${minimum.toFixed(1)} m`), h7("span", null, `${((minimum + maximum) / 2).toFixed(1)} m`), h7("span", null, `${maximum.toFixed(1)} m`)),
-    h7("p", { className: outside ? "warning" : "" }, outside ? t2("shader.rangeOutside") : t2(range?.source === "visible_surface" ? "shader.rangeSampled" : "shader.rangeBounds")),
-    h7("button", { type: "button", className: "mv-cta", disabled: busy, onClick: onFit }, t2(busy ? "shader.rangeReading" : "shader.fitRange"))
+    h8("p", null, t2("shader.elevationPurpose")),
+    h8("div", { className: "ramp", role: "img", "aria-label": t2("shader.elevationScale", { min: minimum.toFixed(1), max: maximum.toFixed(1) }) }),
+    h8("div", { className: "ticks" }, h8("span", null, `${minimum.toFixed(1)} m`), h8("span", null, `${((minimum + maximum) / 2).toFixed(1)} m`), h8("span", null, `${maximum.toFixed(1)} m`)),
+    h8("p", { className: outside ? "warning" : "" }, outside ? t2("shader.rangeOutside") : t2(range?.source === "visible_surface" ? "shader.rangeSampled" : "shader.rangeBounds")),
+    h8("button", { type: "button", className: "mv-cta", disabled: busy, onClick: onFit }, t2(busy ? "shader.rangeReading" : "shader.fitRange"))
   );
 }
 
 // src/client/ui/profile-chart.js
-var import_react15 = __toESM(require("react"), 1);
-var h8 = import_react15.default.createElement;
+var import_react17 = __toESM(require("react"), 1);
+var h9 = import_react17.default.createElement;
 var profileChartLabels = (t2) => ({
   title: t2("analysis.title.profile"),
   distance: t2("profile.axisDistance"),
@@ -23187,60 +23990,29 @@ var profileChartLabels = (t2) => ({
   note: t2("profile.note")
 });
 function ProfileChartDialog({ metrics, t: t2, onClose }) {
-  const dialogRef = import_react15.default.useRef(null);
-  import_react15.default.useEffect(() => {
-    const previous = document.activeElement;
-    dialogRef.current?.focus();
-    const onKey = (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
-      }
-      if (event.key === "Tab") {
-        const buttons = [...dialogRef.current?.querySelectorAll('button:not([disabled]),[href],input,select,textarea,[tabindex="0"]') ?? []];
-        const first = buttons[0], last = buttons.at(-1);
-        if (!first) {
-          event.preventDefault();
-          return;
-        }
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialogRef.current)) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    document.addEventListener("keydown", onKey, true);
-    return () => {
-      document.removeEventListener("keydown", onKey, true);
-      if (previous?.isConnected) previous.focus();
-    };
-  }, []);
+  const dialogRef = useDialogA11y({ open: true, onEscape: onClose });
   const svg = profileSvg(metrics, profileChartLabels(t2));
   const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  return h8(
+  return h9(
     "div",
     {
       className: "mv-modal mv-chart-modal",
       onPointerDown: (event) => event.target === event.currentTarget && onClose()
     },
-    h8(
+    h9(
       "div",
       { ref: dialogRef, tabIndex: -1, className: "mv-chart-dialog", role: "dialog", "aria-modal": true, "aria-labelledby": "mv-chart-title" },
-      h8(
+      h9(
         "header",
         null,
-        h8("b", { id: "mv-chart-title" }, t2("profile.chartTitle")),
-        h8("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
+        h9("b", { id: "mv-chart-title" }, t2("profile.chartTitle")),
+        h9("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
       ),
-      h8("div", { className: "mv-chart-body" }, h8("img", { src, alt: t2("profile.chartTitle") })),
-      h8(
+      h9("div", { className: "mv-chart-body" }, h9("img", { src, alt: t2("profile.chartTitle") })),
+      h9(
         "div",
         { className: "mv-chart-actions" },
-        h8(
+        h9(
           "button",
           {
             type: "button",
@@ -23249,7 +24021,7 @@ function ProfileChartDialog({ metrics, t: t2, onClose }) {
           },
           t2("profile.exportCsv")
         ),
-        h8(
+        h9(
           "button",
           {
             type: "button",
@@ -23258,7 +24030,7 @@ function ProfileChartDialog({ metrics, t: t2, onClose }) {
           },
           t2("profile.exportSvg")
         ),
-        h8("span", { className: "mv-chart-note" }, t2("profile.note"))
+        h9("span", { className: "mv-chart-note" }, t2("profile.note"))
       )
     )
   );
@@ -23319,20 +24091,42 @@ function AnalysisProfileChart({ points, t: t2, hoverIndex = null, onHover }) {
   const onPointerLeave = () => {
     if (typeof onHover === "function") onHover(null);
   };
-  return h8(
+  const onKeyDown2 = (event) => {
+    if (typeof onHover !== "function" || points.length === 0) return;
+    const step = event.shiftKey ? 5 : 1;
+    const at = Number.isInteger(hoverIndex) && hoverIndex >= 0 ? hoverIndex : -1;
+    let next = -1;
+    if (event.key === "ArrowRight" || event.key === "ArrowUp") next = at < 0 ? 0 : Math.min(points.length - 1, at + step);
+    else if (event.key === "ArrowLeft" || event.key === "ArrowDown") next = at < 0 ? 0 : Math.max(0, at - step);
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = points.length - 1;
+    else if (event.key === "Escape") {
+      event.preventDefault();
+      onHover(null);
+      return;
+    }
+    if (next < 0) return;
+    event.preventDefault();
+    onHover(next);
+  };
+  const readout = hoverValid ? `${formatDistance(hoverDistance)} · ${formatHeight(hoverPoint.height_m)}` : "";
+  const chart = h9(
     "svg",
     {
       className: "chart",
       viewBox: `0 0 ${width} ${height}`,
       role: "img",
       "aria-label": t2("analysis.chart"),
+      tabIndex: 0,
       onPointerMove,
-      onPointerLeave
+      onPointerDown: onPointerMove,
+      onPointerLeave,
+      onKeyDown: onKeyDown2
     },
-    h8("line", { x1: padX, y1: midY, x2: width - padX, y2: midY, stroke: "var(--mv-line)", strokeDasharray: "2 3" }),
-    h8("line", { x1: padX, y1: floorY, x2: width - padX, y2: floorY, stroke: "var(--mv-line)" }),
+    h9("line", { x1: padX, y1: midY, x2: width - padX, y2: midY, stroke: "var(--mv-line)", strokeDasharray: "2 3" }),
+    h9("line", { x1: padX, y1: floorY, x2: width - padX, y2: floorY, stroke: "var(--mv-line)" }),
     ...areas.map(
-      (pointsText, index) => h8("polygon", {
+      (pointsText, index) => h9("polygon", {
         key: `area-${index}`,
         points: pointsText,
         fill: "var(--mv-profile-line)",
@@ -23340,7 +24134,7 @@ function AnalysisProfileChart({ points, t: t2, hoverIndex = null, onHover }) {
       })
     ),
     ...segments.map(
-      (pointsText, index) => h8("polyline", {
+      (pointsText, index) => h9("polyline", {
         key: `segment-${index}`,
         points: pointsText,
         fill: "none",
@@ -23350,19 +24144,19 @@ function AnalysisProfileChart({ points, t: t2, hoverIndex = null, onHover }) {
         strokeLinecap: "round"
       })
     ),
-    h8("circle", {
+    h9("circle", {
       cx: x(Number(peak.distance_m) || 0),
       cy: y(peak.height_m),
       r: 2.5,
       fill: "var(--mv-profile-line)"
     }),
-    h8("text", { x: padX, y: padY - 4 }, formatHeight(maximum)),
-    h8("text", { x: padX, y: height - 2 }, formatHeight(minimum)),
-    h8("text", { x: width - padX, y: height - 2, textAnchor: "end" }, formatDistance(maxDistance)),
-    hoverValid ? h8(
+    h9("text", { x: padX, y: padY - 4 }, formatHeight(maximum)),
+    h9("text", { x: padX, y: height - 2 }, formatHeight(minimum)),
+    h9("text", { x: width - padX, y: height - 2, textAnchor: "end" }, formatDistance(maxDistance)),
+    hoverValid ? h9(
       "g",
       null,
-      h8("line", {
+      h9("line", {
         x1: x(hoverDistance),
         y1: padY,
         x2: x(hoverDistance),
@@ -23370,19 +24164,25 @@ function AnalysisProfileChart({ points, t: t2, hoverIndex = null, onHover }) {
         stroke: "var(--mv-line-strong, rgba(125,211,252,0.75))",
         strokeDasharray: "3 3"
       }),
-      h8("circle", { cx: x(hoverDistance), cy: y(hoverPoint.height_m), r: 3.2, fill: "var(--mv-profile-line)" }),
-      h8(
+      h9("circle", { cx: x(hoverDistance), cy: y(hoverPoint.height_m), r: 3.2, fill: "var(--mv-profile-line)" }),
+      h9(
         "text",
         { x: width - padX, y: padY - 4, textAnchor: "end" },
         `${formatDistance(hoverDistance)} · ${formatHeight(hoverPoint.height_m)}`
       )
     ) : null
   );
+  return h9(
+    import_react17.default.Fragment,
+    null,
+    chart,
+    h9("span", { className: "mv-sr-only", role: "status", "aria-live": "polite" }, readout)
+  );
 }
 
 // src/client/ui/resizable.js
-var import_react16 = __toESM(require("react"), 1);
-var h9 = import_react16.default.createElement;
+var import_react18 = __toESM(require("react"), 1);
+var h10 = import_react18.default.createElement;
 var STORAGE_KEY = "mv.panel-sizes.v1";
 var STEP = 16;
 function clampSize(value, min, max) {
@@ -23438,17 +24238,18 @@ function usePanelResize({
   minHeight = 140,
   maxHeight = 720
 } = {}) {
-  const stored = import_react16.default.useMemo(() => readPanelSizes()[storageKey] ?? {}, [storageKey]);
-  const initial = import_react16.default.useMemo(() => {
+  const persistKey = typeof storageKey === "string" && storageKey ? storageKey : null;
+  const stored = import_react18.default.useMemo(() => persistKey ? readPanelSizes()[persistKey] ?? {} : {}, [persistKey]);
+  const initial = import_react18.default.useMemo(() => {
     const bounds = viewportBounds(maxWidth, maxHeight);
     return {
       width: Number.isFinite(stored.width) ? clampSize(stored.width, minWidth, bounds.maxWidth) : initialWidth,
       height: Number.isFinite(stored.height) ? clampSize(stored.height, minHeight, bounds.maxHeight) : initialHeight
     };
   }, [initialHeight, initialWidth, maxHeight, maxWidth, minHeight, minWidth, stored]);
-  const [size, setSize] = import_react16.default.useState(initial);
-  const ref = import_react16.default.useRef(null);
-  import_react16.default.useEffect(() => {
+  const [size, setSize] = import_react18.default.useState(initial);
+  const ref = import_react18.default.useRef(null);
+  import_react18.default.useEffect(() => {
     const clampToContainer = () => {
       const bounds = containerBounds(ref.current, maxWidth, maxHeight);
       setSize((current2) => {
@@ -23468,17 +24269,24 @@ function usePanelResize({
     observer.observe(parent);
     return () => observer.disconnect();
   }, [maxHeight, maxWidth, minHeight, minWidth]);
-  const sizeRef = import_react16.default.useRef(size);
+  const sizeRef = import_react18.default.useRef(size);
   sizeRef.current = size;
-  const finish = import_react16.default.useCallback(() => {
+  const finish = import_react18.default.useCallback(() => {
     const current2 = sizeRef.current;
-    if (Number.isFinite(current2.width) || Number.isFinite(current2.height)) savePanelSize(storageKey, current2);
-  }, [storageKey]);
-  const start = import_react16.default.useCallback(
+    if (!persistKey) return;
+    if (Number.isFinite(current2.width) || Number.isFinite(current2.height)) savePanelSize(persistKey, current2);
+  }, [persistKey]);
+  const dragCleanupRef = import_react18.default.useRef(null);
+  import_react18.default.useEffect(() => () => {
+    dragCleanupRef.current?.();
+    dragCleanupRef.current = null;
+  }, []);
+  const start = import_react18.default.useCallback(
     (axis) => (event) => {
       if (event?.button !== 0 || !event?.clientX) return;
       event.preventDefault();
       event.stopPropagation();
+      dragCleanupRef.current?.();
       const element = ref.current;
       const rect = element?.getBoundingClientRect?.();
       const startX = event.clientX;
@@ -23511,15 +24319,17 @@ function usePanelResize({
         window.removeEventListener("pointercancel", stop);
         document.body.style.cursor = previousCursor;
         document.body.style.userSelect = previousSelect;
+        dragCleanupRef.current = null;
         finish();
       };
+      dragCleanupRef.current = stop;
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", stop);
       window.addEventListener("pointercancel", stop);
     },
     [finish, initialHeight, initialWidth, maxHeight, maxWidth, minHeight, minWidth, widthDirection]
   );
-  const keyboard = import_react16.default.useCallback(
+  const keyboard = import_react18.default.useCallback(
     (axis) => (event) => {
       const delta = event.shiftKey ? STEP * 3 : STEP;
       const current2 = sizeRef.current;
@@ -23542,9 +24352,9 @@ function usePanelResize({
       event.stopPropagation();
       sizeRef.current = next;
       setSize(next);
-      savePanelSize(storageKey, next);
+      if (persistKey) savePanelSize(persistKey, next);
     },
-    [maxHeight, maxWidth, minHeight, minWidth, storageKey]
+    [maxHeight, maxWidth, minHeight, minWidth, persistKey]
   );
   const style = {
     ...Number.isFinite(size.width) ? { width: size.width } : {},
@@ -23566,7 +24376,7 @@ function usePanelResize({
   };
 }
 function ResizeHandle({ axis = "width", edge = "left", label, value, min, max, onPointerDown, onKeyDown: onKeyDown2 }) {
-  return h9("div", {
+  return h10("div", {
     className: `mv-resize-handle mv-resize-${axis} mv-resize-${edge}`,
     role: "separator",
     tabIndex: 0,
@@ -23580,17 +24390,57 @@ function ResizeHandle({ axis = "width", edge = "left", label, value, min, max, o
     onKeyDown: onKeyDown2
   });
 }
+function resizeHandleProps(resize, kind = "height", label = "", edge = null) {
+  if (kind === "width") {
+    return {
+      axis: "width",
+      edge: edge ?? "left",
+      label,
+      value: resize.size?.width,
+      onPointerDown: resize.beginWidth,
+      onKeyDown: resize.keyWidth,
+      min: resize.minWidth,
+      max: resize.maxWidth
+    };
+  }
+  if (kind === "corner") {
+    return {
+      axis: "corner",
+      edge: edge ?? "corner",
+      label,
+      value: resize.size?.width,
+      onPointerDown: resize.beginCorner,
+      onKeyDown: resize.keyWidth,
+      min: resize.minWidth,
+      max: resize.maxWidth
+    };
+  }
+  return {
+    axis: "height",
+    edge: edge ?? "bottom",
+    label,
+    value: resize.size?.height,
+    onPointerDown: resize.beginHeight,
+    onKeyDown: resize.keyHeight,
+    min: resize.minHeight,
+    max: resize.maxHeight
+  };
+}
 
 // src/client/ui/floating.js
-var import_react17 = __toESM(require("react"), 1);
-var h10 = import_react17.default.createElement;
+var import_react19 = __toESM(require("react"), 1);
+var h11 = import_react19.default.createElement;
 var POSITION_STORAGE_KEY = "mv.panel.pos.v1";
 var BASE_Z_INDEX = 12;
 var DRAG_THRESHOLD_PX = 4;
 var focusOrder = [];
+var liveFloatingWindows = 0;
 var focusListeners = /* @__PURE__ */ new Set();
 function notifyFocus() {
   for (const listener of focusListeners) listener();
+}
+function resetFloatingFocusOrder() {
+  focusOrder = [];
 }
 function focusFloatingWindow(storageKey) {
   if (!storageKey) return;
@@ -23605,8 +24455,8 @@ function getFloatingZIndex(storageKey, fallback = BASE_Z_INDEX) {
   return idx >= 0 ? BASE_Z_INDEX + idx + 1 : fallback;
 }
 function useFloatingZIndex(storageKey) {
-  const [zIndex, setZIndex] = import_react17.default.useState(() => getFloatingZIndex(storageKey));
-  import_react17.default.useEffect(() => {
+  const [zIndex, setZIndex] = import_react19.default.useState(() => getFloatingZIndex(storageKey));
+  import_react19.default.useEffect(() => {
     const refresh = () => setZIndex(getFloatingZIndex(storageKey));
     focusListeners.add(refresh);
     refresh();
@@ -23711,7 +24561,7 @@ function measureDom(el) {
 }
 function DragHandle({ t: t2, onPointerDown, onKeyDown: onKeyDown2 }) {
   const label = typeof t2 === "function" ? t2("window.dragHint") : "Drag to move";
-  return h10(
+  return h11(
     "button",
     {
       type: "button",
@@ -23728,7 +24578,7 @@ function DragHandle({ t: t2, onPointerDown, onKeyDown: onKeyDown2 }) {
 function ResetDockButton({ t: t2, visible, onClick }) {
   if (!visible) return null;
   const label = typeof t2 === "function" ? t2("window.resetDock") : "Reset position";
-  return h10(
+  return h11(
     "button",
     {
       type: "button",
@@ -23751,21 +24601,28 @@ function useFloatingWindow({
   hasExplicitWidth = false,
   restoreSaved = true
 }) {
-  const panelRef = import_react17.default.useRef(null);
-  const dragCleanupRef = import_react17.default.useRef(null);
-  const autoTriedRef = import_react17.default.useRef(false);
-  const [savedPos, setSavedPos] = import_react17.default.useState(() => restoreSaved && storageKey ? readSavedPos(storageKey) : null);
-  const [autoPos, setAutoPos] = import_react17.default.useState(null);
-  const [dragPos, setDragPos] = import_react17.default.useState(null);
-  const [dragging, setDragging] = import_react17.default.useState(false);
-  const [announcement, setAnnouncement] = import_react17.default.useState("");
-  const [delta, setDelta] = import_react17.default.useState({ dx: 0, dy: 0, rootW: 0, rootH: 0 });
+  const panelRef = import_react19.default.useRef(null);
+  const dragCleanupRef = import_react19.default.useRef(null);
+  const autoTriedRef = import_react19.default.useRef(false);
+  const [savedPos, setSavedPos] = import_react19.default.useState(() => restoreSaved && storageKey ? readSavedPos(storageKey) : null);
+  const [autoPos, setAutoPos] = import_react19.default.useState(null);
+  const [dragPos, setDragPos] = import_react19.default.useState(null);
+  const [dragging, setDragging] = import_react19.default.useState(false);
+  const [announcement, setAnnouncement] = import_react19.default.useState("");
+  const [delta, setDelta] = import_react19.default.useState({ dx: 0, dy: 0, rootW: 0, rootH: 0 });
   const zIndex = useFloatingZIndex(storageKey);
-  import_react17.default.useEffect(() => () => dragCleanupRef.current?.(), []);
+  import_react19.default.useEffect(() => () => dragCleanupRef.current?.(), []);
+  import_react19.default.useEffect(() => {
+    liveFloatingWindows += 1;
+    return () => {
+      liveFloatingWindows = Math.max(0, liveFloatingWindows - 1);
+      if (liveFloatingWindows === 0) resetFloatingFocusOrder();
+    };
+  }, []);
   const activePos = dragPos ?? savedPos ?? autoPos;
   const moved = activePos !== null;
   const userMoved = savedPos !== null;
-  const syncLayout = import_react17.default.useCallback(() => {
+  const syncLayout = import_react19.default.useCallback(() => {
     const m = measureDom(panelRef.current);
     if (!m) return null;
     const dx = Math.round(m.opRect.left - m.rootRect.left);
@@ -23790,7 +24647,7 @@ function useFloatingWindow({
     }
     return { ...m, dx, dy, rootW, rootH };
   }, [savedPos, autoFloat, forceFloat, floatIndex, dockEmpty]);
-  import_react17.default.useEffect(() => {
+  import_react19.default.useEffect(() => {
     const info = syncLayout();
     if (!info) return void 0;
     const onResize = () => {
@@ -23825,14 +24682,14 @@ function useFloatingWindow({
       globalThis.removeEventListener?.("resize", onResize);
     };
   }, [syncLayout, savedPos, autoPos, storageKey]);
-  const announce = import_react17.default.useCallback(
+  const announce = import_react19.default.useCallback(
     (key, pos) => {
       if (typeof t2 !== "function") return;
       setAnnouncement(t2(key, { title, x: pos?.x ?? 0, y: pos?.y ?? 0 }));
     },
     [t2, title]
   );
-  const startDrag = import_react17.default.useCallback(
+  const startDrag = import_react19.default.useCallback(
     (event) => {
       if (event?.__mvDragHandled) return;
       if (event?.button !== void 0 && event.button !== 0) return;
@@ -23899,7 +24756,7 @@ function useFloatingWindow({
     },
     [dragPos, savedPos, autoPos, storageKey, announce]
   );
-  const onHeaderPointerDown = import_react17.default.useCallback(
+  const onHeaderPointerDown = import_react19.default.useCallback(
     (event) => {
       if (event?.__mvDragHandled) return;
       const target = event?.target;
@@ -23910,7 +24767,7 @@ function useFloatingWindow({
     },
     [startDrag]
   );
-  const onHandleKeyDown = import_react17.default.useCallback(
+  const onHandleKeyDown = import_react19.default.useCallback(
     (event) => {
       const m = measureDom(panelRef.current);
       const cur = activePos ?? (m ? { x: Math.round(m.elRect.left - m.rootRect.left), y: Math.round(m.elRect.top - m.rootRect.top), width: Math.round(m.elRect.width) } : { x: 24, y: 64 });
@@ -23926,7 +24783,7 @@ function useFloatingWindow({
     },
     [activePos, storageKey, announce]
   );
-  const resetDock = import_react17.default.useCallback(() => {
+  const resetDock = import_react19.default.useCallback(() => {
     setAutoPos(null);
     setSavedPos(null);
     setDragPos(null);
@@ -23958,15 +24815,15 @@ function useFloatingWindow({
       onFocusCapture: () => focusFloatingWindow(storageKey)
     },
     headerProps: { className: "mv-window-header", onPointerDown: onHeaderPointerDown },
-    dragHandle: h10(DragHandle, { t: t2, onPointerDown: startDrag, onKeyDown: onHandleKeyDown }),
-    resetButton: h10(ResetDockButton, { t: t2, visible: userMoved, onClick: resetDock }),
-    liveRegion: h10("span", { className: "mv-sr-only", "aria-live": "polite" }, announcement)
+    dragHandle: h11(DragHandle, { t: t2, onPointerDown: startDrag, onKeyDown: onHandleKeyDown }),
+    resetButton: h11(ResetDockButton, { t: t2, visible: userMoved, onClick: resetDock }),
+    liveRegion: h11("span", { className: "mv-sr-only", "aria-live": "polite" }, announcement)
   };
 }
 
 // src/client/ui/analysis-kpis.js
-var import_react18 = __toESM(require("react"), 1);
-var h11 = import_react18.default.createElement;
+var import_react20 = __toESM(require("react"), 1);
+var h12 = import_react20.default.createElement;
 function renderAnalysisKpis({ operation, result, profile, showProfile, t: t2, formatDistance: formatDistance2, formatHeight: formatHeight2, analysisMetric: analysisMetric2 }) {
   if (!operation || !result) return null;
   const items = [];
@@ -24003,26 +24860,26 @@ function renderAnalysisKpis({ operation, result, profile, showProfile, t: t2, fo
     });
   }
   if (items.length === 0) return null;
-  return h11(
+  return h12(
     "div",
     { key: "kpis", className: `mv-analysis-kpis${items.length === 3 ? " cols-3" : ""}` },
     ...items.map(
-      (item, idx) => h11(
+      (item, idx) => h12(
         "div",
         { key: idx, className: `mv-analysis-kpi${item.accent ? " is-accent" : ""}` },
-        h11("span", { title: item.label }, item.label),
-        h11("b", { title: item.value }, item.value)
+        h12("span", { title: item.label }, item.label),
+        h12("b", { title: item.value }, item.value)
       )
     )
   );
 }
 
 // src/client/ui/cards.js
-var h12 = import_react19.default.createElement;
+var h13 = import_react21.default.createElement;
 var analysisMetric = (value, digits = 1) => typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "—";
 function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onStartProfile, embedded = false, forceFloat = false, onFloatingChange }) {
-  const [open, setOpen] = import_react19.default.useState(true);
-  const [chartOpen, setChartOpen] = import_react19.default.useState(false);
+  const [open, setOpen] = import_react21.default.useState(true);
+  const [chartOpen, setChartOpen] = import_react21.default.useState(false);
   const resize = usePanelResize({
     storageKey: "analysis",
     widthDirection: "right",
@@ -24043,7 +24900,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
     restoreSaved: false,
     hasExplicitWidth: Boolean(resize.size.width)
   });
-  import_react19.default.useEffect(() => {
+  import_react21.default.useEffect(() => {
     onFloatingChange?.(floating.moved);
   }, [floating.moved, onFloatingChange]);
   if (!state || !state.result) return null;
@@ -24061,7 +24918,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
     sample_budget_truncated: "profile.warning.budgetTruncated"
   };
   const warningLabels = warningCodes.map((code) => warningKeyByCode[code] ? t2(warningKeyByCode[code]) : code);
-  const chartBlock = operation === "profile" ? showProfile ? h12(
+  const chartBlock = operation === "profile" ? showProfile ? h13(
     "button",
     {
       type: "button",
@@ -24070,11 +24927,11 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
       "aria-label": t2("profile.expandChart"),
       onClick: () => setChartOpen(true)
     },
-    h12(AnalysisProfileChart, { points: result.points, t: t2, hoverIndex, onHover }),
-    h12("span", { className: "profile-chart-hint" }, t2("profile.expandChart"))
-  ) : h12(AnalysisProfileChart, { points: result.points, t: t2, hoverIndex, onHover }) : null;
+    h13(AnalysisProfileChart, { points: result.points, t: t2, hoverIndex, onHover }),
+    h13("span", { className: "profile-chart-hint" }, t2("profile.expandChart"))
+  ) : h13(AnalysisProfileChart, { points: result.points, t: t2, hoverIndex, onHover }) : null;
   const rows = [];
-  const row2 = (key, label, value) => rows.push(h12("div", { key, className: "stat" }, h12("span", null, label), h12("b", null, value)));
+  const row2 = (key, label, value) => rows.push(h13("div", { key, className: "stat" }, h13("span", null, label), h13("b", null, value)));
   if (operation === "profile") {
     const stats = result.stats ?? {};
     row2("length", t2("analysis.length"), formatDistance(result.length_m ?? 0));
@@ -24107,10 +24964,10 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
     }
   } else if (operation === "earthwork") {
     const zones = Number.isFinite(result.design_height) ? ["cut", "fill", "level", "missing"] : ["level", "missing"];
-    row2("legend", t2("earthwork.legend"), zones.map((zone) => h12(
+    row2("legend", t2("earthwork.legend"), zones.map((zone) => h13(
       "span",
       { key: zone, style: { whiteSpace: "nowrap", marginInlineEnd: "0.4em" } },
-      h12("span", { "aria-hidden": true, style: { color: EARTHWORK_COLORS[zone] } }, "■ "),
+      h13("span", { "aria-hidden": true, style: { color: EARTHWORK_COLORS[zone] } }, "■ "),
       t2(`earthwork.zone.${zone === "level" && Number.isFinite(result.design_height) ? "equal" : zone}`)
     )));
     row2("datum", t2("earthwork.datum"), t2("earthwork.ellipsoid"));
@@ -24179,7 +25036,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
   }
   const kpiStrip = renderAnalysisKpis({ operation, result, profile, showProfile, t: t2, formatDistance, formatHeight, analysisMetric });
   if (kpiStrip) rows.unshift(kpiStrip);
-  return h12(
+  return h13(
     "div",
     {
       className: `mv-card mv-analysis ${floating.className}${embedded ? " in-dock" : ""}`,
@@ -24189,13 +25046,13 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
       "aria-label": t2(`analysis.title.${operation}`),
       ...floating.panelProps
     },
-    h12(
+    h13(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h12("span", { className: "title" }, t2(`analysis.title.${operation}`)),
+      h13("span", { className: "title" }, t2(`analysis.title.${operation}`)),
       floating.resetButton,
-      h12(
+      h13(
         "button",
         {
           type: "button",
@@ -24207,37 +25064,37 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
         },
         open ? "▾" : "▸"
       ),
-      h12(
+      h13(
         "button",
         { type: "button", className: "mv-icon-btn", title: t2("analysis.close"), "aria-label": t2("analysis.close"), onClick: onClose },
         "✕"
       )
     ),
     floating.liveRegion,
-    open || embedded ? h12(
+    open || embedded ? h13(
       "div",
       { className: "body" },
       chartBlock,
-      heightSource ? h12(
+      heightSource ? h13(
         "div",
         { key: "source", className: "stat" },
-        h12("span", null, t2("analysis.source")),
-        h12("b", null, t2(`analysis.source.${heightSource}`))
+        h13("span", null, t2("analysis.source")),
+        h13("b", null, t2(`analysis.source.${heightSource}`))
       ) : null,
-      warningCodes.length > 0 ? h12(
+      warningCodes.length > 0 ? h13(
         "p",
         { key: "warnings", className: "warnings", title: warningCodes.join(" · ") },
         `${t2("analysis.warnings")}: ${warningLabels.join(" · ")}`
       ) : null,
-      state.layerName ? h12("div", { className: "layer", title: state.layerName }, `${t2("analysis.layer")}: ${state.layerName}`) : null,
+      state.layerName ? h13("div", { className: "layer", title: state.layerName }, `${t2("analysis.layer")}: ${state.layerName}`) : null,
       ...rows,
-      showProfile ? h12(
+      showProfile ? h13(
         "div",
         { key: "profile-tools", className: "profile-tools" },
-        h12(
+        h13(
           "div",
           { className: "profile-row" },
-          h12(
+          h13(
             "button",
             {
               type: "button",
@@ -24246,7 +25103,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
             },
             t2("profile.exportCsv")
           ),
-          h12(
+          h13(
             "button",
             {
               type: "button",
@@ -24259,7 +25116,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
             },
             t2("profile.exportSvg")
           ),
-          typeof onStartProfile === "function" ? h12(
+          typeof onStartProfile === "function" ? h13(
             "button",
             {
               type: "button",
@@ -24269,7 +25126,7 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
             },
             t2("analysis.redrawProfile")
           ) : null,
-          typeof onClose === "function" ? h12(
+          typeof onClose === "function" ? h13(
             "button",
             {
               type: "button",
@@ -24280,11 +25137,11 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
             t2("profile.clear")
           ) : null
         ),
-        h12("p", { className: "profile-note" }, t2("profile.hoverChartHint"))
-      ) : embedded && typeof onClose === "function" ? h12(
+        h13("p", { className: "profile-note" }, t2("profile.hoverChartHint"))
+      ) : embedded && typeof onClose === "function" ? h13(
         "div",
         { key: "analysis-actions", className: "mv-analysis-actions" },
-        h12(
+        h13(
           "button",
           {
             type: "button",
@@ -24295,29 +25152,11 @@ function AnalysisCard({ state, t: t2, onClose, hoverIndex = null, onHover, onSta
           t2("layers.analysisClear")
         )
       ) : null,
-      h12("p", { className: "hint" }, t2("analysis.hint"))
+      h13("p", { className: "hint" }, t2("analysis.hint"))
     ) : null,
-    chartOpen && showProfile ? h12(ProfileChartDialog, { key: "chart-dialog", metrics: profile, t: t2, onClose: () => setChartOpen(false) }) : null,
-    h12(ResizeHandle, {
-      axis: "height",
-      edge: "bottom",
-      label: t2("resize.height"),
-      value: resize.size.height,
-      onPointerDown: resize.beginHeight,
-      onKeyDown: resize.keyHeight,
-      min: resize.minHeight,
-      max: resize.maxHeight
-    }),
-    floating.moved ? h12(ResizeHandle, {
-      axis: "corner",
-      edge: "corner",
-      label: t2("resize.size"),
-      value: resize.size.width,
-      onPointerDown: resize.beginCorner,
-      onKeyDown: resize.keyWidth,
-      min: resize.minWidth,
-      max: resize.maxWidth
-    }) : null
+    chartOpen && showProfile ? h13(ProfileChartDialog, { key: "chart-dialog", metrics: profile, t: t2, onClose: () => setChartOpen(false) }) : null,
+    h13(ResizeHandle, resizeHandleProps(resize, "height", t2("resize.height"))),
+    floating.moved ? h13(ResizeHandle, resizeHandleProps(resize, "corner", t2("resize.size"))) : null
   );
 }
 function ShaderWorkbench({
@@ -24372,11 +25211,11 @@ function ShaderWorkbench({
   const eligibleCount = eligibleLayers.length;
   const selectedPresets = Array.isArray(form.preset) ? form.preset : [form.preset];
   const presetLabel = (value) => (Array.isArray(value) ? value : [value]).map((item) => t2(`shader.preset.${item}`)).join(" + ");
-  const [surface, setSurface] = import_react19.default.useState(() => initialSurface ?? (layers2.length ? "model" : "terrain"));
-  const [live, setLive] = import_react19.default.useState(true);
-  const [comparing, setComparing] = import_react19.default.useState(false);
-  const comparingRef = import_react19.default.useRef(false);
-  import_react19.default.useEffect(
+  const [surface, setSurface] = import_react21.default.useState(() => initialSurface ?? (layers2.length ? "model" : "terrain"));
+  const [live, setLive] = import_react21.default.useState(true);
+  const [comparing, setComparing] = import_react21.default.useState(false);
+  const comparingRef = import_react21.default.useRef(false);
+  import_react21.default.useEffect(
     () => () => {
       if (comparingRef.current) onCompare(false);
     },
@@ -24385,7 +25224,7 @@ function ShaderWorkbench({
   const targetName = target?.layer?.name ?? "";
   const elevation = useShaderElevation(surface === "model" ? target : null, getScene);
   const automaticRange = form.minHeight === "" && form.maxHeight === "";
-  import_react19.default.useEffect(() => {
+  import_react21.default.useEffect(() => {
     const entry2 = active.find((item) => item.layerId === target?.layer?.id);
     if (elevation.range?.source === "visible_surface" && automaticRange && entry2 && entry2.params?.min_height == null && entry2.params?.max_height == null && JSON.stringify(entry2.preset) === JSON.stringify(form.preset)) onPreview();
   }, [elevation.range]);
@@ -24440,14 +25279,14 @@ function ShaderWorkbench({
     stopCompare();
     onResetAll();
   };
-  const sliderField = (key, labelKey, min, max, step, fallback = "") => h12(
+  const sliderField = (key, labelKey, min, max, step, fallback = "") => h13(
     "div",
     { className: "param", key },
-    h12("div", { className: "param-head" }, h12("label", { htmlFor: `mv-shader-${key}` }, t2(labelKey))),
-    h12(
+    h13("div", { className: "param-head" }, h13("label", { htmlFor: `mv-shader-${key}` }, t2(labelKey))),
+    h13(
       "div",
       { className: "param-controls" },
-      h12("input", {
+      h13("input", {
         className: "slider",
         type: "range",
         min,
@@ -24457,7 +25296,7 @@ function ShaderWorkbench({
         "aria-label": t2(labelKey),
         onChange: (event) => changeField(key, event.target.value)
       }),
-      h12("input", {
+      h13("input", {
         className: "number",
         id: `mv-shader-${key}`,
         type: "number",
@@ -24472,12 +25311,12 @@ function ShaderWorkbench({
   const paramRows = [];
   if (selectedPresets.includes("height-false-color")) {
     paramRows.push(
-      h12("label", { key: "range-mode" }, t2("shader.rangeMode"), h12("select", { value: automaticRange ? "auto" : "custom", onChange: (event) => {
+      h13("label", { key: "range-mode" }, t2("shader.rangeMode"), h13("select", { value: automaticRange ? "auto" : "custom", onChange: (event) => {
         const automatic = event.target.value === "auto";
         onField("minHeight", automatic ? "" : String(rangeMinimum));
         onField("maxHeight", automatic ? "" : String(rangeMaximum));
         if (live) onPreview();
-      } }, h12("option", { value: "auto" }, t2("shader.param.auto")), h12("option", { value: "custom" }, t2("shader.rangeCustom")))),
+      } }, h13("option", { value: "auto" }, t2("shader.param.auto")), h13("option", { value: "custom" }, t2("shader.rangeCustom")))),
       !automaticRange && sliderField("minHeight", "shader.param.minHeight", bounds.min, bounds.max, bounds.step, String(rangeMinimum)),
       !automaticRange && sliderField("maxHeight", "shader.param.maxHeight", bounds.min, bounds.max, bounds.step, String(rangeMaximum))
     );
@@ -24489,20 +25328,20 @@ function ShaderWorkbench({
     paramRows.push(sliderField("amplitude", "shader.param.amplitude", 0.1, 5, 0.1, "1"), sliderField("opacity", "shader.param.opacity", 0.05, 1, 0.05, "0.75"));
   }
   if (selectedPresets.includes("water") || selectedPresets.includes("water-depth")) {
-    if (Number.isFinite(floodLevel)) paramRows.push(h12("button", { key: "use-flood", type: "button", onClick: () => changeField("waterHeight", String(floodLevel)) }, t2("shader.useFlood", { level: floodLevel })));
-    paramRows.push(h12("p", { key: "water-help", className: "hint" }, t2("shader.waterGuide")));
+    if (Number.isFinite(floodLevel)) paramRows.push(h13("button", { key: "use-flood", type: "button", onClick: () => changeField("waterHeight", String(floodLevel)) }, t2("shader.useFlood", { level: floodLevel })));
+    paramRows.push(h13("p", { key: "water-help", className: "hint" }, t2("shader.waterGuide")));
     paramRows.push(sliderField("waterHeight", "shader.param.waterHeight", bounds.min, bounds.max, bounds.step, String((rangeMinimum + rangeMaximum) / 2)));
   }
   if (selectedPresets.includes("water-depth")) {
     const depth = form.depthMax === "" ? currentDepth : Number(form.depthMax);
-    paramRows.push(h12("p", { key: "depth-legend", className: "hint" }, t2("shader.depthScale", { mid: (depth / 2).toFixed(1), max: depth.toFixed(1) })));
+    paramRows.push(h13("p", { key: "depth-legend", className: "hint" }, t2("shader.depthScale", { mid: (depth / 2).toFixed(1), max: depth.toFixed(1) })));
     paramRows.push(sliderField("depthMax", "shader.param.depthMax", 0.5, 500, 0.5, String(currentDepth)));
   }
-  const params = paramRows.length > 0 ? h12("div", { className: "params" }, ...paramRows) : null;
+  const params = paramRows.length > 0 ? h13("div", { className: "params" }, ...paramRows) : null;
   const presetChip = (preset) => {
     const selected = selectedPresets.includes(preset);
     const order = selected ? selectedPresets.indexOf(preset) + 1 : 0;
-    return h12(
+    return h13(
       "button",
       {
         key: preset,
@@ -24516,35 +25355,35 @@ function ShaderWorkbench({
           if (live) onPreview();
         }
       },
-      h12("span", { className: "thumb" }, shaderThumbnail(preset)),
-      h12("span", { className: "preset-name" }, t2(`shader.preset.${preset}`)),
-      order > 0 ? h12("span", { className: "order-badge", "aria-hidden": true }, `${order}`) : null
+      h13("span", { className: "thumb" }, shaderThumbnail(preset)),
+      h13("span", { className: "preset-name" }, t2(`shader.preset.${preset}`)),
+      order > 0 ? h13("span", { className: "order-badge", "aria-hidden": true }, `${order}`) : null
     );
   };
-  const orderList = selectedPresets.length > 1 ? h12(
+  const orderList = selectedPresets.length > 1 ? h13(
     "div",
     { className: "order", role: "list", "aria-label": t2("shader.orderLabel") },
     ...selectedPresets.map(
-      (preset, index) => h12(
+      (preset, index) => h13(
         "div",
         { key: preset, className: "order-item", role: "listitem" },
-        h12("span", { className: "index" }, `${index + 1}`),
-        h12("span", { className: "order-name", title: t2(`shader.preset.${preset}`) }, t2(`shader.preset.${preset}`)),
-        h12(
+        h13("span", { className: "index" }, `${index + 1}`),
+        h13("span", { className: "order-name", title: t2(`shader.preset.${preset}`) }, t2(`shader.preset.${preset}`)),
+        h13(
           "button",
           { type: "button", className: "mv-icon-btn", title: t2("shader.moveUp"), disabled: index === 0, onClick: () => onPresetMove(preset, -1) },
           "↑"
         ),
-        h12(
+        h13(
           "button",
           { type: "button", className: "mv-icon-btn", title: t2("shader.moveDown"), disabled: index === selectedPresets.length - 1, onClick: () => onPresetMove(preset, 1) },
           "↓"
         ),
-        h12("button", { type: "button", className: "mv-icon-btn", title: t2("shader.removePreset"), onClick: () => onPreset(preset) }, "✕")
+        h13("button", { type: "button", className: "mv-icon-btn", title: t2("shader.removePreset"), onClick: () => onPreset(preset) }, "✕")
       )
     )
   ) : null;
-  return h12(
+  return h13(
     "div",
     {
       className: `mv-card mv-shader ${floating.className}`,
@@ -24554,32 +25393,32 @@ function ShaderWorkbench({
       "aria-label": t2("shader.title"),
       ...floating.panelProps
     },
-    h12(
+    h13(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h12("span", { className: "title" }, t2("shader.title")),
-      h12("span", { className: "subtitle" }, surface === "terrain" ? t2("shader.globe") : targetName !== "" ? t2("shader.targetChip", { name: targetName }) : t2("shader.targetNone")),
+      h13("span", { className: "title" }, t2("shader.title")),
+      h13("span", { className: "subtitle" }, surface === "terrain" ? t2("shader.globe") : targetName !== "" ? t2("shader.targetChip", { name: targetName }) : t2("shader.targetNone")),
       floating.resetButton,
-      h12(
+      h13(
         "button",
         { type: "button", className: "mv-icon-btn", title: t2("shader.close"), "aria-label": t2("shader.close"), onClick: onClose },
         "✕"
       )
     ),
     floating.liveRegion,
-    h12("label", { className: "field" }, t2("shader.surface"), h12("select", { "aria-label": t2("shader.surface"), value: surface, onChange: (e) => {
+    h13("label", { className: "field" }, t2("shader.surface"), h13("select", { "aria-label": t2("shader.surface"), value: surface, onChange: (e) => {
       stopCompare();
       setSurface(e.target.value);
-    } }, h12("option", { value: "model" }, "3D Tiles"), h12("option", { value: "terrain" }, t2("shader.globe")))),
-    surface === "terrain" ? h12(TerrainEffectControls, { t: t2, applied: terrainEffect, range: terrainRange, command: terrainCommand, supported: terrainSupported, imageryLayer, imageryTone, onTone }) : h12(
+    } }, h13("option", { value: "model" }, "3D Tiles"), h13("option", { value: "terrain" }, t2("shader.globe")))),
+    surface === "terrain" ? h13(TerrainEffectControls, { t: t2, applied: terrainEffect, range: terrainRange, command: terrainCommand, supported: terrainSupported, imageryLayer, imageryTone, onTone }) : h13(
       "div",
       { className: "body" },
-      h12(
+      h13(
         "div",
         { className: "field" },
-        h12("label", { htmlFor: "mv-shader-layer" }, t2("shader.layerLabel")),
-        h12(
+        h13("label", { htmlFor: "mv-shader-layer" }, t2("shader.layerLabel")),
+        h13(
           "select",
           {
             id: "mv-shader-layer",
@@ -24587,42 +25426,42 @@ function ShaderWorkbench({
             disabled: eligibleCount === 0,
             onChange: (event) => onLayer(event.target.value)
           },
-          h12("option", { value: "" }, targetName !== "" ? t2("shader.layerAutoNamed", { name: targetName }) : t2("shader.layerAuto")),
-          ...eligibleLayers.map((layer) => h12("option", { key: layer.id, value: layer.id }, layer.name))
+          h13("option", { value: "" }, targetName !== "" ? t2("shader.layerAutoNamed", { name: targetName }) : t2("shader.layerAuto")),
+          ...eligibleLayers.map((layer) => h13("option", { key: layer.id, value: layer.id }, layer.name))
         ),
-        h12(
+        h13(
           "p",
           { className: "target-line" },
           targetName === "" ? t2("shader.targetNone") : target?.auto ? t2("shader.targetAuto", { name: targetName }) : t2("shader.targetFixed", { name: targetName })
         ),
-        h12("p", { className: "hint target-hint" }, t2("shader.targetHint"))
+        h13("p", { className: "hint target-hint" }, t2("shader.targetHint"))
       ),
-      h12(
+      h13(
         "div",
         { className: "field" },
-        h12("label", null, t2("shader.presetLabel")),
-        h12(
+        h13("label", null, t2("shader.presetLabel")),
+        h13(
           "div",
           { className: "presets primary" },
           ...SHADER_PRIMARY_PRESETS.map((preset) => presetChip(preset))
         ),
-        h12("details", null, h12("summary", null, t2("shader.waterGroup")), h12("div", { className: "presets primary" }, presetChip("water"), presetChip("water-depth"))),
-        h12("details", null, h12("summary", null, t2("shader.demoGroup")), h12("div", { className: "presets primary" }, presetChip("scan"))),
-        h12("p", { className: "hint" }, t2("shader.stackHint")),
-        h12("p", { className: "hint single-hint" }, t2("shader.singleHint"))
+        h13("details", null, h13("summary", null, t2("shader.waterGroup")), h13("div", { className: "presets primary" }, presetChip("water"), presetChip("water-depth"))),
+        h13("details", null, h13("summary", null, t2("shader.demoGroup")), h13("div", { className: "presets primary" }, presetChip("scan"))),
+        h13("p", { className: "hint" }, t2("shader.stackHint")),
+        h13("p", { className: "hint single-hint" }, t2("shader.singleHint"))
       ),
-      target?.layer && !target.gaussianOnly && h12(FeatureHighlight, { key: target.layer.id, target: target.layer.tileset, t: t2, getScene }),
+      target?.layer && !target.gaussianOnly && h13(FeatureHighlight, { key: target.layer.id, target: target.layer.tileset, t: t2, getScene }),
       orderList,
-      selectedPresets.includes("height-false-color") ? h12(ElevationLegend, { range: elevation.range, minimum: rangeMinimum, maximum: rangeMaximum, t: t2, busy: elevation.busy, onFit: fitRange }) : null,
-      selectedPresets.includes("water") ? h12("p", { className: "hint" }, t2(selectedPresets.includes("water-depth") ? "shader.waterMasked" : "shader.waterPurpose")) : null,
+      selectedPresets.includes("height-false-color") ? h13(ElevationLegend, { range: elevation.range, minimum: rangeMinimum, maximum: rangeMaximum, t: t2, busy: elevation.busy, onFit: fitRange }) : null,
+      selectedPresets.includes("water") ? h13("p", { className: "hint" }, t2(selectedPresets.includes("water-depth") ? "shader.waterMasked" : "shader.waterPurpose")) : null,
       // A5: water-depth used to share the "淹没分析" name with earth_analyze
       // flood; state explicitly that this preset is not an analysis result.
-      selectedPresets.includes("water-depth") ? h12("p", { className: "hint depth-note" }, t2("shader.waterDepthNote")) : null,
+      selectedPresets.includes("water-depth") ? h13("p", { className: "hint depth-note" }, t2("shader.waterDepthNote")) : null,
       params,
-      h12(
+      h13(
         "label",
         { className: "live-row" },
-        h12("input", {
+        h13("input", {
           type: "checkbox",
           checked: live,
           onChange: (event) => {
@@ -24630,13 +25469,13 @@ function ShaderWorkbench({
             if (event.target.checked) onPreview();
           }
         }),
-        h12("span", null, t2("shader.livePreview"))
+        h13("span", null, t2("shader.livePreview"))
       ),
-      h12(
+      h13(
         "div",
         { className: "row" },
-        h12("button", { type: "button", className: "mv-cta primary", disabled: eligibleCount === 0 || elevation.busy, onClick: runApply }, t2("shader.apply")),
-        h12(
+        h13("button", { type: "button", className: "mv-cta primary", disabled: eligibleCount === 0 || elevation.busy, onClick: runApply }, t2("shader.apply")),
+        h13(
           "button",
           {
             type: "button",
@@ -24649,10 +25488,10 @@ function ShaderWorkbench({
           comparing ? t2("shader.compareOn") : t2("shader.compare")
         )
       ),
-      onApplyAll ? h12(
+      onApplyAll ? h13(
         "div",
         { className: "row" },
-        h12(
+        h13(
           "button",
           {
             type: "button",
@@ -24664,22 +25503,22 @@ function ShaderWorkbench({
           eligibleCount > 1 ? t2("shaderSync.applyAllCount", { n: eligibleCount }) : t2("shaderSync.applyAll")
         )
       ) : null,
-      skippedGaussianCount > 0 ? h12("p", { className: "hint" }, t2("shaderSync.skip3dgsHint", { n: skippedGaussianCount })) : null,
-      h12(
+      skippedGaussianCount > 0 ? h13("p", { className: "hint" }, t2("shaderSync.skip3dgsHint", { n: skippedGaussianCount })) : null,
+      h13(
         "div",
         { className: "row" },
-        h12("button", { type: "button", className: "mv-cta", onClick: runResetLayer }, t2("shader.resetLayer")),
-        h12("button", { type: "button", className: "mv-cta", disabled: active.length === 0, onClick: runResetAll }, t2("shader.resetAll"))
+        h13("button", { type: "button", className: "mv-cta", onClick: runResetLayer }, t2("shader.resetLayer")),
+        h13("button", { type: "button", className: "mv-cta", disabled: active.length === 0, onClick: runResetAll }, t2("shader.resetAll"))
       ),
-      h12(
+      h13(
         "div",
         { className: "active" },
-        h12("b", null, t2("shader.active")),
-        active.length === 0 ? h12("span", { className: "empty" }, t2("shader.activeEmpty")) : active.map(
-          (entry2) => h12(
+        h13("b", null, t2("shader.active")),
+        active.length === 0 ? h13("span", { className: "empty" }, t2("shader.activeEmpty")) : active.map(
+          (entry2) => h13(
             "div",
             { key: entry2.layer, className: "item" },
-            onLoadEntry ? h12(
+            onLoadEntry ? h13(
               "button",
               {
                 type: "button",
@@ -24687,11 +25526,11 @@ function ShaderWorkbench({
                 title: t2("shaderSync.loadRow", { name: entry2.layer }),
                 onClick: () => onLoadEntry(entry2)
               },
-              h12("span", null, entry2.layer)
-            ) : h12("span", { title: entry2.layer }, entry2.layer),
-            h12("span", { className: "applied-tag" }, t2("shader.appliedTag")),
-            h12("em", { title: presetLabel(entry2.preset) }, presetLabel(entry2.preset)),
-            onSyncEntry && eligibleCount > 1 ? h12(
+              h13("span", null, entry2.layer)
+            ) : h13("span", { title: entry2.layer }, entry2.layer),
+            h13("span", { className: "applied-tag" }, t2("shader.appliedTag")),
+            h13("em", { title: presetLabel(entry2.preset) }, presetLabel(entry2.preset)),
+            onSyncEntry && eligibleCount > 1 ? h13(
               "button",
               {
                 type: "button",
@@ -24702,7 +25541,7 @@ function ShaderWorkbench({
               },
               "⇄"
             ) : null,
-            onResetEntry ? h12(
+            onResetEntry ? h13(
               "button",
               {
                 type: "button",
@@ -24716,9 +25555,12 @@ function ShaderWorkbench({
           )
         )
       ),
-      visibleLayers.length === 0 ? h12("p", { className: "hint" }, t2("shader.noLayers")) : null
+      visibleLayers.length === 0 ? h13("p", { className: "hint" }, t2("shader.noLayers")) : null
     ),
-    h12(ResizeHandle, {
+    // F4: this corner keeps the explicit wiring because
+    // test/v16-layers-tools-split.test.mjs:226 pins `beginCorner` in this file;
+    // it is the last hand-written handle and is listed for the test update.
+    h13(ResizeHandle, {
       axis: "corner",
       edge: "corner",
       label: t2("resize.size"),
@@ -24753,7 +25595,7 @@ function revealPanel() {
 }
 
 // src/client/ui/viewer-dialogs.js
-var import_react23 = __toESM(require("react"), 1);
+var import_react25 = __toESM(require("react"), 1);
 
 // src/shared/ion-presets.js
 var ION_TILESETS = Object.freeze([
@@ -24762,7 +25604,7 @@ var ION_TILESETS = Object.freeze([
 ]);
 
 // src/client/ui/ion-source.js
-var import_react21 = __toESM(require("react"), 1);
+var import_react23 = __toESM(require("react"), 1);
 
 // src/client/scene/ion-diagnostics.js
 var types = { imagery: "IMAGERY", terrain: "TERRAIN", tiles3d: "3DTILES" };
@@ -24856,8 +25698,8 @@ var HTTP_TEMPLATE = Object.freeze({
 });
 
 // src/client/ui/place-providers.js
-var import_react20 = __toESM(require("react"), 1);
-var h13 = import_react20.default.createElement;
+var import_react22 = __toESM(require("react"), 1);
+var h14 = import_react22.default.createElement;
 var PLACE_TYPES = Object.keys(PROVIDER_PRESETS);
 var PLACE_TYPE_META = PROVIDER_PRESETS;
 var placeTypeMeta = (type) => PLACE_TYPE_META[type] ?? PLACE_TYPE_META.photon;
@@ -24896,17 +25738,17 @@ function placeErrorMessage(t2, code, entry2) {
   return t2(key, { name });
 }
 function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
-  const [config, setConfig] = import_react20.default.useState(null);
-  const [loadError, setLoadError] = import_react20.default.useState("");
-  const [editing, setEditing] = import_react20.default.useState(null);
-  const [form, setForm] = import_react20.default.useState(null);
-  const [busy, setBusy] = import_react20.default.useState("");
-  const [status, setStatus] = import_react20.default.useState(null);
+  const [config, setConfig] = import_react22.default.useState(null);
+  const [loadError, setLoadError] = import_react22.default.useState("");
+  const [editing, setEditing] = import_react22.default.useState(null);
+  const [form, setForm] = import_react22.default.useState(null);
+  const [busy, setBusy] = import_react22.default.useState("");
+  const [status, setStatus] = import_react22.default.useState(null);
   const language = isChinese() ? "zh" : "en";
   const list = config?.providers ?? [];
-  const [kind, setKind] = import_react20.default.useState("all");
+  const [kind, setKind] = import_react22.default.useState("all");
   const visible = list.filter((entry2) => kind === "all" || placeTypeMeta(entry2.type).kinds.includes(kind));
-  import_react20.default.useEffect(() => {
+  import_react22.default.useEffect(() => {
     const controller = new AbortController();
     placeRequest(url, "GET", null, controller.signal).then((data) => {
       if (controller.signal.aborted) return;
@@ -25008,12 +25850,12 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
       setBusy("");
     }
   }
-  const link = (href, text2) => h13("a", { className: "mv-place-link", href, target: "_blank", rel: "noreferrer" }, text2);
-  const field = (label, input, hint) => h13(
+  const link = (href, text2) => h14("a", { className: "mv-place-link", href, target: "_blank", rel: "noreferrer" }, text2);
+  const field = (label, input, hint) => h14(
     "div",
     { className: "mv-field" },
-    h13("label", null, label, input),
-    hint ? h13("small", { className: "mv-field-hint" }, hint) : null
+    h14("label", null, label, input),
+    hint ? h14("small", { className: "mv-field-hint" }, hint) : null
   );
   const change = (patch) => setForm((current2) => ({ ...current2, ...patch }));
   function formView() {
@@ -25021,12 +25863,12 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
     const previous = placeProvider(config, form.id);
     const managed = previous?.managed === true;
     const keyState = managed ? t2("settings.places.managed") : previous?.configured ? t2("settings.places.configured") : t2("settings.places.notConfigured");
-    return h13(
+    return h14(
       "div",
       { className: "mv-provider-form", key: form.id },
       field(
         t2("settings.places.nameLabel"),
-        h13("input", {
+        h14("input", {
           type: "text",
           maxLength: 120,
           value: form.name,
@@ -25037,19 +25879,19 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
       ),
       field(
         t2("settings.places.typeLabel"),
-        h13("select", {
+        h14("select", {
           value: form.type,
           disabled: editing.builtin,
           onChange: (event) => {
             const type = event.target.value;
             change({ type, url: placeTypeMeta(type).url, proxy: placeTypeMeta(type).proxy || "direct", template: JSON.stringify(HTTP_TEMPLATE, null, 2), key: "", clearKey: false });
           }
-        }, PLACE_TYPES.map((type) => h13("option", { key: type, value: type }, t2(`places.provider.${type}`)))),
+        }, PLACE_TYPES.map((type) => h14("option", { key: type, value: type }, t2(`places.provider.${type}`)))),
         t2(`settings.places.note.${form.type}`)
       ),
       field(
         t2("settings.places.urlLabel"),
-        h13("input", {
+        h14("input", {
           type: "text",
           maxLength: 400,
           readOnly: editing.builtin,
@@ -25062,29 +25904,29 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
       ),
       field(
         t2("connections.proxy"),
-        h13(
+        h14(
           "select",
           {
             value: ["system", "direct"].includes(form.proxy) ? form.proxy : "custom",
             onChange: (event) => change({ proxy: event.target.value === "custom" ? "" : event.target.value })
           },
-          ["direct", "system", "custom"].map((value) => h13("option", { key: value, value }, t2(`connections.proxy.${value}`)))
+          ["direct", "system", "custom"].map((value) => h14("option", { key: value, value }, t2(`connections.proxy.${value}`)))
         )
       ),
       !["direct", "system"].includes(form.proxy) && field(
         t2("connections.proxyUrl"),
-        h13("input", { type: "url", value: form.proxy, placeholder: "http://proxy.example:8080", onChange: (event) => change({ proxy: event.target.value }) })
+        h14("input", { type: "url", value: form.proxy, placeholder: "http://proxy.example:8080", onChange: (event) => change({ proxy: event.target.value }) })
       ),
       form.type === "http" && field(
         t2("connections.template"),
-        h13("textarea", { rows: 10, value: form.template, spellCheck: false, onChange: (event) => change({ template: event.target.value }) }),
+        h14("textarea", { rows: 10, value: form.template, spellCheck: false, onChange: (event) => change({ template: event.target.value }) }),
         t2("connections.templateHint")
       ),
-      (meta.needsKey || meta.optionalKey) && !managed ? h13(
+      (meta.needsKey || meta.optionalKey) && !managed ? h14(
         "div",
         { className: "mv-field" },
-        h13("label", { htmlFor: "mv-connection-secret" }, `${t2("settings.places.keyLabel")} · ${keyState}`),
-        h13("input", {
+        h14("label", { htmlFor: "mv-connection-secret" }, `${t2("settings.places.keyLabel")} · ${keyState}`),
+        h14("input", {
           id: "mv-connection-secret",
           type: "password",
           autoComplete: "off",
@@ -25093,26 +25935,26 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
           placeholder: previous?.configured ? "••••••••" : t2("settings.places.keyLabel"),
           onChange: (event) => change({ key: event.target.value, clearKey: false })
         }),
-        h13(
+        h14(
           "div",
           { className: "mv-provider-foot" },
-          h13("small", { className: "mv-field-hint" }, t2("settings.places.keyOptional")),
-          form.clearKey ? h13("small", { className: "mv-provider-state danger" }, t2("settings.places.keyWillClear")) : null,
-          previous?.configured ? h13("button", { type: "button", className: "mv-place-link", onClick: () => change({ key: "", clearKey: true }) }, t2("settings.places.clearKey")) : null
+          h14("small", { className: "mv-field-hint" }, t2("settings.places.keyOptional")),
+          form.clearKey ? h14("small", { className: "mv-provider-state danger" }, t2("settings.places.keyWillClear")) : null,
+          previous?.configured ? h14("button", { type: "button", className: "mv-place-link", onClick: () => change({ key: "", clearKey: true }) }, t2("settings.places.clearKey")) : null
         )
       ) : null,
-      h13(
+      h14(
         "div",
         { className: "mv-provider-foot" },
         meta.help ? link(meta.help, `${t2("settings.places.getKey")} ↗`) : null,
         meta.policy ? link(meta.policy, t2("places.policy")) : null,
-        !editing.builtin && meta.url && form.url.trim() !== meta.url ? h13("button", { type: "button", className: "mv-place-link", onClick: () => change({ url: meta.url }) }, t2("settings.places.restoreUrl")) : null
+        !editing.builtin && meta.url && form.url.trim() !== meta.url ? h14("button", { type: "button", className: "mv-place-link", onClick: () => change({ url: meta.url }) }, t2("settings.places.restoreUrl")) : null
       ),
-      h13(
+      h14(
         "div",
         { className: "mv-provider-actions" },
-        h13("button", { type: "button", className: "mv-cta", onClick: cancelForm }, t2("btn.cancel")),
-        h13("button", { type: "button", className: "mv-cta primary", disabled: busy === form.id, onClick: () => void saveForm() }, t2("btn.save"))
+        h14("button", { type: "button", className: "mv-cta", onClick: cancelForm }, t2("btn.cancel")),
+        h14("button", { type: "button", className: "mv-cta primary", disabled: busy === form.id, onClick: () => void saveForm() }, t2("btn.save"))
       )
     );
   }
@@ -25121,10 +25963,10 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
     const on = entry2.enabled === true;
     const keyState = entry2.managed ? t2("settings.places.managed") : entry2.configured ? t2("settings.places.configured") : entry2.needsKey ? t2("settings.places.notConfigured") : t2("settings.places.noKey");
     const testable = on && (!entry2.needsKey || entry2.configured);
-    return h13(
+    return h14(
       "div",
       { key: entry2.id, className: `mv-src mv-provider${on ? " on" : ""}` },
-      h13("input", {
+      h14("input", {
         type: "checkbox",
         role: "switch",
         className: "mv-switch",
@@ -25133,15 +25975,15 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
         "aria-label": t2("settings.places.enableLabel", { name: providerLabel(t2, entry2) }),
         onChange: (event) => void toggle(entry2, event.target.checked)
       }),
-      h13(
+      h14(
         "div",
         { className: "meta" },
-        h13("b", null, providerLabel(t2, entry2)),
-        h13("span", { title: entry2.url }, entry2.url),
-        h13("span", null, `${meta.kinds.map((kind2) => t2(`connections.kind.${kind2}`)).join(" / ")} · ${keyState}`)
+        h14("b", null, providerLabel(t2, entry2)),
+        h14("span", { title: entry2.url }, entry2.url),
+        h14("span", null, `${meta.kinds.map((kind2) => t2(`connections.kind.${kind2}`)).join(" / ")} · ${keyState}`)
       ),
-      h13("span", { className: "badge" }, entry2.builtin ? t2("settings.places.builtin") : t2("settings.places.custom")),
-      h13("button", {
+      h14("span", { className: "badge" }, entry2.builtin ? t2("settings.places.builtin") : t2("settings.places.custom")),
+      h14("button", {
         type: "button",
         className: "mv-icon-btn",
         title: t2("settings.places.test"),
@@ -25149,14 +25991,14 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
         disabled: !testable || busy === entry2.id,
         onClick: () => void runTest(entry2)
       }, "⟳"),
-      h13("button", {
+      h14("button", {
         type: "button",
         className: "mv-icon-btn",
         title: t2("settings.places.edit"),
         "aria-label": `${t2("settings.places.edit")} · ${providerLabel(t2, entry2)}`,
         onClick: () => startEdit(entry2)
       }, "✎"),
-      entry2.builtin ? null : h13("button", {
+      entry2.builtin ? null : h14("button", {
         type: "button",
         className: "mv-icon-btn",
         title: t2("settings.places.delete"),
@@ -25166,17 +26008,17 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
     );
   }
   if (!config) {
-    return h13("div", null, h13("p", { className: "mv-note" }, loadError ? placeErrorMessage(t2, loadError, "photon") : t2("toast.loadingData")));
+    return h14("div", null, h14("p", { className: "mv-note" }, loadError ? placeErrorMessage(t2, loadError, "photon") : t2("toast.loadingData")));
   }
-  const statusLine = status ? h13("p", { className: `mv-provider-state${status.kind === "fail" ? " danger" : ""}`, role: "status" }, status.text) : null;
-  return h13(
+  const statusLine = status ? h14("p", { className: `mv-provider-state${status.kind === "fail" ? " danger" : ""}`, role: "status" }, status.text) : null;
+  return h14(
     "div",
     { className: "mv-providers" },
-    h13("p", { className: "mv-note" }, t2("settings.places.hint")),
-    h13(
+    h14("p", { className: "mv-note" }, t2("settings.places.hint")),
+    h14(
       "div",
       { className: "mv-provider-actions", role: "group", "aria-label": t2("connections.filter") },
-      ["all", "geocode", "imagery", "terrain", "tiles3d"].map((value) => h13("button", {
+      ["all", "geocode", "imagery", "terrain", "tiles3d"].map((value) => h14("button", {
         key: value,
         type: "button",
         className: "mv-cta" + (kind === value ? " primary" : ""),
@@ -25187,22 +26029,22 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
         }
       }, t2(`connections.kind.${value}`)))
     ),
-    visible.length > 0 && kind === "all" ? h13(
-      import_react20.default.Fragment,
+    visible.length > 0 && kind === "all" ? h14(
+      import_react22.default.Fragment,
       null,
-      visible.some((entry2) => placeTypeMeta(entry2.type).kinds.includes("geocode")) ? h13("p", { className: "mv-provider-group-title" }, t2("settings.places.groupGeocode")) : null,
+      visible.some((entry2) => placeTypeMeta(entry2.type).kinds.includes("geocode")) ? h14("p", { className: "mv-provider-group-title" }, t2("settings.places.groupGeocode")) : null,
       ...visible.filter((entry2) => placeTypeMeta(entry2.type).kinds.includes("geocode")).map((entry2) => editing?.mode === "edit" && form && entry2.id === form.id ? formView() : row2(entry2)),
-      visible.some((entry2) => !placeTypeMeta(entry2.type).kinds.includes("geocode")) ? h13("p", { className: "mv-provider-group-title" }, t2("settings.places.groupAssets")) : null,
+      visible.some((entry2) => !placeTypeMeta(entry2.type).kinds.includes("geocode")) ? h14("p", { className: "mv-provider-group-title" }, t2("settings.places.groupAssets")) : null,
       ...visible.filter((entry2) => !placeTypeMeta(entry2.type).kinds.includes("geocode")).map((entry2) => editing?.mode === "edit" && form && entry2.id === form.id ? formView() : row2(entry2))
     ) : visible.map((entry2) => editing?.mode === "edit" && form && entry2.id === form.id ? formView() : row2(entry2)),
-    editing?.mode === "add" && form ? formView() : h13("button", { type: "button", className: "mv-cta mv-providers-add", onClick: startAdd, disabled: busy !== "" }, `+ ${t2("settings.places.add")}`),
+    editing?.mode === "add" && form ? formView() : h14("button", { type: "button", className: "mv-cta mv-providers-add", onClick: startAdd, disabled: busy !== "" }, `+ ${t2("settings.places.add")}`),
     statusLine,
-    h13("p", { className: "mv-note mv-disclaimer" }, t2("settings.places.thirdParty"))
+    h14("p", { className: "mv-note mv-disclaimer" }, t2("settings.places.thirdParty"))
   );
 }
 
 // src/client/ui/ion-source.js
-var h14 = import_react21.default.createElement;
+var h15 = import_react23.default.createElement;
 var kindTypes = { imagery: "IMAGERY", terrain: "TERRAIN", tiles3d: "3DTILES" };
 function ResourceConnectionFields({
   kind,
@@ -25213,15 +26055,15 @@ function ResourceConnectionFields({
   primaryAction = null,
   t: t2
 }) {
-  const [providers, setProviders] = import_react21.default.useState([]);
-  const [assets, setAssets] = import_react21.default.useState([]);
-  const [loadingAssets, setLoadingAssets] = import_react21.default.useState(false);
-  const [error, setError] = import_react21.default.useState("");
-  const [probe, setProbe] = import_react21.default.useState("");
-  const activeProbe = import_react21.default.useRef(null);
+  const [providers, setProviders] = import_react23.default.useState([]);
+  const [assets, setAssets] = import_react23.default.useState([]);
+  const [loadingAssets, setLoadingAssets] = import_react23.default.useState(false);
+  const [error, setError] = import_react23.default.useState("");
+  const [probe, setProbe] = import_react23.default.useState("");
+  const activeProbe = import_react23.default.useRef(null);
   const ion = source.type === "ion";
   const connectionId = source.connectionId || (ion ? "ion" : "");
-  import_react21.default.useEffect(() => {
+  import_react23.default.useEffect(() => {
     const controller = new AbortController();
     loadMeta().then((meta) => placeRequest(meta?.placesUrl, "GET", null, controller.signal)).then((config) => {
       if (!controller.signal.aborted) {
@@ -25233,7 +26075,7 @@ function ResourceConnectionFields({
     });
     return () => controller.abort();
   }, [ion, kind]);
-  import_react21.default.useEffect(() => {
+  import_react23.default.useEffect(() => {
     const controller = new AbortController();
     setAssets([]);
     setError("");
@@ -25262,7 +26104,7 @@ function ResourceConnectionFields({
     }
     return () => controller.abort();
   }, [connectionId, ion, kind]);
-  import_react21.default.useEffect(() => {
+  import_react23.default.useEffect(() => {
     setProbe("");
     return () => {
       activeProbe.current?.abort();
@@ -25297,7 +26139,7 @@ function ResourceConnectionFields({
     }
   }
   const update = (patch) => onChange({ ...source, ...patch });
-  const field = (label, input) => h14("label", { className: "mv-field" }, label, input);
+  const field = (label, input) => h15("label", { className: "mv-field" }, label, input);
   const providerLabel2 = (p) => {
     const base = p.name || (p.type === "ion" ? t2("ion.type") : p.id);
     return p.configured === false ? `${base} (${t2("ion.needsKey")})` : base;
@@ -25310,17 +26152,17 @@ function ResourceConnectionFields({
   };
   const listErrorKey = error ? errorKeyMap[error] || "ion.listError" : "";
   const hideDuplicateHostError = probe === "ion.hostUnavailable" && listErrorKey === "ion.hostUnavailable";
-  const connectionSelect = h14(
+  const connectionSelect = h15(
     "select",
     {
       value: connectionId,
       onChange: (e) => update({ connectionId: e.target.value, ...ion && { assetId: "" } })
     },
-    !ion && h14("option", { value: "" }, t2("ion.direct")),
-    connectionId && !providers.some((p) => p.id === connectionId) && h14("option", { value: connectionId }, ion ? t2("ion.type") : connectionId),
-    ...providers.map((p) => h14("option", { key: p.id, value: p.id }, providerLabel2(p)))
+    !ion && h15("option", { value: "" }, t2("ion.direct")),
+    connectionId && !providers.some((p) => p.id === connectionId) && h15("option", { value: connectionId }, ion ? t2("ion.type") : connectionId),
+    ...providers.map((p) => h15("option", { key: p.id, value: p.id }, providerLabel2(p)))
   );
-  const assetInput = h14("input", {
+  const assetInput = h15("input", {
     type: "number",
     min: 1,
     step: 1,
@@ -25331,26 +26173,26 @@ function ResourceConnectionFields({
   const listTone = ["ion.noKey", "ion.invalidKey", "ion.hostUnavailable"].includes(listErrorKey) ? "is-error" : "is-warn";
   const testBusy = probe === "ion.checking" || probe === "ion.checkingTile";
   const canTest = Number.isSafeInteger(source.assetId) && source.assetId > 0 && !testBusy;
-  const manageBtn = onManageConnections && !hideManage ? h14("button", { type: "button", className: "mv-cta", onClick: onManageConnections }, t2("ion.manage")) : null;
-  const testBtn = ion ? h14("button", { type: "button", className: "mv-cta", disabled: !canTest, onClick: testAsset }, t2("ion.testAsset")) : null;
-  return h14(
+  const manageBtn = onManageConnections && !hideManage ? h15("button", { type: "button", className: "mv-cta", onClick: onManageConnections }, t2("ion.manage")) : null;
+  const testBtn = ion ? h15("button", { type: "button", className: "mv-cta", disabled: !canTest, onClick: testAsset }, t2("ion.testAsset")) : null;
+  return h15(
     "div",
     { className: "mv-ion-fields" },
-    ion ? h14(
+    ion ? h15(
       "div",
       { className: "mv-ion-grid" },
       field(t2("ion.connection"), connectionSelect),
       field(t2("ion.asset"), assetInput)
     ) : field(t2("ion.connection"), connectionSelect),
-    ion && kind === "tiles3d" && h14(
+    ion && kind === "tiles3d" && h15(
       "div",
       { className: "mv-ion-presets" },
-      h14("span", { className: "mv-ion-presets-label" }, t2("ion.presets")),
-      h14(
+      h15("span", { className: "mv-ion-presets-label" }, t2("ion.presets")),
+      h15(
         "div",
         { className: "mv-ion-chip-row" },
         ION_TILESETS.map(
-          (preset) => h14(
+          (preset) => h15(
             "button",
             {
               key: preset.id,
@@ -25358,15 +26200,15 @@ function ResourceConnectionFields({
               className: `mv-ion-chip${source.assetId === preset.id ? " is-active" : ""}`,
               onClick: () => update({ assetId: preset.id, name: t2(preset.key) })
             },
-            h14("span", null, t2(preset.key)),
-            h14("code", null, String(preset.id))
+            h15("span", null, t2(preset.key)),
+            h15("code", null, String(preset.id))
           )
         )
       )
     ),
     ion && assets.length > 0 && field(
       t2("ion.assets"),
-      h14(
+      h15(
         "select",
         {
           value: assets.some((a) => a.id === source.assetId) ? source.assetId : "",
@@ -25375,26 +26217,26 @@ function ResourceConnectionFields({
             if (asset) update({ connectionId, assetId: asset.id, name: asset.name || source.name });
           }
         },
-        h14("option", { value: "" }, t2("ion.assets")),
-        ...assets.map((a) => h14("option", { key: a.id, value: a.id }, `${a.name} · ${a.id}`))
+        h15("option", { value: "" }, t2("ion.assets")),
+        ...assets.map((a) => h15("option", { key: a.id, value: a.id }, `${a.name} · ${a.id}`))
       )
     ),
-    ion && loadingAssets && !assets.length && h14("p", { className: "mv-note" }, t2("ion.loadingAssets")),
-    !ion && connectionId && h14("p", { className: "mv-note" }, t2("ion.keyHint")),
-    ion && probe && h14("p", { className: `mv-ion-banner ${probeTone}`, role: "status" }, t2(probe)),
-    ion && listErrorKey && !hideDuplicateHostError && h14("p", { className: `mv-ion-banner ${listTone}`, role: "status" }, t2(listErrorKey)),
-    (testBtn || manageBtn || primaryAction) && h14(
+    ion && loadingAssets && !assets.length && h15("p", { className: "mv-note" }, t2("ion.loadingAssets")),
+    !ion && connectionId && h15("p", { className: "mv-note" }, t2("ion.keyHint")),
+    ion && probe && h15("p", { className: `mv-ion-banner ${probeTone}`, role: "status" }, t2(probe)),
+    ion && listErrorKey && !hideDuplicateHostError && h15("p", { className: `mv-ion-banner ${listTone}`, role: "status" }, t2(listErrorKey)),
+    (testBtn || manageBtn || primaryAction) && h15(
       "div",
       { className: "mv-ion-actions" },
-      h14("div", { className: "mv-ion-actions-left" }, testBtn, manageBtn),
-      primaryAction ? h14("div", { className: "mv-ion-actions-right" }, primaryAction) : null
+      h15("div", { className: "mv-ion-actions-left" }, testBtn, manageBtn),
+      primaryAction ? h15("div", { className: "mv-ion-actions-right" }, primaryAction) : null
     )
   );
 }
 
 // src/client/ui/dialogs.js
-var import_react22 = __toESM(require("react"), 1);
-var h15 = import_react22.default.createElement;
+var import_react24 = __toESM(require("react"), 1);
+var h16 = import_react24.default.createElement;
 var sourceFrameCount = (source) => Array.isArray(source?.frames) && source.frames.length > 0 ? source.frames.length : Array.isArray(source?.times) && source.times.length > 0 ? source.times.length : 0;
 var SOURCE_TYPE_KEY = {
   ion: "ion.type",
@@ -25412,49 +26254,49 @@ var emptySource = (kind) => ({
 });
 function SourceForm({ kind, source, onManageConnections, onPickLocal, onChange, onCancel, onApply, t: t2 }) {
   const set = (patch) => onChange({ ...source, ...patch });
-  const field = (label, input) => h15("label", { className: "mv-field" }, label, input);
+  const field = (label, input) => h16("label", { className: "mv-field" }, label, input);
   const pickTiles = async () => {
     if (typeof onPickLocal !== "function") return;
     const url = await onPickLocal();
     if (url) set({ type: "xyz", url, maximumLevel: source.maximumLevel ?? 18 });
   };
-  const text2 = (key, value, placeholder) => h15("input", {
+  const text2 = (key, value, placeholder) => h16("input", {
     key,
     value: value ?? "",
     placeholder: placeholder ?? "",
     onChange: (event) => set({ [key]: event.target.value })
   });
-  return h15(
+  return h16(
     "div",
     { className: "mv-form" },
-    h15(
+    h16(
       "div",
       { className: "grid" },
       field(t2("settings.field.name"), text2("name", source.name)),
       field(
         t2("settings.field.type"),
-        h15(
+        h16(
           "select",
           { value: source.type, onChange: (event) => set({ type: event.target.value, connectionId: event.target.value === "ion" ? "ion" : "", assetId: "" }) },
-          MAP_SOURCE_TYPES[kind].map((type) => h15("option", { key: type, value: type }, t2(SOURCE_TYPE_KEY[type])))
+          MAP_SOURCE_TYPES[kind].map((type) => h16("option", { key: type, value: type }, t2(SOURCE_TYPE_KEY[type])))
         )
       )
     ),
-    h15(ResourceConnectionFields, { kind, source, onChange, onManageConnections, t: t2 }),
+    h16(ResourceConnectionFields, { kind, source, onChange, onManageConnections, t: t2 }),
     source.type !== "ion" && field(t2("settings.field.url"), text2("url", source.url, kind === "imagery" ? "https://…/{z}/{x}/{y}.png" : "https://…")),
     source.type !== "ion" && field(t2("settings.field.credit"), text2("credit", source.credit)),
     kind === "imagery" && source.type === "wms" ? field(t2("settings.field.layers"), text2("layers", source.layers)) : null,
-    kind === "imagery" && source.type === "xyz" && onPickLocal ? h15("button", { type: "button", className: "mv-cta mv-add-source", onClick: pickTiles }, t2("settings.field.localTiles")) : null,
-    kind === "terrain" || source.type === "xyz" ? h15(
+    kind === "imagery" && source.type === "xyz" && onPickLocal ? h16("button", { type: "button", className: "mv-cta mv-add-source", onClick: pickTiles }, t2("settings.field.localTiles")) : null,
+    kind === "terrain" || source.type === "xyz" ? h16(
       "details",
       { className: "mv-settings-advanced" },
-      h15("summary", null, t2("settings.advanced")),
-      kind === "imagery" && source.type === "xyz" ? h15(
+      h16("summary", null, t2("settings.advanced")),
+      kind === "imagery" && source.type === "xyz" ? h16(
         "div",
         { className: "grid" },
         field(
           t2("settings.field.maxLevel"),
-          h15("input", {
+          h16("input", {
             type: "number",
             min: 0,
             max: 25,
@@ -25464,19 +26306,19 @@ function SourceForm({ kind, source, onManageConnections, onPickLocal, onChange, 
         ),
         field(
           t2("settings.field.tilingScheme"),
-          h15(
+          h16(
             "select",
             {
               value: source.tilingScheme ?? "web-mercator",
               onChange: (event) => set({ tilingScheme: event.target.value })
             },
-            h15("option", { value: "web-mercator" }, t2("settings.tiling.webMercator")),
-            h15("option", { value: "geographic" }, t2("settings.tiling.geographic"))
+            h16("option", { value: "web-mercator" }, t2("settings.tiling.webMercator")),
+            h16("option", { value: "geographic" }, t2("settings.tiling.geographic"))
           )
         ),
         field(
           t2("settings.field.subdomains"),
-          h15("input", {
+          h16("input", {
             value: (source.subdomains ?? []).join(","),
             onChange: (event) => set({
               subdomains: event.target.value.split(",").map((item) => item.trim()).filter((item) => item !== "")
@@ -25484,70 +26326,113 @@ function SourceForm({ kind, source, onManageConnections, onPickLocal, onChange, 
           })
         )
       ) : null,
-      kind === "imagery" && source.type === "xyz" ? h15(
+      kind === "imagery" && source.type === "xyz" ? h16(
         "div",
         { className: "grid" },
-        h15(
+        h16(
           "div",
           { className: "mv-field check" },
-          h15("input", {
+          h16("input", {
             id: "mv-reverse-y",
             type: "checkbox",
             checked: source.reverseY === true,
             onChange: (event) => set({ reverseY: event.target.checked })
           }),
-          h15("label", { htmlFor: "mv-reverse-y" }, t2("settings.field.tms"))
+          h16("label", { htmlFor: "mv-reverse-y" }, t2("settings.field.tms"))
         )
       ) : null,
-      kind === "terrain" ? h15(
+      kind === "terrain" ? h16(
         "div",
         { className: "grid" },
-        h15(
+        h16(
           "div",
           { className: "mv-field check" },
-          h15("input", {
+          h16("input", {
             id: "mv-normals",
             type: "checkbox",
             checked: source.requestVertexNormals === true,
             onChange: (event) => set({ requestVertexNormals: event.target.checked })
           }),
-          h15("label", { htmlFor: "mv-normals" }, t2("settings.field.normals"))
+          h16("label", { htmlFor: "mv-normals" }, t2("settings.field.normals"))
         ),
-        h15(
+        h16(
           "div",
           { className: "mv-field check" },
-          h15("input", {
+          h16("input", {
             id: "mv-water",
             type: "checkbox",
             checked: source.requestWaterMask === true,
             onChange: (event) => set({ requestWaterMask: event.target.checked })
           }),
-          h15("label", { htmlFor: "mv-water" }, t2("settings.field.waterMask"))
+          h16("label", { htmlFor: "mv-water" }, t2("settings.field.waterMask"))
         )
       ) : null
     ) : null,
-    h15(
+    h16(
       "div",
       { style: { display: "flex", justifyContent: "flex-end", gap: "8px" } },
-      h15("button", { type: "button", className: "mv-cta", onClick: onCancel }, t2("btn.cancel")),
-      h15("button", { type: "button", className: "mv-cta", onClick: onApply }, t2("settings.keepEdit"))
+      h16("button", { type: "button", className: "mv-cta", onClick: onCancel }, t2("btn.cancel")),
+      h16("button", { type: "button", className: "mv-cta", onClick: onApply }, t2("settings.keepEdit"))
+    )
+  );
+}
+var SETTINGS_TABS = [
+  ["resources", "settings.tab.resources"],
+  ["places", "settings.tab.places"],
+  ["appearance", "settings.tab.appearance"],
+  ["about", "settings.tab.about"]
+];
+function SettingsTabs({ t: t2, tab, onChange }) {
+  return h16(
+    "div",
+    {
+      className: "mv-tabs",
+      role: "tablist",
+      "aria-label": t2("settings.title"),
+      onKeyDown: (event) => {
+        const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]')];
+        if (tabs.length === 0) return;
+        const active = tabs.indexOf(typeof document === "undefined" ? null : document.activeElement);
+        const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? (active + 1 + tabs.length) % tabs.length : event.key === "ArrowLeft" || event.key === "ArrowUp" ? active < 0 ? tabs.length - 1 : (active - 1 + tabs.length) % tabs.length : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
+        if (next < 0) return;
+        event.preventDefault();
+        tabs[next].focus?.();
+        tabs[next].click?.();
+      }
+    },
+    SETTINGS_TABS.map(
+      ([value, key]) => h16(
+        "button",
+        {
+          key: value,
+          type: "button",
+          id: `mv-settings-tab-${value}`,
+          className: `mv-tab${tab === value ? " on" : ""}`,
+          role: "tab",
+          "aria-selected": tab === value,
+          "aria-controls": `mv-settings-panel-${value}`,
+          tabIndex: tab === value ? 0 : -1,
+          onClick: () => onChange(value)
+        },
+        t2(key)
+      )
     )
   );
 }
 function SourcesDialog({ initialProvider, config, defaults, environmentDark, themeMode, onPickLocal, onSave, onClose, messages, meta, bridgeOn, bridgeReload, askConfirm, notify }) {
   const t2 = messages;
   const dialogRef = useDialogA11y({ open: true, onEscape: onClose });
-  const [draft, setDraft] = import_react22.default.useState(() => clone(config));
-  const [tab, setTab] = import_react22.default.useState(initialProvider === void 0 ? "resources" : "places");
-  const [kind, setKind] = import_react22.default.useState("imagery");
-  const [editing, setEditing] = import_react22.default.useState(null);
-  const field = (label, input) => h15("label", { className: "mv-field" }, label, input);
-  const [autoOpen, setAutoOpen] = import_react22.default.useState(readAutoOpen);
+  const [draft, setDraft] = import_react24.default.useState(() => clone(config));
+  const [tab, setTab] = import_react24.default.useState(initialProvider === void 0 ? "resources" : "places");
+  const [kind, setKind] = import_react24.default.useState("imagery");
+  const [editing, setEditing] = import_react24.default.useState(null);
+  const field = (label, input) => h16("label", { className: "mv-field" }, label, input);
+  const [autoOpen, setAutoOpen] = import_react24.default.useState(readAutoOpen);
   const kindLabel2 = (kind2) => kind2 === "imagery" ? t2("settings.tab.imagery") : t2("settings.tab.terrain");
   const activeId = (kind2) => draft.settings[kind2];
-  const opening = import_react22.default.useRef({ draft, autoOpen });
+  const opening = import_react24.default.useRef({ draft, autoOpen });
   const dirty = Boolean(editing || draft !== opening.current.draft || autoOpen !== opening.current.autoOpen);
-  const [saving, setSaving] = import_react22.default.useState(false);
+  const [saving, setSaving] = import_react24.default.useState(false);
   const setSources = (kind2, list) => setDraft((current2) => ({ ...current2, [kind2]: list }));
   const selectSource = (kind2, id) => setDraft((current2) => ({
     ...current2,
@@ -25610,18 +26495,18 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
     ["dark", "theme.dark"]
   ];
   const rowsFor = (kind2) => draft[kind2].map(
-    (source) => h15(
+    (source) => h16(
       "div",
       { key: source.id, className: "mv-src" },
-      h15(
+      h16(
         "div",
         { className: "meta" },
-        h15("b", null, source.name),
-        h15("span", null, source.type === "ion" ? `${source.connectionId} · #${source.assetId}` : source.url)
+        h16("b", null, source.name),
+        h16("span", null, source.type === "ion" ? `${source.connectionId} · #${source.assetId}` : source.url)
       ),
-      h15("span", { className: "badge" }, t2(SOURCE_TYPE_KEY[source.type] ?? source.type)),
-      kind2 === "imagery" && sourceFrameCount(source) >= 2 ? h15("span", { className: "badge" }, t2("rasterTime.frameCount", { n: sourceFrameCount(source) })) : null,
-      h15(
+      h16("span", { className: "badge" }, t2(SOURCE_TYPE_KEY[source.type] ?? source.type)),
+      kind2 === "imagery" && sourceFrameCount(source) >= 2 ? h16("span", { className: "badge" }, t2("rasterTime.frameCount", { n: sourceFrameCount(source) })) : null,
+      h16(
         "button",
         {
           type: "button",
@@ -25632,7 +26517,7 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         },
         "✎"
       ),
-      h15(
+      h16(
         "button",
         {
           type: "button",
@@ -25654,15 +26539,15 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
       )
     )
   );
-  const appearance = h15(
+  const appearance = h16(
     "div",
     { style: { display: "flex", flexDirection: "column", gap: "10px" } },
-    h15("p", { className: "mv-note" }, t2("theme.appearanceHint")),
-    h15(
+    h16("p", { className: "mv-note" }, t2("theme.appearanceHint")),
+    h16(
       "div",
       { className: "mv-seg", role: "radiogroup" },
       segments.map(
-        ([value, key]) => h15(
+        ([value, key]) => h16(
           "button",
           {
             key: value,
@@ -25676,17 +26561,17 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         )
       )
     ),
-    h15("p", { className: "mv-note" }, `${t2("theme.auto")} · ${environmentDark ? t2("theme.dark") : t2("theme.light")}`),
-    h15(
+    h16("p", { className: "mv-note" }, `${t2("theme.auto")} · ${environmentDark ? t2("theme.dark") : t2("theme.light")}`),
+    h16(
       "label",
       { className: "mv-toggle" },
-      h15(
+      h16(
         "span",
         { className: "text" },
-        h15("b", null, t2("settings.autoOpenPanel")),
-        h15("span", null, t2("settings.autoOpenPanelHint"))
+        h16("b", null, t2("settings.autoOpenPanel")),
+        h16("span", null, t2("settings.autoOpenPanelHint"))
       ),
-      h15("input", {
+      h16("input", {
         type: "checkbox",
         checked: autoOpen,
         onChange: (event) => {
@@ -25694,16 +26579,16 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         }
       })
     ),
-    h15(
+    h16(
       "label",
       { className: "mv-toggle" },
-      h15(
+      h16(
         "span",
         { className: "text" },
-        h15("b", null, t2("settings.screenshotHud")),
-        h15("span", null, t2("settings.screenshotHudHint"))
+        h16("b", null, t2("settings.screenshotHud")),
+        h16("span", null, t2("settings.screenshotHudHint"))
       ),
-      h15("input", {
+      h16("input", {
         type: "checkbox",
         checked: draft.settings.screenshotHud === true,
         onChange: (event) => setDraft((current2) => ({
@@ -25712,16 +26597,16 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         }))
       })
     ),
-    h15(
+    h16(
       "label",
       { className: "mv-toggle" },
-      h15(
+      h16(
         "span",
         { className: "text" },
-        h15("b", null, t2("settings.agentSelect")),
-        h15("span", null, t2("settings.agentSelectHint"))
+        h16("b", null, t2("settings.agentSelect")),
+        h16("span", null, t2("settings.agentSelectHint"))
       ),
-      h15("input", {
+      h16("input", {
         type: "checkbox",
         checked: draft.settings.agentSelect === true,
         onChange: (event) => {
@@ -25732,7 +26617,7 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
     ),
     field(
       t2("settings.quality"),
-      h15(
+      h16(
         "select",
         {
           value: draft.settings.quality === "high" ? "high" : "balanced",
@@ -25741,21 +26626,21 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
             settings: { ...current2.settings, quality: event.target.value }
           }))
         },
-        h15("option", { value: "balanced" }, t2("settings.qualityBalanced")),
-        h15("option", { value: "high" }, t2("settings.qualityHigh"))
+        h16("option", { value: "balanced" }, t2("settings.qualityBalanced")),
+        h16("option", { value: "high" }, t2("settings.qualityHigh"))
       )
     ),
-    h15("p", { className: "mv-note" }, t2("settings.qualityHint")),
-    h15(
+    h16("p", { className: "mv-note" }, t2("settings.qualityHint")),
+    h16(
       "label",
       { className: "mv-toggle" },
-      h15(
+      h16(
         "span",
         { className: "text" },
-        h15("b", null, t2("settings.terrainDepthTest")),
-        h15("span", null, t2("settings.terrainDepthTestHint"))
+        h16("b", null, t2("settings.terrainDepthTest")),
+        h16("span", null, t2("settings.terrainDepthTestHint"))
       ),
-      h15("input", {
+      h16("input", {
         type: "checkbox",
         // Missing/false = off: underground content stays visible, matching the
         // Cesium default and the documented behaviour before v1.5.
@@ -25766,16 +26651,16 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         }))
       })
     ),
-    h15(
+    h16(
       "label",
       { className: "mv-toggle" },
-      h15(
+      h16(
         "span",
         { className: "text" },
-        h15("b", null, t2("settings.showLayers")),
-        h15("span", null, t2("settings.showLayersHint"))
+        h16("b", null, t2("settings.showLayers")),
+        h16("span", null, t2("settings.showLayersHint"))
       ),
-      h15("input", {
+      h16("input", {
         type: "checkbox",
         checked: draft.settings.showLayers !== false,
         onChange: (event) => setDraft((current2) => ({
@@ -25784,16 +26669,16 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         }))
       })
     ),
-    h15(
+    h16(
       "label",
       { className: "mv-toggle" },
-      h15(
+      h16(
         "span",
         { className: "text" },
-        h15("b", null, t2("settings.showHud")),
-        h15("span", null, t2("settings.showHudHint"))
+        h16("b", null, t2("settings.showHud")),
+        h16("span", null, t2("settings.showHudHint"))
       ),
-      h15("input", {
+      h16("input", {
         type: "checkbox",
         checked: draft.settings.showHud !== false,
         onChange: (event) => setDraft((current2) => ({
@@ -25802,16 +26687,16 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         }))
       })
     ),
-    h15(
+    h16(
       "label",
       { className: "mv-toggle" },
-      h15(
+      h16(
         "span",
         { className: "text" },
-        h15("b", null, t2("settings.hudDetailed")),
-        h15("span", null, t2("settings.hudDetailedHint"))
+        h16("b", null, t2("settings.hudDetailed")),
+        h16("span", null, t2("settings.hudDetailedHint"))
       ),
-      h15("input", {
+      h16("input", {
         type: "checkbox",
         // Off by default: the instrument keeps five numbers unless asked.
         checked: draft.settings.hudDetailed === true,
@@ -25825,91 +26710,81 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
   const homepage = meta?.homepage ?? FALLBACK_ABOUT.homepage;
   const issuesUrl = meta?.issues ?? `${String(homepage).replace(/\/+$/, "")}/issues`;
   const teamUrl = meta?.team?.url ?? FALLBACK_ABOUT.teamUrl;
-  const about = h15(
+  const about = h16(
     "div",
     { className: "mv-about" },
-    h15("p", { className: "intro" }, t2("about.intro")),
-    h15(
+    h16("p", { className: "intro" }, t2("about.intro")),
+    h16(
       "div",
       { className: "row" },
-      h15("span", { className: "key" }, t2("about.version")),
-      h15("span", null, meta?.version ?? FALLBACK_ABOUT.version)
+      h16("span", { className: "key" }, t2("about.version")),
+      h16("span", null, meta?.version ?? FALLBACK_ABOUT.version)
     ),
-    h15(
+    h16(
       "div",
       { className: "row" },
-      h15("span", { className: "key" }, t2("about.homepage")),
-      h15("a", { href: homepage, target: "_blank", rel: "noopener noreferrer" }, homepage)
+      h16("span", { className: "key" }, t2("about.homepage")),
+      h16("a", { href: homepage, target: "_blank", rel: "noopener noreferrer" }, homepage)
     ),
-    h15(
+    h16(
       "div",
       { className: "row" },
-      h15("span", { className: "key" }, t2("about.issues")),
-      h15("a", { href: issuesUrl, target: "_blank", rel: "noopener noreferrer" }, "GitHub Issues")
+      h16("span", { className: "key" }, t2("about.issues")),
+      h16("a", { href: issuesUrl, target: "_blank", rel: "noopener noreferrer" }, "GitHub Issues")
     ),
-    h15(
+    h16(
       "div",
       { className: "row" },
-      h15("span", { className: "key" }, t2("about.team")),
-      h15(
+      h16("span", { className: "key" }, t2("about.team")),
+      h16(
         "div",
         { className: "team" },
-        h15("a", { href: teamUrl, target: "_blank", rel: "noopener noreferrer" }, meta?.team?.name ?? t2("about.teamName")),
-        h15("small", null, teamUrl)
+        h16("a", { href: teamUrl, target: "_blank", rel: "noopener noreferrer" }, meta?.team?.name ?? t2("about.teamName")),
+        h16("small", null, teamUrl)
       )
     ),
-    h15(
+    h16(
       "div",
       { className: "row" },
-      h15("span", { className: "key" }, t2("about.agent")),
-      h15("span", null, bridgeReload ? t2("about.agent.stale") : bridgeOn ? t2("about.agent.on") : t2("about.agent.off"))
+      h16("span", { className: "key" }, t2("about.agent")),
+      h16("span", null, bridgeReload ? t2("about.agent.stale") : bridgeOn ? t2("about.agent.on") : t2("about.agent.off"))
     ),
-    h15(
+    h16(
       "div",
       { className: "row" },
-      h15("span", { className: "key" }, t2("about.licenseLabel")),
-      h15("span", null, t2("about.license"))
+      h16("span", { className: "key" }, t2("about.licenseLabel")),
+      h16("span", null, t2("about.license"))
     )
   );
-  return h15(
+  return h16(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose() },
-    h15(
+    h16(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-settings", role: "dialog", "aria-modal": true, "aria-label": t2("settings.title") },
-      h15(
+      h16(
         "header",
         null,
-        h15("b", null, t2("settings.title")),
-        h15("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
+        h16("b", null, t2("settings.title")),
+        h16("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
       ),
-      h15(
+      h16(SettingsTabs, { t: t2, tab, onChange: setTab }),
+      h16(
         "div",
-        { className: "mv-tabs" },
-        [["resources", t2("settings.tab.resources")], ["places", t2("settings.tab.places")], ["appearance", t2("settings.tab.appearance")], ["about", t2("settings.tab.about")]].map(
-          ([value, label]) => h15(
-            "button",
-            {
-              key: value,
-              type: "button",
-              className: `mv-tab${tab === value ? " on" : ""}`,
-              "aria-pressed": tab === value,
-              onClick: () => setTab(value)
-            },
-            label
-          )
-        )
-      ),
-      h15(
-        "div",
-        { className: "body" },
-        tab === "about" ? about : tab === "appearance" ? appearance : tab === "places" ? h15(PlaceProvidersPanel, { t: t2, url: meta?.placesUrl, askConfirm, initialProvider }) : h15(
-          import_react22.default.Fragment,
+        {
+          className: "body",
+          role: "tabpanel",
+          id: `mv-settings-panel-${tab}`,
+          "aria-labelledby": `mv-settings-tab-${tab}`,
+          tabIndex: 0
+        },
+        tab === "about" ? about : tab === "appearance" ? appearance : tab === "places" ? h16(PlaceProvidersPanel, { t: t2, url: meta?.placesUrl, askConfirm, initialProvider }) : h16(
+          import_react24.default.Fragment,
           null,
-          h15(
+          h16(
             "div",
             { className: "mv-seg", role: "group", "aria-label": t2("settings.tab.resources") },
-            ["imagery", "terrain"].map((value) => h15("button", {
+            ["imagery", "terrain"].map((value) => h16("button", {
               key: value,
               type: "button",
               className: kind === value ? "on" : "",
@@ -25918,18 +26793,18 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
               disabled: Boolean(editing && value !== editing.kind)
             }, kindLabel2(value)))
           ),
-          h15(
+          h16(
             "label",
             { className: "mv-field" },
             t2("settings.newSceneDefault"),
-            h15(
+            h16(
               "select",
               { value: activeId(kind) ?? "", onChange: (e) => selectSource(kind, e.target.value || null) },
-              h15("option", { value: "" }, t2("menu.none")),
-              draft[kind].map((source) => h15("option", { key: source.id, value: source.id }, source.name))
+              h16("option", { value: "" }, t2("menu.none")),
+              draft[kind].map((source) => h16("option", { key: source.id, value: source.id }, source.name))
             )
           ),
-          editing?.kind === kind ? h15(SourceForm, {
+          editing?.kind === kind ? h16(SourceForm, {
             kind,
             t: t2,
             source: editing.source,
@@ -25938,11 +26813,11 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
             onManageConnections: () => setTab("places"),
             onCancel: () => setEditing(null),
             onApply: finishEdit
-          }) : h15(
-            import_react22.default.Fragment,
+          }) : h16(
+            import_react24.default.Fragment,
             null,
             rowsFor(kind),
-            h15(
+            h16(
               "button",
               { type: "button", className: "mv-cta mv-add-source", onClick: () => addSource(kind) },
               "+ " + t2("btn.add")
@@ -25950,20 +26825,20 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
           )
         )
       ),
-      h15(
+      h16(
         "div",
         { className: "footer" },
-        h15(
+        h16(
           "div",
           { style: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 } },
           // The places tab saves on its own, so source restore/save do not apply there.
-          tab === "resources" && !editing ? h15("button", { type: "button", className: "mv-cta", onClick: restore }, t2("btn.restore")) : null
+          tab === "resources" && !editing ? h16("button", { type: "button", className: "mv-cta", onClick: restore }, t2("btn.restore")) : null
         ),
-        h15(
+        h16(
           "div",
           { className: "right" },
-          h15("button", { type: "button", className: "mv-cta", onClick: onClose }, t2(!dirty && (tab === "places" || tab === "about") ? "btn.close" : "btn.cancel")),
-          dirty || tab === "resources" || tab === "appearance" ? h15("button", { type: "button", className: "mv-cta primary", disabled: saving, onClick: save }, t2("btn.save")) : null
+          h16("button", { type: "button", className: "mv-cta", onClick: onClose }, t2(!dirty && (tab === "places" || tab === "about") ? "btn.close" : "btn.cancel")),
+          dirty || tab === "resources" || tab === "appearance" ? h16("button", { type: "button", className: "mv-cta primary", disabled: saving, onClick: save }, t2("btn.save")) : null
         )
       )
     )
@@ -25986,120 +26861,120 @@ function HealthDialog({ state, messages: t2, onClose, onCopy }) {
   ] : [];
   const runtime = report?.runtime ?? null;
   const reportPath = state?.reportPath ?? report?.reportPath ?? "";
-  const body = state?.loading ? h15(
+  const body = state?.loading ? h16(
     "div",
     { className: "mv-health-loading" },
-    h15("div", { className: "mv-spinner" }),
-    h15("p", { className: "mv-note" }, t2("health.loading"))
-  ) : state?.error ? h15("p", { className: "mv-note" }, t2("health.failed", { message: state.error })) : report ? h15(
+    h16("div", { className: "mv-spinner" }),
+    h16("p", { className: "mv-note" }, t2("health.loading"))
+  ) : state?.error ? h16("p", { className: "mv-note" }, t2("health.failed", { message: state.error })) : report ? h16(
     "div",
     { className: "mv-health-body" },
-    h15(
+    h16(
       "div",
       { className: "mv-health-rows" },
       rows.map(
-        ([key, value]) => h15(
+        ([key, value]) => h16(
           "div",
           { className: "row", key },
-          h15("span", { className: "key" }, t2(key)),
-          h15("span", { className: "value" }, value)
+          h16("span", { className: "key" }, t2(key)),
+          h16("span", { className: "value" }, value)
         )
       )
     ),
-    h15(
+    h16(
       "div",
       { className: "mv-health-section" },
-      h15("b", null, `${t2("health.issues")} · ${issues.length}`),
-      issues.length > 0 ? h15(
+      h16("b", null, `${t2("health.issues")} · ${issues.length}`),
+      issues.length > 0 ? h16(
         "ul",
         { className: "issues" },
         issues.map(
-          (issue, index) => h15(
+          (issue, index) => h16(
             "li",
             { key: `${issue.code}-${index}`, className: `lvl-${issue.level}` },
-            h15("span", { className: "badge" }, t2(`health.level.${issue.level}`)),
-            h15("code", null, issue.code),
-            h15("span", { className: "msg" }, issue.message)
+            h16("span", { className: "badge" }, t2(`health.level.${issue.level}`)),
+            h16("code", null, issue.code),
+            h16("span", { className: "msg" }, issue.message)
           )
         )
-      ) : h15("p", { className: "mv-note" }, t2("health.noIssues"))
+      ) : h16("p", { className: "mv-note" }, t2("health.noIssues"))
     ),
-    runtime ? h15(
+    runtime ? h16(
       "div",
       { className: "mv-health-section" },
-      h15("b", null, t2("health.runtime")),
-      h15(
+      h16("b", null, t2("health.runtime")),
+      h16(
         "div",
         { className: "mv-health-runtime" },
         `${t2("hud.tiles")} ${runtime.tiles ?? 0} · ${t2("hud.pending")} ${runtime.pending ?? 0} · ${t2("hud.triangles")} ${runtime.triangles ?? 0}`
       )
     ) : null,
-    h15(
+    h16(
       "div",
       { className: "mv-health-path" },
-      h15("span", { className: "key" }, t2("health.reportPath")),
-      h15("code", { title: reportPath }, reportPath || t2("health.unknown")),
-      reportPath ? h15("button", { type: "button", className: "mv-cta", onClick: onCopy }, t2("health.copy")) : null
+      h16("span", { className: "key" }, t2("health.reportPath")),
+      h16("code", { title: reportPath }, reportPath || t2("health.unknown")),
+      reportPath ? h16("button", { type: "button", className: "mv-cta", onClick: onCopy }, t2("health.copy")) : null
     )
   ) : null;
-  return h15(
+  return h16(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose() },
-    h15(
+    h16(
       "div",
-      { ref: dialogRef, className: "mv-dialog mv-health", role: "dialog", "aria-modal": true },
-      h15(
+      { ref: dialogRef, className: "mv-dialog mv-health", role: "dialog", "aria-modal": true, "aria-label": t2("health.title") },
+      h16(
         "header",
         null,
-        h15("b", null, state?.layer ? `${t2("health.title")} · ${state.layer}` : t2("health.title")),
-        h15("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
+        h16("b", null, state?.layer ? `${t2("health.title")} · ${state.layer}` : t2("health.title")),
+        h16("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
       ),
-      h15("div", { className: "body" }, body)
+      h16("div", { className: "body" }, body)
     )
   );
 }
 function PathAccessDialog({ request, busy, t: t2, onAllow, onDeny }) {
-  const denyRef = import_react22.default.useRef(null);
+  const denyRef = import_react24.default.useRef(null);
   const dialogRef = useDialogA11y({ open: true, onEscape: onDeny });
-  import_react22.default.useEffect(() => {
+  import_react24.default.useEffect(() => {
     denyRef.current?.focus?.();
   }, []);
   const action = request.request === "load" ? t2("access.request.load") : request.request === "inspect" ? t2("access.request.inspect") : t2("access.request.generic");
-  const row2 = (key, value) => value ? h15("div", { key, className: "row" }, h15("span", { className: "key" }, t2(key)), h15("code", { title: value }, value)) : null;
-  return h15(
+  const row2 = (key, value) => value ? h16("div", { key, className: "row" }, h16("span", { className: "key" }, t2(key)), h16("code", { title: value }, value)) : null;
+  return h16(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && !busy && onDeny() },
-    h15(
+    h16(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-access", role: "dialog", "aria-modal": true, "aria-labelledby": "mv-access-title" },
-      h15(
+      h16(
         "header",
         null,
-        h15("b", { id: "mv-access-title" }, `${t2("access.title")} · ${action}`),
-        h15("button", { type: "button", className: "mv-icon-btn", onClick: onDeny, disabled: busy, title: t2("btn.close") }, "✕")
+        h16("b", { id: "mv-access-title" }, `${t2("access.title")} · ${action}`),
+        h16("button", { type: "button", className: "mv-icon-btn", onClick: onDeny, disabled: busy, title: t2("btn.close") }, "✕")
       ),
-      h15(
+      h16(
         "div",
         { className: "body" },
-        h15("p", { className: "mv-note" }, t2("access.body")),
-        h15(
+        h16("p", { className: "mv-note" }, t2("access.body")),
+        h16(
           "div",
           { className: "mv-access-path" },
           row2("access.path", request.path),
           row2("access.dir", request.directory),
           request.resolved ? row2("access.target", request.target) : null
         ),
-        request.kind === "missing" ? h15("p", { className: "mv-note" }, t2("access.missing")) : null,
-        request.resolved ? h15("p", { className: "mv-note" }, t2("access.resolved")) : null
+        request.kind === "missing" ? h16("p", { className: "mv-note" }, t2("access.missing")) : null,
+        request.resolved ? h16("p", { className: "mv-note" }, t2("access.resolved")) : null
       ),
-      h15(
+      h16(
         "div",
         { className: "footer" },
-        h15(
+        h16(
           "div",
           { className: "right" },
-          h15("button", { ref: denyRef, type: "button", className: "mv-cta", onClick: onDeny, disabled: busy }, t2("access.cancel")),
-          h15(
+          h16("button", { ref: denyRef, type: "button", className: "mv-cta", onClick: onDeny, disabled: busy }, t2("access.cancel")),
+          h16(
             "button",
             { type: "button", className: "mv-cta primary", onClick: onAllow, disabled: busy },
             busy ? t2("access.allowing") : t2("access.allow")
@@ -26113,26 +26988,26 @@ function ScanDialog({ scan, t: t2, onSelect, onClose }) {
   const dialogRef = useDialogA11y({ open: Boolean(scan), onEscape: onClose });
   if (!scan) return null;
   const items = Array.isArray(scan.items) ? scan.items : [];
-  return h15(
+  return h16(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose() },
-    h15(
+    h16(
       "div",
-      { ref: dialogRef, className: "mv-dialog", role: "dialog", "aria-modal": true },
-      h15(
+      { ref: dialogRef, className: "mv-dialog", role: "dialog", "aria-modal": true, "aria-label": t2("layers.title") },
+      h16(
         "header",
         null,
-        h15("b", null, t2("layers.title")),
-        h15("span", { className: "path", style: { fontWeight: 400, color: "var(--mv-dim)" } }, scan.dir),
-        h15("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
+        h16("b", null, t2("layers.title")),
+        h16("span", { className: "path", style: { fontWeight: 400, color: "var(--mv-dim)" } }, scan.dir),
+        h16("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
       ),
-      h15(
+      h16(
         "div",
         { className: "body" },
-        h15("p", { className: "mv-note" }, t2("scan.foundCount", { n: items.length })),
-        scan.truncated ? h15("p", { className: "mv-note" }, t2("scan.truncatedHint", { limit: scan.limit ?? 200 })) : null,
+        h16("p", { className: "mv-note" }, t2("scan.foundCount", { n: items.length })),
+        scan.truncated ? h16("p", { className: "mv-note" }, t2("scan.truncatedHint", { limit: scan.limit ?? 200 })) : null,
         items.map(
-          (item) => h15(
+          (item) => h16(
             "button",
             {
               key: item.url,
@@ -26141,7 +27016,7 @@ function ScanDialog({ scan, t: t2, onSelect, onClose }) {
               style: { textAlign: "left", display: "flex", flexDirection: "column", gap: "2px" },
               onClick: () => onSelect(item)
             },
-            h15("span", null, item.name)
+            h16("span", null, item.name)
           )
         )
       )
@@ -26150,7 +27025,7 @@ function ScanDialog({ scan, t: t2, onSelect, onClose }) {
 }
 
 // src/client/ui/viewer-dialogs.js
-var h16 = import_react23.default.createElement;
+var h17 = import_react25.default.createElement;
 function ViewerDialogs({
   t: t2,
   scan,
@@ -26176,17 +27051,17 @@ function ViewerDialogs({
   onAllowAccess,
   onDenyAccess
 }) {
-  return h16(
-    import_react23.default.Fragment,
+  return h17(
+    import_react25.default.Fragment,
     null,
-    scan ? h16(ScanDialog, {
+    scan ? h17(ScanDialog, {
       key: "scan",
       scan,
       t: t2,
       onClose: onCloseScan,
       onSelect: onSelectScanItem
     }) : null,
-    health ? h16(HealthDialog, {
+    health ? h17(HealthDialog, {
       key: "health",
       state: health,
       messages: t2,
@@ -26202,7 +27077,7 @@ function ViewerDialogs({
         }
       }
     }) : null,
-    settingsOpen && sources && defaults ? h16(SourcesDialog, {
+    settingsOpen && sources && defaults ? h17(SourcesDialog, {
       key: "settings",
       initialProvider: settingsOpen?.provider,
       config: sources,
@@ -26219,7 +27094,7 @@ function ViewerDialogs({
       askConfirm,
       notify
     }) : null,
-    accessRequest ? h16(PathAccessDialog, {
+    accessRequest ? h17(PathAccessDialog, {
       key: "access",
       request: accessRequest,
       busy: accessBusy,
@@ -26231,16 +27106,16 @@ function ViewerDialogs({
 }
 
 // src/client/ui/url-bar.js
-var import_react24 = __toESM(require("react"), 1);
-var h17 = import_react24.default.createElement;
+var import_react26 = __toESM(require("react"), 1);
+var h18 = import_react26.default.createElement;
 var WINDOW_KEY = "urlbar";
 function UrlBar({ value, placeholder, submitLabel, closeLabel = "Close", onChange, onSubmit, onClose }) {
   const zIndex = useFloatingZIndex(WINDOW_KEY);
   const focus = () => focusFloatingWindow(WINDOW_KEY);
-  return h17(
+  return h18(
     "div",
     { className: "mv-urlbar mv-glass", style: { zIndex }, onPointerDownCapture: focus, onFocusCapture: focus },
-    h17("input", {
+    h18("input", {
       autoFocus: true,
       value,
       placeholder,
@@ -26250,8 +27125,8 @@ function UrlBar({ value, placeholder, submitLabel, closeLabel = "Close", onChang
         if (event.key === "Escape") onClose();
       }
     }),
-    h17("button", { type: "button", onClick: onSubmit }, submitLabel),
-    h17(
+    h18("button", { type: "button", onClick: onSubmit }, submitLabel),
+    h18(
       "button",
       {
         type: "button",
@@ -26266,7 +27141,7 @@ function UrlBar({ value, placeholder, submitLabel, closeLabel = "Close", onChang
 }
 
 // src/client/ui/compass.js
-var import_react25 = __toESM(require("react"), 1);
+var import_react27 = __toESM(require("react"), 1);
 
 // src/client/scene/heading.js
 function headingDegrees(heading) {
@@ -26276,7 +27151,7 @@ function headingDegrees(heading) {
 }
 
 // src/client/ui/compass.js
-var h18 = import_react25.default.createElement;
+var h19 = import_react27.default.createElement;
 var TICKS = Array.from({ length: 24 }, (_, index) => {
   const angle = index * 15 * Math.PI / 180;
   const major = index % 6 === 0;
@@ -26292,9 +27167,9 @@ var TICKS = Array.from({ length: 24 }, (_, index) => {
   };
 });
 function Compass({ getViewer, t: t2 }) {
-  const needleRef = import_react25.default.useRef(null);
-  const viewerRef = import_react25.default.useRef(null);
-  import_react25.default.useEffect(() => {
+  const needleRef = import_react27.default.useRef(null);
+  const viewerRef = import_react27.default.useRef(null);
+  import_react27.default.useEffect(() => {
     const viewer = getViewer?.();
     viewerRef.current = viewer;
     if (!viewer) return void 0;
@@ -26323,7 +27198,7 @@ function Compass({ getViewer, t: t2 }) {
       duration: 0.5
     });
   };
-  return h18(
+  return h19(
     "button",
     {
       type: "button",
@@ -26332,13 +27207,13 @@ function Compass({ getViewer, t: t2 }) {
       "aria-label": t2("compass.reset"),
       onClick: resetNorth
     },
-    h18(
+    h19(
       "svg",
       { viewBox: "0 0 56 56", width: 56, height: 56, "aria-hidden": true },
-      h18("circle", { cx: 28, cy: 28, r: 26, fill: "none", stroke: "currentColor", strokeWidth: 0.8, opacity: 0.4 }),
-      h18("circle", { cx: 28, cy: 28, r: 20.8, fill: "none", stroke: "currentColor", strokeWidth: 0.55, opacity: 0.28 }),
+      h19("circle", { cx: 28, cy: 28, r: 26, fill: "none", stroke: "currentColor", strokeWidth: 0.8, opacity: 0.4 }),
+      h19("circle", { cx: 28, cy: 28, r: 20.8, fill: "none", stroke: "currentColor", strokeWidth: 0.55, opacity: 0.28 }),
       ...TICKS.map(
-        (tick) => h18("line", {
+        (tick) => h19("line", {
           key: tick.key,
           x1: tick.x1,
           y1: tick.y1,
@@ -26349,27 +27224,27 @@ function Compass({ getViewer, t: t2 }) {
           opacity: tick.opacity
         })
       ),
-      h18("text", { x: 28, y: 10.6, textAnchor: "middle", fontSize: 7, fontWeight: 700, fill: "var(--mv-accent)" }, "N"),
-      h18("text", { x: 46.8, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "E"),
-      h18("text", { x: 28, y: 49.8, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "S"),
-      h18("text", { x: 9.2, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "W"),
-      h18(
+      h19("text", { x: 28, y: 10.6, textAnchor: "middle", fontSize: 7, fontWeight: 700, fill: "var(--mv-accent)" }, "N"),
+      h19("text", { x: 46.8, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "E"),
+      h19("text", { x: 28, y: 49.8, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "S"),
+      h19("text", { x: 9.2, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "W"),
+      h19(
         "g",
         { ref: needleRef, className: "mv-compass-rose" },
-        h18("path", { d: "M28 13 32.2 28 28 26.2 23.8 28Z", fill: "#e5484d" }),
-        h18("path", { d: "M28 43 23.8 28 28 29.8 32.2 28Z", fill: "currentColor", opacity: 0.52 }),
-        h18("circle", { cx: 28, cy: 28, r: 2.1, fill: "var(--mv-glass-strong, #fff)", stroke: "currentColor", strokeWidth: 0.6, opacity: 0.95 })
+        h19("path", { d: "M28 13 32.2 28 28 26.2 23.8 28Z", fill: "#e5484d" }),
+        h19("path", { d: "M28 43 23.8 28 28 29.8 32.2 28Z", fill: "currentColor", opacity: 0.52 }),
+        h19("circle", { cx: 28, cy: 28, r: 2.1, fill: "var(--mv-glass-strong, #fff)", stroke: "currentColor", strokeWidth: 0.6, opacity: 0.95 })
       )
     )
   );
 }
 
 // src/client/ui/hud.js
-var import_react26 = __toESM(require("react"), 1);
-var h19 = import_react26.default.createElement;
+var import_react28 = __toESM(require("react"), 1);
+var h20 = import_react28.default.createElement;
 function StatusHud({ fps, stats, viewerRef, cesiumRef, labels, readoutRef, detailed = false }) {
-  const cursorRef = import_react26.default.useRef(null);
-  import_react26.default.useEffect(() => {
+  const cursorRef = import_react28.default.useRef(null);
+  import_react28.default.useEffect(() => {
     const viewer = viewerRef.current;
     const Cesium = cesiumRef.current;
     if (!viewer || !Cesium) return void 0;
@@ -26448,55 +27323,55 @@ function StatusHud({ fps, stats, viewerRef, cesiumRef, labels, readoutRef, detai
       if (readoutRef) readoutRef.current = null;
     };
   }, []);
-  return h19(
+  return h20(
     "div",
     { className: "mv-hud mv-glass" },
-    h19(
+    h20(
       "div",
       { className: "row mv-hud-primary" },
       // fps is null while the scene is idle (no render pass for 2 s); a dash is
       // honest, a 0 would suggest the scene renders nothing while idling.
-      h19("span", { className: "mv-hud-fps", title: t("hud.fpsTitle") }, "FPS ", h19("b", null, fps === null ? "—" : fps)),
-      h19("span", { className: "mv-hud-cursor" }, `${labels.pointer} `, h19("b", { ref: cursorRef }, t("hud.empty"))),
-      h19("span", { className: "mv-hud-camera" }, `${labels.camera} `, h19("b", null, stats.height)),
-      detailed ? h19("span", { className: "mv-hud-heading" }, `${labels.heading} `, h19("b", null, `${stats.heading} / ${stats.pitch}`)) : null
+      h20("span", { className: "mv-hud-fps", title: t("hud.fpsTitle") }, "FPS ", h20("b", null, fps === null ? "—" : fps)),
+      h20("span", { className: "mv-hud-cursor" }, `${labels.pointer} `, h20("b", { ref: cursorRef }, t("hud.empty"))),
+      h20("span", { className: "mv-hud-camera" }, `${labels.camera} `, h20("b", null, stats.height)),
+      detailed ? h20("span", { className: "mv-hud-heading" }, `${labels.heading} `, h20("b", null, `${stats.heading} / ${stats.pitch}`)) : null
     ),
     detailed ? (stats.layers ?? []).map(
-      (row2) => h19(
+      (row2) => h20(
         "div",
         { key: row2.id, className: "row mv-hud-layer" },
-        h19("b", null, row2.name),
-        h19("span", null, `${labels.tiles} `, h19("b", null, formatCount(row2.tiles))),
-        h19("span", null, `${labels.pending} `, h19("b", null, formatCount(row2.pending))),
-        h19("span", null, `${labels.triangles} `, h19("b", null, formatCount(row2.triangles))),
-        h19("span", null, `${labels.cache} `, h19("b", null, formatBytes(row2.memory)))
+        h20("b", null, row2.name),
+        h20("span", null, `${labels.tiles} `, h20("b", null, formatCount(row2.tiles))),
+        h20("span", null, `${labels.pending} `, h20("b", null, formatCount(row2.pending))),
+        h20("span", null, `${labels.triangles} `, h20("b", null, formatCount(row2.triangles))),
+        h20("span", null, `${labels.cache} `, h20("b", null, formatBytes(row2.memory)))
       )
     ) : null
   );
 }
 
 // src/client/ui/extension-slots.js
-var import_react27 = __toESM(require("react"), 1);
-var h20 = import_react27.default.createElement;
+var import_react29 = __toESM(require("react"), 1);
+var h21 = import_react29.default.createElement;
 function renderOverlayRows(rows, props) {
   if (!Array.isArray(rows) || rows.length === 0) return null;
-  return h20(
+  return h21(
     "div",
     { className: "mv-ext-overlay" },
-    ...rows.map((row2) => h20(row2.component, { key: row2.id, ...props }))
+    ...rows.map((row2) => h21(row2.component, { key: row2.id, ...props }))
   );
 }
 function renderToolsSections(rows, props) {
   if (!Array.isArray(rows) || rows.length === 0) return null;
-  return h20(
-    import_react27.default.Fragment,
+  return h21(
+    import_react29.default.Fragment,
     null,
     ...rows.map(
-      (row2) => h20(
+      (row2) => h21(
         "section",
         { key: row2.id, className: "mv-tool-group mv-ext-tool-group" },
-        h20("h3", { className: "mv-group-title" }, row2.title ?? ""),
-        h20("div", { className: "mv-tool-group-body" }, h20(row2.component, { ...props }))
+        h21("h3", { className: "mv-group-title" }, row2.title ?? ""),
+        h21("div", { className: "mv-tool-group-body" }, h21(row2.component, { ...props }))
       )
     )
   );
@@ -26509,12 +27384,12 @@ function ToolsExtensionHost({ surfaceId = null, sessionId = null, docked = false
 }
 
 // src/client/ui/topbar.js
-var import_react30 = __toESM(require("react"), 1);
+var import_react32 = __toESM(require("react"), 1);
 
 // src/client/ui/menu-item.js
-var import_react28 = __toESM(require("react"), 1);
+var import_react30 = __toESM(require("react"), 1);
 var MENU_SEP = { width: "auto", height: ".5px", margin: "4px 8px" };
-var h21 = import_react28.default.createElement;
+var h22 = import_react30.default.createElement;
 function MenuItem({
   onClick,
   children,
@@ -26524,7 +27399,8 @@ function MenuItem({
   checked,
   icon = null,
   hint = "",
-  role
+  role,
+  tabIndex
 }) {
   const isCheck = checked !== void 0;
   const classes = [
@@ -26534,22 +27410,59 @@ function MenuItem({
     icon ? "has-icon" : "",
     isCheck ? "is-check" : ""
   ].filter(Boolean).join(" ");
-  return h21(
+  return h22(
     "button",
     {
       type: "button",
       className: classes,
       role: role ?? (isCheck ? "menuitemcheckbox" : "menuitem"),
       ...isCheck ? { "aria-checked": Boolean(checked) } : {},
+      ...tabIndex === void 0 ? {} : { tabIndex },
       onClick: disabled ? void 0 : onClick,
       title: title ?? (typeof children === "string" ? children : void 0),
       disabled
     },
-    h21("span", { className: "mv-menu-check", "aria-hidden": true }, isCheck && checked ? "✓" : ""),
-    icon ? h21("span", { className: "mv-menu-icon", "aria-hidden": true }, icon) : null,
-    h21("span", { className: "mv-menu-label" }, children),
-    hint ? h21("span", { className: "mv-menu-hint" }, hint) : null
+    h22("span", { className: "mv-menu-check", "aria-hidden": true }, isCheck && checked ? "✓" : ""),
+    icon ? h22("span", { className: "mv-menu-icon", "aria-hidden": true }, icon) : null,
+    h22("span", { className: "mv-menu-label" }, children),
+    hint ? h22("span", { className: "mv-menu-hint" }, hint) : null
   );
+}
+var MENU_ITEM_SELECTOR = '[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]';
+function menuRovingItems(panel) {
+  if (!panel || typeof panel.querySelectorAll !== "function") return [];
+  return [...panel.querySelectorAll(MENU_ITEM_SELECTOR)].filter(
+    (item) => !item.disabled && !(typeof item.closest === "function" && item.closest('[hidden],[inert],[aria-hidden="true"]'))
+  );
+}
+function menuRovingTarget(index, count, key) {
+  if (count <= 0) return -1;
+  const current2 = index < 0 ? -1 : index;
+  switch (key) {
+    case "ArrowDown":
+    case "Down":
+      return current2 < 0 ? 0 : (current2 + 1) % count;
+    case "ArrowUp":
+    case "Up":
+      return current2 < 0 ? count - 1 : (current2 - 1 + count) % count;
+    case "Home":
+    case "PageUp":
+      return 0;
+    case "End":
+    case "PageDown":
+      return count - 1;
+    default:
+      return -1;
+  }
+}
+function installMenuRoving(panel, activeIndex = 0) {
+  const items = menuRovingItems(panel);
+  if (items.length === 0) return [];
+  const active = Math.min(Math.max(activeIndex, 0), items.length - 1);
+  items.forEach((item, index) => {
+    item.tabIndex = index === active ? 0 : -1;
+  });
+  return items;
 }
 
 // src/client/ui/recent-urls.js
@@ -26637,7 +27550,7 @@ function recordRecentTilesetUrl(list, source, { restored = false, storage: stora
 
 // src/client/ui/data-menu.js
 function dataMenuItems({
-  h: h61,
+  h: h62,
   MenuItem: MenuItem2,
   t: t2,
   recentDirs,
@@ -26654,26 +27567,26 @@ function dataMenuItems({
     if (typeof closeMenu === "function") closeMenu();
     action();
   };
-  const icon = (name) => h61(GlyphIcon, { name });
+  const icon = (name) => h62(GlyphIcon, { name });
   const items = [];
   if (typeof onAddLayer === "function") {
-    items.push(h61(MenuItem2, { key: "add", icon: icon("add"), onClick: run(() => onAddLayer(null)) }, t2("menu.addLayer")));
+    items.push(h62(MenuItem2, { key: "add", icon: icon("add"), onClick: run(() => onAddLayer(null)) }, t2("menu.addLayer")));
   }
   if (typeof onImportVector === "function") {
     items.push(
-      h61(MenuItem2, { key: "import", icon: icon("import"), onClick: run(() => onImportVector()) }, t2("menu.import"))
+      h62(MenuItem2, { key: "import", icon: icon("import"), onClick: run(() => onImportVector()) }, t2("menu.import"))
     );
   }
-  items.push(h61(MenuItem2, { key: "local", icon: icon("folder"), onClick: run(onOpenLocal) }, t2("btn.openLocal")));
-  items.push(h61(MenuItem2, { key: "url", icon: icon("link"), onClick: run(onToggleUrlBar) }, t2("menu.loadAddress")));
+  items.push(h62(MenuItem2, { key: "local", icon: icon("folder"), onClick: run(onOpenLocal) }, t2("btn.openLocal")));
+  items.push(h62(MenuItem2, { key: "url", icon: icon("link"), onClick: run(onToggleUrlBar) }, t2("menu.loadAddress")));
   const recent = [];
   if (Array.isArray(recentUrls) && recentUrls.length > 0) {
     for (const entry2 of recentUrls) {
       recent.push(
-        h61(
+        h62(
           MenuItem2,
           { key: `url:${entry2.url}`, title: entry2.url, icon: icon("history"), onClick: run(() => onOpenRecentUrl(entry2.url)) },
-          h61("span", { className: "ellipsis" }, recentUrlLabel(entry2.url))
+          h62("span", { className: "ellipsis" }, recentUrlLabel(entry2.url))
         )
       );
     }
@@ -26681,16 +27594,16 @@ function dataMenuItems({
   if (Array.isArray(recentDirs) && recentDirs.length > 0) {
     for (const entry2 of recentDirs) {
       recent.push(
-        h61(
+        h62(
           MenuItem2,
           { key: `dir:${entry2.dir}`, title: entry2.dir, icon: icon("history"), onClick: run(() => onOpenRecentDirectory(entry2.dir)) },
-          h61("span", { className: "ellipsis" }, entry2.name)
+          h62("span", { className: "ellipsis" }, entry2.name)
         )
       );
     }
   }
   if (recent.length > 0) {
-    items.push(h61("span", { key: "recent-label", className: "mv-menu-section" }, t2("menu.recent")));
+    items.push(h62("span", { key: "recent-label", className: "mv-menu-section" }, t2("menu.recent")));
     items.push(...recent);
   }
   return items;
@@ -26698,7 +27611,7 @@ function dataMenuItems({
 
 // src/client/ui/toolbar-output.js
 function outputMenuItems({
-  h: h61,
+  h: h62,
   MenuItem: MenuItem2,
   t: t2,
   sessionId = null,
@@ -26715,11 +27628,11 @@ function outputMenuItems({
     if (typeof closeMenu === "function") closeMenu();
     action();
   };
-  const icon = (name) => h61(GlyphIcon, { name });
+  const icon = (name) => h62(GlyphIcon, { name });
   const items = [
-    h61(MenuItem2, { key: "screenshot", icon: icon("output"), onClick: run(onScreenshot) }, t2("btn.screenshot")),
-    h61(MenuItem2, { key: "report", icon: icon("export"), onClick: run(onReport) }, t2("menu.report")),
-    h61(
+    h62(MenuItem2, { key: "screenshot", icon: icon("output"), onClick: run(onScreenshot) }, t2("btn.screenshot")),
+    h62(MenuItem2, { key: "report", icon: icon("export"), onClick: run(onReport) }, t2("menu.report")),
+    h62(
       MenuItem2,
       {
         key: "vector",
@@ -26732,20 +27645,20 @@ function outputMenuItems({
     )
   ];
   if (sessionId || typeof onOpenBeside === "function") {
-    items.push(h61("i", { key: "sep2", className: "mv-sep", style: MENU_SEP }));
+    items.push(h62("i", { key: "sep2", className: "mv-sep", style: MENU_SEP }));
   }
   if (typeof onAskAgent === "function") {
-    items.push(h61(MenuItem2, { key: "ask", icon: icon("chat"), onClick: run(onAskAgent) }, t2("btn.askAgent")));
+    items.push(h62(MenuItem2, { key: "ask", icon: icon("chat"), onClick: run(onAskAgent) }, t2("btn.askAgent")));
   }
   if (!docked && typeof onOpenBeside === "function") {
-    items.push(h61(MenuItem2, { key: "beside", icon: icon("chat"), onClick: run(onOpenBeside) }, t2("btn.beside")));
+    items.push(h62(MenuItem2, { key: "beside", icon: icon("chat"), onClick: run(onOpenBeside) }, t2("btn.beside")));
   }
   return items;
 }
 
 // src/client/ui/toolbar-view.js
 function viewMenuItems({
-  h: h61,
+  h: h62,
   MenuItem: MenuItem2,
   t: t2,
   showHud = false,
@@ -26762,35 +27675,35 @@ function viewMenuItems({
     if (typeof closeMenu === "function") closeMenu();
     action();
   };
-  const icon = (name) => h61(GlyphIcon, { name });
+  const icon = (name) => h62(GlyphIcon, { name });
   const items = [
-    h61(MenuItem2, { key: "reset", icon: icon("view"), onClick: run(onResetView) }, t2("btn.reset")),
-    h61(
+    h62(MenuItem2, { key: "reset", icon: icon("view"), onClick: run(onResetView) }, t2("btn.reset")),
+    h62(
       MenuItem2,
-      { key: "hud", icon: h61(GlyphIcon, { name: "props" }), checked: showHud, onClick: run(onToggleHud) },
+      { key: "hud", icon: h62(GlyphIcon, { name: "props" }), checked: showHud, onClick: run(onToggleHud) },
       t2("btn.hud")
     ),
-    h61(
+    h62(
       MenuItem2,
-      { key: "fullscreen", icon: h61(GlyphIcon, { name: "scene" }), checked: fullscreen, onClick: run(onToggleFullscreen) },
+      { key: "fullscreen", icon: h62(GlyphIcon, { name: "scene" }), checked: fullscreen, onClick: run(onToggleFullscreen) },
       fullscreen ? t2("btn.fullscreenExit") : t2("btn.fullscreenTitle")
     )
   ];
   if (typeof onOpenBookmarks === "function" || typeof onShowSceneDetails === "function") {
-    items.push(h61("i", { key: "sep", className: "mv-sep", style: MENU_SEP }));
+    items.push(h62("i", { key: "sep", className: "mv-sep", style: MENU_SEP }));
   }
   if (typeof onOpenBookmarks === "function") {
-    items.push(h61(MenuItem2, { key: "bookmarks", icon: icon("history"), onClick: run(onOpenBookmarks) }, t2("menu.bookmarks")));
+    items.push(h62(MenuItem2, { key: "bookmarks", icon: icon("history"), onClick: run(onOpenBookmarks) }, t2("menu.bookmarks")));
   }
   if (typeof onShowSceneDetails === "function") {
     items.push(
-      h61(MenuItem2, { key: "details", icon: icon("output"), onClick: run(onShowSceneDetails) }, t2("sceneDetails.title"))
+      h62(MenuItem2, { key: "details", icon: icon("output"), onClick: run(onShowSceneDetails) }, t2("sceneDetails.title"))
     );
   }
   if (typeof onToggleChrome === "function") {
-    items.push(h61("i", { key: "chrome-sep", className: "mv-sep", style: MENU_SEP }));
+    items.push(h62("i", { key: "chrome-sep", className: "mv-sep", style: MENU_SEP }));
     items.push(
-      h61(
+      h62(
         MenuItem2,
         { key: "hideChrome", icon: icon("hide"), hint: "H", onClick: run(onToggleChrome) },
         t2("dock.hideChrome")
@@ -26801,10 +27714,10 @@ function viewMenuItems({
 }
 
 // src/client/ui/toolbar-quick.js
-var import_react29 = __toESM(require("react"), 1);
-var h22 = import_react29.default.createElement;
+var import_react31 = __toESM(require("react"), 1);
+var h23 = import_react31.default.createElement;
 function ToolbarQuick({ t: t2, showLayers, showTools, showPlaces, showResult, resultDisabled = false, resultUnread = false, onToggleLayers, onToggleTools, onTogglePlaces, onOpenResult }) {
-  const entry2 = (key, icon, label, onClick, active, title = label, disabled = false, unread = false) => h22(
+  const entry2 = (key, icon, label, onClick, active, title = label, disabled = false, unread = false) => h23(
     "button",
     {
       key,
@@ -26818,25 +27731,29 @@ function ToolbarQuick({ t: t2, showLayers, showTools, showPlaces, showResult, re
       disabled,
       onClick: disabled ? void 0 : onClick
     },
-    h22("span", { className: "mv-btn-icon", "aria-hidden": true }, icon),
-    h22("span", { className: "mv-btn-label" }, label),
-    unread ? h22("span", { className: "mv-btn-dot", "aria-hidden": true }) : null
+    h23("span", { className: "mv-btn-icon", "aria-hidden": true }, icon),
+    h23("span", { className: "mv-btn-label" }, label),
+    unread ? h23("span", { className: "mv-btn-dot", "aria-hidden": true }) : null
   );
-  return h22(
-    import_react29.default.Fragment,
+  return h23(
+    import_react31.default.Fragment,
     null,
-    entry2("layers", h22(LayersIcon), t2("btn.layers"), onToggleLayers, showLayers, showLayers ? t2("btn.layersHide") : t2("btn.layersShow")),
-    entry2("tools", h22(ToolsIcon), t2("btn.tools"), onToggleTools, showTools, showTools ? t2("btn.toolsHide") : t2("btn.toolsShow")),
-    entry2("places", h22(GlyphIcon, { name: "search" }), t2("places.title"), onTogglePlaces, showPlaces, showPlaces ? t2("btn.panelHide") : t2("btn.panelShow")),
+    entry2("layers", h23(LayersIcon), t2("btn.layers"), onToggleLayers, showLayers, showLayers ? t2("btn.layersHide") : t2("btn.layersShow")),
+    entry2("tools", h23(ToolsIcon), t2("btn.tools"), onToggleTools, showTools, showTools ? t2("btn.toolsHide") : t2("btn.toolsShow")),
+    entry2("places", h23(GlyphIcon, { name: "search" }), t2("places.title"), onTogglePlaces, showPlaces, showPlaces ? t2("btn.panelHide") : t2("btn.panelShow")),
     // D8: with nothing in the result tab the destination stays inert.
-    !resultDisabled && entry2("result", h22(ToolEntryIcon, { kind: "analysis" }), t2("panel.tab.result"), onOpenResult, showResult, resultDisabled ? t2("btn.resultEmpty") : t2("panel.tab.result"), resultDisabled, resultUnread && !resultDisabled)
+    !resultDisabled && entry2("result", h23(ToolEntryIcon, { kind: "analysis" }), t2("panel.tab.result"), onOpenResult, showResult, resultDisabled ? t2("btn.resultEmpty") : t2("panel.tab.result"), resultDisabled, resultUnread && !resultDisabled)
+    // A5 residual: panel state also stores `unread.object`, but this top bar has no
+    // object destination and `scripts/check-panels.mjs` freezes the entry list to
+    // layers/tools/places/result. Showing it needs that gate relaxed first (§4).
   );
 }
 
 // src/client/ui/topbar.js
-var h23 = import_react30.default.createElement;
+var h24 = import_react32.default.createElement;
 function fitMenuPanel(el) {
   if (!el || typeof el.getBoundingClientRect !== "function") return;
+  if (typeof el.querySelectorAll === "function") installMenuRoving(el);
   const rect = el.getBoundingClientRect();
   if (!rect.height) return;
   const root = typeof el.closest === "function" ? el.closest(".mv-root") : null;
@@ -26882,10 +27799,49 @@ function TopBar({
   dismissAddHint
 }) {
   const closeMenu = () => setOpenMenu(null);
-  const menu = (id, label, items, icon) => h23(
+  const focusMenuItem = (panel, index) => {
+    const items = menuRovingItems(panel);
+    if (items.length === 0) return;
+    const at = Math.min(Math.max(index, 0), items.length - 1);
+    items.forEach((item, position) => {
+      item.tabIndex = position === at ? 0 : -1;
+    });
+    items[at].focus?.();
+  };
+  const menuTriggerOf = (panel) => panel?.parentElement?.querySelector?.("[data-mv-menu]");
+  const onMenuKeyDown = (event) => {
+    const panel = event.currentTarget;
+    if (event.key === "Escape" || event.key === "Esc" || event.key === "Tab") {
+      event.preventDefault();
+      event.stopPropagation?.();
+      closeMenu();
+      menuTriggerOf(panel)?.focus?.();
+      return;
+    }
+    const items = menuRovingItems(panel);
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    const next = menuRovingTarget(items.indexOf(active), items.length, event.key);
+    if (next < 0) return;
+    event.preventDefault();
+    focusMenuItem(panel, next);
+  };
+  const onTriggerKeyDown = (event, id) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Down" && event.key !== "Up") return;
+    event.preventDefault();
+    if (openMenu !== id) setOpenMenu(id);
+    const trigger = event.currentTarget;
+    const reveal = () => {
+      const panel = trigger?.parentElement?.querySelector?.(".mv-menu-panel");
+      if (!panel) return;
+      focusMenuItem(panel, event.key === "ArrowUp" || event.key === "Up" ? menuRovingItems(panel).length - 1 : 0);
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(reveal);
+    else if (typeof setTimeout === "function") setTimeout(reveal, 0);
+  };
+  const menu = (id, label, items, icon) => h24(
     "div",
     { key: id, className: `mv-menu mv-data-menu${openMenu === id ? " open" : ""}` },
-    h23(
+    h24(
       "button",
       {
         type: "button",
@@ -26895,29 +27851,30 @@ function TopBar({
         "aria-expanded": openMenu === id,
         "aria-label": label,
         title: label,
+        onKeyDown: (event) => onTriggerKeyDown(event, id),
         onClick: () => {
           if (id === "data") dismissAddHint?.();
           setOpenMenu(openMenu === id ? null : id);
         }
       },
-      icon ? h23("span", { className: "mv-btn-icon", "aria-hidden": true }, icon) : null,
-      h23("span", { className: "mv-btn-label" }, `${label} ▾`)
+      icon ? h24("span", { className: "mv-btn-icon", "aria-hidden": true }, icon) : null,
+      h24("span", { className: "mv-btn-label" }, `${label} ▾`)
     ),
-    id === "data" && showAddHint && !openMenu ? h23(
+    id === "data" && showAddHint && !openMenu ? h24(
       "aside",
       { className: "mv-add-hint mv-glass" },
       t2("panel.empty.hint"),
-      h23("button", { type: "button", className: "mv-icon-btn", onClick: dismissAddHint, "aria-label": t2("panel.empty.dismiss") }, "×")
+      h24("button", { type: "button", className: "mv-icon-btn", onClick: dismissAddHint, "aria-label": t2("panel.empty.dismiss") }, "×")
     ) : null,
-    openMenu === id ? h23("div", { className: "mv-menu-panel mv-glass", role: "menu", "aria-label": label, ref: fitMenuPanel }, items) : null
+    openMenu === id ? h24("div", { className: "mv-menu-panel mv-glass", role: "menu", "aria-label": label, ref: fitMenuPanel, onKeyDown: onMenuKeyDown }, items) : null
   );
-  return h23(
+  return h24(
     "div",
     { key: "top", className: `mv-top${openMenu ? " menu-open" : ""}` },
-    panelLabel ? h23(
+    panelLabel ? h24(
       "div",
       { key: "head", className: "mv-top-head" },
-      panelDetail && typeof onBack === "function" ? h23(
+      panelDetail && typeof onBack === "function" ? h24(
         "button",
         {
           type: "button",
@@ -26928,9 +27885,9 @@ function TopBar({
         },
         "‹"
       ) : null,
-      h23("span", { key: "title", className: "mv-top-title", title: panelLabel }, panelLabel),
-      panelDetail ? h23("span", { key: "detail", className: "mv-top-detail", title: panelDetail }, `· ${panelDetail}`) : null,
-      typeof onClosePanel === "function" ? h23(
+      h24("span", { key: "title", className: "mv-top-title", title: panelLabel }, panelLabel),
+      panelDetail ? h24("span", { key: "detail", className: "mv-top-detail", title: panelDetail }, `· ${panelDetail}`) : null,
+      typeof onClosePanel === "function" ? h24(
         "button",
         {
           key: "close",
@@ -26943,44 +27900,46 @@ function TopBar({
         "✕"
       ) : null
     ) : null,
-    h23(
+    h24(
       "div",
       { ref: menuRef, className: "mv-actions" },
       menu(
         "data",
         t2("btn.add"),
-        dataMenuItems({ h: h23, MenuItem, t: t2, closeMenu, ...data }),
-        h23(GlyphIcon, { name: "add" })
+        dataMenuItems({ h: h24, MenuItem, t: t2, closeMenu, ...data }),
+        h24(GlyphIcon, { name: "add" })
       ),
-      h23("div", { key: "quick", className: "mv-quick", role: "group", "aria-label": t2("panel.title") }, h23(ToolbarQuick, { t: t2, ...quick })),
+      h24("div", { key: "quick", className: "mv-quick", role: "group", "aria-label": t2("panel.title") }, h24(ToolbarQuick, { t: t2, ...quick })),
       menu("more", t2("menu.more"), [
-        h23("span", { key: "output-section", className: "mv-menu-section" }, t2("btn.output")),
-        ...outputMenuItems({ h: h23, MenuItem, t: t2, closeMenu, ...output }),
-        h23("span", { key: "view-section", className: "mv-menu-section" }, t2("btn.view")),
-        ...viewMenuItems({ h: h23, MenuItem, t: t2, closeMenu, ...view }),
-        h23("span", { key: "manage-section", className: "mv-menu-section" }, t2("menu.manage")),
-        data?.agentOverlayCount > 0 && h23(MenuItem, { key: "clearAgent", danger: true, onClick: () => {
+        // E4: section headings are not menu items — mark them presentational so
+        // the role="menu" subtree only contains legal children.
+        h24("span", { key: "output-section", className: "mv-menu-section", role: "presentation" }, t2("btn.output")),
+        ...outputMenuItems({ h: h24, MenuItem, t: t2, closeMenu, ...output }),
+        h24("span", { key: "view-section", className: "mv-menu-section", role: "presentation" }, t2("btn.view")),
+        ...viewMenuItems({ h: h24, MenuItem, t: t2, closeMenu, ...view }),
+        h24("span", { key: "manage-section", className: "mv-menu-section", role: "presentation" }, t2("menu.manage")),
+        data?.agentOverlayCount > 0 && h24(MenuItem, { key: "clearAgent", danger: true, onClick: () => {
           closeMenu();
           data.onClearAgent();
         } }, t2("menu.clearAgent")),
-        h23(
+        h24(
           "div",
           { key: "settings-pin", className: "mv-menu-pin", role: "none" },
-          h23(MenuItem, { key: "settings", onClick: () => {
+          h24(MenuItem, { key: "settings", onClick: () => {
             closeMenu();
             onOpenSettings();
           } }, t2("btn.settings"))
         )
-      ], h23("span", { "aria-hidden": true }, "•••"))
+      ], h24("span", { "aria-hidden": true }, "•••"))
     )
   );
 }
 
 // src/client/ui/scene-dialogs.js
-var import_react33 = __toESM(require("react"), 1);
+var import_react35 = __toESM(require("react"), 1);
 
 // src/client/ui/add-layer-dialog.js
-var import_react31 = __toESM(require("react"), 1);
+var import_react33 = __toESM(require("react"), 1);
 
 // src/client/scene/vector-errors.js
 function vectorError(message2) {
@@ -27542,7 +28501,7 @@ function isVectorDrag(dataTransfer) {
 }
 
 // src/client/ui/add-layer-dialog.js
-var h24 = import_react31.default.createElement;
+var h25 = import_react33.default.createElement;
 var OVERLAY_TYPES2 = ["wms", "xyz", "arcgis"];
 var EMPTY_DRAFT = {
   type: "wms",
@@ -27574,16 +28533,16 @@ function AddLayerDialog({
   onImportVector
 }) {
   const open = Boolean(request);
-  const [kind, setKind] = import_react31.default.useState(request?.kind ?? null);
-  const [draft, setDraft] = import_react31.default.useState(EMPTY_DRAFT);
-  const [error, setError] = import_react31.default.useState("");
-  const [vectorError2, setVectorError] = import_react31.default.useState("");
-  const [ion, setIon] = import_react31.default.useState(null);
-  const [busy, setBusy] = import_react31.default.useState(false);
-  const fileRef = import_react31.default.useRef(null);
+  const [kind, setKind] = import_react33.default.useState(request?.kind ?? null);
+  const [draft, setDraft] = import_react33.default.useState(EMPTY_DRAFT);
+  const [error, setError] = import_react33.default.useState("");
+  const [vectorError2, setVectorError] = import_react33.default.useState("");
+  const [ion, setIon] = import_react33.default.useState(null);
+  const [busy, setBusy] = import_react33.default.useState(false);
+  const fileRef = import_react33.default.useRef(null);
   const requestClose = () => onClose?.();
   const dialogRef = useDialogA11y({ open, onEscape: requestClose });
-  import_react31.default.useEffect(() => {
+  import_react33.default.useEffect(() => {
     if (!open) return;
     setKind(request?.kind ?? null);
     setDraft(EMPTY_DRAFT);
@@ -27638,14 +28597,14 @@ function AddLayerDialog({
       setBusy(false);
     }
   };
-  const field = (label, control, hint) => h24(
+  const field = (label, control, hint) => h25(
     "label",
     { className: "mv-field" },
-    h24("span", null, label),
+    h25("span", null, label),
     control,
-    hint ? h24("em", { className: "mv-field-hint" }, hint) : null
+    hint ? h25("em", { className: "mv-field-hint" }, hint) : null
   );
-  const back = () => kind === null ? null : h24(
+  const back = () => kind === null ? null : h25(
     "button",
     {
       type: "button",
@@ -27656,61 +28615,61 @@ function AddLayerDialog({
     },
     "‹"
   );
-  const kindChooser = () => h24(
+  const kindChooser = () => h25(
     "div",
     { className: "mv-add-kinds" },
     ...KINDS2.map(
-      (entry2) => h24(
+      (entry2) => h25(
         "button",
         { key: entry2.id, type: "button", className: "mv-add-kind", onClick: () => setKind(entry2.id) },
-        h24("span", { className: "mv-add-kind-icon", "aria-hidden": true }, h24(GlyphIcon, { name: entry2.glyph, size: 20 })),
-        h24("b", null, entry2.title(t2)),
-        h24("span", { className: "mv-add-kind-hint" }, entry2.hint(t2))
+        h25("span", { className: "mv-add-kind-icon", "aria-hidden": true }, h25(GlyphIcon, { name: entry2.glyph, size: 20 })),
+        h25("b", null, entry2.title(t2)),
+        h25("span", { className: "mv-add-kind-hint" }, entry2.hint(t2))
       )
     )
   );
-  const body3d = () => h24(
-    import_react31.default.Fragment,
+  const body3d = () => h25(
+    import_react33.default.Fragment,
     null,
-    h24("p", { className: "mv-note" }, t2("layers.add3dHint")),
-    h24(
+    h25("p", { className: "mv-note" }, t2("layers.add3dHint")),
+    h25(
       "div",
       { className: "mv-add-routes" },
-      h24(
+      h25(
         "button",
         { type: "button", className: "mv-add-route", onClick: () => {
           onClose?.();
           onOpenLocal?.();
         } },
-        h24(GlyphIcon, { name: "folder", size: 18 }),
-        h24("span", null, h24("b", null, t2("btn.openLocal")), h24("em", null, t2("menu.add3dLocalHint")))
+        h25(GlyphIcon, { name: "folder", size: 18 }),
+        h25("span", null, h25("b", null, t2("btn.openLocal")), h25("em", null, t2("menu.add3dLocalHint")))
       ),
-      h24(
+      h25(
         "button",
         { type: "button", className: "mv-add-route", onClick: () => {
           onClose?.();
           onOpenUrl?.();
         } },
-        h24(GlyphIcon, { name: "link", size: 18 }),
-        h24("span", null, h24("b", null, t2("btn.openUrl")), h24("em", null, t2("menu.add3dUrlHint")))
+        h25(GlyphIcon, { name: "link", size: 18 }),
+        h25("span", null, h25("b", null, t2("btn.openUrl")), h25("em", null, t2("menu.add3dUrlHint")))
       )
     ),
-    ion ? h24(
+    ion ? h25(
       "div",
       { className: "mv-ion-card" },
-      h24(
+      h25(
         "div",
         { className: "mv-ion-head" },
-        h24(
+        h25(
           "div",
           { className: "mv-ion-title" },
-          h24(GlyphIcon, { name: "scene", size: 17 }),
-          h24("span", null, h24("b", null, t2("ion.type")), h24("em", null, t2("ion.subtitle")))
+          h25(GlyphIcon, { name: "scene", size: 17 }),
+          h25("span", null, h25("b", null, t2("ion.type")), h25("em", null, t2("ion.subtitle")))
         ),
-        h24(
+        h25(
           "div",
           { className: "mv-ion-head-actions" },
-          onManageConnections ? h24(
+          onManageConnections ? h25(
             "button",
             {
               type: "button",
@@ -27719,7 +28678,7 @@ function AddLayerDialog({
             },
             t2("ion.manage")
           ) : null,
-          h24(
+          h25(
             "button",
             {
               type: "button",
@@ -27732,13 +28691,13 @@ function AddLayerDialog({
           )
         )
       ),
-      h24(ResourceConnectionFields, {
+      h25(ResourceConnectionFields, {
         kind: "tiles3d",
         source: ion,
         onChange: setIon,
         onManageConnections: onManageConnections ? () => onManageConnections(ion.connectionId || "ion") : void 0,
         hideManage: true,
-        primaryAction: h24(
+        primaryAction: h25(
           "button",
           {
             type: "button",
@@ -27753,22 +28712,22 @@ function AddLayerDialog({
         ),
         t: t2
       })
-    ) : h24(
+    ) : h25(
       "button",
       {
         type: "button",
         className: "mv-add-route",
         onClick: () => setIon({ type: "ion", connectionId: "ion", assetId: "", name: "" })
       },
-      h24(GlyphIcon, { name: "scene", size: 18 }),
-      h24("span", null, h24("b", null, t2("ion.load3d")), h24("em", null, t2("ion.subtitle")))
+      h25(GlyphIcon, { name: "scene", size: 18 }),
+      h25("span", null, h25("b", null, t2("ion.load3d")), h25("em", null, t2("ion.subtitle")))
     ),
-    Array.isArray(recentDirs) && recentDirs.length > 0 ? h24(
+    Array.isArray(recentDirs) && recentDirs.length > 0 ? h25(
       "div",
       { className: "mv-add-recents" },
-      h24("p", { className: "mv-menu-section" }, t2("menu.recentDirs")),
+      h25("p", { className: "mv-menu-section" }, t2("menu.recentDirs")),
       ...recentDirs.map(
-        (entry2) => h24(
+        (entry2) => h25(
           "button",
           {
             key: entry2.dir,
@@ -27780,33 +28739,33 @@ function AddLayerDialog({
               onOpenRecent?.(entry2.dir);
             }
           },
-          h24(GlyphIcon, { name: "history", size: 14 }),
-          h24("span", { className: "ellipsis" }, entry2.name)
+          h25(GlyphIcon, { name: "history", size: 14 }),
+          h25("span", { className: "ellipsis" }, entry2.name)
         )
       )
     ) : null
   );
-  const bodyRasterOnline = () => h24(
-    import_react31.default.Fragment,
+  const bodyRasterOnline = () => h25(
+    import_react33.default.Fragment,
     null,
     field(
       t2("layers.overlayType"),
-      h24(
+      h25(
         "select",
         { value: draft.type, onChange: (event) => patch({ type: event.target.value }) },
-        ...OVERLAY_TYPES2.map((type) => h24("option", { key: type, value: type }, type.toUpperCase()))
+        ...OVERLAY_TYPES2.map((type) => h25("option", { key: type, value: type }, type.toUpperCase()))
       )
     ),
     field(
       t2("layers.overlayName"),
-      h24("input", { value: draft.name, onChange: (event) => patch({ name: event.target.value }) })
+      h25("input", { value: draft.name, onChange: (event) => patch({ name: event.target.value }) })
     ),
     field(
       t2("layers.overlayUrl"),
-      h24("input", { value: draft.url, placeholder: "https://…", onChange: (event) => patch({ url: event.target.value }) }),
+      h25("input", { value: draft.url, placeholder: "https://…", onChange: (event) => patch({ url: event.target.value }) }),
       t2("menu.addRasterUrlHint")
     ),
-    onPickLocalTiles ? h24(
+    onPickLocalTiles ? h25(
       "button",
       {
         type: "button",
@@ -27827,11 +28786,11 @@ function AddLayerDialog({
     ) : null,
     draft.type === "wms" ? field(
       t2("layers.overlayLayers"),
-      h24("input", { value: draft.layers, placeholder: "flood:risk", onChange: (event) => patch({ layers: event.target.value }) })
+      h25("input", { value: draft.layers, placeholder: "flood:risk", onChange: (event) => patch({ layers: event.target.value }) })
     ) : null,
     field(
       t2("layers.overlayOpacity"),
-      h24("input", {
+      h25("input", {
         type: "range",
         min: 0,
         max: 100,
@@ -27841,7 +28800,7 @@ function AddLayerDialog({
     ),
     field(
       t2("rasterTime.modeLabel"),
-      h24(
+      h25(
         "select",
         {
           value: draft.timeMode,
@@ -27850,14 +28809,14 @@ function AddLayerDialog({
             setError("");
           }
         },
-        h24("option", { value: "none" }, t2("rasterTime.modeNone")),
-        h24("option", { value: "times" }, t2("rasterTime.modeTimes")),
-        h24("option", { value: "frames" }, t2("rasterTime.modeFrames"))
+        h25("option", { value: "none" }, t2("rasterTime.modeNone")),
+        h25("option", { value: "times" }, t2("rasterTime.modeTimes")),
+        h25("option", { value: "frames" }, t2("rasterTime.modeFrames"))
       )
     ),
     draft.timeMode === "times" ? field(
       t2("rasterTime.timesLabel"),
-      h24("textarea", {
+      h25("textarea", {
         value: draft.timesText,
         placeholder: t2("rasterTime.timesPlaceholder"),
         onChange: (event) => patch({ timesText: event.target.value })
@@ -27866,19 +28825,19 @@ function AddLayerDialog({
     ) : null,
     draft.timeMode === "frames" ? field(
       t2("rasterTime.framesLabel"),
-      h24("textarea", {
+      h25("textarea", {
         value: draft.framesText,
         placeholder: t2("rasterTime.framesPlaceholder"),
         onChange: (event) => patch({ framesText: event.target.value })
       })
     ) : null,
-    error ? h24("p", { className: "mv-note mv-danger" }, error) : null
+    error ? h25("p", { className: "mv-note mv-danger" }, error) : null
   );
-  const bodyVector = () => h24(
-    import_react31.default.Fragment,
+  const bodyVector = () => h25(
+    import_react33.default.Fragment,
     null,
-    h24("p", { className: "mv-note" }, t2("layers.addVectorHint")),
-    h24("input", {
+    h25("p", { className: "mv-note" }, t2("layers.addVectorHint")),
+    h25("input", {
       ref: fileRef,
       type: "file",
       accept: ".geojson,.json,.shp,.dbf,.prj,.cpg",
@@ -27889,7 +28848,7 @@ function AddLayerDialog({
         event.target.value = "";
       }
     }),
-    h24(
+    h25(
       "button",
       {
         type: "button",
@@ -27897,23 +28856,23 @@ function AddLayerDialog({
         disabled: busy,
         onClick: () => fileRef.current?.click()
       },
-      h24(GlyphIcon, { name: "import", size: 18 }),
-      h24("span", null, h24("b", null, busy ? t2("layers.importing") : t2("layers.importVector")), h24("em", null, t2("layers.importFormats")))
+      h25(GlyphIcon, { name: "import", size: 18 }),
+      h25("span", null, h25("b", null, busy ? t2("layers.importing") : t2("layers.importVector")), h25("em", null, t2("layers.importFormats")))
     ),
-    vectorError2 ? h24("p", { className: "mv-note mv-danger" }, vectorError2) : null
+    vectorError2 ? h25("p", { className: "mv-note mv-danger" }, vectorError2) : null
   );
-  const footer = kind === "raster" ? h24(
+  const footer = kind === "raster" ? h25(
     "div",
     { className: "footer" },
-    h24("div", null),
-    h24(
+    h25("div", null),
+    h25(
       "div",
       { className: "mv-dialog-actions" },
-      h24("button", { type: "button", className: "mv-cta", onClick: onClose }, t2("btn.cancel")),
-      h24("button", { type: "button", className: "mv-cta primary", onClick: submitRaster }, t2("layers.overlayAdd"))
+      h25("button", { type: "button", className: "mv-cta", onClick: onClose }, t2("btn.cancel")),
+      h25("button", { type: "button", className: "mv-cta primary", onClick: submitRaster }, t2("layers.overlayAdd"))
     )
   ) : null;
-  return h24(
+  return h25(
     "div",
     {
       className: "mv-modal mv-add-layer-modal",
@@ -27921,15 +28880,15 @@ function AddLayerDialog({
         if (event.target === event.currentTarget) requestClose();
       }
     },
-    h24(
+    h25(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-add-layer", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId },
-      h24(
+      h25(
         "header",
         null,
         back(),
-        h24("b", { id: titleId }, kind === null ? t2("layers.addTitle") : KINDS2.find((entry2) => entry2.id === kind).title(t2)),
-        h24(
+        h25("b", { id: titleId }, kind === null ? t2("layers.addTitle") : KINDS2.find((entry2) => entry2.id === kind).title(t2)),
+        h25(
           "button",
           {
             type: "button",
@@ -27941,7 +28900,7 @@ function AddLayerDialog({
           "✕"
         )
       ),
-      h24(
+      h25(
         "div",
         { className: "body" },
         kind === null ? kindChooser() : kind === "3d" ? body3d() : kind === "raster" ? bodyRasterOnline() : bodyVector()
@@ -27952,16 +28911,16 @@ function AddLayerDialog({
 }
 
 // src/client/ui/layer-properties.js
-var import_react32 = __toESM(require("react"), 1);
-var h25 = import_react32.default.createElement;
+var import_react34 = __toESM(require("react"), 1);
+var h26 = import_react34.default.createElement;
 var TABS = ["info", "look", "data"];
 function row(label, value) {
   if (value === null || value === void 0 || value === "") return null;
-  return h25(
+  return h26(
     "div",
     { key: label, className: "mv-prop-row" },
-    h25("span", { className: "mv-prop-label" }, label),
-    h25("span", { className: "mv-prop-value", title: String(value) }, String(value))
+    h26("span", { className: "mv-prop-label" }, label),
+    h26("span", { className: "mv-prop-value", title: String(value) }, String(value))
   );
 }
 function LayerProperties({
@@ -27986,13 +28945,13 @@ function LayerProperties({
 }) {
   const open = Boolean(selection);
   const dialogRef = useDialogA11y({ open, onEscape: onClose });
-  const [tab, setTab] = import_react32.default.useState("info");
+  const [tab, setTab] = import_react34.default.useState("info");
   const propTabLabel = {
     info: t2("layers.propsTab.info"),
     look: t2("layers.propsTab.look"),
     data: t2("layers.propsTab.data")
   };
-  import_react32.default.useEffect(() => {
+  import_react34.default.useEffect(() => {
     if (open) setTab("info");
   }, [open, selection?.kind, selection?.id, selection?.index]);
   if (!open) return null;
@@ -28011,7 +28970,7 @@ function LayerProperties({
     tint = shader ? shaderEntrySummary(t2, shader) : "";
     const titleId2 = "mv-prop-title";
     const tabs = TABS.map(
-      (entry2) => h25(
+      (entry2) => h26(
         "button",
         {
           key: entry2,
@@ -28024,7 +28983,7 @@ function LayerProperties({
         propTabLabel[entry2]
       )
     );
-    const body2 = tab === "info" ? h25(
+    const body2 = tab === "info" ? h26(
       "div",
       { className: "mv-prop-body" },
       row(t2("layers.propsName"), name),
@@ -28032,15 +28991,15 @@ function LayerProperties({
       row(t2("layers.propsSource"), source),
       row(t2("layers.propsShader"), tint || t2("layers.propsShaderNone")),
       row(t2("layers.propsVisible"), layer.visible ? t2("layers.propsShown") : t2("layers.propsHidden"))
-    ) : tab === "look" ? h25(
+    ) : tab === "look" ? h26(
       "div",
       { className: "mv-prop-body" },
-      h25(
+      h26(
         "button",
         { type: "button", className: "mv-cta", onClick: () => onToggleLayer?.(layer.id) },
         layer.visible ? t2("layers.propsHide") : t2("layers.propsShow")
       ),
-      h25(
+      h26(
         "button",
         {
           type: "button",
@@ -28054,11 +29013,11 @@ function LayerProperties({
         },
         t2("layers.appearance")
       )
-    ) : h25(
+    ) : h26(
       "div",
       { className: "mv-prop-body" },
-      h25("button", { type: "button", className: "mv-cta", onClick: () => onFlyLayer?.(layer.id) }, t2("btn.flyTo")),
-      h25(
+      h26("button", { type: "button", className: "mv-cta", onClick: () => onFlyLayer?.(layer.id) }, t2("btn.flyTo")),
+      h26(
         "button",
         {
           type: "button",
@@ -28071,19 +29030,19 @@ function LayerProperties({
         t2("layers.propsHealth")
       )
     );
-    return h25(
+    return h26(
       "div",
       { className: "mv-modal mv-prop-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose?.() },
-      h25(
+      h26(
         "div",
         { ref: dialogRef, className: "mv-dialog mv-props", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId2 },
-        h25(
+        h26(
           "header",
           null,
-          h25("b", { id: titleId2 }, `${t2("layers.properties")} · ${name}`),
-          h25("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
+          h26("b", { id: titleId2 }, `${t2("layers.properties")} · ${name}`),
+          h26("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
         ),
-        h25("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
+        h26("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
         body2
       )
     );
@@ -28096,7 +29055,7 @@ function LayerProperties({
     const titleId2 = "mv-prop-title";
     const frames = hasRasterTimeline(overlay) ? resolveSourceFrames(overlay) : [];
     const tabs = TABS.map(
-      (entry2) => h25(
+      (entry2) => h26(
         "button",
         {
           key: entry2,
@@ -28109,7 +29068,7 @@ function LayerProperties({
         propTabLabel[entry2]
       )
     );
-    const body2 = tab === "info" ? h25(
+    const body2 = tab === "info" ? h26(
       "div",
       { className: "mv-prop-body" },
       row(t2("layers.propsName"), overlay.name),
@@ -28117,14 +29076,14 @@ function LayerProperties({
       row(t2("layers.propsSource"), overlay.url),
       row(t2("layers.propsFrames"), frames.length > 0 ? String(frames.length) : ""),
       row(t2("layers.propsVisible"), overlay.visible === false ? t2("layers.propsHidden") : t2("layers.propsShown"))
-    ) : tab === "look" ? h25(
+    ) : tab === "look" ? h26(
       "div",
       { className: "mv-prop-body" },
-      h25(
+      h26(
         "label",
         { className: "mv-field" },
-        h25("span", null, t2("layers.overlayOpacity")),
-        h25("input", {
+        h26("span", null, t2("layers.overlayOpacity")),
+        h26("input", {
           type: "range",
           min: 0,
           max: 100,
@@ -28132,7 +29091,7 @@ function LayerProperties({
           onChange: (event) => onOverlayOpacity?.(overlay.id, Number(event.target.value) / 100)
         })
       ),
-      h25(
+      h26(
         "button",
         {
           type: "button",
@@ -28141,11 +29100,11 @@ function LayerProperties({
         },
         overlay.visible === false ? t2("layers.propsShow") : t2("layers.propsHide")
       )
-    ) : h25(
+    ) : h26(
       "div",
       { className: "mv-prop-body" },
       row(t2("layers.propsSource"), overlay.url),
-      h25(
+      h26(
         "button",
         {
           type: "button",
@@ -28157,19 +29116,19 @@ function LayerProperties({
         t2("layers.propsCopyUrl")
       )
     );
-    return h25(
+    return h26(
       "div",
       { className: "mv-modal mv-prop-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose?.() },
-      h25(
+      h26(
         "div",
         { ref: dialogRef, className: "mv-dialog mv-props", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId2 },
-        h25(
+        h26(
           "header",
           null,
-          h25("b", { id: titleId2 }, `${t2("layers.properties")} · ${overlay.name}`),
-          h25("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
+          h26("b", { id: titleId2 }, `${t2("layers.properties")} · ${overlay.name}`),
+          h26("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
         ),
-        h25("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
+        h26("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
         body2
       )
     );
@@ -28178,13 +29137,13 @@ function LayerProperties({
   if (!overlayRow) return null;
   const features = Array.isArray(overlayDetails?.[selection.index]) ? overlayDetails[selection.index] : [];
   const titleId = "mv-prop-title-vector";
-  const body = h25(
+  const body = h26(
     "div",
     { className: "mv-prop-body" },
     row(t2("layers.propsName"), overlayRow.label),
     row(t2("layers.propsKind"), t2("layers.propsVector")),
     row(t2("layers.propsFeatures"), String(features.length)),
-    h25(
+    h26(
       "button",
       {
         type: "button",
@@ -28196,7 +29155,7 @@ function LayerProperties({
       },
       t2("btn.flyTo")
     ),
-    features.length > 0 && onSelectAgentFeature ? h25(
+    features.length > 0 && onSelectAgentFeature ? h26(
       "button",
       {
         type: "button",
@@ -28208,23 +29167,23 @@ function LayerProperties({
       },
       t2("layers.propsEditFeatures")
     ) : null,
-    onExportOverlay ? h25(
+    onExportOverlay ? h26(
       "button",
       { type: "button", className: "mv-cta", onClick: () => onExportOverlay(selection.index) },
       t2("layers.exportVector")
     ) : null
   );
-  return h25(
+  return h26(
     "div",
     { className: "mv-modal mv-prop-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose?.() },
-    h25(
+    h26(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-props", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId },
-      h25(
+      h26(
         "header",
         null,
-        h25("b", { id: titleId }, `${t2("layers.properties")} · ${overlayRow.label}`),
-        h25("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
+        h26("b", { id: titleId }, `${t2("layers.properties")} · ${overlayRow.label}`),
+        h26("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
       ),
       body
     )
@@ -28232,7 +29191,7 @@ function LayerProperties({
 }
 
 // src/client/ui/scene-dialogs.js
-var h26 = import_react33.default.createElement;
+var h27 = import_react35.default.createElement;
 function SceneDialogs({
   t: t2,
   request,
@@ -28260,10 +29219,10 @@ function SceneDialogs({
   onExportOverlay,
   onFlyAgentOverlay
 }) {
-  return h26(
-    import_react33.default.Fragment,
+  return h27(
+    import_react35.default.Fragment,
     null,
-    h26(AddLayerDialog, {
+    h27(AddLayerDialog, {
       key: "add-layer",
       t: t2,
       request,
@@ -28278,7 +29237,7 @@ function SceneDialogs({
       onOverlayAdd,
       onImportVector
     }),
-    selection ? h26(LayerProperties, {
+    selection ? h27(LayerProperties, {
       key: "layer-props",
       t: t2,
       selection,
@@ -28303,19 +29262,19 @@ function SceneDialogs({
 }
 
 // src/client/ui/right-stack.js
-var import_react57 = __toESM(require("react"), 1);
+var import_react59 = __toESM(require("react"), 1);
 
 // src/client/ui/layers-panel.js
-var import_react40 = __toESM(require("react"), 1);
+var import_react43 = __toESM(require("react"), 1);
 
 // src/client/ui/layers-entities.js
-var import_react37 = __toESM(require("react"), 1);
+var import_react40 = __toESM(require("react"), 1);
 
 // src/client/ui/layer-row.js
-var import_react34 = __toESM(require("react"), 1);
-var h27 = import_react34.default.createElement;
+var import_react36 = __toESM(require("react"), 1);
+var h28 = import_react36.default.createElement;
 function RowEye({ t: t2, visible, onToggle, disabled = false }) {
-  return h27(
+  return h28(
     "button",
     {
       type: "button",
@@ -28326,11 +29285,11 @@ function RowEye({ t: t2, visible, onToggle, disabled = false }) {
       disabled,
       onClick: disabled ? void 0 : onToggle
     },
-    h27(EyeIcon, { size: 17, off: !visible })
+    h28(EyeIcon, { size: 17, off: !visible })
   );
 }
 function RowDot({ color }) {
-  return h27("span", { className: "mv-row-dot", "aria-hidden": true, style: { background: color } });
+  return h28("span", { className: "mv-row-dot", "aria-hidden": true, style: { background: color } });
 }
 function LayerRow({
   t: t2,
@@ -28353,9 +29312,9 @@ function LayerRow({
   children = null
 }) {
   const label = title || name;
-  const moreRef = import_react34.default.useRef?.(null) ?? { current: null };
-  const [up, setUp] = import_react34.default.useState(false);
-  import_react34.default.useLayoutEffect?.(() => {
+  const moreRef = import_react36.default.useRef?.(null) ?? { current: null };
+  const [up, setUp] = import_react36.default.useState(false);
+  import_react36.default.useLayoutEffect?.(() => {
     if (!menuOpen) {
       setUp(false);
       return;
@@ -28368,7 +29327,7 @@ function LayerRow({
     const needed = 44 + (menu?.length ?? 0) * 34;
     setUp(listRect.bottom - rect.bottom < needed);
   }, [menuOpen, menu]);
-  return h27(
+  return h28(
     "div",
     {
       className: `mv-layer${off ? " off" : ""}${selected ? " selected" : ""}${menuOpen ? " menu-open" : ""}${className ? ` ${className}` : ""}`,
@@ -28381,9 +29340,9 @@ function LayerRow({
         onMenuToggle(null);
       } : void 0
     },
-    warn ? h27("span", { className: "mv-warn", title: warnTitle, "aria-label": warnTitle }, "⚠") : null,
+    warn ? h28("span", { className: "mv-warn", title: warnTitle, "aria-label": warnTitle }, "⚠") : null,
     lead,
-    h27(
+    h28(
       "span",
       {
         className: "name",
@@ -28396,11 +29355,11 @@ function LayerRow({
           onNameDoubleClick();
         } : void 0
       },
-      h27("span", { className: "mv-row-name" }, name),
-      meta ? h27("span", { className: "mv-row-meta" }, meta) : null
+      h28("span", { className: "mv-row-name" }, name),
+      meta ? h28("span", { className: "mv-row-meta" }, meta) : null
     ),
     trail,
-    menu && menu.length > 0 ? h27(
+    menu && menu.length > 0 ? h28(
       "button",
       {
         type: "button",
@@ -28417,13 +29376,13 @@ function LayerRow({
           onMenuToggle?.(menuOpen ? null : id);
         }
       },
-      h27(LayerActionIcon, { kind: "more", size: 17 })
+      h28(LayerActionIcon, { kind: "more", size: 17 })
     ) : null,
-    menu && menuOpen ? h27(
+    menu && menuOpen ? h28(
       "div",
       { className: `mv-row-menu mv-glass${up ? " up" : ""}`, role: "menu", "aria-label": t2("layers.more") },
       menu.map(
-        (item, index) => item?.sep ? h27("i", { key: item.key ?? `sep-${index}`, className: "mv-sep" }) : h27(
+        (item, index) => item?.sep ? h28("i", { key: item.key ?? `sep-${index}`, className: "mv-sep" }) : h28(
           MenuItem,
           {
             key: item.key ?? `item-${index}`,
@@ -28446,11 +29405,79 @@ function LayerRow({
 }
 
 // src/client/ui/use-row-menu.js
-var import_react35 = __toESM(require("react"), 1);
+var import_react38 = __toESM(require("react"), 1);
+
+// src/client/ui/escape-stack.js
+var import_react37 = __toESM(require("react"), 1);
+var layers = [];
+var listening = false;
+var ESCAPE_PRIORITIES = Object.freeze({
+  menu: 30,
+  floating: 20,
+  tool: 10,
+  default: 0
+});
+function isEscape(event) {
+  return event?.key === "Escape" || event?.key === "Esc";
+}
+function onKeyDown(event) {
+  if (!isEscape(event)) return;
+  if (event?.defaultPrevented) return;
+  for (let index = layers.length - 1; index >= 0; index -= 1) {
+    const layer = layers[index];
+    if (!layer || typeof layer.handler !== "function") continue;
+    if (layer.handler(event) !== false) {
+      if (typeof event?.preventDefault === "function") event.preventDefault();
+      return;
+    }
+  }
+}
+function ensureListening() {
+  if (listening || typeof document === "undefined" || typeof document.addEventListener !== "function") return;
+  document.addEventListener("keydown", onKeyDown);
+  listening = true;
+}
+function stopListening() {
+  if (!listening || typeof document === "undefined" || typeof document.removeEventListener !== "function") return;
+  document.removeEventListener("keydown", onKeyDown);
+  listening = false;
+}
+function registerEscapeLayer(handler, priority = ESCAPE_PRIORITIES.default) {
+  if (typeof handler !== "function") throw new TypeError("registerEscapeLayer(handler) needs a function");
+  const weight = Number.isFinite(priority) ? priority : ESCAPE_PRIORITIES.default;
+  const layer = { handler, priority: weight };
+  let index = layers.length;
+  while (index > 0 && layers[index - 1].priority > weight) index -= 1;
+  layers.splice(index, 0, layer);
+  ensureListening();
+  return () => {
+    const at = layers.indexOf(layer);
+    if (at >= 0) layers.splice(at, 1);
+    if (layers.length === 0) stopListening();
+  };
+}
+function useEscapeLayer(handler, active = true, priority = ESCAPE_PRIORITIES.default) {
+  const handlerRef = import_react37.default.useRef(handler);
+  handlerRef.current = handler;
+  import_react37.default.useEffect(() => {
+    if (!active) return void 0;
+    return registerEscapeLayer((event) => handlerRef.current?.(event), priority);
+  }, [active, priority]);
+}
+
+// src/client/ui/use-row-menu.js
 function useRowMenu() {
-  const [openId, setOpenId] = import_react35.default.useState(null);
-  const ref = import_react35.default.useRef(null);
-  import_react35.default.useEffect(() => {
+  const [openId, setOpenId] = import_react38.default.useState(null);
+  const ref = import_react38.default.useRef(null);
+  useEscapeLayer(
+    () => {
+      setOpenId(null);
+      return true;
+    },
+    openId !== null,
+    ESCAPE_PRIORITIES.menu
+  );
+  import_react38.default.useEffect(() => {
     if (openId === null || typeof document === "undefined") return void 0;
     const close = (event) => {
       if (!ref.current?.contains(event.target)) setOpenId(null);
@@ -28462,7 +29489,7 @@ function useRowMenu() {
 }
 
 // src/client/ui/layer-group.js
-var import_react36 = __toESM(require("react"), 1);
+var import_react39 = __toESM(require("react"), 1);
 
 // src/client/ui/panel-prefs.js
 var STORAGE_PREFIX = "mv.pref.";
@@ -28488,10 +29515,10 @@ function groupOpenKey(id) {
 }
 
 // src/client/ui/layer-group.js
-var h28 = import_react36.default.createElement;
+var h29 = import_react39.default.createElement;
 function useGroupOpen(id, fallback = true) {
-  const [open, setOpen] = import_react36.default.useState(() => readPanelFlag(groupOpenKey(id), fallback));
-  const toggle = import_react36.default.useCallback(() => {
+  const [open, setOpen] = import_react39.default.useState(() => readPanelFlag(groupOpenKey(id), fallback));
+  const toggle = import_react39.default.useCallback(() => {
     setOpen((value) => {
       writePanelFlag(groupOpenKey(id), !value);
       return !value;
@@ -28505,15 +29532,15 @@ function groupCount(rows) {
   return hidden > 0 ? `${total - hidden}/${total}` : String(total);
 }
 function LayerGroup({ t: t2, id, title, count, open, onToggle, actions, empty, hint, children }) {
-  const body = children ?? (empty ? h28("p", { className: "mv-none" }, empty) : null);
+  const body = children ?? (empty ? h29("p", { className: "mv-none" }, empty) : null);
   const toggleLabel = open ? t2("layers.groupCollapse") : t2("layers.groupExpand");
-  return h28(
+  return h29(
     "div",
     { className: `mv-lgroup${open ? " open" : ""}`, "data-group": id },
-    h28(
+    h29(
       "div",
       { className: "mv-group" },
-      h28(
+      h29(
         "button",
         {
           type: "button",
@@ -28524,19 +29551,19 @@ function LayerGroup({ t: t2, id, title, count, open, onToggle, actions, empty, h
           title: toggleLabel,
           onClick: onToggle
         },
-        h28("span", { className: `mv-group-chevron${open ? " open" : ""}`, "aria-hidden": true }, "▸"),
-        h28("span", { className: "mv-group-title" }, title),
-        count === void 0 || count === null ? null : h28("span", { className: "mv-group-count" }, `· ${count}`)
+        h29("span", { className: `mv-group-chevron${open ? " open" : ""}`, "aria-hidden": true }, "▸"),
+        h29("span", { className: "mv-group-title" }, title),
+        count === void 0 || count === null ? null : h29("span", { className: "mv-group-count" }, `· ${count}`)
       ),
-      actions ? h28("div", { className: "mv-group-actions" }, actions) : null
+      actions ? h29("div", { className: "mv-group-actions" }, actions) : null
     ),
-    hint ? h28("p", { className: "mv-note mv-lgroup-hint" }, hint) : null,
-    open ? h28("div", { id: `mv-lgroup-body-${id}`, className: "mv-lgroup-body" }, body) : null
+    hint ? h29("p", { className: "mv-note mv-lgroup-hint" }, hint) : null,
+    open ? h29("div", { id: `mv-lgroup-body-${id}`, className: "mv-lgroup-body" }, body) : null
   );
 }
 
 // src/client/ui/layers-entities.js
-var h29 = import_react37.default.createElement;
+var h30 = import_react40.default.createElement;
 function splitEntityRows(agentOverlays) {
   const rows = Array.isArray(agentOverlays) ? agentOverlays : [];
   return {
@@ -28577,7 +29604,7 @@ function LayersEntities({
   onToggleOverlayVisible
 }) {
   const rowMenu = useRowMenu();
-  const [expanded, setExpanded] = import_react37.default.useState({});
+  const [expanded, setExpanded] = import_react40.default.useState({});
   const [openAnnotations, toggleAnnotations] = useGroupOpen("annotations");
   const [openMeasurements, toggleMeasurements] = useGroupOpen("measurements");
   const [openContent, toggleContent] = useGroupOpen("content");
@@ -28595,7 +29622,7 @@ function LayersEntities({
     const presets = Array.isArray(shader?.preset) ? shader.preset : shader?.preset ? [shader.preset] : [];
     return presets.map((preset) => t2(`shader.preset.${preset}`)).join(" + ");
   };
-  const flyButton = (row2) => onFlyAgentOverlay ? h29(
+  const flyButton = (row2) => onFlyAgentOverlay ? h30(
     "button",
     {
       type: "button",
@@ -28604,14 +29631,14 @@ function LayersEntities({
       "aria-label": t2("btn.flyTo"),
       onClick: () => onFlyAgentOverlay(row2.kind, row2.index)
     },
-    h29(LayerActionIcon, { kind: "locate", size: 15 })
+    h30(LayerActionIcon, { kind: "locate", size: 15 })
   ) : null;
-  const rowEye = (row2) => onToggleOverlayVisible ? h29(RowEye, {
+  const rowEye = (row2) => onToggleOverlayVisible ? h30(RowEye, {
     t: t2,
     visible: row2.hidden !== true,
     onToggle: () => onToggleOverlayVisible(row2.kind, row2.index, row2.hidden === true)
   }) : null;
-  const clearButton = (label, count, disabled, onClick) => h29(
+  const clearButton = (label, count, disabled, onClick) => h30(
     "button",
     {
       type: "button",
@@ -28621,12 +29648,12 @@ function LayersEntities({
       disabled,
       onClick: disabled ? void 0 : onClick
     },
-    h29(LayerActionIcon, { kind: "delete", size: 17 })
+    h30(LayerActionIcon, { kind: "delete", size: 17 })
   );
-  const action = (icon, label, onClick, disabled = false) => h29(
+  const action = (icon, label, onClick, disabled = false) => h30(
     "button",
     { type: "button", className: "mv-icon-btn", title: label, "aria-label": label, disabled, onClick: disabled ? void 0 : onClick },
-    h29(GlyphIcon, { name: icon, size: 17 })
+    h30(GlyphIcon, { name: icon, size: 17 })
   );
   const annotationRow = (row2) => {
     const features = featureList(row2);
@@ -28658,20 +29685,20 @@ function LayersEntities({
       { key: "sep", sep: true },
       { key: "remove", label: t2("layers.removeFromScene"), danger: true, onClick: () => onRemoveAgentOverlay?.(row2.kind, row2.index) }
     ].filter(Boolean);
-    return h29(
+    return h30(
       "div",
       { key: row2.id, className: "mv-lgroup-item" },
-      h29(LayerRow, {
+      h30(LayerRow, {
         t: t2,
         id: rowId(row2),
         name: row2.label,
         meta: row2.detail,
         off: row2.hidden === true,
-        lead: h29(
-          import_react37.default.Fragment,
+        lead: h30(
+          import_react40.default.Fragment,
           null,
           rowEye(row2),
-          hasFeatures ? h29(
+          hasFeatures ? h30(
             "button",
             {
               type: "button",
@@ -28683,12 +29710,12 @@ function LayersEntities({
             },
             isOpen ? "▾" : "▸"
           ) : null,
-          h29(RowDot, { color: dotColor(row2) })
+          h30(RowDot, { color: dotColor(row2) })
         ),
-        trail: h29(
-          import_react37.default.Fragment,
+        trail: h30(
+          import_react40.default.Fragment,
           null,
-          canExtrude ? h29(
+          canExtrude ? h30(
             "button",
             {
               type: "button",
@@ -28707,14 +29734,14 @@ function LayersEntities({
         onMenuToggle: rowMenu.setOpenId,
         onNameClick: () => onFlyAgentOverlay?.(row2.kind, row2.index)
       }),
-      features.length > 0 && isOpen ? h29(
+      features.length > 0 && isOpen ? h30(
         "div",
         { className: "mv-overlay-features" },
         ...features.map(
-          (feat) => h29(
+          (feat) => h30(
             "div",
             { key: feat.featureId || `${row2.id}-${feat.featureIndex}`, className: "mv-overlay-feature" },
-            h29(
+            h30(
               "button",
               {
                 type: "button",
@@ -28722,20 +29749,20 @@ function LayersEntities({
                 title: t2("layers.featureSelectHint"),
                 onClick: () => onSelectAgentFeature?.(row2.index, feat.featureIndex)
               },
-              h29("span", {
+              h30("span", {
                 className: "mv-overlay-feature-dot",
                 "aria-hidden": true,
                 style: { background: VECTOR_COLORS[feat.style] ?? VECTOR_COLORS.accent }
               }),
-              h29("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
-              feat.heightM != null ? h29(
+              h30("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
+              feat.heightM != null ? h30(
                 "span",
                 { className: "mv-overlay-feature-meta" },
                 `≈${Math.round(feat.heightM)}m${feat.estFloors != null ? `/${t2("parse.floors", { n: feat.estFloors })}` : ""}`
               ) : null,
-              h29("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
+              h30("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
             ),
-            onFlyAgentFeature ? h29(
+            onFlyAgentFeature ? h30(
               "button",
               {
                 type: "button",
@@ -28744,9 +29771,9 @@ function LayersEntities({
                 "aria-label": t2("btn.flyTo"),
                 onClick: () => onFlyAgentFeature(row2.index, feat.featureIndex)
               },
-              h29(LayerActionIcon, { kind: "locate", size: 15 })
+              h30(LayerActionIcon, { kind: "locate", size: 15 })
             ) : null,
-            onRemoveAgentFeature ? h29(
+            onRemoveAgentFeature ? h30(
               "button",
               {
                 type: "button",
@@ -28755,25 +29782,25 @@ function LayersEntities({
                 "aria-label": t2("btn.delete"),
                 onClick: () => onRemoveAgentFeature(row2.index, feat.featureIndex)
               },
-              h29(LayerActionIcon, { kind: "delete", size: 15 })
+              h30(LayerActionIcon, { kind: "delete", size: 15 })
             ) : null
           )
         )
       ) : null
     );
   };
-  const measureRow = (row2) => h29(LayerRow, {
+  const measureRow = (row2) => h30(LayerRow, {
     key: row2.id,
     t: t2,
     id: rowId(row2),
     name: row2.label,
     meta: row2.detail,
     off: row2.hidden === true,
-    lead: h29(
-      import_react37.default.Fragment,
+    lead: h30(
+      import_react40.default.Fragment,
       null,
       rowEye(row2),
-      h29(RowDot, { color: VECTOR_COLORS.accent })
+      h30(RowDot, { color: VECTOR_COLORS.accent })
     ),
     trail: flyButton(row2),
     menu: [
@@ -28784,6 +29811,10 @@ function LayersEntities({
         checked: row2.hidden !== true,
         onClick: () => onToggleOverlayVisible(row2.kind, row2.index, row2.hidden === true)
       } : null,
+      // B5: layer properties were reachable only by double-clicking the name —
+      // a hidden gesture with no touch or keyboard equivalent. The row menu now
+      // carries the same action.
+      onOpenLayerProperties ? { key: "props", label: t2("layers.properties"), onClick: () => onOpenLayerProperties({ kind: "vector", index: row2.index }) } : null,
       { key: "sep", sep: true },
       { key: "remove", label: t2("layers.removeFromScene"), danger: true, onClick: () => onRemoveAgentOverlay?.(row2.kind, row2.index) }
     ].filter(Boolean),
@@ -28797,7 +29828,7 @@ function LayersEntities({
     const is3dgs = layer.kind === "3dgs";
     const summary = shader ? shaderEntrySummary(t2, shader) : "";
     const swipeOn = (swipeState?.kind === "3d" || swipeState?.kind === "split") && swipeState?.id === layer.id || swipeState?.kind === "pair" && (swipeState?.leftId === layer.id || swipeState?.rightId === layer.id);
-    return h29(LayerRow, {
+    return h30(LayerRow, {
       key: layer.id,
       t: t2,
       id: `layer-${layer.id}`,
@@ -28808,15 +29839,15 @@ function LayersEntities({
       warnTitle: t2("layers.georefWarning"),
       off: !layer.visible,
       className: shader ? "has-shader" : "",
-      lead: h29(RowEye, {
+      lead: h30(RowEye, {
         t: t2,
         visible: layer.visible,
         onToggle: () => onToggleLayer(layer.id)
       }),
-      trail: h29(
-        import_react37.default.Fragment,
+      trail: h30(
+        import_react40.default.Fragment,
         null,
-        h29(
+        h30(
           "button",
           {
             type: "button",
@@ -28829,9 +29860,9 @@ function LayersEntities({
               onEditLayerShader(layer, shader);
             }
           },
-          h29(LayerActionIcon, { kind: "shader", size: 17 })
+          h30(LayerActionIcon, { kind: "shader", size: 17 })
         ),
-        h29(
+        h30(
           "button",
           {
             type: "button",
@@ -28840,7 +29871,7 @@ function LayersEntities({
             "aria-label": t2("btn.flyTo"),
             onClick: () => onFlyLayer(layer.id)
           },
-          h29(LayerActionIcon, { kind: "locate", size: 17 })
+          h30(LayerActionIcon, { kind: "locate", size: 17 })
         )
       ),
       menu: [
@@ -28866,7 +29897,7 @@ function LayersEntities({
   const overlayGroupEye = (rows) => {
     const anyVisible = rows.some((row2) => row2.hidden !== true);
     const disabled = rows.length === 0 || !onToggleOverlayVisible;
-    return h29(RowEye, {
+    return h30(RowEye, {
       t: t2,
       visible: rows.length === 0 ? true : anyVisible,
       disabled,
@@ -28882,7 +29913,7 @@ function LayersEntities({
   };
   const contentLayers = Array.isArray(layers2) ? layers2 : [];
   const anyContentVisible = contentLayers.some((layer) => layer.visible !== false);
-  const contentGroupEye = h29(RowEye, {
+  const contentGroupEye = h30(RowEye, {
     t: t2,
     visible: contentLayers.length === 0 ? true : anyContentVisible,
     disabled: contentLayers.length === 0 || !onToggleLayer,
@@ -28895,10 +29926,10 @@ function LayersEntities({
       }
     }
   });
-  return h29(
+  return h30(
     "div",
     { key: "list-3d", className: "mv-layer-list", ref: rowMenu.ref },
-    h29(
+    h30(
       LayerGroup,
       {
         t: t2,
@@ -28907,8 +29938,8 @@ function LayersEntities({
         count: groupCount(annotations),
         open: openAnnotations,
         onToggle: toggleAnnotations,
-        actions: h29(
-          import_react37.default.Fragment,
+        actions: h30(
+          import_react40.default.Fragment,
           null,
           overlayGroupEye(annotations),
           onQuickAnnotate ? action("pen", t2("annotation.quickDraw"), onQuickAnnotate) : null,
@@ -28918,7 +29949,7 @@ function LayersEntities({
       },
       annotations.length > 0 ? annotations.map(annotationRow) : null
     ),
-    h29(
+    h30(
       LayerGroup,
       {
         t: t2,
@@ -28927,8 +29958,8 @@ function LayersEntities({
         count: groupCount(measurements),
         open: openMeasurements,
         onToggle: toggleMeasurements,
-        actions: h29(
-          import_react37.default.Fragment,
+        actions: h30(
+          import_react40.default.Fragment,
           null,
           overlayGroupEye(measurements),
           onOpenMeasure ? action("ruler", t2("btn.measure"), onOpenMeasure) : null,
@@ -28938,7 +29969,7 @@ function LayersEntities({
       },
       measurements.length > 0 ? measurements.map(measureRow) : null
     ),
-    h29(
+    h30(
       LayerGroup,
       {
         t: t2,
@@ -28947,8 +29978,8 @@ function LayersEntities({
         count: groupCount(contentLayers),
         open: openContent,
         onToggle: toggleContent,
-        actions: h29(
-          import_react37.default.Fragment,
+        actions: h30(
+          import_react40.default.Fragment,
           null,
           contentGroupEye,
           contentLayers.length > 0 ? action("frame", t2("layers.frameAll"), onFrameAll) : null,
@@ -28962,37 +29993,56 @@ function LayersEntities({
 }
 
 // src/client/ui/layers-surface.js
-var import_react39 = __toESM(require("react"), 1);
+var import_react42 = __toESM(require("react"), 1);
 
 // src/client/ui/raster-timeline.js
-var import_react38 = __toESM(require("react"), 1);
-var h30 = import_react38.default.createElement;
+var import_react41 = __toESM(require("react"), 1);
+var h31 = import_react41.default.createElement;
 var PLAYBACK_SPEEDS = [
   { label: "0.5×", ms: 2e3 },
   { label: "1×", ms: 1e3 },
   { label: "2×", ms: 500 }
 ];
+function rasterPlaybackRunning({ playing, hidden, disabled, frameCount }) {
+  return playing === true && hidden !== true && disabled !== true && (Number(frameCount) || 0) >= 2;
+}
+function nextRasterFrameIndex(index, total) {
+  const count = Math.max(1, Math.round(Number(total) || 0));
+  const base = (Math.round(Number(index) || 0) % count + count) % count;
+  return (base + 1) % count;
+}
+function useDocumentHidden() {
+  const [hidden, setHidden] = import_react41.default.useState(false);
+  import_react41.default.useEffect(() => {
+    if (typeof document === "undefined" || typeof document.addEventListener !== "function") return void 0;
+    const sync = () => setHidden(document.visibilityState === "hidden");
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+  return hidden;
+}
 function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSelectFrame }) {
-  const frames = import_react38.default.useMemo(() => resolveSourceFrames(source), [source]);
-  const [playing, setPlaying] = import_react38.default.useState(false);
-  const [speedIdx, setSpeedIdx] = import_react38.default.useState(1);
+  const frames = import_react41.default.useMemo(() => resolveSourceFrames(source), [source]);
+  const [playing, setPlaying] = import_react41.default.useState(false);
+  const [speedIdx, setSpeedIdx] = import_react41.default.useState(1);
+  const hidden = useDocumentHidden();
   const current2 = clampFrameIndex(frameIndex, frames);
-  const currentRef = import_react38.default.useRef(current2);
+  const currentRef = import_react41.default.useRef(current2);
   currentRef.current = current2;
-  const selectRef = import_react38.default.useRef(onSelectFrame);
+  const selectRef = import_react41.default.useRef(onSelectFrame);
   selectRef.current = onSelectFrame;
-  import_react38.default.useEffect(() => {
+  import_react41.default.useEffect(() => {
     if ((disabled || frames.length < 2) && playing) setPlaying(false);
   }, [disabled, frames.length, playing]);
-  import_react38.default.useEffect(() => {
-    if (!playing || disabled || frames.length < 2) return void 0;
+  import_react41.default.useEffect(() => {
+    if (!rasterPlaybackRunning({ playing, hidden, disabled, frameCount: frames.length })) return void 0;
     const intervalMs = PLAYBACK_SPEEDS[speedIdx]?.ms ?? 1e3;
     const timer = setInterval(() => {
-      const next = (currentRef.current + 1) % frames.length;
-      selectRef.current?.(source.id, next);
+      selectRef.current?.(source.id, nextRasterFrameIndex(currentRef.current, frames.length));
     }, intervalMs);
     return () => clearInterval(timer);
-  }, [playing, disabled, frames.length, speedIdx, source?.id]);
+  }, [playing, hidden, disabled, frames.length, speedIdx, source?.id]);
   if (frames.length < 2) return null;
   const active = frames[current2];
   const first = frames[0];
@@ -29004,7 +30054,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
     const next = (current2 + delta + frames.length) % frames.length;
     onSelectFrame?.(source.id, next);
   };
-  return h30(
+  return h31(
     "div",
     {
       className: `mv-rtime${disabled ? " dim" : ""}`,
@@ -29012,19 +30062,19 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
       role: "region",
       "aria-label": t2("rasterTime.sliderLabel", { name: source.name })
     },
-    h30(
+    h31(
       "div",
       { className: "mv-rtime-head" },
-      h30("span", { className: "mv-rtime-tag" }, t2("rasterTime.title")),
-      h30(
+      h31("span", { className: "mv-rtime-tag" }, t2("rasterTime.title")),
+      h31(
         "span",
         { className: "mv-rtime-current", title: valueText },
-        h30("span", { className: "mv-rtime-label" }, active.label),
-        showDate ? h30("span", { className: "mv-rtime-date" }, active.time) : null
+        h31("span", { className: "mv-rtime-label" }, active.label),
+        showDate ? h31("span", { className: "mv-rtime-date" }, active.time) : null
       ),
-      h30("span", { className: "mv-rtime-count" }, `${current2 + 1}/${frames.length}`)
+      h31("span", { className: "mv-rtime-count" }, `${current2 + 1}/${frames.length}`)
     ),
-    h30("input", {
+    h31("input", {
       type: "range",
       className: "mv-rtime-range",
       min: 0,
@@ -29043,16 +30093,16 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         onSelectFrame?.(source.id, Number(event.target.value));
       }
     }),
-    h30(
+    h31(
       "div",
       { className: "mv-rtime-bounds", "aria-hidden": true },
-      h30("span", null, first.time || first.label),
-      h30("span", null, last.time || last.label)
+      h31("span", null, first.time || first.label),
+      h31("span", null, last.time || last.label)
     ),
-    h30(
+    h31(
       "div",
       { className: "mv-rtime-controls" },
-      h30(
+      h31(
         "button",
         {
           type: "button",
@@ -29063,7 +30113,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         },
         "⏮"
       ),
-      h30(
+      h31(
         "button",
         {
           type: "button",
@@ -29074,7 +30124,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         },
         playing ? `⏸ ${t2("rasterTime.pause")}` : `▶ ${t2("rasterTime.play")}`
       ),
-      h30(
+      h31(
         "button",
         {
           type: "button",
@@ -29085,7 +30135,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         },
         "⏭"
       ),
-      h30(
+      h31(
         "button",
         {
           type: "button",
@@ -29101,8 +30151,50 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
 }
 
 // src/client/ui/layers-surface.js
-var h31 = import_react39.default.createElement;
+var h32 = import_react42.default.createElement;
 var OVERLAY_KIND_LABEL = { wms: "WMS", xyz: "XYZ", arcgis: "ArcGIS" };
+var SWITCH_PENDING_MS = 8e3;
+var OFF_TARGET = "__off__";
+function useSwitchPending({ onSelectImagery, onSelectTerrain, imageryActive, terrainActive }) {
+  const [pending, setPending] = import_react42.default.useState({ imagery: null, terrain: null });
+  const mark = (kind, id) => setPending((cur) => cur[kind] === id ? cur : { ...cur, [kind]: id });
+  const pickImagery = (id) => {
+    mark("imagery", id == null ? OFF_TARGET : id);
+    onSelectImagery?.(id);
+  };
+  const pickTerrain = (id) => {
+    mark("terrain", id == null ? OFF_TARGET : id);
+    onSelectTerrain?.(id);
+  };
+  import_react42.default.useEffect(() => {
+    setPending((cur) => cur.imagery == null ? cur : { ...cur, imagery: null });
+  }, [imageryActive]);
+  import_react42.default.useEffect(() => {
+    setPending((cur) => cur.terrain == null ? cur : { ...cur, terrain: null });
+  }, [terrainActive]);
+  import_react42.default.useEffect(() => {
+    if (pending.imagery == null && pending.terrain == null) return void 0;
+    const timer = globalThis.setTimeout?.(() => setPending({ imagery: null, terrain: null }), SWITCH_PENDING_MS);
+    return () => globalThis.clearTimeout?.(timer);
+  }, [pending.imagery, pending.terrain]);
+  return { pending, pickImagery, pickTerrain };
+}
+function choiceRow(key, label, active, onClick, busy = false) {
+  return h32(
+    "button",
+    {
+      key,
+      type: "button",
+      className: `mv-layer mv-choice${active ? " on" : ""}${busy ? " is-pending" : ""}`,
+      "aria-pressed": active,
+      "aria-busy": busy || void 0,
+      onClick
+    },
+    h32("span", { className: "name" }, h32("span", { className: "mv-row-name" }, label)),
+    h32("span", { className: "tick", "aria-hidden": true }, active ? "✓" : ""),
+    busy ? h32("span", { className: "mv-btn-dot is-busy", "aria-hidden": true }) : null
+  );
+}
 function LayersSurface({
   t: t2,
   config,
@@ -29140,7 +30232,7 @@ function LayersSurface({
   onAddLayer
 }) {
   const rowMenu = useRowMenu();
-  const [expanded, setExpanded] = import_react39.default.useState({});
+  const [expanded, setExpanded] = import_react42.default.useState({});
   const [openVector, toggleVector] = useGroupOpen("vector");
   const [openRaster, toggleRaster] = useGroupOpen("raster");
   const [openImagery, toggleImagery] = useGroupOpen("imagery", false);
@@ -29153,13 +30245,13 @@ function LayersSurface({
   const imagerySummary = settings?.imagery == null ? t2("layers.imageryNone") : activeImagerySource?.name ?? String(settings.imagery);
   const activeTerrainSource = terrainActive == null ? null : terrainSources.find((source) => source.id === terrainActive) ?? null;
   const terrainSummary = terrainActive == null ? t2("layers.terrainNone") : activeTerrainSource?.name ?? String(terrainActive);
-  const lastImageryRef = import_react39.default.useRef?.(null) ?? { current: null };
-  const lastTerrainRef = import_react39.default.useRef?.(null) ?? { current: null };
+  const lastImageryRef = import_react42.default.useRef?.(null) ?? { current: null };
+  const lastTerrainRef = import_react42.default.useRef?.(null) ?? { current: null };
   if (settings?.imagery != null) lastImageryRef.current = settings.imagery;
   if (terrainActive != null) lastTerrainRef.current = terrainActive;
   else if (settings?.terrain != null) lastTerrainRef.current = settings.terrain;
   const anyImportsVisible = imports.some((row2) => row2.hidden !== true);
-  const vectorGroupEye = h31(RowEye, {
+  const vectorGroupEye = h32(RowEye, {
     t: t2,
     visible: imports.length === 0 ? true : anyImportsVisible,
     disabled: imports.length === 0 || !onToggleOverlayVisible,
@@ -29173,7 +30265,7 @@ function LayersSurface({
     }
   });
   const anyRasterVisible = overlays.some((overlay) => overlay.visible !== false);
-  const rasterGroupEye = h31(RowEye, {
+  const rasterGroupEye = h32(RowEye, {
     t: t2,
     visible: overlays.length === 0 ? true : anyRasterVisible,
     disabled: overlays.length === 0 || !onOverlayVisible,
@@ -29186,48 +30278,48 @@ function LayersSurface({
       }
     }
   });
+  const { pending, pickImagery, pickTerrain } = useSwitchPending({
+    onSelectImagery,
+    onSelectTerrain,
+    imageryActive: settings?.imagery,
+    terrainActive
+  });
   const imageryVisible = settings?.imagery != null;
   const fallbackImageryId = lastImageryRef.current ?? imagerySources[0]?.id ?? null;
-  const imageryGroupEye = h31(RowEye, {
+  const imageryGroupEye = h32(RowEye, {
     t: t2,
     visible: imageryVisible,
     disabled: !onSelectImagery || !imageryVisible && fallbackImageryId === null,
     onToggle: () => {
       if (imageryVisible) {
         lastImageryRef.current = settings.imagery;
-        onSelectImagery?.(null);
+        pickImagery(null);
       } else if (fallbackImageryId !== null) {
-        onSelectImagery?.(fallbackImageryId);
+        pickImagery(fallbackImageryId);
       }
     }
   });
   const terrainVisible = terrainActive !== null && terrainActive !== void 0;
   const fallbackTerrainId = lastTerrainRef.current ?? terrainSources[0]?.id ?? null;
-  const terrainGroupEye = h31(RowEye, {
+  const terrainGroupEye = h32(RowEye, {
     t: t2,
     visible: terrainVisible,
     disabled: !onSelectTerrain || !terrainVisible && fallbackTerrainId === null,
     onToggle: () => {
       if (terrainVisible) {
         lastTerrainRef.current = terrainActive;
-        onSelectTerrain?.(null);
+        pickTerrain(null);
       } else if (fallbackTerrainId !== null) {
-        onSelectTerrain?.(fallbackTerrainId);
+        pickTerrain(fallbackTerrainId);
       }
     }
   });
-  const radioRow = (key, label, active, onClick) => h31(
-    "button",
-    { key, type: "button", className: `mv-layer mv-choice${active ? " on" : ""}`, "aria-pressed": active, onClick },
-    h31("span", { className: "name" }, h31("span", { className: "mv-row-name" }, label)),
-    h31("span", { className: "tick", "aria-hidden": true }, active ? "✓" : "")
-  );
-  const action = (icon, label, onClick, disabled = false) => h31(
+  const action = (icon, label, onClick, disabled = false) => h32(
     "button",
     { type: "button", className: "mv-icon-btn", title: label, "aria-label": label, disabled, onClick: disabled ? void 0 : onClick },
-    h31(GlyphIcon, { name: icon, size: 17 })
+    h32(GlyphIcon, { name: icon, size: 17 })
   );
-  const clearButton = (label, count, onClick) => h31(
+  const clearButton = (label, count, onClick) => h32(
     "button",
     {
       type: "button",
@@ -29237,16 +30329,16 @@ function LayersSurface({
       disabled: count === 0,
       onClick: count === 0 ? void 0 : onClick
     },
-    h31(LayerActionIcon, { kind: "delete", size: 17 })
+    h32(LayerActionIcon, { kind: "delete", size: 17 })
   );
   const featureCount = (row2) => {
     const features = Array.isArray(overlayDetails?.[row2.index]) ? overlayDetails[row2.index] : [];
     return features.length;
   };
-  const featureRow = (row2, feat) => h31(
+  const featureRow = (row2, feat) => h32(
     "div",
     { key: feat.featureId || `${row2.id}-${feat.featureIndex}`, className: "mv-overlay-feature" },
-    h31(
+    h32(
       "button",
       {
         type: "button",
@@ -29254,15 +30346,15 @@ function LayersSurface({
         title: t2("layers.featureSelectHint"),
         onClick: () => onSelectAgentFeature?.(row2.index, feat.featureIndex)
       },
-      h31("span", {
+      h32("span", {
         className: "mv-overlay-feature-dot",
         "aria-hidden": true,
         style: { background: VECTOR_COLORS[feat.style] ?? VECTOR_COLORS.accent }
       }),
-      h31("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
-      h31("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
+      h32("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
+      h32("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
     ),
-    onFlyAgentFeature ? h31(
+    onFlyAgentFeature ? h32(
       "button",
       {
         type: "button",
@@ -29271,9 +30363,9 @@ function LayersSurface({
         "aria-label": t2("btn.flyTo"),
         onClick: () => onFlyAgentFeature(row2.index, feat.featureIndex)
       },
-      h31(LayerActionIcon, { kind: "locate", size: 17 })
+      h32(LayerActionIcon, { kind: "locate", size: 17 })
     ) : null,
-    onRemoveAgentFeature ? h31(
+    onRemoveAgentFeature ? h32(
       "button",
       {
         type: "button",
@@ -29282,7 +30374,7 @@ function LayersSurface({
         "aria-label": t2("btn.delete"),
         onClick: () => onRemoveAgentFeature(row2.index, feat.featureIndex)
       },
-      h31(LayerActionIcon, { kind: "delete", size: 15 })
+      h32(LayerActionIcon, { kind: "delete", size: 15 })
     ) : null
   );
   const importRow = (row2) => {
@@ -29291,24 +30383,24 @@ function LayersSurface({
     const isOpen = Boolean(expanded[`import-${row2.id}`]);
     const color = VECTOR_COLORS[features[0]?.style] ?? VECTOR_COLORS.accent;
     const rowId = `import-${row2.id}`;
-    return h31(
+    return h32(
       "div",
       { key: row2.id, className: "mv-lgroup-item" },
-      h31(LayerRow, {
+      h32(LayerRow, {
         t: t2,
         id: rowId,
         name: row2.label,
         meta: count > 0 ? `${count} ${t2("layers.propsFeaturesUnit")}` : row2.detail,
         off: row2.hidden === true,
-        lead: h31(
-          import_react39.default.Fragment,
+        lead: h32(
+          import_react42.default.Fragment,
           null,
-          h31(RowEye, {
+          h32(RowEye, {
             t: t2,
             visible: row2.hidden !== true,
             onToggle: () => onToggleOverlayVisible?.(row2.kind, row2.index, row2.hidden === true)
           }),
-          features.length > 0 ? h31(
+          features.length > 0 ? h32(
             "button",
             {
               type: "button",
@@ -29320,9 +30412,9 @@ function LayersSurface({
             },
             isOpen ? "▾" : "▸"
           ) : null,
-          h31(RowDot, { color })
+          h32(RowDot, { color })
         ),
-        trail: onFlyAgentOverlay ? h31(
+        trail: onFlyAgentOverlay ? h32(
           "button",
           {
             type: "button",
@@ -29331,7 +30423,7 @@ function LayersSurface({
             "aria-label": t2("btn.flyTo"),
             onClick: () => onFlyAgentOverlay?.(row2.kind, row2.index)
           },
-          h31(LayerActionIcon, { kind: "locate", size: 17 })
+          h32(LayerActionIcon, { kind: "locate", size: 17 })
         ) : null,
         menu: [
           { key: "fly", label: t2("btn.flyTo"), onClick: () => onFlyAgentOverlay?.(row2.kind, row2.index) },
@@ -29351,7 +30443,7 @@ function LayersSurface({
         onNameClick: () => onFlyAgentOverlay?.(row2.kind, row2.index),
         onNameDoubleClick: () => onOpenLayerProperties?.({ kind: "vector", index: row2.index })
       }),
-      features.length > 0 && isOpen ? h31(
+      features.length > 0 && isOpen ? h32(
         "div",
         { className: "mv-overlay-features" },
         ...features.map((feat) => featureRow(row2, feat))
@@ -29362,25 +30454,25 @@ function LayersSurface({
     const percent = Math.round((overlay.opacity ?? 1) * 100);
     const swipeOn = swipeState?.kind === "raster" && swipeState?.id === overlay.id;
     const kid = `raster-${overlay.id}`;
-    return h31(
+    return h32(
       "div",
       { key: overlay.id, className: "mv-lgroup-item" },
-      h31(LayerRow, {
+      h32(LayerRow, {
         t: t2,
         id: kid,
         name: overlay.name,
         meta: `${OVERLAY_KIND_LABEL[overlay.type] ?? String(overlay.type).toUpperCase()} · ${percent}%${hasRasterTimeline(overlay) ? ` · ${t2("rasterTime.badge")}` : ""}`,
         title: overlay.url,
         off: overlay.visible === false,
-        lead: h31(RowEye, {
+        lead: h32(RowEye, {
           t: t2,
           visible: overlay.visible !== false,
           onToggle: () => onOverlayVisible?.(overlay.id, overlay.visible === false)
         }),
-        trail: h31(
-          import_react39.default.Fragment,
+        trail: h32(
+          import_react42.default.Fragment,
           null,
-          h31(
+          h32(
             "button",
             {
               type: "button",
@@ -29390,9 +30482,9 @@ function LayersSurface({
               disabled: index === 0,
               onClick: index === 0 ? void 0 : () => onOverlayMove?.(overlay.id, -1)
             },
-            h31(LayerActionIcon, { kind: "up", size: 14 })
+            h32(LayerActionIcon, { kind: "up", size: 14 })
           ),
-          h31(
+          h32(
             "button",
             {
               type: "button",
@@ -29402,7 +30494,7 @@ function LayersSurface({
               disabled: index === overlays.length - 1,
               onClick: index === overlays.length - 1 ? void 0 : () => onOverlayMove?.(overlay.id, 1)
             },
-            h31(LayerActionIcon, { kind: "down", size: 14 })
+            h32(LayerActionIcon, { kind: "down", size: 14 })
           )
         ),
         menu: [
@@ -29422,7 +30514,7 @@ function LayersSurface({
         menuOpen: rowMenu.openId === kid,
         onMenuToggle: rowMenu.setOpenId
       }),
-      hasRasterTimeline(overlay) ? h31(RasterTimeline, {
+      hasRasterTimeline(overlay) ? h32(RasterTimeline, {
         t: t2,
         source: overlay,
         frameIndex: rasterFrames?.[overlay.id] ?? 0,
@@ -29431,10 +30523,10 @@ function LayersSurface({
       }) : null
     );
   };
-  return h31(
+  return h32(
     "div",
     { key: "list-surface", className: "mv-layer-list", ref: rowMenu.ref },
-    h31(
+    h32(
       LayerGroup,
       {
         t: t2,
@@ -29443,12 +30535,12 @@ function LayersSurface({
         count: groupCount(imports),
         open: openVector,
         onToggle: toggleVector,
-        actions: h31(
-          import_react39.default.Fragment,
+        actions: h32(
+          import_react42.default.Fragment,
           null,
           vectorGroupEye,
           onAddLayer ? action("import", t2("layers.importVector"), () => onAddLayer("vector")) : null,
-          vectorExport ? h31(
+          vectorExport ? h32(
             "button",
             {
               type: "button",
@@ -29466,7 +30558,7 @@ function LayersSurface({
       },
       imports.length > 0 ? imports.map(importRow) : null
     ),
-    h31(
+    h32(
       LayerGroup,
       {
         t: t2,
@@ -29475,8 +30567,8 @@ function LayersSurface({
         count: groupCount(overlays),
         open: openRaster,
         onToggle: toggleRaster,
-        actions: h31(
-          import_react39.default.Fragment,
+        actions: h32(
+          import_react42.default.Fragment,
           null,
           rasterGroupEye,
           onAddLayer ? action("add", t2("layers.addLayer"), () => onAddLayer("raster")) : null
@@ -29485,7 +30577,7 @@ function LayersSurface({
       },
       overlays.length > 0 ? overlays.map(overlayRow) : null
     ),
-    h31(
+    h32(
       LayerGroup,
       {
         t: t2,
@@ -29497,25 +30589,25 @@ function LayersSurface({
         actions: imageryGroupEye,
         hint: openImagery ? null : `${t2("layers.imageryCurrent")} ${imagerySummary}`
       },
-      h31(
-        import_react39.default.Fragment,
+      h32(
+        import_react42.default.Fragment,
         null,
-        radioRow("i-off", t2("menu.none"), settings?.imagery == null, () => onSelectImagery(null)),
+        choiceRow("i-off", t2("menu.none"), settings?.imagery == null, () => pickImagery(null), pending.imagery === OFF_TARGET),
         imagerySources.map(
-          (source) => radioRow(`i-${source.id}`, source.name, settings?.imagery === source.id, () => onSelectImagery(source.id))
+          (source) => choiceRow(`i-${source.id}`, source.name, settings?.imagery === source.id, () => pickImagery(source.id), pending.imagery === source.id)
         ),
-        h31("p", { className: "mv-none mv-imagery-hint" }, t2("layers.imageryCoverageHint"))
+        h32("p", { className: "mv-none mv-imagery-hint" }, t2("layers.imageryCoverageHint"))
       )
     ),
     // The active multi-period basemap keeps its timeline outside the fold: frame
     // switching is the reason the layer exists, not a detail of its group.
-    activeImagerySource && hasRasterTimeline(activeImagerySource) ? h31(RasterTimeline, {
+    activeImagerySource && hasRasterTimeline(activeImagerySource) ? h32(RasterTimeline, {
       t: t2,
       source: activeImagerySource,
       frameIndex: rasterFrames?.[activeImagerySource.id] ?? 0,
       onSelectFrame: onSelectRasterFrame
     }) : null,
-    h31(
+    h32(
       LayerGroup,
       {
         t: t2,
@@ -29523,34 +30615,34 @@ function LayersSurface({
         title: t2("layers.terrain"),
         open: openTerrain,
         onToggle: toggleTerrain,
-        actions: h31(
-          import_react39.default.Fragment,
+        actions: h32(
+          import_react42.default.Fragment,
           null,
-          onTerrainStyle && h31("button", {
+          onTerrainStyle && h32("button", {
             type: "button",
             className: "mv-cta mv-terrain-style",
             onClick: onTerrainStyle,
             "aria-label": t2("shader.surfaceStyle"),
             title: terrainStyle ? t2("shader.preset." + terrainStyle) : t2("shader.surfaceStyle")
-          }, h31(ToolEntryIcon, { kind: "effects" }), h31("span", null, t2("shader.surfaceStyle"))),
+          }, h32(ToolEntryIcon, { kind: "effects" }), h32("span", null, t2("shader.surfaceStyle"))),
           terrainGroupEye
         ),
         hint: openTerrain ? null : `${t2("layers.terrainCurrent")} ${terrainSummary}`
       },
-      h31(
-        import_react39.default.Fragment,
+      h32(
+        import_react42.default.Fragment,
         null,
-        radioRow("t-off", t2("menu.terrainOff"), terrainActive === null, () => onSelectTerrain(null)),
+        choiceRow("t-off", t2("menu.terrainOff"), terrainActive === null, () => pickTerrain(null), pending.terrain === OFF_TARGET),
         terrainSources.map(
-          (source) => radioRow(`t-${source.id}`, source.name, settings?.terrain === source.id, () => onSelectTerrain(source.id))
+          (source) => choiceRow(`t-${source.id}`, source.name, settings?.terrain === source.id, () => pickTerrain(source.id), pending.terrain === source.id)
         )
       )
     ),
-    terrainError ? h31(
+    terrainError ? h32(
       "div",
       { className: "mv-none mv-terrain-error" },
-      h31("span", null, terrainError),
-      h31(
+      h32("span", null, terrainError),
+      h32(
         "button",
         { type: "button", className: "mv-icon-btn", title: t2("terrain.retry"), "aria-label": t2("terrain.retry"), onClick: onRetryTerrain },
         "↻"
@@ -29560,7 +30652,7 @@ function LayersSurface({
 }
 
 // src/client/ui/layers-panel.js
-var h32 = import_react40.default.createElement;
+var h33 = import_react43.default.createElement;
 var nextTabsId = 0;
 var TAB_KEY = "layers.tab.surface";
 function LayersPanel({
@@ -29615,8 +30707,8 @@ function LayersPanel({
   forceFloat = false,
   onFloatingChange
 }) {
-  const [tab, setTab] = import_react40.default.useState(() => readPanelFlag(TAB_KEY, false) ? "surface" : "3d");
-  const selectTab = import_react40.default.useCallback((next) => {
+  const [tab, setTab] = import_react43.default.useState(() => readPanelFlag(TAB_KEY, false) ? "surface" : "3d");
+  const selectTab = import_react43.default.useCallback((next) => {
     setTab(next);
     writePanelFlag(TAB_KEY, next === "surface");
   }, []);
@@ -29638,11 +30730,11 @@ function LayersPanel({
     restoreSaved: false,
     hasExplicitWidth: Boolean(resize.size.width)
   });
-  import_react40.default.useEffect(() => {
+  import_react43.default.useEffect(() => {
     onFloatingChange?.(floating.moved);
   }, [floating.moved, onFloatingChange]);
-  const tabsId = import_react40.default.useMemo(() => `mv-data-${++nextTabsId}`, []);
-  const tabsRef = import_react40.default.useRef(null);
+  const tabsId = import_react43.default.useMemo(() => `mv-data-${++nextTabsId}`, []);
+  const tabsRef = import_react43.default.useRef(null);
   const onTabKey = (event) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
@@ -29657,7 +30749,7 @@ function LayersPanel({
   const entitiesCount = layers2.length + annotations.length + measurements.length;
   const surfaceCount = imports.length + overlayCount;
   const panelStyle = embedded ? void 0 : floating.moved ? { ...floating.style, ...resize.style } : { ...floating.style, height: resize.style?.height, maxHeight: resize.style?.maxHeight };
-  const tabButton = (value, label, count) => h32(
+  const tabButton = (value, label, count) => h33(
     "button",
     {
       type: "button",
@@ -29672,7 +30764,7 @@ function LayersPanel({
     },
     `${label}${count > 0 ? ` · ${count}` : ""}`
   );
-  return h32(
+  return h33(
     "div",
     {
       className: `mv-layers mv-glass ${floating.className}${embedded ? " in-dock" : ""}`,
@@ -29680,16 +30772,16 @@ function LayersPanel({
       style: panelStyle,
       ...floating.panelProps
     },
-    h32(
+    h33(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h32("span", { className: "title" }, t2("layers.title")),
-      h32(
+      h33("span", { className: "title" }, t2("layers.title")),
+      h33(
         "div",
         { className: "mv-head-actions" },
         floating.resetButton,
-        h32(
+        h33(
           "button",
           {
             type: "button",
@@ -29700,7 +30792,7 @@ function LayersPanel({
           },
           "＋"
         ),
-        h32(
+        h33(
           "button",
           {
             type: "button",
@@ -29711,7 +30803,7 @@ function LayersPanel({
           },
           "ⓘ"
         ),
-        h32(
+        h33(
           "button",
           {
             type: "button",
@@ -29725,7 +30817,7 @@ function LayersPanel({
       )
     ),
     floating.liveRegion,
-    h32(
+    h33(
       "div",
       {
         key: "layer-tabs",
@@ -29738,10 +30830,10 @@ function LayersPanel({
       tabButton("3d", t2("layers.tab.3d"), entitiesCount),
       tabButton("surface", t2("layers.tab.surface"), surfaceCount)
     ),
-    h32(
+    h33(
       "div",
       { id: `${tabsId}-panel`, role: "tabpanel", "aria-labelledby": `${tabsId}-${tab}`, className: "mv-data-panel" },
-      tab === "3d" ? h32(LayersEntities, {
+      tab === "3d" ? h33(LayersEntities, {
         t: t2,
         layers: layers2,
         shaderActive,
@@ -29771,7 +30863,7 @@ function LayersPanel({
         canSend,
         onClearAnnotations,
         onClearMeasurements
-      }) : h32(LayersSurface, {
+      }) : h33(LayersSurface, {
         t: t2,
         config,
         settings,
@@ -29806,31 +30898,13 @@ function LayersPanel({
         onAddLayer
       })
     ),
-    h32(ResizeHandle, {
-      axis: "height",
-      edge: "bottom",
-      label: t2("resize.height"),
-      value: resize.size.height,
-      onPointerDown: resize.beginHeight,
-      onKeyDown: resize.keyHeight,
-      min: resize.minHeight,
-      max: resize.maxHeight
-    }),
-    floating.moved ? h32(ResizeHandle, {
-      axis: "corner",
-      edge: "corner",
-      label: t2("resize.size"),
-      value: resize.size.width,
-      onPointerDown: resize.beginCorner,
-      onKeyDown: resize.keyWidth,
-      min: resize.minWidth,
-      max: resize.maxWidth
-    }) : null
+    h33(ResizeHandle, resizeHandleProps(resize, "height", t2("resize.height"))),
+    floating.moved ? h33(ResizeHandle, resizeHandleProps(resize, "corner", t2("resize.size"))) : null
   );
 }
 
 // src/client/ui/place-search.js
-var import_react41 = __toESM(require("react"), 1);
+var import_react44 = __toESM(require("react"), 1);
 
 // src/client/ui/place-results.js
 function placeKey(row2) {
@@ -29876,7 +30950,7 @@ function placeDetail(row2) {
 }
 
 // src/client/ui/place-search.js
-var h33 = import_react41.default.createElement;
+var h34 = import_react44.default.createElement;
 var pref = "dsh-digital-earth.place-provider";
 var permits = (entry2) => !(entry2.needsKey ?? placeTypeMeta(entry2.type).needsKey) || entry2.configured;
 function preferred() {
@@ -29887,28 +30961,28 @@ function preferred() {
   }
 }
 function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPickScope, onSelectionChange, placeFocus, settingsOpen, visible = true }) {
-  const [config, setConfig] = import_react41.default.useState(null);
-  const [provider, setProvider] = import_react41.default.useState(preferred);
-  const [query, setQuery] = import_react41.default.useState("");
-  const [mode, setMode] = import_react41.default.useState("text");
-  const [region, setRegion] = import_react41.default.useState(null);
-  const [page, setPage] = import_react41.default.useState(null);
-  const [busy, setBusy] = import_react41.default.useState(false);
-  const [error, setError] = import_react41.default.useState("");
-  const [access, setAccess] = import_react41.default.useState("");
-  const [editing, setEditing] = import_react41.default.useState(false);
-  const [composing, setComposing] = import_react41.default.useState(false);
-  const [tips, setTips] = import_react41.default.useState([]);
-  const [tipsDenied, setTipsDenied] = import_react41.default.useState(false);
-  const [focused, setFocused] = import_react41.default.useState(-1);
-  const [, selectionChanged] = import_react41.default.useState(0);
-  const listId = import_react41.default.useId();
-  const input = import_react41.default.useRef(null);
-  const active = import_react41.default.useRef(null);
-  const pendingTips = import_react41.default.useRef(null);
-  const choiceSequence = import_react41.default.useRef(0);
-  const pickCleanup = import_react41.default.useRef(null);
-  import_react41.default.useEffect(() => {
+  const [config, setConfig] = import_react44.default.useState(null);
+  const [provider, setProvider] = import_react44.default.useState(preferred);
+  const [query, setQuery] = import_react44.default.useState("");
+  const [mode, setMode] = import_react44.default.useState("text");
+  const [region, setRegion] = import_react44.default.useState(null);
+  const [page, setPage] = import_react44.default.useState(null);
+  const [busy, setBusy] = import_react44.default.useState(false);
+  const [error, setError] = import_react44.default.useState("");
+  const [access, setAccess] = import_react44.default.useState("");
+  const [editing, setEditing] = import_react44.default.useState(false);
+  const [composing, setComposing] = import_react44.default.useState(false);
+  const [tips, setTips] = import_react44.default.useState([]);
+  const [tipsDenied, setTipsDenied] = import_react44.default.useState(false);
+  const [focused, setFocused] = import_react44.default.useState(-1);
+  const [, selectionChanged] = import_react44.default.useState(0);
+  const listId = import_react44.default.useId();
+  const input = import_react44.default.useRef(null);
+  const active = import_react44.default.useRef(null);
+  const pendingTips = import_react44.default.useRef(null);
+  const choiceSequence = import_react44.default.useRef(0);
+  const pickCleanup = import_react44.default.useRef(null);
+  import_react44.default.useEffect(() => {
     if (!placeFocus) return;
     reset();
     setRegion(null);
@@ -29943,17 +31017,17 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     setBusy(false);
     setError("");
   }
-  import_react41.default.useEffect(() => () => active.current?.abort(), []);
-  import_react41.default.useEffect(() => onSelectionChange?.((event) => {
+  import_react44.default.useEffect(() => () => active.current?.abort(), []);
+  import_react44.default.useEffect(() => onSelectionChange?.((event) => {
     if (selectedMode !== "around" && selectedMode !== "polygon") return;
     selectionChanged((n) => n + 1);
     if (event?.type === "commit" || event?.type === "clear") reset();
   }), [onSelectionChange, selectedMode]);
-  import_react41.default.useEffect(() => () => {
+  import_react44.default.useEffect(() => () => {
     pickCleanup.current?.();
     pickCleanup.current = null;
   }, [usable, selectedMode, settingsOpen, visible]);
-  import_react41.default.useEffect(() => {
+  import_react44.default.useEffect(() => {
     if (settingsOpen) {
       reset();
       return;
@@ -29972,7 +31046,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     });
     return () => controller.abort();
   }, [url, settingsOpen]);
-  import_react41.default.useEffect(() => {
+  import_react44.default.useEffect(() => {
     if (!visible || !editing || composing || !hasTips || needsSetup || settingsOpen || query.trim().length < 2) return;
     const controller = new AbortController();
     pendingTips.current = controller;
@@ -29992,7 +31066,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       controller.abort();
     };
   }, [url, visible, editing, composing, hasTips, needsSetup, settingsOpen, query, usable, region]);
-  import_react41.default.useEffect(() => {
+  import_react44.default.useEffect(() => {
     if (visibleTips && focused >= 0) document.getElementById(listId + "-" + focused)?.scrollIntoView({ block: "nearest" });
   }, [focused, visibleTips, listId]);
   function chooseProvider(id) {
@@ -30102,20 +31176,20 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
   }
   const feedback = error === "coordinates" ? t2("places.noCoordinates") : error === "exact" ? t2("places.exactMissing") : error ? placeErrorMessage(t2, error, entry2) : busy ? t2("places.busy") : !config ? "" : !usable ? t2("places.noneEnabled") : needsSetup ? entry2.type === "amap" && access !== "denied" ? t2("places.amapKeyRequired") : placeErrorMessage(t2, access || "key", entry2) : scope === null ? t2(selectedMode === "around" ? "places.needPoint" : "places.needArea") : page && !page.rows.length ? t2(page.nextPage ? "places.pageEmpty" : "places.empty") : tipsDenied && editing && selectedMode === "text" ? t2("places.noSuggestions") : "";
   const rows = visibleTips ? tips : page?.rows;
-  const rowContent = (row2) => [h33("strong", { key: "name" }, row2.name), h33("span", { key: "detail" }, placeDetail(row2))];
-  return h33(
+  const rowContent = (row2) => [h34("strong", { key: "name" }, row2.name), h34("span", { key: "detail" }, placeDetail(row2))];
+  return h34(
     "div",
     { className: "mv-places", "aria-label": t2("places.title") },
-    h33(
+    h34(
       "form",
       { onSubmit: (event) => {
         event.preventDefault();
         if (ready && !busy && !composing) search();
       } },
-      h33(
+      h34(
         "div",
         { className: "mv-places-query" },
-        h33("input", {
+        h34("input", {
           type: "search",
           ref: input,
           maxLength: 160,
@@ -30141,19 +31215,19 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
           onBlur: hideTips,
           onChange: (event) => type(event.target.value)
         }),
-        h33("button", { type: "submit", className: "mv-places-submit", disabled: busy || !ready || composing }, t2("places.search"))
+        h34("button", { type: "submit", className: "mv-places-submit", disabled: busy || !ready || composing }, t2("places.search"))
       ),
-      usable ? h33(
+      usable ? h34(
         "label",
         { className: "mv-place-control" },
         t2("places.source"),
-        h33("select", { value: usable, onChange: (e) => chooseProvider(e.target.value) }, enabled.map((item) => h33("option", { key: item.id, value: item.id }, providerLabel(t2, item))))
+        h34("select", { value: usable, onChange: (e) => chooseProvider(e.target.value) }, enabled.map((item) => h34("option", { key: item.id, value: item.id }, providerLabel(t2, item))))
       ) : null,
-      modes.length > 1 ? h33(
+      modes.length > 1 ? h34(
         "label",
         { className: "mv-place-control" },
         t2("places.scope"),
-        h33(
+        h34(
           "select",
           { value: selectedMode, onChange: (e) => {
             reset();
@@ -30161,41 +31235,41 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
             setRegion(null);
             if (access === "denied") setAccess("");
           } },
-          modes.map((id) => h33("option", { key: id, value: id }, t2(`places.mode.${id}`)))
+          modes.map((id) => h34("option", { key: id, value: id }, t2(`places.mode.${id}`)))
         )
       ) : null,
-      region && h33(
+      region && h34(
         "div",
         { className: "mv-region-filter" },
         t2("places.within", { name: region.name }),
-        h33("button", { type: "button", className: "mv-place-link", onClick: () => {
+        h34("button", { type: "button", className: "mv-place-link", onClick: () => {
           reset();
           setRegion(null);
         } }, t2("places.clearRegion"))
       )
     ),
-    h33("div", { role: "status", "aria-live": "polite", className: "mv-places-status" }, feedback),
-    needsSetup ? h33(
+    h34("div", { role: "status", "aria-live": "polite", className: "mv-places-status" }, feedback),
+    needsSetup ? h34(
       "div",
       { className: "mv-place-recovery" },
-      h33("button", { type: "button", className: "mv-place-link", onClick: () => onConfigure?.(usable) }, t2("places.configure", { name: providerLabel(t2, entry2) })),
-      other && h33(
+      h34("button", { type: "button", className: "mv-place-link", onClick: () => onConfigure?.(usable) }, t2("places.configure", { name: providerLabel(t2, entry2) })),
+      other && h34(
         "button",
         { type: "button", className: "mv-place-link", onClick: () => chooseProvider(other.id) },
         t2("places.switchSource", { name: providerLabel(t2, other) })
       )
     ) : null,
-    !usable && config && h33("button", { type: "button", className: "mv-place-link", onClick: () => onConfigure?.("") }, t2("settings.tab.places")),
-    !needsSetup && scope === null && onPickScope && h33("button", { type: "button", className: "mv-cta", onClick: () => {
+    !usable && config && h34("button", { type: "button", className: "mv-place-link", onClick: () => onConfigure?.("") }, t2("settings.tab.places")),
+    !needsSetup && scope === null && onPickScope && h34("button", { type: "button", className: "mv-cta", onClick: () => {
       const cancel = onPickScope(selectedMode);
       if (!cancel) setError("camera");
       pickCleanup.current = typeof cancel === "function" ? cancel : null;
     } }, t2(selectedMode === "around" ? "places.pickPoint" : "places.pickArea")),
-    rows?.length > 0 && h33("ul", {
+    rows?.length > 0 && h34("ul", {
       role: visibleTips ? "listbox" : "list",
       id: listId,
       "aria-label": t2(visibleTips ? "places.suggestions" : "places.results")
-    }, rows.map((row2, i) => visibleTips ? h33("li", {
+    }, rows.map((row2, i) => visibleTips ? h34("li", {
       key: placeKey(row2),
       id: listId + "-" + i,
       role: "option",
@@ -30203,49 +31277,49 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       className: "mv-places-row",
       onPointerDown: (e) => e.preventDefault(),
       onClick: () => choose(row2, true)
-    }, rowContent(row2)) : h33(
+    }, rowContent(row2)) : h34(
       "li",
       { key: placeKey(row2) },
-      h33("button", {
+      h34("button", {
         type: "button",
         className: "mv-places-row",
         disabled: busy || !(canLocate(row2) || row2.region || row2.poiId && entry2?.resolvePoi),
         onClick: () => choose(row2)
-      }, rowContent(row2), row2.region && h33("small", null, t2("places.refine"))),
-      selectedMode === "district" && row2.adcode && h33(
+      }, rowContent(row2), row2.region && h34("small", null, t2("places.refine"))),
+      selectedMode === "district" && row2.adcode && h34(
         "button",
         { type: "button", className: "mv-place-link", onClick: () => within(row2) },
         t2("places.searchDistrict")
       )
     ))),
-    page && (page.rows.length > 0 || page.nextPage) && !visibleTips && h33(
+    page && (page.rows.length > 0 || page.nextPage) && !visibleTips && h34(
       "div",
       { className: "mv-place-pagination" },
-      h33(
+      h34(
         "span",
         null,
         page.totalPages ? t2("places.pageProgress", { page: page.pageNumber, pages: page.totalPages }) + " · " : "",
         page.total !== null ? t2("places.resultTotal", { n: page.rows.length, total: page.total }) : page.limited ? t2("places.resultLimited", { n: page.rows.length }) : t2("places.resultCount", { n: page.rows.length }),
         page.maxResults && page.total > page.maxResults ? " · " + t2("places.resultCap", { n: page.maxResults }) : ""
       ),
-      page.nextPage && h33("button", {
+      page.nextPage && h34("button", {
         type: "button",
         className: "mv-place-link",
         disabled: busy,
         onClick: () => void run({ ...page.request, page: page.nextPage }, { append: true })
       }, t2("places.more"))
     ),
-    meta.osm && usable ? h33(
+    meta.osm && usable ? h34(
       "footer",
       null,
-      h33("a", { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" }, t2("places.attribution")),
-      meta.policy && h33("a", { href: meta.policy, target: "_blank", rel: "noreferrer" }, t2("places.policy"))
+      h34("a", { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" }, t2("places.attribution")),
+      meta.policy && h34("a", { href: meta.policy, target: "_blank", rel: "noreferrer" }, t2("places.policy"))
     ) : null
   );
 }
 
 // src/client/ui/tools-panel.js
-var import_react42 = __toESM(require("react"), 1);
+var import_react45 = __toESM(require("react"), 1);
 
 // src/client/ui/tool-catalog.js
 var TOOL_ENTRIES = [
@@ -30279,9 +31353,20 @@ function toolGroups() {
 function toolEntry(id) {
   return TOOL_ENTRIES.find((entry2) => entry2.id === id) ?? null;
 }
+function nextOpenTool(current2, clicked) {
+  if (!toolEntry(clicked)) return current2;
+  return current2 === clicked ? null : clicked;
+}
+function selectToolWindow(state, clicked) {
+  const current2 = state?.openTool ?? null;
+  const minimized = Boolean(state?.minimized);
+  if (!toolEntry(clicked)) return { openTool: current2, minimized };
+  if (current2 === clicked && minimized) return { openTool: clicked, minimized: false };
+  return { openTool: nextOpenTool(current2, clicked), minimized: false };
+}
 
 // src/client/ui/tools-panel.js
-var h34 = import_react42.default.createElement;
+var h35 = import_react45.default.createElement;
 function ToolsPanel({
   t: t2,
   openWindows = [],
@@ -30314,10 +31399,10 @@ function ToolsPanel({
     restoreSaved: false,
     hasExplicitWidth: Boolean(resize.size.width)
   });
-  import_react42.default.useEffect(() => {
+  import_react45.default.useEffect(() => {
     onFloatingChange?.(floating.moved);
   }, [floating.moved, onFloatingChange]);
-  const [indexMinimizedState, setIndexMinimized] = import_react42.default.useState(() => readPanelFlag(TOOLS_MINIMIZED_KEY, false));
+  const [indexMinimizedState, setIndexMinimized] = import_react45.default.useState(() => readPanelFlag(TOOLS_MINIMIZED_KEY, false));
   const indexMinimized = embedded ? false : indexMinimizedState;
   const activeEntries = (Array.isArray(openWindows) ? openWindows : []).map((win) => toolEntry(typeof win === "string" ? win : win?.id)).filter(Boolean);
   const openSet = new Set(activeEntries.map((item) => item.id));
@@ -30330,7 +31415,7 @@ function ToolsPanel({
   };
   const row2 = (item) => {
     const active = openSet.has(item.id);
-    return h34(
+    return h35(
       "button",
       {
         key: item.id,
@@ -30338,6 +31423,10 @@ function ToolsPanel({
         className: `mv-tool-entry${active ? " on" : ""}`,
         "aria-pressed": active,
         title: t2(item.hintKey),
+        // A9 (kept by design): 「效果」 is the one entry that opens the shader
+        // workbench directly rather than an intermediate window — pinned by
+        // test/v16-batch17-phase1-ui.test.mjs:304-313. Every other entry uses the
+        // normal tool-window channel below.
         onClick: () => {
           if (item.id === "effects") {
             const openEffect = onOpenEffect ?? onOpenShader;
@@ -30349,13 +31438,13 @@ function ToolsPanel({
           onSelectTool?.(item.id);
         }
       },
-      h34("span", { className: "mv-tool-entry-icon" }, h34(ToolEntryIcon, { kind: item.icon })),
-      h34("span", { className: "mv-tool-entry-name" }, t2(item.labelKey)),
-      active ? h34("span", { className: "mv-tool-entry-dot", "aria-hidden": true }) : null
+      h35("span", { className: "mv-tool-entry-icon" }, h35(ToolEntryIcon, { kind: item.icon })),
+      h35("span", { className: "mv-tool-entry-name" }, t2(item.labelKey)),
+      active ? h35("span", { className: "mv-tool-entry-dot", "aria-hidden": true }) : null
     );
   };
   const panelStyle = embedded ? void 0 : indexMinimized ? floating.moved ? floating.style : { zIndex: floating.zIndex } : floating.moved ? { ...floating.style, ...resize.style } : { ...floating.style, height: resize.style?.height, maxHeight: resize.style?.maxHeight };
-  return h34(
+  return h35(
     "div",
     {
       className: `mv-tools mv-glass ${floating.className}${indexMinimized ? " minimized" : ""}${embedded ? " in-dock" : ""}`,
@@ -30363,17 +31452,17 @@ function ToolsPanel({
       style: panelStyle,
       ...floating.panelProps
     },
-    h34(
+    h35(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h34(
+      h35(
         "span",
         { className: "mv-tools-title" },
-        h34("span", null, t2("tools.title")),
-        activeEntries.length > 0 && !indexMinimized ? h34("span", { className: "mv-tools-count" }, t2("tools.openCount", { n: activeEntries.length })) : null,
+        h35("span", null, t2("tools.title")),
+        activeEntries.length > 0 && !indexMinimized ? h35("span", { className: "mv-tools-count" }, t2("tools.openCount", { n: activeEntries.length })) : null,
         indexMinimized ? activeEntries.map(
-          (entry2) => h34(
+          (entry2) => h35(
             "button",
             {
               key: entry2.id,
@@ -30385,11 +31474,13 @@ function ToolsPanel({
           )
         ) : null
       ),
-      h34(
+      h35(
         "div",
         { className: "mv-head-actions" },
         floating.resetButton,
-        h34(
+        // A8: in the dock the index cannot be minimized (the dock already renders
+        // it at panel height), so the ▾ button wrote a flag that changed nothing.
+        embedded ? null : h35(
           "button",
           {
             type: "button",
@@ -30401,49 +31492,43 @@ function ToolsPanel({
           },
           indexMinimized ? "▸" : "▾"
         ),
-        h34("button", { type: "button", className: "mv-icon-btn", title: t2("tools.collapse"), "aria-label": t2("tools.collapse"), onClick: onCollapse }, "✕")
+        // A8: the ✕ is a real "collapse this panel" action and must only appear
+        // when a handler exists — in the dock it used to render a dead button.
+        typeof onCollapse === "function" ? h35(
+          "button",
+          {
+            type: "button",
+            className: "mv-icon-btn",
+            title: t2("tools.collapse"),
+            "aria-label": t2("tools.collapse"),
+            onClick: onCollapse
+          },
+          "✕"
+        ) : null
       )
     ),
     floating.liveRegion,
-    indexMinimized ? null : h34(
+    indexMinimized ? null : h35(
       "div",
       { className: "mv-tool-index-wrap" },
-      h34(
+      h35(
         "div",
         { className: "mv-tool-index", role: "navigation", "aria-label": t2("tools.index") },
         ...toolGroups().flatMap((group) => [
-          h34("div", { key: `group:${group.titleKey}`, className: "mv-tool-group-title" }, t2(group.titleKey)),
+          h35("div", { key: `group:${group.titleKey}`, className: "mv-tool-group-title" }, t2(group.titleKey)),
           ...group.entries.map(row2)
         ])
       ),
-      h34(ToolsExtensionHost, { key: "extension", surfaceId, sessionId, docked, t: t2 })
+      h35(ToolsExtensionHost, { key: "extension", surfaceId, sessionId, docked, t: t2 })
     ),
-    indexMinimized ? null : h34(ResizeHandle, {
-      axis: "height",
-      edge: "bottom",
-      label: t2("resize.height"),
-      value: resize.size.height,
-      onPointerDown: resize.beginHeight,
-      onKeyDown: resize.keyHeight,
-      min: resize.minHeight,
-      max: resize.maxHeight
-    }),
-    indexMinimized || !floating.moved ? null : h34(ResizeHandle, {
-      axis: "corner",
-      edge: "corner",
-      label: t2("resize.size"),
-      value: resize.size.width,
-      onPointerDown: resize.beginCorner,
-      onKeyDown: resize.keyWidth,
-      min: resize.minWidth,
-      max: resize.maxWidth
-    })
+    indexMinimized ? null : h35(ResizeHandle, resizeHandleProps(resize, "height", t2("resize.height"))),
+    indexMinimized || !floating.moved ? null : h35(ResizeHandle, resizeHandleProps(resize, "corner", t2("resize.size")))
   );
 }
 
 // src/client/ui/tool-window.js
-var import_react43 = __toESM(require("react"), 1);
-var h35 = import_react43.default.createElement;
+var import_react46 = __toESM(require("react"), 1);
+var h36 = import_react46.default.createElement;
 function ToolWindow({
   t: t2,
   entry: entry2,
@@ -30482,16 +31567,16 @@ function ToolWindow({
     restoreSaved: false,
     hasExplicitWidth: Boolean(resize.size.width)
   });
-  import_react43.default.useEffect(() => {
+  import_react46.default.useEffect(() => {
     onFloatingChange?.(floating.moved);
   }, [floating.moved, onFloatingChange]);
   if (!entry2) return null;
   const toggleLabel = minimized ? t2("tools.windowExpand") : t2("tools.windowMinimize");
   const zoomLabel = expanded ? t2("tools.windowRestore") : t2("tools.windowZoom");
-  const dockedResize = { height: resize.style?.height, maxHeight: resize.style?.maxHeight };
+  const dockedResize = embedded ? void 0 : { height: resize.style?.height, maxHeight: resize.style?.maxHeight };
   const baseStyle = floating.moved ? { ...floating.style, ...resize.style } : { ...floating.style, ...dockedResize };
   const bodyStyle = embedded ? void 0 : minimized ? floating.moved ? floating.style : void 0 : expanded ? { ...baseStyle, height: "min(480px, 60vh)", maxHeight: "none", flex: "0 0 auto" } : baseStyle;
-  return h35(
+  return h36(
     "section",
     {
       className: `mv-toolwin mv-glass ${floating.className}${minimized ? " minimized" : ""}${expanded && !minimized ? " expanded" : ""}${embedded ? " in-dock" : ""}`,
@@ -30500,21 +31585,21 @@ function ToolWindow({
       "aria-label": label,
       ...floating.panelProps
     },
-    h35(
+    h36(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h35(
+      h36(
         "span",
         { className: "mv-toolwin-title" },
-        h35("span", { className: "mv-toolwin-badge" }, h35(ToolEntryIcon, { kind: entry2.icon, size: 14 })),
-        h35("span", null, label)
+        h36("span", { className: "mv-toolwin-badge" }, h36(ToolEntryIcon, { kind: entry2.icon, size: 14 })),
+        h36("span", null, label)
       ),
-      h35(
+      h36(
         "div",
         { className: "mv-head-actions" },
         floating.resetButton,
-        typeof onToggleExpand === "function" ? h35(
+        typeof onToggleExpand === "function" ? h36(
           "button",
           {
             type: "button",
@@ -30526,7 +31611,7 @@ function ToolWindow({
           },
           expanded && !minimized ? "⤡" : "⤢"
         ) : null,
-        h35(
+        h36(
           "button",
           {
             type: "button",
@@ -30538,7 +31623,7 @@ function ToolWindow({
           },
           minimized ? "▸" : "▾"
         ),
-        h35(
+        h36(
           "button",
           {
             type: "button",
@@ -30552,48 +31637,32 @@ function ToolWindow({
       )
     ),
     floating.liveRegion,
-    minimized && !embedded ? null : h35("div", { className: "mv-toolwin-body" }, children),
-    minimized || expanded ? null : h35(ResizeHandle, {
-      axis: "height",
-      edge: "bottom",
-      label: t2("resize.height"),
-      value: resize.size.height,
-      onPointerDown: resize.beginHeight,
-      onKeyDown: resize.keyHeight,
-      min: resize.minHeight,
-      max: resize.maxHeight
-    }),
-    minimized || expanded || !floating.moved ? null : h35(ResizeHandle, {
-      axis: "corner",
-      edge: "corner",
-      label: t2("resize.size"),
-      value: resize.size.width,
-      onPointerDown: resize.beginCorner,
-      onKeyDown: resize.keyWidth,
-      min: resize.minWidth,
-      max: resize.maxWidth
-    })
+    minimized && !embedded ? null : h36("div", { className: "mv-toolwin-body" }, children),
+    // A10: a docked window is sized by the rail, so it exposes no height handle
+    // (that handle was the writer of the shared slot).
+    embedded || minimized || expanded ? null : h36(ResizeHandle, resizeHandleProps(resize, "height", t2("resize.height"))),
+    embedded || minimized || expanded || !floating.moved ? null : h36(ResizeHandle, resizeHandleProps(resize, "corner", t2("resize.size")))
   );
 }
 
 // src/client/ui/tool-windows.js
-var import_react53 = __toESM(require("react"), 1);
+var import_react56 = __toESM(require("react"), 1);
 
 // src/client/ui/earthwork-tool.js
-var import_react44 = __toESM(require("react"), 1);
-var h36 = import_react44.default.createElement;
+var import_react47 = __toESM(require("react"), 1);
+var h37 = import_react47.default.createElement;
 var completeRing = (selection) => selection?.complete && selection.ring?.length >= 3 ? selection.ring : null;
 function EarthworkTool({ t: t2, active, getViewer, getCesium, getEarthworkSites, getSceneLayers, getTerrainActive, onActivateSelection, runAnalysis, showToast }) {
   const viewer = getViewer?.();
-  const [ring, setRing] = import_react44.default.useState(() => completeRing(peekSelection(viewer)));
-  const [holes, setHoles] = import_react44.default.useState([]);
-  const [siteId, setSiteId] = import_react44.default.useState("");
+  const [ring, setRing] = import_react47.default.useState(() => completeRing(peekSelection(viewer)));
+  const [holes, setHoles] = import_react47.default.useState([]);
+  const [siteId, setSiteId] = import_react47.default.useState("");
   const sites = getEarthworkSites?.() ?? [];
-  const [height, setHeight] = import_react44.default.useState("");
-  const [busy, setBusy] = import_react44.default.useState(false);
-  const [mode, setMode] = import_react44.default.useState("");
-  const owned = import_react44.default.useRef(null);
-  import_react44.default.useEffect(() => {
+  const [height, setHeight] = import_react47.default.useState("");
+  const [busy, setBusy] = import_react47.default.useState(false);
+  const [mode, setMode] = import_react47.default.useState("");
+  const owned = import_react47.default.useRef(null);
+  import_react47.default.useEffect(() => {
     if (!viewer || !active) return;
     setMode("");
     const unsubscribe2 = subscribeSelection(viewer, ({ type, selection }) => {
@@ -30623,7 +31692,7 @@ function EarthworkTool({ t: t2, active, getViewer, getCesium, getEarthworkSites,
       owned.current = null;
     };
   }, [viewer, active]);
-  import_react44.default.useEffect(() => {
+  import_react47.default.useEffect(() => {
     if (!active || !viewer || !ring) return;
     const C = getCesium();
     const outlines = [ring, ...holes].map((boundary) => {
@@ -30682,56 +31751,56 @@ function EarthworkTool({ t: t2, active, getViewer, getCesium, getEarthworkSites,
     }
   }
   const siteBadgeText = ring ? t2("spatial.status.siteReady", { n: ring.length }) + (holes.length > 0 ? ` · ${t2("spatial.status.holesCount", { n: holes.length })}` : "") : t2("spatial.status.siteEmpty");
-  return h36(
+  return h37(
     "div",
     { className: "mv-sp" },
-    h36("p", { className: "mv-sp-lead" }, terrain ? t2("tools.earthworkHint") : t2("earthwork.needTerrain")),
-    h36(
+    h37("p", { className: "mv-sp-lead" }, terrain ? t2("tools.earthworkHint") : t2("earthwork.needTerrain")),
+    h37(
       "div",
       { className: "mv-sp-card" },
-      h36(
+      h37(
         "div",
         { className: "mv-sp-card-head" },
-        h36("span", { className: "mv-sp-card-title" }, t2("spatial.section.site")),
-        h36("span", { className: `mv-sp-status ${ring ? "is-ready" : ""}` }, siteBadgeText)
+        h37("span", { className: "mv-sp-card-title" }, t2("spatial.section.site")),
+        h37("span", { className: `mv-sp-status ${ring ? "is-ready" : ""}` }, siteBadgeText)
       ),
-      sites.length > 0 ? h36(
+      sites.length > 0 ? h37(
         "label",
         { className: "mv-sp-field" },
-        h36("span", null, t2("earthwork.site")),
-        h36(
+        h37("span", null, t2("earthwork.site")),
+        h37(
           "select",
           { value: siteId, disabled: busy || !!mode, onChange: (e) => selectSite(e.target.value) },
-          h36("option", { value: "" }, t2("earthwork.drawSite")),
-          sites.map((site) => h36("option", { key: site.id, value: site.id }, site.name))
+          h37("option", { value: "" }, t2("earthwork.drawSite")),
+          sites.map((site) => h37("option", { key: site.id, value: site.id }, site.name))
         )
       ) : null,
-      h36(
+      h37(
         "div",
         { className: ring ? "mv-sp-actions" : void 0 },
-        h36("button", { type: "button", className: "mv-cta", style: ring ? void 0 : { width: "100%" }, disabled: busy, onClick: () => pick("polygon") }, ring ? t2("earthwork.redraw") : t2("selection.polygon")),
-        ring ? h36("button", { type: "button", className: "mv-cta", disabled: busy, onClick: () => pick("hole") }, t2("earthwork.addHole")) : null
+        h37("button", { type: "button", className: "mv-cta", style: ring ? void 0 : { width: "100%" }, disabled: busy, onClick: () => pick("polygon") }, ring ? t2("earthwork.redraw") : t2("selection.polygon")),
+        ring ? h37("button", { type: "button", className: "mv-cta", disabled: busy, onClick: () => pick("hole") }, t2("earthwork.addHole")) : null
       ),
-      holes.length > 0 ? h36("button", { type: "button", className: "mv-cta", disabled: busy || !!mode, onClick: () => setHoles((previous) => previous.slice(0, -1)) }, t2("earthwork.undoHole", { n: holes.length })) : null,
-      mode === "polygon" || mode === "hole" ? h36("p", { className: "mv-sp-hint-inline", role: "status" }, t2("earthwork.finish")) : null
+      holes.length > 0 ? h37("button", { type: "button", className: "mv-cta", disabled: busy || !!mode, onClick: () => setHoles((previous) => previous.slice(0, -1)) }, t2("earthwork.undoHole", { n: holes.length })) : null,
+      mode === "polygon" || mode === "hole" ? h37("p", { className: "mv-sp-hint-inline", role: "status" }, t2("earthwork.finish")) : null
     ),
-    h36(
+    h37(
       "div",
       { className: "mv-sp-card" },
-      h36(
+      h37(
         "div",
         { className: "mv-sp-card-head" },
-        h36("span", { className: "mv-sp-card-title" }, t2("spatial.section.elevation")),
-        h36("span", { className: `mv-sp-status ${terrain ? "is-ready" : "is-warn"}` }, terrain ? t2("spatial.status.terrainReady") : t2("spatial.status.terrainEmpty"))
+        h37("span", { className: "mv-sp-card-title" }, t2("spatial.section.elevation")),
+        h37("span", { className: `mv-sp-status ${terrain ? "is-ready" : "is-warn"}` }, terrain ? t2("spatial.status.terrainReady") : t2("spatial.status.terrainEmpty"))
       ),
-      h36(
+      h37(
         "div",
         { className: "mv-sp-inline" },
-        h36(
+        h37(
           "label",
           { className: "mv-sp-field" },
-          h36("span", null, t2("earthwork.design")),
-          h36("input", {
+          h37("span", null, t2("earthwork.design")),
+          h37("input", {
             type: "number",
             step: "any",
             value: height,
@@ -30739,11 +31808,11 @@ function EarthworkTool({ t: t2, active, getViewer, getCesium, getEarthworkSites,
             onChange: (e) => setHeight(e.target.value)
           })
         ),
-        h36("button", { type: "button", className: "mv-cta", style: { alignSelf: "flex-end" }, disabled: busy, onClick: () => pick("point") }, t2("earthwork.pickHeight"))
+        h37("button", { type: "button", className: "mv-cta", style: { alignSelf: "flex-end" }, disabled: busy, onClick: () => pick("point") }, t2("earthwork.pickHeight"))
       ),
-      mode === "point" ? h36("p", { className: "mv-sp-hint-inline", role: "status" }, t2("earthwork.pickHint")) : null
+      mode === "point" ? h37("p", { className: "mv-sp-hint-inline", role: "status" }, t2("earthwork.pickHint")) : null
     ),
-    h36(
+    h37(
       "button",
       {
         type: "button",
@@ -30757,8 +31826,8 @@ function EarthworkTool({ t: t2, active, getViewer, getCesium, getEarthworkSites,
 }
 
 // src/client/ui/spatial-tool.js
-var import_react45 = __toESM(require("react"), 1);
-var h37 = import_react45.default.createElement;
+var import_react48 = __toESM(require("react"), 1);
+var h38 = import_react48.default.createElement;
 function regionSummary(region) {
   if (!region) return "";
   const f = (n) => Number(n).toFixed(4);
@@ -30766,19 +31835,19 @@ function regionSummary(region) {
 }
 function SpatialTool({ operation, t: t2, getViewer, getCesium, getLayers, getTerrainActive, getSceneLayers, onActivateSelection, runAnalysis, showToast, active }) {
   const viewer = getViewer?.();
-  const [selection, setSelection] = import_react45.default.useState(() => peekSelection(viewer));
-  const [height, setHeight] = import_react45.default.useState("");
-  const [bearing, setBearing] = import_react45.default.useState(() => String(Math.round((viewer?.camera?.heading ?? 0) * 180 / Math.PI + 360) % 360));
-  const [distance, setDistance] = import_react45.default.useState("300");
+  const [selection, setSelection] = import_react48.default.useState(() => peekSelection(viewer));
+  const [height, setHeight] = import_react48.default.useState("");
+  const [bearing, setBearing] = import_react48.default.useState(() => String(Math.round((viewer?.camera?.heading ?? 0) * 180 / Math.PI + 360) % 360));
+  const [distance, setDistance] = import_react48.default.useState("300");
   const sources = heightSourceOptions(getLayers?.() ?? [], t2);
-  const [chosen, setSource] = import_react45.default.useState(() => getTerrainActive?.() ? "terrain" : "");
+  const [chosen, setSource] = import_react48.default.useState(() => getTerrainActive?.() ? "terrain" : "");
   const source = sources.find(([id, , disabled]) => !disabled && id === chosen)?.[0] ?? sources[0][0];
   const sampling = heightSourceArgs(source);
-  const [target, setTarget] = import_react45.default.useState("");
-  const [keep, setKeep] = import_react45.default.useState("below");
-  const [busy, setBusy] = import_react45.default.useState(false);
-  const ownsPick = import_react45.default.useRef(false);
-  import_react45.default.useEffect(() => {
+  const [target, setTarget] = import_react48.default.useState("");
+  const [keep, setKeep] = import_react48.default.useState("below");
+  const [busy, setBusy] = import_react48.default.useState(false);
+  const ownsPick = import_react48.default.useRef(false);
+  import_react48.default.useEffect(() => {
     if (!active || !viewer) return;
     setSelection(peekSelection(viewer));
     const unsubscribe2 = subscribeSelection(viewer, ({ selection: value }) => setSelection(value));
@@ -30808,17 +31877,17 @@ function SpatialTool({ operation, t: t2, getViewer, getCesium, getLayers, getTer
       setBusy(false);
     }
   };
-  const numberField = (label, value, setter, placeholder) => h37(
+  const numberField = (label, value, setter, placeholder) => h38(
     "label",
     { className: "mv-sp-field" },
-    h37("span", null, t2(label)),
-    h37("input", { type: "number", step: "any", value, placeholder, onChange: (e) => setter(e.target.value) })
+    h38("span", null, t2(label)),
+    h38("input", { type: "number", step: "any", value, placeholder, onChange: (e) => setter(e.target.value) })
   );
-  const selectField = (label, value, setter, options) => h37(
+  const selectField = (label, value, setter, options) => h38(
     "label",
     { className: "mv-sp-field" },
-    h37("span", null, t2(label)),
-    h37("select", { value, onChange: (e) => setter(e.target.value) }, options.map(([id, text2, disabled]) => h37("option", { key: id, value: id, disabled }, text2)))
+    h38("span", null, t2(label)),
+    h38("select", { value, onChange: (e) => setter(e.target.value) }, options.map(([id, text2, disabled]) => h38("option", { key: id, value: id, disabled }, text2)))
   );
   const pick = () => {
     if (!viewer) return;
@@ -30828,49 +31897,49 @@ function SpatialTool({ operation, t: t2, getViewer, getCesium, getLayers, getTer
   const targetBadge = operation === "skyline" ? observer ? t2("spatial.status.pointReady") : t2("spatial.status.pointEmpty") : region ? t2("spatial.status.rectReady") : t2("spatial.status.rectEmpty");
   const targetReady = operation === "skyline" ? Boolean(observer) : Boolean(region);
   const targetBtnText = operation === "skyline" ? t2("selection.point") : t2("selection.rect");
-  const targetSection = operation === "clip" ? h37(
+  const targetSection = operation === "clip" ? h38(
     "div",
     { className: "mv-sp-card" },
-    h37(
+    h38(
       "div",
       { className: "mv-sp-card-head" },
-      h37("span", { className: "mv-sp-card-title" }, t2("spatial.section.mesh")),
-      h37("span", { className: `mv-sp-status ${layer ? "is-ready" : "is-warn"}` }, layer ? t2("spatial.status.meshReady") : t2("spatial.status.meshEmpty"))
+      h38("span", { className: "mv-sp-card-title" }, t2("spatial.section.mesh")),
+      h38("span", { className: `mv-sp-status ${layer ? "is-ready" : "is-warn"}` }, layer ? t2("spatial.status.meshReady") : t2("spatial.status.meshEmpty"))
     ),
     selectField("tools.targetMesh", layer?.id ?? "", setTarget, meshes.map((item) => [item.id, item.name]))
-  ) : h37(
+  ) : h38(
     "div",
     { className: "mv-sp-card" },
-    h37(
+    h38(
       "div",
       { className: "mv-sp-card-head" },
-      h37("span", { className: "mv-sp-card-title" }, t2("spatial.section.target")),
-      h37("span", { className: `mv-sp-status ${targetReady ? "is-ready" : ""}` }, targetBadge)
+      h38("span", { className: "mv-sp-card-title" }, t2("spatial.section.target")),
+      h38("span", { className: `mv-sp-status ${targetReady ? "is-ready" : ""}` }, targetBadge)
     ),
-    operation === "skyline" && observer ? h37("p", { className: "mv-sp-meta" }, `${observer[0].toFixed(5)}, ${observer[1].toFixed(5)}`) : operation === "flood" && region ? h37("p", { className: "mv-sp-meta" }, regionSummary(region)) : null,
-    h37("button", { className: "mv-cta", type: "button", onClick: pick }, targetBtnText)
+    operation === "skyline" && observer ? h38("p", { className: "mv-sp-meta" }, `${observer[0].toFixed(5)}, ${observer[1].toFixed(5)}`) : operation === "flood" && region ? h38("p", { className: "mv-sp-meta" }, regionSummary(region)) : null,
+    h38("button", { className: "mv-cta", type: "button", onClick: pick }, targetBtnText)
   );
-  const paramsSection = h37(
+  const paramsSection = h38(
     "div",
     { className: "mv-sp-card" },
-    h37("div", { className: "mv-sp-card-head" }, h37("span", { className: "mv-sp-card-title" }, t2("spatial.section.params"))),
-    operation === "flood" ? h37(
+    h38("div", { className: "mv-sp-card-head" }, h38("span", { className: "mv-sp-card-title" }, t2("spatial.section.params"))),
+    operation === "flood" ? h38(
       "div",
       { className: "mv-sp-grid" },
       selectField("profile.sourceLabel", source, setSource, sources),
       numberField("tools.heightInput", height, setHeight, Number.isFinite(defaultHeight) ? String(defaultHeight) : "")
-    ) : operation === "clip" ? h37(
-      import_react45.default.Fragment,
+    ) : operation === "clip" ? h38(
+      import_react48.default.Fragment,
       null,
-      h37(
+      h38(
         "div",
         { className: "mv-sp-field" },
-        h37("span", null, t2("analysis.clipKeep")),
-        h37(
+        h38("span", null, t2("analysis.clipKeep")),
+        h38(
           "div",
           { className: "mv-sp-seg", role: "group", "aria-label": t2("analysis.clipKeep") },
           [["below", t2("analysis.clipKeepBelow")], ["above", t2("analysis.clipKeepAbove")]].map(
-            ([id, text2]) => h37("button", {
+            ([id, text2]) => h38("button", {
               key: id,
               type: "button",
               className: `mv-sp-seg-btn${keep === id ? " on" : ""}`,
@@ -30881,11 +31950,11 @@ function SpatialTool({ operation, t: t2, getViewer, getCesium, getLayers, getTer
         )
       ),
       numberField("tools.heightInput", height, setHeight, "")
-    ) : h37(
-      import_react45.default.Fragment,
+    ) : h38(
+      import_react48.default.Fragment,
       null,
       selectField("profile.sourceLabel", source, setSource, sources),
-      h37(
+      h38(
         "div",
         { className: "mv-sp-grid" },
         numberField("tools.bearing", bearing, setBearing),
@@ -30893,18 +31962,18 @@ function SpatialTool({ operation, t: t2, getViewer, getCesium, getLayers, getTer
       )
     )
   );
-  return h37(
+  return h38(
     "div",
     { className: "mv-sp" },
-    h37("p", { className: "mv-sp-lead" }, t2(`tools.${operation}Hint`)),
+    h38("p", { className: "mv-sp-lead" }, t2(`tools.${operation}Hint`)),
     targetSection,
     paramsSection,
-    h37("button", { type: "button", className: "mv-cta primary mv-sp-run", disabled: !ready || busy, onClick: run }, t2("tools.runAnalysis"))
+    h38("button", { type: "button", className: "mv-cta primary mv-sp-run", disabled: !ready || busy, onClick: run }, t2("tools.runAnalysis"))
   );
 }
 
 // src/client/ui/sun-timeline.js
-var import_react46 = __toESM(require("react"), 1);
+var import_react49 = __toESM(require("react"), 1);
 
 // src/client/scene/sun-sky-fx.js
 var SUN_SKY_STAGE_NAME = "czm_dsh_sun_sky_fx";
@@ -31603,9 +32672,36 @@ function createSunTimeline({ getCesium, getViewer, getLayers }) {
 }
 
 // src/client/ui/sun-timeline.js
-var h38 = import_react46.default.createElement;
+var h39 = import_react49.default.createElement;
 var ZONE_MODES = ["scene", "browser", "utc"];
 var PLAYBACK_SPEEDS2 = [15, 60, 180];
+var SUN_MINUTES_PER_DAY = 1440;
+var SUN_SCENE_STEP_MS = 80;
+var SUN_MIN_ADVANCE_MINUTES = 0.2;
+var SUN_UI_SYNC_MS = 200;
+function advanceSunClock(current2, dtSeconds, speed) {
+  const base = Number.isFinite(current2) ? current2 : 0;
+  const step = Math.max(0, Number.isFinite(dtSeconds) ? dtSeconds : 0) * Math.max(0, Number.isFinite(speed) ? speed : 0);
+  const next = (base + step) % SUN_MINUTES_PER_DAY;
+  return next < 0 ? next + SUN_MINUTES_PER_DAY : next;
+}
+function shouldApplySunStep({ now, lastSceneMs, advancedMinutes }) {
+  const last = Number.isFinite(lastSceneMs) ? lastSceneMs : Number.NEGATIVE_INFINITY;
+  const at = Number.isFinite(now) ? now : 0;
+  if (at - last < SUN_SCENE_STEP_MS) return false;
+  return (Number.isFinite(advancedMinutes) ? advancedMinutes : 0) >= SUN_MIN_ADVANCE_MINUTES;
+}
+function useDocumentHidden2() {
+  const [hidden, setHidden] = import_react49.default.useState(false);
+  import_react49.default.useEffect(() => {
+    if (typeof document === "undefined" || typeof document.addEventListener !== "function") return void 0;
+    const sync = () => setHidden(document.visibilityState === "hidden");
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+  return hidden;
+}
 function translate(t2, key, vars) {
   try {
     const text2 = vars === void 0 ? t2(key) : t2(key, vars);
@@ -31615,19 +32711,20 @@ function translate(t2, key, vars) {
   }
 }
 function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, active }) {
-  const [enabled, setEnabled] = import_react46.default.useState(false);
-  const [zoneMode, setZoneMode] = import_react46.default.useState("scene");
-  const [day, setDay] = import_react46.default.useState(sunTodayInput);
-  const [minutes, setMinutes] = import_react46.default.useState(10 * 60);
-  const [shadows, setShadows] = import_react46.default.useState(true);
-  const [effects, setEffects] = import_react46.default.useState(true);
-  const [playing, setPlaying] = import_react46.default.useState(false);
-  const [speed, setSpeed] = import_react46.default.useState(60);
-  const [readout, setReadout] = import_react46.default.useState(null);
-  const [failed, setFailed] = import_react46.default.useState(null);
-  const sunRef = import_react46.default.useRef(null);
-  const exactMinutesRef = import_react46.default.useRef(10 * 60);
-  const layersRef = import_react46.default.useRef(getLayers);
+  const [enabled, setEnabled] = import_react49.default.useState(false);
+  const [zoneMode, setZoneMode] = import_react49.default.useState("scene");
+  const [day, setDay] = import_react49.default.useState(sunTodayInput);
+  const [minutes, setMinutes] = import_react49.default.useState(10 * 60);
+  const [shadows, setShadows] = import_react49.default.useState(true);
+  const [effects, setEffects] = import_react49.default.useState(true);
+  const [playing, setPlaying] = import_react49.default.useState(false);
+  const [speed, setSpeed] = import_react49.default.useState(60);
+  const [readout, setReadout] = import_react49.default.useState(null);
+  const [failed, setFailed] = import_react49.default.useState(null);
+  const sunRef = import_react49.default.useRef(null);
+  const exactMinutesRef = import_react49.default.useRef(10 * 60);
+  const hidden = useDocumentHidden2();
+  const layersRef = import_react49.default.useRef(getLayers);
   layersRef.current = getLayers;
   if (!sunRef.current) {
     sunRef.current = createSunTimeline({ getCesium, getViewer, getLayers: () => layersRef.current?.() });
@@ -31695,39 +32792,45 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
     setZoneMode(next);
     if (enabled) apply2(day, exactMinutesRef.current, shadows, next, effects);
   };
-  import_react46.default.useEffect(() => {
-    if (!enabled || !playing || typeof requestAnimationFrame !== "function") return void 0;
+  import_react49.default.useEffect(() => {
+    if (!enabled || !playing || hidden || typeof requestAnimationFrame !== "function") return void 0;
     let frameId = 0;
     let lastTime = performance.now();
+    let lastScene = Number.NEGATIVE_INFINITY;
     let lastUiSync = lastTime;
+    let lastApplied = exactMinutesRef.current;
     const tick = (now) => {
       const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1e3));
       lastTime = now;
-      let nextExact = exactMinutesRef.current + dt * speed;
-      if (nextExact >= 1440) nextExact %= 1440;
+      const nextExact = advanceSunClock(exactMinutesRef.current, dt, speed);
       exactMinutesRef.current = nextExact;
-      const instant = dateFor(day, nextExact, zoneMode);
-      const ok = sunRef.current.apply(instant, { shadows, effects });
-      if (!ok) {
-        setPlaying(false);
-        setReadout(null);
-        setFailed(sunRef.current.getError() || "");
-        return;
-      }
-      if (now - lastUiSync >= 80) {
-        lastUiSync = now;
-        setMinutes(Math.floor(nextExact));
-        setReadout(sunRef.current.readout(instant));
+      const advanced = (nextExact - lastApplied + SUN_MINUTES_PER_DAY) % SUN_MINUTES_PER_DAY;
+      if (shouldApplySunStep({ now, lastSceneMs: lastScene, advancedMinutes: advanced })) {
+        lastScene = now;
+        lastApplied = nextExact;
+        const instant = dateFor(day, nextExact, zoneMode);
+        const ok = sunRef.current.apply(instant, { shadows, effects });
+        if (!ok) {
+          setPlaying(false);
+          setReadout(null);
+          setFailed(sunRef.current.getError() || "");
+          return;
+        }
+        if (now - lastUiSync >= SUN_UI_SYNC_MS) {
+          lastUiSync = now;
+          setMinutes(Math.floor(nextExact));
+          setReadout(sunRef.current.readout(instant));
+        }
       }
       frameId = requestAnimationFrame(tick);
     };
     frameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frameId);
-  }, [enabled, playing, speed, day, zoneMode, shadows, effects]);
-  import_react46.default.useEffect(() => {
+  }, [enabled, playing, speed, day, zoneMode, shadows, effects, hidden]);
+  import_react49.default.useEffect(() => {
     if (active === false && playing) setPlaying(false);
   }, [active, playing]);
-  import_react46.default.useEffect(
+  import_react49.default.useEffect(
     () => () => {
       sunRef.current?.restore();
     },
@@ -31744,40 +32847,40 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
   };
   const notes = [];
   if (failed) {
-    notes.push(h38("p", { key: "failed", className: "mv-sun-note mv-sun-alert" }, failureText()));
+    notes.push(h39("p", { key: "failed", className: "mv-sun-note mv-sun-alert" }, failureText()));
   } else if (readout?.night) {
-    notes.push(h38("p", { key: "night", className: "mv-sun-note mv-sun-night" }, translate(t2, "sun.nightHint")));
+    notes.push(h39("p", { key: "night", className: "mv-sun-note mv-sun-night" }, translate(t2, "sun.nightHint")));
   }
-  notes.push(h38("p", { key: "tz", className: "mv-sun-note" }, translate(t2, "sun.timezoneHint")));
+  notes.push(h39("p", { key: "tz", className: "mv-sun-note" }, translate(t2, "sun.timezoneHint")));
   if (readout) {
-    notes.push(h38("p", { key: "sky", className: "mv-sun-note" }, translate(t2, effects ? "sun.fxHint" : "sun.skyHint")));
+    notes.push(h39("p", { key: "sky", className: "mv-sun-note" }, translate(t2, effects ? "sun.fxHint" : "sun.skyHint")));
   }
-  return h38(
+  return h39(
     "div",
     { className: "mv-sun" },
-    h38(
+    h39(
       "div",
       { className: "mv-sun-hero" },
-      h38(
+      h39(
         "div",
         { className: "mv-sun-hero-left" },
-        h38("b", null, t2("sun.title")),
-        enabled ? h38("span", { className: "mv-sun-clock" }, sunClockLabel(minutes)) : null
+        h39("b", null, t2("sun.title")),
+        enabled ? h39("span", { className: "mv-sun-clock" }, sunClockLabel(minutes)) : null
       ),
-      h38(
+      h39(
         "label",
         { className: "mv-sun-toggle" },
-        h38("input", { type: "checkbox", checked: enabled, onChange: (event) => toggle(event.target.checked) }),
+        h39("input", { type: "checkbox", checked: enabled, onChange: (event) => toggle(event.target.checked) }),
         t2("sun.enable")
       )
     ),
-    enabled ? h38(
-      import_react46.default.Fragment,
+    enabled ? h39(
+      import_react49.default.Fragment,
       null,
-      h38(
+      h39(
         "div",
         { className: "mv-sp-card" },
-        h38("input", {
+        h39("input", {
           className: "mv-sun-range",
           type: "range",
           min: 0,
@@ -31787,10 +32890,10 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
           "aria-label": t2("sun.time"),
           onChange: (event) => changeMinutes(Number(event.target.value))
         }),
-        h38(
+        h39(
           "div",
           { className: "mv-sun-playback" },
-          h38(
+          h39(
             "button",
             {
               type: "button",
@@ -31799,11 +32902,11 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
             },
             playing ? `⏸ ${translate(t2, "sun.pause") || "Pause"}` : `▶ ${translate(t2, "sun.play") || "Play"}`
           ),
-          h38(
+          h39(
             "div",
             { className: "mv-sun-speeds" },
             ...PLAYBACK_SPEEDS2.map(
-              (value) => h38(
+              (value) => h39(
                 "button",
                 {
                   key: value,
@@ -31817,77 +32920,77 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
           )
         )
       ),
-      h38(
+      h39(
         "div",
         { className: "mv-sp-card" },
-        h38(
+        h39(
           "div",
           { className: "mv-sp-grid" },
-          h38(
+          h39(
             "label",
             { className: "mv-sp-field" },
-            h38("span", null, t2("sun.date")),
-            h38("input", { type: "date", value: day, "aria-label": t2("sun.date"), onChange: (event) => changeDay(event.target.value) })
+            h39("span", null, t2("sun.date")),
+            h39("input", { type: "date", value: day, "aria-label": t2("sun.date"), onChange: (event) => changeDay(event.target.value) })
           ),
-          h38(
+          h39(
             "label",
             { className: "mv-sp-field" },
-            h38("span", null, t2("sun.zone")),
-            h38(
+            h39("span", null, t2("sun.zone")),
+            h39(
               "select",
               { value: zoneMode, "aria-label": t2("sun.zone"), onChange: (event) => changeZone(event.target.value) },
-              ...ZONE_MODES.map((mode) => h38("option", { key: mode, value: mode }, translate(t2, `sun.zone.${mode}`)))
+              ...ZONE_MODES.map((mode) => h39("option", { key: mode, value: mode }, translate(t2, `sun.zone.${mode}`)))
             )
           )
         ),
-        h38("div", { className: "mv-sun-zone", title: zoneLabel }, zoneLabel)
+        h39("div", { className: "mv-sun-zone", title: zoneLabel }, zoneLabel)
       ),
-      h38(
+      h39(
         "div",
         { className: "mv-sun-metrics" },
-        h38(
+        h39(
           "div",
           { className: "mv-sun-metric" },
-          h38("span", null, t2("sun.altitude")),
-          h38("b", null, readout ? `${readout.altitude.toFixed(1)}°` : "—")
+          h39("span", null, t2("sun.altitude")),
+          h39("b", null, readout ? `${readout.altitude.toFixed(1)}°` : "—")
         ),
-        h38(
+        h39(
           "div",
           { className: "mv-sun-metric" },
-          h38("span", null, t2("sun.azimuth")),
-          h38("b", null, readout ? `${readout.azimuth.toFixed(1)}°` : "—")
+          h39("span", null, t2("sun.azimuth")),
+          h39("b", null, readout ? `${readout.azimuth.toFixed(1)}°` : "—")
         )
       ),
-      h38(
+      h39(
         "div",
         { className: "mv-sun-checks" },
-        h38(
+        h39(
           "label",
           { className: "mv-sun-check" },
-          h38("input", { type: "checkbox", checked: shadows, onChange: (event) => changeShadows(event.target.checked) }),
+          h39("input", { type: "checkbox", checked: shadows, onChange: (event) => changeShadows(event.target.checked) }),
           t2("sun.shadows")
         ),
-        h38(
+        h39(
           "label",
           { className: "mv-sun-check" },
-          h38("input", { type: "checkbox", checked: effects, onChange: (event) => changeEffects(event.target.checked) }),
+          h39("input", { type: "checkbox", checked: effects, onChange: (event) => changeEffects(event.target.checked) }),
           translate(t2, "sun.effects") || "Sky & sun FX"
         )
       ),
       notes
-    ) : h38("p", { className: "mv-sp-lead" }, t2("sun.hint"))
+    ) : h39("p", { className: "mv-sp-lead" }, t2("sun.hint"))
   );
 }
 
 // src/client/ui/tools-bookmarks.js
-var import_react47 = __toESM(require("react"), 1);
-var h39 = import_react47.default.createElement;
+var import_react50 = __toESM(require("react"), 1);
+var h40 = import_react50.default.createElement;
 function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast }) {
-  const [bookmarks, setBookmarks] = import_react47.default.useState(() => loadBookmarks());
-  const [notice, setNotice] = import_react47.default.useState("");
-  const [activeId, setActiveId] = import_react47.default.useState(null);
-  const [editingId, setEditingId] = import_react47.default.useState(null);
-  const [draftName, setDraftName] = import_react47.default.useState("");
+  const [bookmarks, setBookmarks] = import_react50.default.useState(() => loadBookmarks());
+  const [notice, setNotice] = import_react50.default.useState("");
+  const [activeId, setActiveId] = import_react50.default.useState(null);
+  const [editingId, setEditingId] = import_react50.default.useState(null);
+  const [draftName, setDraftName] = import_react50.default.useState("");
   const persist = (next) => {
     setBookmarks(next);
     setNotice(saveBookmarks(next) ? "" : t2("bookmarks.saveFailed"));
@@ -31949,14 +33052,14 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
     setBookmarks(next);
     saveBookmarks(next);
   };
-  return h39(
-    import_react47.default.Fragment,
+  return h40(
+    import_react50.default.Fragment,
     null,
-    h39(
+    h40(
       "div",
       { className: "mv-group-actions" },
-      h39("button", { type: "button", className: "mv-cta", onClick: saveCurrent }, t2("bookmarks.save")),
-      h39(
+      h40("button", { type: "button", className: "mv-cta", onClick: saveCurrent }, t2("bookmarks.save")),
+      h40(
         "button",
         {
           type: "button",
@@ -31970,31 +33073,31 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
         t2("tour.start")
       )
     ),
-    bookmarks.length >= 2 ? h39(
+    bookmarks.length >= 2 ? h40(
       "div",
       { className: "mv-bm-bar" },
-      h39("span", { className: "mv-bm-bar-text" }, t2("bookmarks.tourOrder", { n: bookmarks.length })),
-      h39(
+      h40("span", { className: "mv-bm-bar-text" }, t2("bookmarks.tourOrder", { n: bookmarks.length })),
+      h40(
         "button",
         { type: "button", className: "mv-bm-bar-btn", title: t2("bookmarks.reverseHint"), onClick: reverseAll },
         t2("bookmarks.reverse")
       )
     ) : null,
-    notice !== "" ? h39("div", { className: "mv-none" }, notice) : null,
-    bookmarks.length === 0 ? h39("div", { className: "mv-none" }, t2("bookmarks.empty")) : h39(
+    notice !== "" ? h40("div", { className: "mv-none" }, notice) : null,
+    bookmarks.length === 0 ? h40("div", { className: "mv-none" }, t2("bookmarks.empty")) : h40(
       "div",
       { className: "mv-bm-list" },
       ...bookmarks.map((item, index) => {
         const meta = formatBookmarkMeta(item.view);
         const isEditing = editingId === item.id;
         const isActive = activeId === item.id;
-        return h39(
+        return h40(
           "div",
           { key: item.id, className: `mv-bookmark${isActive ? " active" : ""}` },
-          h39(
+          h40(
             "div",
             { className: "mv-bm-main" },
-            h39(
+            h40(
               "button",
               {
                 type: "button",
@@ -32002,21 +33105,21 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                 title: t2("bookmarks.flyHint"),
                 onClick: () => flyTo(item)
               },
-              item.thumb ? h39("img", { src: item.thumb, alt: item.name }) : h39(
+              item.thumb ? h40("img", { src: item.thumb, alt: item.name }) : h40(
                 "span",
                 { className: "mv-bm-thumb-ph" },
-                h39("strong", null, meta?.alt ?? "3D"),
-                h39("small", null, meta ? `${meta.compass}` : "")
+                h40("strong", null, meta?.alt ?? "3D"),
+                h40("small", null, meta ? `${meta.compass}` : "")
               ),
-              h39("span", { className: "mv-bm-index" }, String(index + 1))
+              h40("span", { className: "mv-bm-index" }, String(index + 1))
             ),
-            h39(
+            h40(
               "div",
               { className: "mv-bm-info" },
-              h39(
+              h40(
                 "div",
                 { className: "mv-bm-title-row" },
-                isEditing ? h39("input", {
+                isEditing ? h40("input", {
                   className: "mv-bm-rename",
                   value: draftName,
                   maxLength: 60,
@@ -32028,7 +33131,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     if (event.key === "Enter") commitRename(item.id);
                     else if (event.key === "Escape") setEditingId(null);
                   }
-                }) : h39(
+                }) : h40(
                   "button",
                   {
                     type: "button",
@@ -32039,10 +33142,10 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                   },
                   item.name
                 ),
-                h39(
+                h40(
                   "div",
                   { className: "mv-bm-ops" },
-                  h39(
+                  h40(
                     "button",
                     {
                       type: "button",
@@ -32054,7 +33157,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "↑"
                   ),
-                  h39(
+                  h40(
                     "button",
                     {
                       type: "button",
@@ -32066,7 +33169,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "↓"
                   ),
-                  h39(
+                  h40(
                     "button",
                     {
                       type: "button",
@@ -32077,7 +33180,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "✎"
                   ),
-                  h39(
+                  h40(
                     "button",
                     {
                       type: "button",
@@ -32088,7 +33191,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "↻"
                   ),
-                  h39(
+                  h40(
                     "button",
                     {
                       type: "button",
@@ -32101,7 +33204,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                   )
                 )
               ),
-              meta ? h39(
+              meta ? h40(
                 "div",
                 { className: "mv-bm-meta", title: meta.coords },
                 t2("bookmarks.metaLine", {
@@ -32111,10 +33214,10 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                   compass: meta.compass
                 })
               ) : null,
-              meta ? h39("div", { className: "mv-bm-coords" }, meta.coords) : null
+              meta ? h40("div", { className: "mv-bm-coords" }, meta.coords) : null
             )
           ),
-          h39("input", {
+          h40("input", {
             className: "mv-caption",
             value: item.caption ?? "",
             placeholder: t2("bookmarks.captionPlaceholder"),
@@ -32133,8 +33236,8 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
 }
 
 // src/client/ui/selection-tool.js
-var import_react48 = __toESM(require("react"), 1);
-var h40 = import_react48.default.createElement;
+var import_react51 = __toESM(require("react"), 1);
+var h41 = import_react51.default.createElement;
 function summaryText(t2, selection) {
   if (selection.kind === "screen") return t2("selection.surfaceUnavailable");
   if (selection.kind === "objects") {
@@ -32149,9 +33252,9 @@ function summaryText(t2, selection) {
   return `${t2("selection.area")}: ${area}; ${t2("selection.perimeter")}: ${perimeter}; ${t2("selection.vertices")}: ${verts}`;
 }
 function SelectionTool({ t: t2, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, onParseSelection }) {
-  const [selection, setSelection] = import_react48.default.useState(null);
-  const [activeMode, setActiveMode] = import_react48.default.useState(null);
-  const toolRef = import_react48.default.useRef(null);
+  const [selection, setSelection] = import_react51.default.useState(null);
+  const [activeMode, setActiveMode] = import_react51.default.useState(null);
+  const toolRef = import_react51.default.useRef(null);
   const viewer = typeof getViewer === "function" ? getViewer() : null;
   const commit = () => {
     setSelection(toolRef.current?.getSelection() ?? null);
@@ -32173,11 +33276,11 @@ function SelectionTool({ t: t2, getCesium, getViewer, showToast, runAnalysis, ge
       }
     });
   }
-  import_react48.default.useEffect(() => {
+  import_react51.default.useEffect(() => {
     setSelection(toolRef.current?.getSelection() ?? null);
     setActiveMode(toolRef.current?.isActive() ? toolRef.current?.getMode?.() ?? null : null);
   }, [viewer]);
-  import_react48.default.useEffect(() => {
+  import_react51.default.useEffect(() => {
     const session = toolRef.current;
     return () => session?.cancel();
   }, [viewer]);
@@ -32279,118 +33382,118 @@ function SelectionTool({ t: t2, getCesium, getViewer, showToast, runAnalysis, ge
   if (isObjects) {
     const rows = Array.isArray(selection.rows) ? selection.rows : [];
     stats.push(
-      h40("div", { key: "count", className: "stat" }, h40("span", null, t2("selection.objectsSelected")), h40("b", null, String(rows.length))),
+      h41("div", { key: "count", className: "stat" }, h41("span", null, t2("selection.objectsSelected")), h41("b", null, String(rows.length))),
       ...rows.slice(0, 8).map(
-        (row2, index) => h40(
+        (row2, index) => h41(
           "div",
           { key: `row-${index}-${row2.kind}-${row2.index}`, className: "stat" },
-          h40("span", null, row2.label ?? `${row2.kind} ${row2.index + 1}`),
-          h40("b", null, row2.detail ?? "")
+          h41("span", null, row2.label ?? `${row2.kind} ${row2.index + 1}`),
+          h41("b", null, row2.detail ?? "")
         )
       )
     );
   } else if (selection?.kind === "point") {
     stats.push(
-      h40("div", { key: "lon", className: "stat" }, h40("span", null, t2("selection.lon")), h40("b", null, selection.lon.toFixed(6))),
-      h40("div", { key: "lat", className: "stat" }, h40("span", null, t2("selection.lat")), h40("b", null, selection.lat.toFixed(6))),
-      h40(
+      h41("div", { key: "lon", className: "stat" }, h41("span", null, t2("selection.lon")), h41("b", null, selection.lon.toFixed(6))),
+      h41("div", { key: "lat", className: "stat" }, h41("span", null, t2("selection.lat")), h41("b", null, selection.lat.toFixed(6))),
+      h41(
         "div",
         { key: "height", className: "stat" },
-        h40("span", null, t2("selection.height")),
-        h40("b", null, selection.height === null ? "—" : formatHeight(selection.height))
+        h41("span", null, t2("selection.height")),
+        h41("b", null, selection.height === null ? "—" : formatHeight(selection.height))
       )
     );
   } else if (selection && !isScreen) {
     stats.push(
-      h40("div", { key: "area", className: "stat" }, h40("span", null, t2("selection.area")), h40("b", null, formatArea(selection.area_m2))),
-      h40("div", { key: "perimeter", className: "stat" }, h40("span", null, t2("selection.perimeter")), h40("b", null, formatDistance(selection.perimeter_m))),
-      selection.heightRange ? h40(
+      h41("div", { key: "area", className: "stat" }, h41("span", null, t2("selection.area")), h41("b", null, formatArea(selection.area_m2))),
+      h41("div", { key: "perimeter", className: "stat" }, h41("span", null, t2("selection.perimeter")), h41("b", null, formatDistance(selection.perimeter_m))),
+      selection.heightRange ? h41(
         "div",
         { key: "height", className: "stat" },
-        h40("span", null, t2("selection.heightRange")),
-        h40("b", null, `${formatHeight(selection.heightRange.min)} – ${formatHeight(selection.heightRange.max)}`)
+        h41("span", null, t2("selection.heightRange")),
+        h41("b", null, `${formatHeight(selection.heightRange.min)} – ${formatHeight(selection.heightRange.max)}`)
       ) : null,
-      h40("div", { key: "verts", className: "stat" }, h40("span", null, t2("selection.vertices")), h40("b", null, `${Math.max(0, selection.ring.length - 1)}`))
+      h41("div", { key: "verts", className: "stat" }, h41("span", null, t2("selection.vertices")), h41("b", null, `${Math.max(0, selection.ring.length - 1)}`))
     );
   }
-  return h40(
+  return h41(
     "div",
     { className: "mv-selection" },
-    h40(
+    h41(
       "div",
       { className: "mv-selection-actions mv-selection-modes" },
-      h40(
+      h41(
         "button",
         { type: "button", className: `mv-cta${activeMode === "point" ? " primary" : ""}`, "aria-pressed": activeMode === "point", onClick: () => start("point") },
         t2(activeMode === "point" ? "selection.pointActive" : "selection.point")
       ),
-      h40(
+      h41(
         "button",
         { type: "button", className: `mv-cta${activeMode === "polygon" ? " primary" : ""}`, "aria-pressed": activeMode === "polygon", onClick: () => start("polygon") },
         t2(activeMode === "polygon" ? "selection.polygonActive" : "selection.polygon")
       ),
-      h40(
+      h41(
         "button",
         { type: "button", className: `mv-cta${activeMode === "rect" ? " primary" : ""}`, "aria-pressed": activeMode === "rect", onClick: () => start("rect") },
         t2(activeMode === "rect" ? "selection.rectActive" : "selection.rect")
       ),
-      h40(
+      h41(
         "button",
         { type: "button", className: `mv-cta${activeMode === "objects" ? " primary" : ""}`, "aria-pressed": activeMode === "objects", onClick: () => start("objects") },
         t2(activeMode === "objects" ? "selection.objectsActive" : "selection.objects")
       )
     ),
-    h40(
+    h41(
       "p",
       { className: "mv-none" },
       t2(
         activeMode === "point" ? "selection.pointHint" : activeMode === "polygon" ? "selection.polygonHint" : activeMode === "objects" ? "selection.objectsHint" : activeMode === "rect" ? "selection.dragHint" : "selection.hint"
       )
     ),
-    selection ? h40(
-      import_react48.default.Fragment,
+    selection ? h41(
+      import_react51.default.Fragment,
       null,
-      h40("button", { type: "button", className: "mv-cta primary", onClick: () => onAskSelection?.(selection) }, t2("draft.add")),
+      h41("button", { type: "button", className: "mv-cta primary", onClick: () => onAskSelection?.(selection) }, t2("draft.add")),
       ...stats,
-      selection.approximate && !isScreen ? h40("p", { key: "approx", className: "mv-none" }, t2(selection.kind === "vision" ? "vision.selectionApproximate" : selection.source === "screen-visible-surface" ? "selection.surfaceApproximate" : "selection.approximate")) : null,
-      selection.complete ? null : h40("p", { key: "partial", className: "mv-none" }, t2(isScreen ? "selection.surfaceUnavailable" : "selection.partial")),
-      isScreen ? null : isObjects ? h40(
+      selection.approximate && !isScreen ? h41("p", { key: "approx", className: "mv-none" }, t2(selection.kind === "vision" ? "vision.selectionApproximate" : selection.source === "screen-visible-surface" ? "selection.surfaceApproximate" : "selection.approximate")) : null,
+      selection.complete ? null : h41("p", { key: "partial", className: "mv-none" }, t2(isScreen ? "selection.surfaceUnavailable" : "selection.partial")),
+      isScreen ? null : isObjects ? h41(
         "div",
         { className: "mv-selection-actions" },
-        h40("button", { type: "button", className: "mv-cta", onClick: removeObjects }, t2("selection.objectsRemove")),
-        h40("button", { type: "button", className: "mv-cta", onClick: exportObjects }, t2("selection.objectsExport")),
-        h40("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.objectsCopy"))
-      ) : isPoint ? h40(
+        h41("button", { type: "button", className: "mv-cta", onClick: removeObjects }, t2("selection.objectsRemove")),
+        h41("button", { type: "button", className: "mv-cta", onClick: exportObjects }, t2("selection.objectsExport")),
+        h41("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.objectsCopy"))
+      ) : isPoint ? h41(
         "div",
         { className: "mv-selection-actions" },
-        h40("button", { type: "button", className: "mv-cta", onClick: () => void skyline() }, t2("selection.skyline")),
-        h40("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
-      ) : h40(
+        h41("button", { type: "button", className: "mv-cta", onClick: () => void skyline() }, t2("selection.skyline")),
+        h41("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
+      ) : h41(
         "div",
         { className: "mv-selection-actions" },
-        typeof onParseSelection === "function" ? h40("button", { type: "button", className: "mv-cta", title: t2("selection.parseAoiHint"), onClick: () => onParseSelection(selection) }, t2("selection.parseAoi")) : null,
-        h40("button", { type: "button", className: "mv-cta", title: t2("selection.floodBounds"), onClick: () => void flood() }, t2("selection.flood")),
-        h40("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
+        typeof onParseSelection === "function" ? h41("button", { type: "button", className: "mv-cta", title: t2("selection.parseAoiHint"), onClick: () => onParseSelection(selection) }, t2("selection.parseAoi")) : null,
+        h41("button", { type: "button", className: "mv-cta", title: t2("selection.floodBounds"), onClick: () => void flood() }, t2("selection.flood")),
+        h41("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
       ),
-      h40(
+      h41(
         "div",
         { className: "mv-selection-actions" },
-        isObjects ? null : h40("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.copy")),
-        h40("button", { type: "button", className: "mv-cta", onClick: clear }, t2("selection.clear"))
+        isObjects ? null : h41("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.copy")),
+        h41("button", { type: "button", className: "mv-cta", onClick: clear }, t2("selection.clear"))
       )
     ) : null
   );
 }
 
 // src/client/ui/parse-panel.js
-var import_react51 = __toESM(require("react"), 1);
+var import_react54 = __toESM(require("react"), 1);
 
 // src/client/ui/parse-workbench.js
-var import_react50 = __toESM(require("react"), 1);
+var import_react53 = __toESM(require("react"), 1);
 
 // src/client/ui/parse-model-settings.js
-var import_react49 = __toESM(require("react"), 1);
-var h41 = import_react49.default.createElement;
+var import_react52 = __toESM(require("react"), 1);
+var h42 = import_react52.default.createElement;
 var modeLabels = { "dsh-default": "parse.mode.dsh-default", "dsh-model": "parse.mode.dsh-model", "openai-compat": "parse.mode.openai-compat" };
 var PRESETS = {
   ollama: { baseUrl: "http://127.0.0.1:11434/v1", coordSpace: "thousand", concurrency: 2 },
@@ -32435,19 +33538,19 @@ function detectPreset(baseUrl) {
   return "custom";
 }
 function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions }) {
-  const [saved, setSaved] = import_react49.default.useState(null);
-  const [draft, setDraft] = import_react49.default.useState(null);
-  const [directory, setDirectory] = import_react49.default.useState(null);
-  const [onnx, setOnnx] = import_react49.default.useState(null);
-  const [onnxBusy, setOnnxBusy] = import_react49.default.useState(false);
-  const [onnxError, setOnnxError] = import_react49.default.useState("");
-  const [localDirOpen, setLocalDirOpen] = import_react49.default.useState(false);
-  const [localDir, setLocalDir] = import_react49.default.useState("");
-  const [error, setError] = import_react49.default.useState(false);
-  const [writing, setWriting] = import_react49.default.useState(false);
-  const [reload, setReload] = import_react49.default.useState(0);
-  const controller = import_react49.default.useRef(null);
-  import_react49.default.useEffect(() => {
+  const [saved, setSaved] = import_react52.default.useState(null);
+  const [draft, setDraft] = import_react52.default.useState(null);
+  const [directory, setDirectory] = import_react52.default.useState(null);
+  const [onnx, setOnnx] = import_react52.default.useState(null);
+  const [onnxBusy, setOnnxBusy] = import_react52.default.useState(false);
+  const [onnxError, setOnnxError] = import_react52.default.useState("");
+  const [localDirOpen, setLocalDirOpen] = import_react52.default.useState(false);
+  const [localDir, setLocalDir] = import_react52.default.useState("");
+  const [error, setError] = import_react52.default.useState(false);
+  const [writing, setWriting] = import_react52.default.useState(false);
+  const [reload, setReload] = import_react52.default.useState(0);
+  const controller = import_react52.default.useRef(null);
+  import_react52.default.useEffect(() => {
     const gate = new AbortController();
     controller.current = gate;
     setSaved(null);
@@ -32469,7 +33572,7 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
     return () => gate.abort();
   }, [url, modelsUrl, sessionId, reload]);
   const mode = draft?.mode;
-  import_react49.default.useEffect(() => {
+  import_react52.default.useEffect(() => {
     if (mode !== "dsh-model" || directory !== null) return;
     const gate = new AbortController();
     fetch(url, { credentials: "same-origin", headers: { "x-dsh-panel": "vision-model-directory" }, signal: gate.signal }).then(async (response) => {
@@ -32481,10 +33584,10 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
     });
     return () => gate.abort();
   }, [mode, directory, url]);
-  const status = error ? h41("div", { role: "alert", className: "mv-parse-invalid" }, [
+  const status = error ? h42("div", { role: "alert", className: "mv-parse-invalid" }, [
     t2("parse.modelConfigError"),
     " ",
-    h41("button", {
+    h42("button", {
       key: "retry",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -32492,23 +33595,23 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
       disabled: busy || writing
     }, t2("parse.retry"))
   ]) : null;
-  if (!draft) return status || h41("span", { role: "status", className: "mv-parse-note" }, t2("parse.loadingModels"));
+  if (!draft) return status || h42("span", { role: "status", className: "mv-parse-note" }, t2("parse.loadingModels"));
   const dsh = draft.dshModel;
   const api = draft.openaiCompat;
   const refiner = draft.refiner ?? { mode: "off", modelId: "tinysam-v1", provider: "auto" };
   const update = (key, value) => setDraft((old) => ({ ...old, [key]: value }));
-  const field = (label, inputEl) => h41("label", { key: label, className: "mv-parse-model-field" }, [
-    h41("span", { key: "label" }, t2(label)),
-    import_react49.default.cloneElement(inputEl, { "aria-label": t2(label) })
+  const field = (label, inputEl) => h42("label", { key: label, className: "mv-parse-model-field" }, [
+    h42("span", { key: "label" }, t2(label)),
+    import_react52.default.cloneElement(inputEl, { "aria-label": t2(label) })
   ]);
-  const select = (value, onChange, opts) => h41("select", {
+  const select = (value, onChange, opts) => h42("select", {
     key: "input",
     className: "mv-parse-select",
     value,
     onChange: (e) => onChange(e.target.value)
   }, opts);
-  const option = (id, label) => h41("option", { key: id, value: id }, label);
-  const input = (value, onChange, type = "text", placeholder) => h41("input", {
+  const option = (id, label) => h42("option", { key: id, value: id }, label);
+  const input = (value, onChange, type = "text", placeholder) => h42("input", {
     key: "input",
     className: "mv-parse-inline-input",
     value: value ?? "",
@@ -32523,7 +33626,7 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
   const active = saved.probe?.model || saved.config[saved.config.mode === "openai-compat" ? "openaiCompat" : "dshModel"]?.model;
   const activeLabel = saved.config.mode === "openai-compat" && active ? `${t2("parse.mode.openai-compat")} · ${active}` : active || t2("parse.mode.dsh-default");
   const fields = [
-    h41("legend", { key: "legend" }, t2("parse.modelTitle")),
+    h42("legend", { key: "legend" }, t2("parse.modelTitle")),
     field("parse.modelSource", select(draft.mode, (v) => update("mode", v), Object.entries(modeLabels).map(([id, key]) => option(id, t2(key)))))
   ];
   if (ds) {
@@ -32531,7 +33634,7 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
     const models = groupsAvailable.find((group) => group.id === dsh.provider)?.models ?? [];
     const setProvider = (provider) => update("dshModel", { provider, model: groupsAvailable.find((g) => g.id === provider)?.models[0]?.id || "" });
     if (directory === null) {
-      fields.push(h41("span", { key: "catalog-loading", role: "status", className: "mv-parse-note" }, t2("parse.loadingModels")));
+      fields.push(h42("span", { key: "catalog-loading", role: "status", className: "mv-parse-note" }, t2("parse.loadingModels")));
     } else if (directory.length) {
       const groups = directory.map((g) => option(g.id, g.name || g.id));
       if (!directory.some((g) => g.id === dsh.provider)) groups.unshift(option(dsh.provider, dsh.provider || t2("parse.chooseProvider")));
@@ -32570,9 +33673,9 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
     );
     const detected = Array.isArray(saved.probe?.availableModels) ? saved.probe.availableModels : [];
     if (detected.length > 0) {
-      fields.push(h41("div", { key: "detected", className: "mv-parse-model-chips" }, [
-        h41("span", { key: "lbl", className: "mv-parse-note" }, t2("parse.detectedModels")),
-        ...detected.slice(0, 8).map((id) => h41("button", {
+      fields.push(h42("div", { key: "detected", className: "mv-parse-model-chips" }, [
+        h42("span", { key: "lbl", className: "mv-parse-note" }, t2("parse.detectedModels")),
+        ...detected.slice(0, 8).map((id) => h42("button", {
           key: id,
           type: "button",
           className: `mv-parse-chip${api.model === id ? " on" : ""}`,
@@ -32580,9 +33683,9 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
         }, id))
       ]));
     }
-    fields.push(h41("details", { key: "adv", className: "mv-parse-advanced" }, [
-      h41("summary", { key: "sum" }, t2("parse.modelAdvanced")),
-      h41("div", { key: "body", className: "mv-parse-advanced-body" }, [
+    fields.push(h42("details", { key: "adv", className: "mv-parse-advanced" }, [
+      h42("summary", { key: "sum" }, t2("parse.modelAdvanced")),
+      h42("div", { key: "body", className: "mv-parse-advanced-body" }, [
         field("parse.coordSpace", select(api.coordSpace || "auto", (v) => setApi("coordSpace", v), [
           option("auto", "auto"),
           option("thousand", "0..1000"),
@@ -32666,8 +33769,8 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
   }
   const valid = ds ? dsh.provider.trim() && dsh.model.trim() : !external || /^https?:\/\//i.test(api.baseUrl) && api.model.trim();
   const probeMsg = saved.probe?.code === "model_not_visual" ? t2("parse.err.model_not_visual") : saved.probe?.ok === false ? saved.probe?.diagnostic?.detail || t2("parse.modelUnavailable") : saved.probe?.modelListed === false ? `${t2("parse.modelNotListed")} (${activeLabel})` : t2("parse.activeModel", { name: activeLabel });
-  fields.push(h41("div", { key: "save", className: "mv-parse-model-apply" }, [
-    h41("button", {
+  fields.push(h42("div", { key: "save", className: "mv-parse-model-apply" }, [
+    h42("button", {
       key: "apply",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -32675,20 +33778,20 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
       disabled: !valid || JSON.stringify(saved.config) === JSON.stringify(draft),
       onClick: () => save()
     }, t2("parse.applyModel")),
-    h41("span", { key: "current", className: "mv-parse-note", role: "status" }, probeMsg)
+    h42("span", { key: "current", className: "mv-parse-note", role: "status" }, probeMsg)
   ]), status);
   if (modelsUrl) {
     const ready = onnx?.ready === true;
     const mb = ready ? (Number(onnx.totalBytes || 0) / (1024 * 1024)).toFixed(1) : "0";
-    fields.push(h41("div", { key: "onnx", className: "mv-parse-onnx" }, [
-      h41("span", { key: "title", className: "mv-parse-sec-label" }, t2("parse.onnxTitle")),
-      h41(
+    fields.push(h42("div", { key: "onnx", className: "mv-parse-onnx" }, [
+      h42("span", { key: "title", className: "mv-parse-sec-label" }, t2("parse.onnxTitle")),
+      h42(
         "span",
         { key: "status", className: "mv-parse-note", role: "status" },
         onnxBusy ? t2("parse.onnxInstalling") : ready ? t2("parse.onnxReady", { mb }) : t2("parse.onnxMissing")
       ),
-      ready ? h41("label", { key: "enable", className: "mv-parse-scale" }, [
-        h41("input", {
+      ready ? h42("label", { key: "enable", className: "mv-parse-scale" }, [
+        h42("input", {
           key: "chk",
           type: "checkbox",
           checked: refiner.mode === "onnx-sam",
@@ -32710,8 +33813,8 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
         },
         [option("auto", "Auto (WebGPU / WASM)"), option("webgpu", "WebGPU"), option("wasm", "WASM CPU")]
       )) : null,
-      h41("div", { key: "btns", className: "mv-parse-model-apply" }, [
-        !ready ? h41("button", {
+      h42("div", { key: "btns", className: "mv-parse-model-apply" }, [
+        !ready ? h42("button", {
           key: "dl",
           type: "button",
           className: "mv-parse-mini-btn accent",
@@ -32719,7 +33822,7 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
           disabled: busy || writing || onnxBusy,
           onClick: () => installOnnx({})
         }, t2("parse.onnxDownload")) : null,
-        h41("button", {
+        h42("button", {
           key: "imp",
           type: "button",
           className: "mv-parse-mini-btn",
@@ -32727,7 +33830,7 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
           disabled: busy || writing || onnxBusy,
           onClick: () => setLocalDirOpen((v) => !v)
         }, t2("parse.onnxImportLocal")),
-        ready ? h41("button", {
+        ready ? h42("button", {
           key: "rm",
           type: "button",
           className: "mv-parse-mini-btn danger",
@@ -32736,8 +33839,8 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
           onClick: removeOnnx
         }, t2("parse.onnxRemove")) : null
       ]),
-      localDirOpen ? h41("div", { key: "imp-box", className: "mv-parse-model-apply" }, [
-        h41("input", {
+      localDirOpen ? h42("div", { key: "imp-box", className: "mv-parse-model-apply" }, [
+        h42("input", {
           key: "dir",
           type: "text",
           className: "mv-parse-inline-input",
@@ -32746,7 +33849,7 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
           "aria-label": t2("parse.onnxImportPlaceholder"),
           onChange: (e) => setLocalDir(e.target.value)
         }),
-        h41("button", {
+        h42("button", {
           key: "go",
           type: "button",
           className: "mv-parse-mini-btn accent",
@@ -32755,14 +33858,16 @@ function ParseModelSettings({ t: t2, url, modelsUrl, sessionId, busy, actions })
           onClick: () => installOnnx({ localDir: localDir.trim() })
         }, t2("parse.onnxImportGo"))
       ]) : null,
-      onnxError ? h41("span", { key: "oerr", role: "alert", className: "mv-parse-invalid" }, onnxError) : null
+      onnxError ? h42("span", { key: "oerr", role: "alert", className: "mv-parse-invalid" }, onnxError) : null
     ]));
   }
-  return h41("fieldset", { className: "mv-parse-model", disabled: busy || writing }, fields);
+  return h42("fieldset", { className: "mv-parse-model", disabled: busy || writing }, fields);
 }
 
 // src/client/ui/parse-workbench.js
-var h42 = import_react50.default.createElement;
+var h43 = import_react53.default.createElement;
+var PARSE_CLOCK_TICK_MS = 500;
+var PARSE_STAGE_FRACTIONS = Object.freeze({ refining: 0.62, locating: 0.22, scanning: 0.08 });
 function filterCandidates(candidates, filter) {
   const list = Array.isArray(candidates) ? candidates : [];
   if (filter === "pending" || filter === "accepted" || filter === "rejected") {
@@ -32824,9 +33929,9 @@ function filterEntries(t2) {
   ];
 }
 function renderHeader(t2, state, ui) {
-  return h42("div", { className: "mv-parse-head", "data-row": "head" }, [
-    h42("span", { key: "title", className: "mv-parse-title" }, t2("parse.panelTitle")),
-    h42("button", {
+  return h43("div", { className: "mv-parse-head", "data-row": "head" }, [
+    h43("span", { key: "title", className: "mv-parse-title" }, t2("parse.panelTitle")),
+    h43("button", {
       key: "settings",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -32839,8 +33944,8 @@ function renderHeader(t2, state, ui) {
 }
 function renderSettings(t2, state, actions) {
   const catalog = Array.isArray(state?.classes?.catalog) ? state.classes.catalog : [];
-  return h42("div", { className: "mv-parse-settings", "data-row": "settings" }, [
-    state?.visionConfigUrl ? h42(ParseModelSettings, {
+  return h43("div", { className: "mv-parse-settings", "data-row": "settings" }, [
+    state?.visionConfigUrl ? h43(ParseModelSettings, {
       key: "model",
       t: t2,
       url: state.visionConfigUrl,
@@ -32849,8 +33954,8 @@ function renderSettings(t2, state, actions) {
       busy: state.busy,
       actions
     }) : null,
-    h42("label", { key: "scale", className: "mv-parse-scale" }, [
-      h42("input", {
+    h43("label", { key: "scale", className: "mv-parse-scale" }, [
+      h43("input", {
         key: "toggle",
         type: "checkbox",
         checked: state?.multiScale === true,
@@ -32859,10 +33964,10 @@ function renderSettings(t2, state, actions) {
       }),
       t2("parse.multiScale")
     ]),
-    h42("span", { key: "scale-detail", className: "mv-parse-note" }, t2("parse.multiScaleHint")),
-    h42("label", { key: "locator", className: "mv-parse-profile", title: t2("parse.locatorHint") }, [
+    h43("span", { key: "scale-detail", className: "mv-parse-note" }, t2("parse.multiScaleHint")),
+    h43("label", { key: "locator", className: "mv-parse-profile", title: t2("parse.locatorHint") }, [
       t2("parse.locator"),
-      h42("select", {
+      h43("select", {
         key: "select",
         className: "mv-parse-select",
         value: state?.locator ?? "fast",
@@ -32870,15 +33975,15 @@ function renderSettings(t2, state, actions) {
         "aria-label": t2("parse.locator"),
         onChange: (e) => actions?.setLocator?.(e.target.value)
       }, [
-        h42("option", { key: "onnx", value: "onnx", disabled: state?.onnxReady !== true }, t2("parse.onnx")),
-        h42("option", { key: "fast", value: "fast" }, t2("parse.fast")),
-        h42("option", { key: "joint", value: "joint" }, t2("parse.joint")),
-        h42("option", { key: "names", value: "names" }, t2("parse.namedLabels")),
-        h42("option", { key: "separate", value: "separate" }, t2("parse.separate"))
+        h43("option", { key: "onnx", value: "onnx", disabled: state?.onnxReady !== true }, t2("parse.onnx")),
+        h43("option", { key: "fast", value: "fast" }, t2("parse.fast")),
+        h43("option", { key: "joint", value: "joint" }, t2("parse.joint")),
+        h43("option", { key: "names", value: "names" }, t2("parse.namedLabels")),
+        h43("option", { key: "separate", value: "separate" }, t2("parse.separate"))
       ])
     ]),
-    h42("label", { key: "reuse", className: "mv-parse-scale", title: t2("parse.reuseHint") }, [
-      h42("input", {
+    h43("label", { key: "reuse", className: "mv-parse-scale", title: t2("parse.reuseHint") }, [
+      h43("input", {
         key: "toggle",
         type: "checkbox",
         checked: state?.reuse !== false,
@@ -32887,23 +33992,23 @@ function renderSettings(t2, state, actions) {
       }),
       t2("parse.reuse")
     ]),
-    state?.report?.reusedCalls > 0 ? h42("span", { key: "reused", className: "mv-parse-note" }, t2("parse.reusedCount", { n: state.report.reusedCalls })) : null,
-    state?.report?.modelUsed ? h42("span", { key: "used", className: "mv-parse-note" }, t2("parse.lastModel", { name: state.report.modelUsed })) : null,
-    h42(
+    state?.report?.reusedCalls > 0 ? h43("span", { key: "reused", className: "mv-parse-note" }, t2("parse.reusedCount", { n: state.report.reusedCalls })) : null,
+    state?.report?.modelUsed ? h43("span", { key: "used", className: "mv-parse-note" }, t2("parse.lastModel", { name: state.report.modelUsed })) : null,
+    h43(
       "details",
       { key: "definitions", className: "mv-parse-definitions" },
-      h42("summary", null, t2("parse.settingsClasses")),
-      h42("div", { key: "defs", className: "mv-parse-defs" }, catalog.map((entry2) => h42("div", {
+      h43("summary", null, t2("parse.settingsClasses")),
+      h43("div", { key: "defs", className: "mv-parse-defs" }, catalog.map((entry2) => h43("div", {
         key: entry2.key,
         className: "mv-parse-def"
       }, [
-        h42("span", { key: "name", className: "mv-parse-def-name" }, entry2.custom ? `${entry2.name} · ${t2("parse.customTag")}` : entry2.name),
-        h42("span", { key: "text", className: "mv-parse-def-text" }, entry2.definition)
+        h43("span", { key: "name", className: "mv-parse-def-name" }, entry2.custom ? `${entry2.name} · ${t2("parse.customTag")}` : entry2.name),
+        h43("span", { key: "text", className: "mv-parse-def-text" }, entry2.definition)
       ])))
     ),
-    h42("div", { key: "resolution", className: "mv-parse-note" }, t2("parse.settingsResolution")),
-    h42("div", { key: "tiling", className: "mv-parse-note" }, t2("parse.settingsTiling")),
-    state?.report?.usage ? h42("div", { key: "tokens", className: "mv-parse-note" }, t2("parse.tokenUsage", {
+    h43("div", { key: "resolution", className: "mv-parse-note" }, t2("parse.settingsResolution")),
+    h43("div", { key: "tiling", className: "mv-parse-note" }, t2("parse.settingsTiling")),
+    state?.report?.usage ? h43("div", { key: "tokens", className: "mv-parse-note" }, t2("parse.tokenUsage", {
       n: state.report.usage.totalTokens,
       measured: state.report.usage.measuredCalls,
       calls: state.report.calls - (state.report.reusedCalls || 0)
@@ -32914,7 +34019,7 @@ function renderRun(t2, state, actions) {
   const busy = state?.busy === true;
   const rows = [];
   if (busy) {
-    rows.push(h42("button", {
+    rows.push(h43("button", {
       key: "stop",
       type: "button",
       className: "mv-cta danger mv-parse-run-btn",
@@ -32924,17 +34029,17 @@ function renderRun(t2, state, actions) {
     }, t2("parse.stop")));
   } else if (state?.confirmRerun === true) {
     const rerun = state?.rerun ?? {};
-    rows.push(h42("div", {
+    rows.push(h43("div", {
       key: "confirm",
       className: "mv-parse-confirm",
       role: "group",
       "aria-label": t2("parse.rerunConfirm", { n: rerun.total ?? 0, accepted: rerun.accepted ?? 0 })
     }, [
-      h42("span", { key: "text", className: "mv-parse-confirm-text" }, t2("parse.rerunConfirm", {
+      h43("span", { key: "text", className: "mv-parse-confirm-text" }, t2("parse.rerunConfirm", {
         n: rerun.total ?? 0,
         accepted: rerun.accepted ?? 0
       })),
-      h42("button", {
+      h43("button", {
         key: "go",
         type: "button",
         className: "mv-cta primary mv-parse-run-btn",
@@ -32942,7 +34047,7 @@ function renderRun(t2, state, actions) {
         title: t2("parse.rerunGo"),
         onClick: () => actions?.confirmRun?.()
       }, t2("parse.rerunGo")),
-      h42("button", {
+      h43("button", {
         key: "no",
         type: "button",
         className: "mv-parse-mini-btn",
@@ -32954,7 +34059,7 @@ function renderRun(t2, state, actions) {
   } else {
     const canRun = state?.canRun === true;
     const label = typeof state?.primaryLabel === "string" && state.primaryLabel !== "" ? state.primaryLabel : t2("parse.start");
-    rows.push(h42("button", {
+    rows.push(h43("button", {
       key: "run",
       type: "button",
       className: "mv-cta primary mv-parse-run-btn",
@@ -32967,17 +34072,17 @@ function renderRun(t2, state, actions) {
     }, label));
   }
   if (!busy && typeof state?.reason === "string" && state.reason !== "") {
-    rows.push(h42("div", { key: "reason", className: "mv-parse-reason" }, state.reason));
+    rows.push(h43("div", { key: "reason", className: "mv-parse-reason" }, state.reason));
   } else if (typeof state?.activeModel === "string" && state.activeModel !== "") {
     const modeKey = state?.locator === "onnx" ? "parse.onnx" : state?.locator === "joint" ? "parse.joint" : state?.locator === "names" ? "parse.namedLabels" : state?.locator === "separate" ? "parse.separate" : "parse.fast";
-    rows.push(h42("div", { key: "model-hint", className: "mv-parse-note" }, `${t2("parse.activeModel", { name: state.activeModel })} · ${t2(modeKey)}`));
+    rows.push(h43("div", { key: "model-hint", className: "mv-parse-note" }, `${t2("parse.activeModel", { name: state.activeModel })} · ${t2(modeKey)}`));
   }
-  return h42("div", { className: "mv-parse-run", "data-row": "run" }, rows);
+  return h43("div", { className: "mv-parse-run", "data-row": "run" }, rows);
 }
 function renderStatus(t2, state, elapsed = 0) {
   const line = statusText(t2, state);
   if (state?.busy !== true) {
-    return h42("div", {
+    return h43("div", {
       className: "mv-parse-status",
       role: "status",
       "aria-live": "polite",
@@ -32989,36 +34094,36 @@ function renderStatus(t2, state, elapsed = 0) {
   const subdivided = Number(state?.progress?.subdivided) || 0;
   const stage = state?.progress?.stage;
   const stageHint = stage?.step === "refining" ? t2("parse.stageRefining", { count: Number(stage.count) || 0 }) : stage?.step === "locating" ? t2("parse.stageLocating") : null;
-  const stageFrac = stage?.step === "refining" ? 0.62 : stage?.step === "locating" ? 0.22 : 0.08;
+  const stageFrac = PARSE_STAGE_FRACTIONS[stage?.step] ?? PARSE_STAGE_FRACTIONS.scanning;
   const knownTotal = state?.phase === "segmenting" && total > 0;
   const pct = knownTotal ? Math.max(8, Math.min(100, Math.round((done + (done < total ? stageFrac : 0)) / total * 100))) : 0;
-  return h42("div", { className: "mv-parse-progress", role: "status", "aria-live": "polite", "data-row": "status" }, [
-    h42("div", { key: "head", className: "mv-parse-progress-head" }, [
-      h42("span", { key: "line" }, line),
-      h42("span", { key: "time" }, `${knownTotal ? `${pct}% · ` : ""}${t2("parse.progressElapsed", { s: elapsed })}`)
+  return h43("div", { className: "mv-parse-progress", role: "status", "aria-live": "polite", "data-row": "status" }, [
+    h43("div", { key: "head", className: "mv-parse-progress-head" }, [
+      h43("span", { key: "line" }, line),
+      h43("span", { key: "time" }, `${knownTotal ? `${pct}% · ` : ""}${t2("parse.progressElapsed", { s: elapsed })}`)
     ]),
-    h42("div", {
+    h43("div", {
       key: "track",
       className: "mv-parse-progress-track",
       role: "progressbar",
       "aria-valuemin": 0,
       "aria-valuemax": 100,
       "aria-valuenow": knownTotal ? pct : 0
-    }, h42("div", {
+    }, h43("div", {
       className: `mv-parse-progress-bar${knownTotal ? "" : " is-indet"}`,
       ...knownTotal ? { style: { width: `${pct}%` } } : {}
     })),
-    stageHint ? h42("div", { key: "stage", className: "mv-parse-note" }, stageHint) : null,
-    subdivided > 0 ? h42("div", { key: "sub", className: "mv-parse-note" }, t2("parse.progressSubdivided", { s: subdivided })) : null
+    stageHint ? h43("div", { key: "stage", className: "mv-parse-note" }, stageHint) : null,
+    subdivided > 0 ? h43("div", { key: "sub", className: "mv-parse-note" }, t2("parse.progressSubdivided", { s: subdivided })) : null
   ]);
 }
 function renderError(t2, state, actions) {
   const error = state?.error;
   if (!error) return null;
   const message2 = typeof error.message === "string" && error.message !== "" ? error.message : t2("parse.err.model_failed");
-  return h42("div", { className: "mv-parse-error", "data-error": error.code ?? "error", role: "alert" }, [
-    h42("div", { key: "msg", className: "mv-parse-error-msg" }, message2),
-    h42("button", {
+  return h43("div", { className: "mv-parse-error", "data-error": error.code ?? "error", role: "alert" }, [
+    h43("div", { key: "msg", className: "mv-parse-error-msg" }, message2),
+    h43("button", {
       key: "retry",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -33033,13 +34138,13 @@ function renderScope(t2, state, actions) {
   const scope = state?.scope ?? "view";
   const aoi = state?.aoi ?? {};
   const drawing = aoi.drawing === true;
-  const rows = [h42("div", {
+  const rows = [h43("div", {
     key: "seg",
     className: "mv-parse-seg",
     role: "group",
     "aria-label": t2("parse.scopeLabel")
   }, [
-    h42("button", {
+    h43("button", {
       key: "view",
       type: "button",
       "data-scope": "view",
@@ -33049,7 +34154,7 @@ function renderScope(t2, state, actions) {
       title: t2("parse.scopeCurrent"),
       onClick: () => actions?.setScope?.("view")
     }, t2("parse.scopeCurrent")),
-    h42("button", {
+    h43("button", {
       key: "aoi",
       type: "button",
       "data-scope": "aoi",
@@ -33065,8 +34170,8 @@ function renderScope(t2, state, actions) {
   ])];
   if (scope === "aoi") {
     const drawEntries = [{ id: "rect", label: aoi.ready === true ? t2("parse.aoiRedraw") : t2("parse.aoiDraw") }];
-    rows.push(h42("div", { key: "aoi", className: "mv-parse-aoi" }, [
-      ...drawEntries.map(({ id, label }) => h42("button", {
+    rows.push(h43("div", { key: "aoi", className: "mv-parse-aoi" }, [
+      ...drawEntries.map(({ id, label }) => h43("button", {
         key: id,
         type: "button",
         className: "mv-parse-mini-btn",
@@ -33075,7 +34180,7 @@ function renderScope(t2, state, actions) {
         title: drawing ? t2("parse.drawing") : label,
         onClick: () => actions?.startDrawAoi?.(id)
       }, drawing ? t2("parse.drawing") : label)),
-      aoi.ready === true ? h42("button", {
+      aoi.ready === true ? h43("button", {
         key: "clear",
         type: "button",
         className: "mv-parse-mini-btn",
@@ -33084,19 +34189,19 @@ function renderScope(t2, state, actions) {
         title: t2("parse.aoiClear"),
         onClick: () => actions?.clearAoi?.()
       }, t2("parse.aoiClear")) : null,
-      h42("span", { key: "note", className: "mv-parse-note" }, aoi.ready === true ? t2("parse.aoiReadyLabel", { area: Number.isFinite(aoi.area_m2) ? formatArea(aoi.area_m2) : "—" }) : t2("parse.needAoi"))
+      h43("span", { key: "note", className: "mv-parse-note" }, aoi.ready === true ? t2("parse.aoiReadyLabel", { area: Number.isFinite(aoi.area_m2) ? formatArea(aoi.area_m2) : "—" }) : t2("parse.needAoi"))
     ]));
   } else {
     const info = state?.frameInfo;
     const hint = info && info.widthM > 0 ? t2(info.tilted ? "parse.scopeViewTilted" : "parse.scopeViewExact", { w: info.widthM, h: info.heightM }) : t2("parse.scopeViewHint");
-    rows.push(h42("div", { key: "view-hint", className: "mv-parse-note" }, hint));
+    rows.push(h43("div", { key: "view-hint", className: "mv-parse-note" }, hint));
   }
-  return h42("div", { className: "mv-parse-sec", "data-row": "scope" }, rows);
+  return h43("div", { className: "mv-parse-sec", "data-row": "scope" }, rows);
 }
 function renderClasses(t2, state, actions, ui) {
   const busy = state?.busy === true;
   const catalog = Array.isArray(state?.classes?.catalog) ? state.classes.catalog : [];
-  const chips = catalog.map((entry2) => h42("button", {
+  const chips = catalog.map((entry2) => h43("button", {
     key: entry2.key,
     type: "button",
     "data-class": entry2.key,
@@ -33106,11 +34211,11 @@ function renderClasses(t2, state, actions, ui) {
     title: entry2.definition ? `${entry2.name} · ${entry2.definition}` : entry2.name,
     onClick: () => actions?.toggleClass?.(entry2.key)
   }, [
-    h42("span", { key: "dot", className: "mv-parse-dot", style: dotStyle(entry2.color), "aria-hidden": true }),
+    h43("span", { key: "dot", className: "mv-parse-dot", style: dotStyle(entry2.color), "aria-hidden": true }),
     entry2.name
   ]));
   if (ui.customOpen) {
-    chips.push(h42("input", {
+    chips.push(h43("input", {
       key: "custom-input",
       type: "text",
       className: "mv-parse-inline-input",
@@ -33130,7 +34235,7 @@ function renderClasses(t2, state, actions, ui) {
         }
       }
     }));
-    chips.push(h42("button", {
+    chips.push(h43("button", {
       key: "custom-save",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -33139,7 +34244,7 @@ function renderClasses(t2, state, actions, ui) {
       title: t2("parse.customSave"),
       onClick: () => ui.submitCustom()
     }, t2("parse.customSave")));
-    chips.push(h42("button", {
+    chips.push(h43("button", {
       key: "custom-cancel",
       type: "button",
       className: "mv-parse-mini-btn",
@@ -33148,7 +34253,7 @@ function renderClasses(t2, state, actions, ui) {
       onClick: () => ui.closeCustom()
     }, t2("parse.cancel")));
   } else {
-    chips.push(h42("button", {
+    chips.push(h43("button", {
       key: "custom-add",
       type: "button",
       className: "mv-parse-chip mv-parse-chip-add",
@@ -33158,7 +34263,7 @@ function renderClasses(t2, state, actions, ui) {
       onClick: () => ui.openCustom()
     }, t2("parse.customClass")));
   }
-  chips.push(h42("button", {
+  chips.push(h43("button", {
     key: "reset",
     type: "button",
     className: "mv-parse-mini-btn",
@@ -33167,10 +34272,10 @@ function renderClasses(t2, state, actions, ui) {
     title: t2("parse.classResetHint"),
     onClick: () => actions?.resetClasses?.()
   }, t2("parse.classReset")));
-  return h42("div", { className: "mv-parse-sec", "data-row": "classes" }, [
-    h42("label", { key: "profile", className: "mv-parse-profile" }, [
+  return h43("div", { className: "mv-parse-sec", "data-row": "classes" }, [
+    h43("label", { key: "profile", className: "mv-parse-profile" }, [
       t2("parse.classProfile"),
-      h42("select", {
+      h43("select", {
         key: "choice",
         className: "mv-parse-select",
         disabled: busy,
@@ -33178,13 +34283,13 @@ function renderClasses(t2, state, actions, ui) {
         "aria-label": t2("parse.classProfile"),
         onChange: (e) => actions?.setClassProfile?.(e.target.value)
       }, [
-        h42("option", { key: "general", value: "general" }, t2("parse.generalProfile")),
-        h42("option", { key: "sports", value: "sports" }, t2("parse.sportsProfile"))
+        h43("option", { key: "general", value: "general" }, t2("parse.generalProfile")),
+        h43("option", { key: "sports", value: "sports" }, t2("parse.sportsProfile"))
       ])
     ]),
-    h42("div", { key: "chips", className: "mv-parse-chips", role: "group", "aria-label": t2("parse.classesLabel") }, chips),
-    ui.customError ? h42("div", { key: "invalid", className: "mv-parse-invalid", role: "alert" }, t2("parse.customInvalid")) : null,
-    h42("div", { key: "summary", className: "mv-parse-note" }, state?.classes?.summary ?? "")
+    h43("div", { key: "chips", className: "mv-parse-chips", role: "group", "aria-label": t2("parse.classesLabel") }, chips),
+    ui.customError ? h43("div", { key: "invalid", className: "mv-parse-invalid", role: "alert" }, t2("parse.customInvalid")) : null,
+    h43("div", { key: "summary", className: "mv-parse-note" }, state?.classes?.summary ?? "")
   ]);
 }
 function renderRow(t2, state, actions, candidate) {
@@ -33194,7 +34299,7 @@ function renderRow(t2, state, actions, candidate) {
   const active = state?.activeId === id;
   const status = candidate?.status ?? "pending";
   const classText = candidate?.className || candidate?.classKey || t2("parse.class.other");
-  const icon = (key, action, iconName, label, run) => h42("button", {
+  const icon = (key, action, iconName, label, run) => h43("button", {
     key,
     type: "button",
     className: `mv-parse-icon-btn is-${action}`,
@@ -33204,7 +34309,7 @@ function renderRow(t2, state, actions, candidate) {
     title: label,
     "aria-label": label,
     onClick: (event) => press(event, run)
-  }, h42(GlyphIcon, { name: iconName, size: 14 }));
+  }, h43(GlyphIcon, { name: iconName, size: 14 }));
   const buttons = [];
   if (status === "pending") {
     buttons.push(
@@ -33226,14 +34331,14 @@ function renderRow(t2, state, actions, candidate) {
     icon("remove", "remove", "remove", t2("parse.remove"), () => actions?.remove?.([id])),
     icon("fly", "fly", "fly", t2("parse.flyTo"), () => actions?.flyTo?.(id))
   );
-  return h42("div", { key: id, role: "listitem", className: "mv-parse-item-wrap", "data-id": id }, h42("div", {
+  return h43("div", { key: id, role: "listitem", className: "mv-parse-item-wrap", "data-id": id }, h43("div", {
     className: `mv-parse-row mv-parse-item is-${status}${selected ? " on" : ""}${active ? " active" : ""}`,
     "data-item-id": id,
     onClick: () => {
       if (!busy) actions?.activate?.(id);
     }
   }, [
-    h42("input", {
+    h43("input", {
       key: "select",
       type: "checkbox",
       className: "mv-parse-check",
@@ -33248,8 +34353,8 @@ function renderRow(t2, state, actions, candidate) {
         actions?.select?.(next);
       }
     }),
-    h42("span", { key: "dot", className: "mv-parse-dot", style: dotStyle(candidate?.color), "aria-hidden": true }),
-    h42("button", {
+    h43("span", { key: "dot", className: "mv-parse-dot", style: dotStyle(candidate?.color), "aria-hidden": true }),
+    h43("button", {
       key: "class",
       type: "button",
       className: "mv-parse-item-class",
@@ -33258,9 +34363,9 @@ function renderRow(t2, state, actions, candidate) {
       "aria-label": t2("parse.previewCandidate", { name: classText }),
       onClick: (event) => press(event, () => actions?.activate?.(id))
     }, classText),
-    candidate?.clippedAtTileEdge === true ? h42("span", { key: "clipped", className: "mv-parse-item-tag", title: t2("parse.clippedHint") }, t2("parse.clippedTag")) : null,
-    h42("span", { key: "area", className: "mv-parse-item-area", title: t2("parse.areaLabel") }, areaText(candidate?.area_m2)),
-    h42("span", { key: "actions", className: "mv-parse-item-actions" }, buttons)
+    candidate?.clippedAtTileEdge === true ? h43("span", { key: "clipped", className: "mv-parse-item-tag", title: t2("parse.clippedHint") }, t2("parse.clippedTag")) : null,
+    h43("span", { key: "area", className: "mv-parse-item-area", title: t2("parse.areaLabel") }, areaText(candidate?.area_m2)),
+    h43("span", { key: "actions", className: "mv-parse-item-actions" }, buttons)
   ]));
 }
 function renderQueue(t2, state, actions) {
@@ -33272,15 +34377,15 @@ function renderQueue(t2, state, actions) {
   const selectedIds = Array.isArray(state?.selected) ? state.selected : [];
   const selectedCount = selectedIds.length;
   const pendingIds = (state?.candidates ?? []).filter((candidate) => candidate?.status === "pending").map((candidate) => candidate.id);
-  return h42("div", { className: `mv-parse-queue${busy ? " is-busy" : ""}`, "data-row": "queue" }, [
-    h42("div", { key: "head", className: "mv-parse-queue-head" }, [
-      h42("span", { key: "counts", className: "mv-parse-queue-counts" }, t2("parse.queueCounts", {
+  return h43("div", { className: `mv-parse-queue${busy ? " is-busy" : ""}`, "data-row": "queue" }, [
+    h43("div", { key: "head", className: "mv-parse-queue-head" }, [
+      h43("span", { key: "counts", className: "mv-parse-queue-counts" }, t2("parse.queueCounts", {
         n: total,
         pending,
         accepted: Number(counts.accepted) || 0
       })),
-      h42("span", { key: "view", className: "mv-parse-queue-view" }, [
-        h42("select", {
+      h43("span", { key: "view", className: "mv-parse-queue-view" }, [
+        h43("select", {
           key: "filter",
           className: "mv-parse-select",
           "data-filter-select": "1",
@@ -33289,8 +34394,8 @@ function renderQueue(t2, state, actions) {
           title: t2("parse.filterLabel"),
           disabled: busy,
           onChange: (event) => actions?.setFilter?.(event?.target?.value ?? "all")
-        }, filterEntries(t2).map((entry2) => h42("option", { key: entry2.id, value: entry2.id }, entry2.label))),
-        h42("button", {
+        }, filterEntries(t2).map((entry2) => h43("option", { key: entry2.id, value: entry2.id }, entry2.label))),
+        h43("button", {
           key: "undo",
           type: "button",
           className: "mv-parse-icon-btn",
@@ -33299,8 +34404,8 @@ function renderQueue(t2, state, actions) {
           title: t2("parse.undoHint"),
           "aria-label": t2("parse.undo"),
           onClick: () => actions?.undo?.()
-        }, h42(GlyphIcon, { name: "undo", size: 14 })),
-        h42("button", {
+        }, h43(GlyphIcon, { name: "undo", size: 14 })),
+        h43("button", {
           key: "redo",
           type: "button",
           className: "mv-parse-icon-btn",
@@ -33309,8 +34414,8 @@ function renderQueue(t2, state, actions) {
           title: t2("parse.redoHint"),
           "aria-label": t2("parse.redo"),
           onClick: () => actions?.redo?.()
-        }, h42(GlyphIcon, { name: "redo", size: 14 })),
-        h42("button", {
+        }, h43(GlyphIcon, { name: "redo", size: 14 })),
+        h43("button", {
           key: "clear-all",
           type: "button",
           className: "mv-parse-mini-btn danger",
@@ -33322,8 +34427,8 @@ function renderQueue(t2, state, actions) {
         }, t2("parse.clearQueue"))
       ])
     ]),
-    h42("div", { key: "tools", className: "mv-parse-queue-tools", role: "group", "aria-label": t2("parse.filterLabel") }, [
-      h42("button", {
+    h43("div", { key: "tools", className: "mv-parse-queue-tools", role: "group", "aria-label": t2("parse.filterLabel") }, [
+      h43("button", {
         key: "pending",
         type: "button",
         className: "mv-parse-mini-btn",
@@ -33332,7 +34437,7 @@ function renderQueue(t2, state, actions) {
         title: t2("parse.selectPending"),
         onClick: () => actions?.select?.(pendingIds)
       }, t2("parse.selectPending")),
-      selectedCount > 0 ? h42("button", {
+      selectedCount > 0 ? h43("button", {
         key: "clear-sel",
         type: "button",
         className: "mv-parse-mini-btn",
@@ -33340,7 +34445,7 @@ function renderQueue(t2, state, actions) {
         disabled: busy,
         title: t2("parse.clearSelection"),
         onClick: () => actions?.select?.([])
-      }, t2("parse.clearSelection")) : h42("button", {
+      }, t2("parse.clearSelection")) : h43("button", {
         key: "adopt-all",
         type: "button",
         className: "mv-parse-mini-btn accent",
@@ -33349,7 +34454,7 @@ function renderQueue(t2, state, actions) {
         title: t2("parse.adoptAllPending"),
         onClick: () => actions?.adopt?.(pendingIds)
       }, t2("parse.adoptAllPending")),
-      h42("button", {
+      h43("button", {
         key: "adopt-selected",
         type: "button",
         className: `mv-parse-mini-btn${selectedCount > 0 ? " accent" : ""}`,
@@ -33358,7 +34463,7 @@ function renderQueue(t2, state, actions) {
         title: t2("parse.adoptSelected"),
         onClick: () => actions?.adopt?.(selectedIds)
       }, selectedCount > 0 ? `${t2("parse.adoptSelected")} (${selectedCount})` : t2("parse.adoptSelected")),
-      h42("button", {
+      h43("button", {
         key: "reject-selected",
         type: "button",
         className: `mv-parse-mini-btn${selectedCount > 0 ? " danger" : ""}`,
@@ -33368,7 +34473,7 @@ function renderQueue(t2, state, actions) {
         onClick: () => actions?.reject?.(selectedIds)
       }, selectedCount > 0 ? `${t2("parse.rejectSelected")} (${selectedCount})` : t2("parse.rejectSelected"))
     ]),
-    h42("div", { key: "rows", className: "mv-parse-rows", role: "list", "aria-label": t2("parse.queueLabel") }, rows.length > 0 ? rows.map((candidate) => renderRow(t2, state, actions, candidate)) : h42("div", { role: "listitem", className: "mv-parse-empty" }, t2("parse.queueEmpty")))
+    h43("div", { key: "rows", className: "mv-parse-rows", role: "list", "aria-label": t2("parse.queueLabel") }, rows.length > 0 ? rows.map((candidate) => renderRow(t2, state, actions, candidate)) : h43("div", { role: "listitem", className: "mv-parse-empty" }, t2("parse.queueEmpty")))
   ]);
 }
 function renderExport(t2, state, actions, ui) {
@@ -33378,9 +34483,9 @@ function renderExport(t2, state, actions, ui) {
   const acceptedCount = exportCount(state, "accepted");
   const totalCount = exportCount(state, "all");
   const disabled = busy || count === 0;
-  return h42("div", { className: "mv-parse-export", "data-row": "export" }, [
-    h42("div", { key: "scope", className: "mv-parse-seg", role: "group", "aria-label": t2("parse.exportScopeLabel") }, [
-      h42("button", {
+  return h43("div", { className: "mv-parse-export", "data-row": "export" }, [
+    h43("div", { key: "scope", className: "mv-parse-seg", role: "group", "aria-label": t2("parse.exportScopeLabel") }, [
+      h43("button", {
         key: "accepted",
         type: "button",
         "data-export-scope": "accepted",
@@ -33390,7 +34495,7 @@ function renderExport(t2, state, actions, ui) {
         title: t2("parse.filterAccepted"),
         onClick: () => ui.setExportScope("accepted")
       }, `${t2("parse.filterAccepted")} (${acceptedCount})`),
-      h42("button", {
+      h43("button", {
         key: "all",
         type: "button",
         "data-export-scope": "all",
@@ -33401,8 +34506,8 @@ function renderExport(t2, state, actions, ui) {
         onClick: () => ui.setExportScope("all")
       }, `${t2("parse.filterAllQueue")} (${totalCount})`)
     ]),
-    count === 0 && Number(state?.counts?.total) > 0 ? h42("div", { key: "need", className: "mv-parse-note" }, t2("parse.exportNeedAccept")) : null,
-    h42("div", { key: "do", className: "mv-parse-export-row" }, h42("button", {
+    count === 0 && Number(state?.counts?.total) > 0 ? h43("div", { key: "need", className: "mv-parse-note" }, t2("parse.exportNeedAccept")) : null,
+    h43("div", { key: "do", className: "mv-parse-export-row" }, h43("button", {
       key: "export",
       type: "button",
       className: "mv-cta primary mv-parse-export-do",
@@ -33416,15 +34521,15 @@ function renderExport(t2, state, actions, ui) {
   ]);
 }
 function useWorkbenchUi(t2, state, actions) {
-  const [settingsOpen, setSettingsOpen] = import_react50.default.useState(false);
-  const [customOpen, setCustomOpen] = import_react50.default.useState(false);
-  const [customDraft, setCustomDraft] = import_react50.default.useState("");
-  const [customError, setCustomError] = import_react50.default.useState(false);
-  const [exportScope, setExportScope] = import_react50.default.useState("accepted");
-  const [, setClock] = import_react50.default.useState(0);
-  import_react50.default.useEffect(() => {
+  const [settingsOpen, setSettingsOpen] = import_react53.default.useState(false);
+  const [customOpen, setCustomOpen] = import_react53.default.useState(false);
+  const [customDraft, setCustomDraft] = import_react53.default.useState("");
+  const [customError, setCustomError] = import_react53.default.useState(false);
+  const [exportScope, setExportScope] = import_react53.default.useState("accepted");
+  const [, setClock] = import_react53.default.useState(0);
+  import_react53.default.useEffect(() => {
     if (state?.busy !== true || !(state?.startedAt > 0)) return void 0;
-    const timer = setInterval(() => setClock((n) => (n + 1) % 1e4), 500);
+    const timer = setInterval(() => setClock((n) => (n + 1) % 1e4), PARSE_CLOCK_TICK_MS);
     return () => clearInterval(timer);
   }, [state?.busy, state?.startedAt]);
   const elapsed = state?.busy === true && state?.startedAt > 0 ? Math.max(0, Math.round((Date.now() - state.startedAt) / 1e3)) : 0;
@@ -33467,7 +34572,7 @@ function useWorkbenchUi(t2, state, actions) {
 function ParseWorkbench({ t: t2, state, actions }) {
   const translate2 = typeof t2 === "function" ? t2 : (key) => key;
   const ui = useWorkbenchUi(translate2, state, actions);
-  return h42("div", { className: "mv-parse mv-parse-workbench" }, [
+  return h43("div", { className: "mv-parse mv-parse-workbench" }, [
     renderHeader(translate2, state, ui),
     ui.settingsOpen ? renderSettings(translate2, state, actions) : null,
     renderScope(translate2, state, actions),
@@ -34563,85 +35668,109 @@ function bboxOf(ring) {
   if (!(west < east) || !(south < north) || east - west > 180) return null;
   return { west, south, east, north };
 }
-function createParseController(ctx) {
-  let context = ctx;
-  const store = createAnnotationStore();
-  const preview = createInstancePreview();
-  const extractionFrame = createExtractionFrame();
-  const listeners2 = /* @__PURE__ */ new Set();
-  const t2 = (key, vars) => typeof context.t === "function" ? context.t(key, vars) : key;
-  const toast = (message2) => {
+function createParseState(context) {
+  return {
+    context,
+    profile: "general",
+    selectedKeys: defaultSelectedKeys("general"),
+    phase: "idle",
+    modelSaving: false,
+    reuse: true,
+    locator: "fast",
+    locatorExplicit: false,
+    locatorWanted: null,
+    onnxModel: null,
+    activeModel: "",
+    refinerConfig: { mode: "off", modelId: "tinysam-v1", provider: "auto" },
+    runConcurrency: PARSE_CONCURRENCY,
+    samRefiner: null,
+    samRefinerKey: "",
+    probedMetaKey: "",
+    multiScale: false,
+    narrowFov: false,
+    panelActive: false,
+    frameInfo: null,
+    moveEndOff: null,
+    runStartedAt: 0,
+    busy: false,
+    progress: null,
+    report: null,
+    error: null,
+    scope: "view",
+    filter: "all",
+    selected: [],
+    activeId: null,
+    confirmRerun: false,
+    drawing: null,
+    aoi: null,
+    abort: null,
+    disposed: false,
+    unsubscribe: null
+  };
+}
+function createParseRuntime(ctx) {
+  const ctl = {
+    S: createParseState(ctx),
+    store: createAnnotationStore(),
+    preview: createInstancePreview(),
+    extractionFrame: createExtractionFrame(),
+    listeners: /* @__PURE__ */ new Set(),
+    customLabels: [],
+    view: null,
+    vision: null,
+    run: null,
+    queue: null,
+    stateView: null,
+    actions: null,
+    snapshots: null,
+    selection: null
+  };
+  ctl.t = (key, vars) => typeof ctl.S.context.t === "function" ? ctl.S.context.t(key, vars) : key;
+  ctl.toast = (message2) => {
     try {
-      context.showToast?.(message2);
+      ctl.S.context.showToast?.(message2);
     } catch {
     }
   };
-  let profile = "general";
-  const presets = () => profile === "sports" ? SPORTS_CLASSES : DEFAULT_CLASSES;
-  const customLabels = [];
-  let selectedKeys = defaultSelectedKeys(profile);
-  let phase = "idle";
-  let modelSaving = false;
-  let reuse = true;
-  let locator = "fast";
-  let locatorExplicit = false;
-  let locatorWanted = null;
-  let onnxModel = null;
-  let activeModel = "";
-  let refinerConfig = { mode: "off", modelId: "tinysam-v1", provider: "auto" };
-  let runConcurrency = PARSE_CONCURRENCY;
-  let samRefiner = null;
-  let samRefinerKey = "";
-  let probedMetaKey = "";
-  let multiScale = false;
-  let narrowFov = false;
-  let panelActive = false;
-  let frameInfo = null;
-  let moveEndOff = null;
-  let runStartedAt = 0;
-  let busy = false;
-  let progress = null;
-  let report = null;
-  let error = null;
-  let scope = "view";
-  let filter = "all";
-  let selected = [];
-  let activeId = null;
-  let confirmRerun = false;
-  let drawing = null;
-  let aoi = null;
-  let abort = null;
-  let disposed = false;
-  let unsubscribe2 = null;
-  const viewerOf = () => context.getViewer?.() ?? null;
-  const cesiumOf = () => context.getCesium?.() ?? null;
-  const emit = () => {
-    if (!disposed) for (const listener of listeners2) {
+  ctl.viewerOf = () => ctl.S.context.getViewer?.() ?? null;
+  ctl.cesiumOf = () => ctl.S.context.getCesium?.() ?? null;
+  ctl.emit = () => {
+    if (ctl.S.disposed) return;
+    for (const listener of ctl.listeners) {
       try {
         listener();
       } catch {
       }
     }
   };
-  const refreshFrame = () => {
-    if (!panelActive || busy || disposed) return;
+  ctl.refreshFrame = () => {
+    const S = ctl.S;
+    if (!S.panelActive || S.busy || S.disposed) return;
     try {
-      frameInfo = extractionFrame.showPreview(viewerOf(), cesiumOf(), { scope, aoi, narrowFov });
+      S.frameInfo = ctl.extractionFrame.showPreview(ctl.viewerOf(), ctl.cesiumOf(), { scope: S.scope, aoi: S.aoi, narrowFov: S.narrowFov });
     } catch {
-      frameInfo = null;
+      S.frameInfo = null;
     }
   };
-  const changed = () => {
-    refreshFrame();
-    emit();
+  ctl.changed = () => {
+    ctl.refreshFrame();
+    ctl.emit();
   };
-  const catalog = () => buildClassCatalog(customLabels, presets(), isChinese() ? "zh" : "en");
-  const selectedEntries = () => catalog().filter((entry2) => selectedKeys.has(entry2.key));
-  const aoiReady = () => Boolean(aoi && aoi.bbox);
+  return ctl;
+}
+function createViewBlock(ctl) {
+  const { S, store, preview, t: t2, changed } = ctl;
+  const catalog = () => buildClassCatalog(
+    ctl.customLabels,
+    S.profile === "sports" ? SPORTS_CLASSES : DEFAULT_CLASSES,
+    isChinese() ? "zh" : "en"
+  );
+  const selectedEntries = () => catalog().filter((entry2) => S.selectedKeys.has(entry2.key));
+  const aoiReady = () => Boolean(S.aoi && S.aoi.bbox);
   const firstId = () => store.getState().candidates[0]?.properties?.id ?? null;
   const summaryText2 = () => {
     const list = catalog();
-    const picked = list.filter((entry2) => selectedKeys.has(entry2.key));
+    const picked = list.filter((entry2) => S.selectedKeys.has(entry2.key));
     if (picked.length === 0) return t2("parse.classesNone");
     if (picked.length === list.length) return t2("parse.classesAll", { n: list.length });
     const names = picked.map((entry2) => entry2.name);
@@ -34649,11 +35778,11 @@ function createParseController(ctx) {
     return t2("parse.classesCount", { n: names.length });
   };
   const reasonOf = () => {
-    if (modelSaving) return t2("parse.savingModel");
-    if (busy) return null;
-    if (!viewerOf() || !cesiumOf()) return t2("parse.err.not_ready");
+    if (S.modelSaving) return t2("parse.savingModel");
+    if (S.busy) return null;
+    if (!ctl.viewerOf() || !ctl.cesiumOf()) return t2("parse.err.not_ready");
     if (selectedEntries().length === 0) return t2("parse.needClasses");
-    if (scope === "aoi" && !aoiReady()) return t2("parse.needAoi");
+    if (S.scope === "aoi" && !aoiReady()) return t2("parse.needAoi");
     return null;
   };
   const candidateRows = () => store.getState().candidates.map((feature) => {
@@ -34668,191 +35797,150 @@ function createParseController(ctx) {
       status: properties.status ?? "pending"
     };
   });
-  function getState() {
-    const stats = store.stats();
-    const counts = { total: stats.total, pending: stats.pending, accepted: stats.accepted, rejected: stats.rejected };
-    const reason = reasonOf();
-    return {
-      phase,
-      reuse,
-      locator,
-      activeModel,
-      onnxReady: onnxModel?.ready === true,
-      multiScale,
-      narrowFov,
-      frameInfo,
-      visionConfigUrl: context.getMeta?.()?.visionConfigUrl,
-      visionModelsUrl: context.getMeta?.()?.visionModelsUrl,
-      sessionId: context.getSession?.(),
-      busy,
-      startedAt: busy ? runStartedAt : 0,
-      progress,
-      classes: {
-        profile,
-        catalog: catalog().map((entry2) => ({
-          id: entry2.id,
-          key: entry2.key,
-          name: entry2.name,
-          color: entry2.color,
-          definition: entry2.definition,
-          custom: entry2.custom === true,
-          on: selectedKeys.has(entry2.key)
-        })),
-        custom: customLabels.slice(),
-        summary: summaryText2()
-      },
-      scope,
-      aoi: {
-        ready: aoiReady(),
-        area_m2: isNumber4(aoi?.area_m2) ? round13(aoi.area_m2) : null,
-        drawing: Boolean(drawing)
-      },
-      candidates: candidateRows(),
-      counts,
-      filter,
-      selected: selected.slice(),
-      activeId,
-      report,
-      error,
-      canRun: !busy && reason === null,
-      reason,
-      confirmRerun,
-      rerun: confirmRerun ? { total: counts.total, accepted: counts.accepted } : null,
-      primaryLabel: busy ? t2("parse.stop") : counts.total > 0 ? t2("parse.rerun") : t2("parse.start")
-    };
-  }
   const pendingFeatures = () => store.all().filter((feature) => (feature?.properties?.status ?? "pending") === "pending");
   const syncOverlay = () => {
     try {
-      preview.showAll(viewerOf(), cesiumOf(), pendingFeatures(), activeId);
+      preview.showAll(ctl.viewerOf(), ctl.cesiumOf(), pendingFeatures(), S.activeId);
     } catch {
     }
     try {
-      context.onSyncParse?.({ type: "FeatureCollection", features: store.accepted() }, t2("parse.layerName"));
+      S.context.onSyncParse?.({ type: "FeatureCollection", features: store.accepted() }, t2("parse.layerName"));
     } catch {
     }
   };
   const addCandidates = (features, { replace = true } = {}) => {
-    if (replace) store.startRun({ mode: "instances", source: "ortho", scope, classes: selectedEntries().map((entry2) => entry2.key) });
+    if (replace) store.startRun({ mode: "instances", source: "ortho", scope: S.scope, classes: selectedEntries().map((entry2) => entry2.key) });
     if (Array.isArray(features) && features.length > 0) store.addCandidates(features);
-    selected = [];
-    activeId = firstId();
+    S.selected = [];
+    S.activeId = firstId();
     syncOverlay();
     changed();
   };
   const stopDrawing = () => {
-    if (drawing) {
+    if (S.drawing) {
       try {
-        getSelectionTool(viewerOf(), {})?.cancel?.();
+        getSelectionTool(ctl.viewerOf(), {})?.cancel?.();
       } catch {
       }
     }
-    drawing = null;
+    S.drawing = null;
   };
   const adoptSelection = (selection) => {
-    const ring = ringOf(selection, cesiumOf());
+    const ring = ringOf(selection, ctl.cesiumOf());
     const bbox = ring ? bboxOf(ring) : null;
     if (!bbox) return false;
-    aoi = { bbox, ring, area_m2: isNumber4(selection?.area_m2) ? round13(selection.area_m2) : null };
+    S.aoi = { bbox, ring, area_m2: isNumber4(selection?.area_m2) ? round13(selection.area_m2) : null };
     return true;
   };
+  return { catalog, selectedEntries, aoiReady, firstId, summaryText: summaryText2, reasonOf, candidateRows, pendingFeatures, syncOverlay, addCandidates, stopDrawing, adoptSelection };
+}
+function createStateViewBlock(ctl) {
+  const { S, store, t: t2 } = ctl;
+  const { catalog, summaryText: summaryText2, reasonOf, aoiReady, candidateRows } = ctl.view;
+  return {
+    getState() {
+      const stats = store.stats();
+      const counts = { total: stats.total, pending: stats.pending, accepted: stats.accepted, rejected: stats.rejected };
+      const reason = reasonOf();
+      return {
+        phase: S.phase,
+        reuse: S.reuse,
+        locator: S.locator,
+        activeModel: S.activeModel,
+        onnxReady: S.onnxModel?.ready === true,
+        multiScale: S.multiScale,
+        narrowFov: S.narrowFov,
+        frameInfo: S.frameInfo,
+        visionConfigUrl: S.context.getMeta?.()?.visionConfigUrl,
+        visionModelsUrl: S.context.getMeta?.()?.visionModelsUrl,
+        sessionId: S.context.getSession?.(),
+        busy: S.busy,
+        startedAt: S.busy ? S.runStartedAt : 0,
+        progress: S.progress,
+        classes: {
+          profile: S.profile,
+          catalog: catalog().map((entry2) => ({
+            id: entry2.id,
+            key: entry2.key,
+            name: entry2.name,
+            color: entry2.color,
+            definition: entry2.definition,
+            custom: entry2.custom === true,
+            on: S.selectedKeys.has(entry2.key)
+          })),
+          custom: ctl.customLabels.slice(),
+          summary: summaryText2()
+        },
+        scope: S.scope,
+        aoi: {
+          ready: aoiReady(),
+          area_m2: isNumber4(S.aoi?.area_m2) ? round13(S.aoi.area_m2) : null,
+          drawing: Boolean(S.drawing)
+        },
+        candidates: candidateRows(),
+        counts,
+        filter: S.filter,
+        selected: S.selected.slice(),
+        activeId: S.activeId,
+        report: S.report,
+        error: S.error,
+        canRun: !S.busy && reason === null,
+        reason,
+        confirmRerun: S.confirmRerun,
+        rerun: S.confirmRerun ? { total: counts.total, accepted: counts.accepted } : null,
+        primaryLabel: S.busy ? t2("parse.stop") : counts.total > 0 ? t2("parse.rerun") : t2("parse.start")
+      };
+    }
+  };
+}
+function createSelectionBlock(ctl) {
+  const { S, t: t2, toast, changed, refreshFrame, emit, view } = ctl;
+  const { adoptSelection } = view;
   const onSelection = (event) => {
-    if (disposed) return;
+    if (S.disposed) return;
     const type = event?.type;
     if (type === "commit") {
-      if (!drawing && scope !== "aoi") return;
-      drawing = null;
+      if (!S.drawing && S.scope !== "aoi") return;
+      S.drawing = null;
       if (!adoptSelection(event?.selection)) {
-        aoi = null;
+        S.aoi = null;
         toast(t2("parse.err.antimeridian"));
         changed();
         return;
       }
-      scope = "aoi";
-      confirmRerun = false;
+      S.scope = "aoi";
+      S.confirmRerun = false;
       changed();
       return;
     }
     if (type === "cancel") {
-      if (!drawing) return;
-      drawing = null;
+      if (!S.drawing) return;
+      S.drawing = null;
       changed();
       return;
     }
     if (type === "clear") {
-      drawing = null;
-      aoi = null;
+      S.drawing = null;
+      S.aoi = null;
       changed();
     }
   };
-  const syncVisionState = ({ config, probe, model } = {}) => {
-    const wasReady = onnxModel?.ready === true && refinerConfig.mode === "onnx-sam";
-    if (model !== void 0) onnxModel = model;
-    if (config && typeof config === "object") {
-      if (config.refiner && typeof config.refiner === "object") {
-        refinerConfig = { ...refinerConfig, ...config.refiner };
-      }
-      if (config.mode === "openai-compat" && Number.isFinite(Number(config.openaiCompat?.concurrency))) {
-        runConcurrency = Math.max(1, Math.min(6, Math.round(Number(config.openaiCompat.concurrency))));
-      } else {
-        runConcurrency = PARSE_CONCURRENCY;
-      }
-      activeModel = probe?.model || (config.mode === "openai-compat" ? config.openaiCompat?.model : config.dshModel?.model) || (config.mode === "dsh-default" ? t2("parse.mode.dsh-default") : "");
-    } else if (probe?.model) {
-      activeModel = probe.model;
-    }
-    const ready = onnxModel?.ready === true && refinerConfig.mode === "onnx-sam";
-    if (ready && (!locatorExplicit || locatorWanted === "onnx" || !wasReady)) locator = "onnx";
-    else if (!ready && locator === "onnx") locator = "fast";
-    emit();
-  };
-  const probeMetaCapabilities = () => {
-    const meta = context.getMeta?.();
-    const cfgUrl = meta?.visionConfigUrl;
-    const modelsUrl = meta?.visionModelsUrl;
-    if (typeof fetch !== "function" || !cfgUrl && !modelsUrl) return;
-    const key = `${cfgUrl || ""}|${modelsUrl || ""}`;
-    if (key === probedMetaKey) return;
-    probedMetaKey = key;
-    const sess = context.getSession?.();
-    const pCfg = cfgUrl ? fetch(cfgUrl, { credentials: "same-origin", headers: { "x-dsh-panel": "vision-config", ...sess ? { "x-dsh-session": sess } : {} } }).then((r) => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
-    const pMod = modelsUrl ? fetch(modelsUrl, { credentials: "same-origin", headers: { "x-dsh-panel": "vision-config" } }).then((r) => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
-    void Promise.all([pCfg, pMod]).then(([cfgRes, modRes]) => {
-      if (disposed) return;
-      if (cfgRes?.config || modRes?.model) syncVisionState({ config: cfgRes?.config, probe: cfgRes?.probe, model: modRes?.model });
-    });
-  };
-  const ensureRefiner = () => {
-    if (locator !== "onnx" || onnxModel?.ready !== true || !onnxModel?.baseUrl) return null;
-    const nextKey = `${onnxModel.baseUrl}|${refinerConfig.provider}`;
-    if (samRefiner && samRefinerKey === nextKey) return samRefiner;
-    void samRefiner?.dispose?.();
-    samRefiner = createSamRefiner({
-      baseUrl: onnxModel.baseUrl,
-      runtimeEntry: onnxModel.runtimeEntry,
-      encoderFile: onnxModel.encoderFile,
-      decoderFile: onnxModel.decoderFile,
-      provider: refinerConfig.provider
-    });
-    samRefinerKey = nextKey;
-    return samRefiner;
-  };
   const bindMoveEnd = () => {
     try {
-      moveEndOff?.();
+      S.moveEndOff?.();
     } catch {
     }
-    moveEndOff = null;
-    const moveEnd = viewerOf()?.camera?.moveEnd;
+    S.moveEndOff = null;
+    const moveEnd = ctl.viewerOf()?.camera?.moveEnd;
     if (typeof moveEnd?.addEventListener === "function") {
       const onEnd = () => {
-        if (panelActive && !busy && !disposed) {
+        if (S.panelActive && !S.busy && !S.disposed) {
           refreshFrame();
           emit();
         }
       };
       moveEnd.addEventListener(onEnd);
-      moveEndOff = () => {
+      S.moveEndOff = () => {
         try {
           moveEnd.removeEventListener?.(onEnd);
         } catch {
@@ -34861,79 +35949,139 @@ function createParseController(ctx) {
     }
   };
   const attach = () => {
-    probeMetaCapabilities();
-    if (panelActive) bindMoveEnd();
+    ctl.vision.probeMetaCapabilities();
+    if (S.panelActive) bindMoveEnd();
     try {
-      unsubscribe2?.();
-      unsubscribe2 = subscribeSelection(viewerOf(), onSelection);
+      S.unsubscribe?.();
+      S.unsubscribe = subscribeSelection(ctl.viewerOf(), onSelection);
     } catch {
-      unsubscribe2 = null;
+      S.unsubscribe = null;
     }
   };
-  attach();
+  return { onSelection, bindMoveEnd, attach };
+}
+function createVisionBlock(ctl) {
+  const { S, t: t2, emit } = ctl;
+  const syncVisionState = ({ config, probe, model } = {}) => {
+    const wasReady = S.onnxModel?.ready === true && S.refinerConfig.mode === "onnx-sam";
+    if (model !== void 0) S.onnxModel = model;
+    if (config && typeof config === "object") {
+      if (config.refiner && typeof config.refiner === "object") {
+        S.refinerConfig = { ...S.refinerConfig, ...config.refiner };
+      }
+      if (config.mode === "openai-compat" && Number.isFinite(Number(config.openaiCompat?.concurrency))) {
+        S.runConcurrency = Math.max(1, Math.min(6, Math.round(Number(config.openaiCompat.concurrency))));
+      } else {
+        S.runConcurrency = PARSE_CONCURRENCY;
+      }
+      S.activeModel = probe?.model || (config.mode === "openai-compat" ? config.openaiCompat?.model : config.dshModel?.model) || (config.mode === "dsh-default" ? t2("parse.mode.dsh-default") : "");
+    } else if (probe?.model) {
+      S.activeModel = probe.model;
+    }
+    const ready = S.onnxModel?.ready === true && S.refinerConfig.mode === "onnx-sam";
+    if (ready && (!S.locatorExplicit || S.locatorWanted === "onnx" || !wasReady)) S.locator = "onnx";
+    else if (!ready && S.locator === "onnx") S.locator = "fast";
+    emit();
+  };
+  const probeMetaCapabilities = () => {
+    const meta = S.context.getMeta?.();
+    const cfgUrl = meta?.visionConfigUrl;
+    const modelsUrl = meta?.visionModelsUrl;
+    if (typeof fetch !== "function" || !cfgUrl && !modelsUrl) return;
+    const key = `${cfgUrl || ""}|${modelsUrl || ""}`;
+    if (key === S.probedMetaKey) return;
+    S.probedMetaKey = key;
+    const sess = S.context.getSession?.();
+    const pCfg = cfgUrl ? fetch(cfgUrl, { credentials: "same-origin", headers: { "x-dsh-panel": "vision-config", ...sess ? { "x-dsh-session": sess } : {} } }).then((r) => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+    const pMod = modelsUrl ? fetch(modelsUrl, { credentials: "same-origin", headers: { "x-dsh-panel": "vision-config" } }).then((r) => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+    void Promise.all([pCfg, pMod]).then(([cfgRes, modRes]) => {
+      if (S.disposed) return;
+      if (cfgRes?.config || modRes?.model) syncVisionState({ config: cfgRes?.config, probe: cfgRes?.probe, model: modRes?.model });
+    });
+  };
+  const ensureRefiner = () => {
+    if (S.locator !== "onnx" || S.onnxModel?.ready !== true || !S.onnxModel?.baseUrl) return null;
+    const nextKey = `${S.onnxModel.baseUrl}|${S.refinerConfig.provider}`;
+    if (S.samRefiner && S.samRefinerKey === nextKey) return S.samRefiner;
+    void S.samRefiner?.dispose?.();
+    S.samRefiner = createSamRefiner({
+      baseUrl: S.onnxModel.baseUrl,
+      runtimeEntry: S.onnxModel.runtimeEntry,
+      encoderFile: S.onnxModel.encoderFile,
+      decoderFile: S.onnxModel.decoderFile,
+      provider: S.refinerConfig.provider
+    });
+    S.samRefinerKey = nextKey;
+    return S.samRefiner;
+  };
+  return { syncVisionState, probeMetaCapabilities, ensureRefiner };
+}
+function createRunBlock(ctl) {
+  const { S, t: t2, toast, store, preview, extractionFrame, view, refreshFrame, emit } = ctl;
+  const { addCandidates } = view;
   const executeRun = async () => {
-    if (busy || modelSaving) return;
-    const viewer = viewerOf();
-    const Cesium = cesiumOf();
+    if (S.busy || S.modelSaving) return;
+    const viewer = ctl.viewerOf();
+    const Cesium = ctl.cesiumOf();
     if (!viewer || !Cesium) {
-      error = { code: "not_ready", message: failText(t2, "not_ready") };
-      phase = "error";
+      S.error = { code: "not_ready", message: failText(t2, "not_ready") };
+      S.phase = "error";
       emit();
       return;
     }
-    const entries = selectedEntries();
+    const entries = view.selectedEntries();
     if (entries.length === 0) {
       toast(t2("parse.needClasses"));
       return;
     }
-    if (scope === "aoi" && !aoiReady()) {
+    if (S.scope === "aoi" && !view.aoiReady()) {
       toast(t2("parse.needAoi"));
       return;
     }
-    const meta = context.getMeta?.() ?? {};
+    const meta = S.context.getMeta?.() ?? {};
     if (typeof meta?.visionInstancesUrl !== "string" || meta.visionInstancesUrl.trim() === "") {
-      error = { code: "unavailable", message: failText(t2, "unavailable") };
-      phase = "error";
+      S.error = { code: "unavailable", message: failText(t2, "unavailable") };
+      S.phase = "error";
       emit();
       return;
     }
     preview.clear();
     extractionFrame.clear();
-    runStartedAt = Date.now();
-    busy = true;
-    phase = "capturing";
-    progress = null;
-    report = null;
-    error = null;
-    confirmRerun = false;
+    S.runStartedAt = Date.now();
+    S.busy = true;
+    S.phase = "capturing";
+    S.progress = null;
+    S.report = null;
+    S.error = null;
+    S.confirmRerun = false;
     emit();
     const controller = typeof AbortController === "function" ? new AbortController() : null;
-    abort = controller;
+    S.abort = controller;
     let activeCaptureRing = null;
     let subdivided = 0;
     let liveStage = null;
     try {
-      const activeRefiner = ensureRefiner();
-      const useOnnx = locator === "onnx" && Boolean(activeRefiner);
+      const activeRefiner = ctl.vision.ensureRefiner();
+      const useOnnx = S.locator === "onnx" && Boolean(activeRefiner);
       if (useOnnx) void activeRefiner?.warmup?.();
       const result = await segmentInstances({
         viewer,
         Cesium,
         meta,
-        sessionId: context.getSession?.(),
-        multiScale,
-        grounded: locator === "fast" ? false : useOnnx ? true : void 0,
-        namedLabels: locator === "names",
-        separateClasses: locator === "separate",
-        reuse,
-        concurrency: runConcurrency,
+        sessionId: S.context.getSession?.(),
+        multiScale: S.multiScale,
+        grounded: S.locator === "fast" ? false : useOnnx ? true : void 0,
+        namedLabels: S.locator === "names",
+        separateClasses: S.locator === "separate",
+        reuse: S.reuse,
+        concurrency: S.runConcurrency,
         resolutionScale: 1,
         tileSize: useOnnx ? 1024 : 768,
         halo: useOnnx ? 48 : 80,
         batchTrace: false,
-        narrowFov,
+        narrowFov: S.narrowFov,
         refiner: activeRefiner,
-        bbox: scope === "aoi" ? aoi?.bbox ?? null : null,
+        bbox: S.scope === "aoi" ? S.aoi?.bbox ?? null : null,
         classes: entries.map((entry2) => ({
           id: entry2.id,
           name: entry2.name,
@@ -34943,37 +36091,37 @@ function createParseController(ctx) {
         })),
         signal: controller?.signal ?? null,
         onCaptured: (event) => {
-          if (disposed) return;
-          phase = "segmenting";
-          activeCaptureRing = (scope === "aoi" ? aoi?.ring : null) || event?.ring || bboxToRing(event?.bbox);
+          if (S.disposed) return;
+          S.phase = "segmenting";
+          activeCaptureRing = (S.scope === "aoi" ? S.aoi?.ring : null) || event?.ring || bboxToRing(event?.bbox);
           if (activeCaptureRing) extractionFrame.showActive(viewer, Cesium, activeCaptureRing, null);
           const total = Number(event?.total) || 0;
-          progress = { done: 0, total, subdivided: 0 };
-          report = { calls: 0, windows: total, failedWindows: 0, complete: false, instances: 0, durationMs: 0 };
+          S.progress = { done: 0, total, subdivided: 0 };
+          S.report = { calls: 0, windows: total, failedWindows: 0, complete: false, instances: 0, durationMs: 0 };
           emit();
         },
         onProgress: (event) => {
-          if (disposed) return;
-          phase = "segmenting";
+          if (S.disposed) return;
+          S.phase = "segmenting";
           liveStage = null;
           const done = Number(event?.done) || 0;
-          progress = { done, total: Number(event?.total) || 0, subdivided, stage: null };
-          report = { calls: done, windows: Number(event?.total) || 0, failedWindows: 0, complete: false, instances: Number(event?.found) || 0, durationMs: 0 };
+          S.progress = { done, total: Number(event?.total) || 0, subdivided, stage: null };
+          S.report = { calls: done, windows: Number(event?.total) || 0, failedWindows: 0, complete: false, instances: Number(event?.found) || 0, durationMs: 0 };
           emit();
         },
         onScanTile: (tileRing, liveFeatures, retrying, stage) => {
           if (retrying) subdivided += 1;
-          if (disposed) return;
+          if (S.disposed) return;
           if (stage) {
             liveStage = stage;
-            progress = { ...progress || { done: 0, total: 1 }, subdivided, stage: liveStage };
+            S.progress = { ...S.progress || { done: 0, total: 1 }, subdivided, stage: liveStage };
             emit();
           }
           if (activeCaptureRing) extractionFrame.showActive(viewer, Cesium, activeCaptureRing, tileRing, liveFeatures);
         }
       });
-      if (disposed) return;
-      report = reportOf(result?.report);
+      if (S.disposed) return;
+      S.report = reportOf(result?.report);
       const features = Array.isArray(result?.collection?.features) ? result.collection.features : [];
       const prepared = features.map((feature, index) => {
         const props = feature?.properties ?? {};
@@ -34994,59 +36142,59 @@ function createParseController(ctx) {
       });
       if (result?.cancelled === true) {
         if (prepared.length > 0) addCandidates(prepared, { replace: false });
-        else report = null;
-        error = null;
-        phase = store.getState().candidates.length > 0 ? "review" : "idle";
-        progress = null;
+        else S.report = null;
+        S.error = null;
+        S.phase = store.getState().candidates.length > 0 ? "review" : "idle";
+        S.progress = null;
         toast(t2("parse.cancelledPartial", { n: prepared.length }));
         return;
       }
-      if (prepared.length === 0 && report?.complete === false) {
+      if (prepared.length === 0 && S.report?.complete === false) {
         const base = t2("parse.partialFailed");
-        error = { code: "partial_failed", message: report?.lastDetail ? `${base} (${report.lastDetail})` : base };
-        phase = "error";
-        progress = null;
+        S.error = { code: "partial_failed", message: S.report?.lastDetail ? `${base} (${S.report.lastDetail})` : base };
+        S.phase = "error";
+        S.progress = null;
         return;
       }
       addCandidates(prepared, { replace: true });
-      error = null;
-      phase = "review";
-      progress = null;
-      const failed = report?.failedWindows ?? 0;
+      S.error = null;
+      S.phase = "review";
+      S.progress = null;
+      const failed = S.report?.failedWindows ?? 0;
       if (features.length > 0 && failed > 0) toast(t2("parse.candidatesPartial", { n: features.length, failed }));
       else if (features.length > 0) toast(t2("parse.candidates", { n: features.length }));
       else toast(t2("parse.noInstances"));
     } catch (failure) {
-      if (disposed) return;
+      if (S.disposed) return;
       const aborted = controller?.signal?.aborted === true || failure?.name === "AbortError";
       if (aborted) {
-        error = null;
-        phase = store.getState().candidates.length > 0 ? "review" : "idle";
-        progress = null;
+        S.error = null;
+        S.phase = store.getState().candidates.length > 0 ? "review" : "idle";
+        S.progress = null;
         toast(t2("parse.cancelled"));
       } else {
         const code = typeof failure?.code === "string" && failure.code !== "" ? failure.code : "model_failed";
         const base = failText(t2, code);
         const detail = typeof failure?.detail === "string" ? failure.detail.trim() : "";
-        error = { code, message: detail && detail !== code ? `${base} (${detail})` : base };
-        phase = "error";
-        progress = null;
+        S.error = { code, message: detail && detail !== code ? `${base} (${detail})` : base };
+        S.phase = "error";
+        S.progress = null;
       }
     } finally {
-      if (abort === controller) abort = null;
-      if (!disposed) {
-        busy = false;
-        if (error === null && phase !== "review") phase = store.getState().candidates.length > 0 ? "review" : "idle";
-        if (panelActive) refreshFrame();
+      if (S.abort === controller) S.abort = null;
+      if (!S.disposed) {
+        S.busy = false;
+        if (S.error === null && S.phase !== "review") S.phase = store.getState().candidates.length > 0 ? "review" : "idle";
+        if (S.panelActive) refreshFrame();
         else extractionFrame.clear();
         emit();
       }
     }
   };
   const startRun = () => {
-    if (busy) return;
+    if (S.busy) return;
     if (store.getState().candidates.length > 0) {
-      confirmRerun = true;
+      S.confirmRerun = true;
       emit();
       return;
     }
@@ -35068,70 +36216,81 @@ function createParseController(ctx) {
     toast(t2("parse.exported", { n: count }));
     return true;
   };
+  return { executeRun, startRun, runExport };
+}
+function createQueueBlock(ctl) {
+  const { S, t: t2, toast, store, changed, view } = ctl;
   const setStatus = (ids, status, toastKey) => {
     const list = normalizeIds2(ids);
     if (list.length === 0) return;
     store.setStatus(list, status);
     const reviewed = new Set(list);
-    selected = selected.filter((id) => !reviewed.has(id));
-    syncOverlay();
+    S.selected = S.selected.filter((id) => !reviewed.has(id));
+    view.syncOverlay();
     if (toastKey) toast(t2(toastKey, { n: list.length }));
     changed();
   };
   const afterHistory = (step) => {
-    if (busy || !step().ok) return;
+    if (S.busy || !step().ok) return;
     const live = new Set(store.getState().candidates.map((feature) => feature.properties.id));
-    selected = selected.filter((id) => live.has(id));
-    if (!live.has(activeId)) activeId = firstId();
-    syncOverlay();
+    S.selected = S.selected.filter((id) => live.has(id));
+    if (!live.has(S.activeId)) S.activeId = view.firstId();
+    view.syncOverlay();
     changed();
   };
+  return { setStatus, afterHistory };
+}
+function createActionsBlock(ctl) {
+  const { S, t: t2, toast, store, preview, extractionFrame, view, run, queue, emit, changed } = ctl;
+  const { catalog, adoptSelection, stopDrawing, syncOverlay, pendingFeatures, firstId } = view;
+  const { executeRun, startRun, runExport } = run;
+  const { setStatus, afterHistory } = queue;
   const actions = {
     setModelSaving(on) {
-      modelSaving = on === true;
+      S.modelSaving = on === true;
       emit();
     },
     onVisionConfigSync(payload) {
-      syncVisionState(payload);
+      ctl.vision.syncVisionState(payload);
     },
     setReuse(on) {
-      if (!busy) {
-        reuse = on === true;
+      if (!S.busy) {
+        S.reuse = on === true;
         emit();
       }
     },
     setLocator(mode) {
-      if (busy || !LOCATORS.has(mode)) return;
-      if (mode === "onnx" && onnxModel?.ready !== true) return;
-      locator = mode;
-      locatorExplicit = true;
+      if (S.busy || !LOCATORS.has(mode)) return;
+      if (mode === "onnx" && S.onnxModel?.ready !== true) return;
+      S.locator = mode;
+      S.locatorExplicit = true;
       emit();
     },
     setMultiScale(on) {
-      if (!busy) {
-        multiScale = on === true;
+      if (!S.busy) {
+        S.multiScale = on === true;
         emit();
       }
     },
     setNarrowFov(on) {
-      if (!busy) {
-        narrowFov = on === true;
+      if (!S.busy) {
+        S.narrowFov = on === true;
         changed();
       }
     },
     setScope(next) {
-      if (busy) return;
-      confirmRerun = false;
-      scope = next === "aoi" ? "aoi" : "view";
-      if (scope === "aoi" && !aoi) {
-        const live = peekSelection(viewerOf());
+      if (S.busy) return;
+      S.confirmRerun = false;
+      S.scope = next === "aoi" ? "aoi" : "view";
+      if (S.scope === "aoi" && !S.aoi) {
+        const live = peekSelection(ctl.viewerOf());
         if (isAoiSelectionCapable(live)) adoptSelection(live);
       }
       changed();
     },
     startDrawAoi(kind = "rect") {
-      if (busy) return;
-      const viewer = viewerOf();
+      if (S.busy) return;
+      const viewer = ctl.viewerOf();
       if (!viewer) {
         toast(t2("parse.err.not_ready"));
         return;
@@ -35139,10 +36298,10 @@ function createParseController(ctx) {
       let tool = null;
       try {
         tool = getSelectionTool(viewer, {
-          getCesium: context.getCesium,
+          getCesium: S.context.getCesium,
           t: t2,
-          showToast: context.showToast,
-          onActivate: context.onActivateSelection
+          showToast: S.context.showToast,
+          onActivate: S.context.onActivateSelection
         });
       } catch {
         tool = null;
@@ -35158,38 +36317,38 @@ function createParseController(ctx) {
       } catch {
         started = false;
       }
-      scope = "aoi";
-      drawing = started ? { kind: mode } : null;
-      confirmRerun = false;
+      S.scope = "aoi";
+      S.drawing = started ? { kind: mode } : null;
+      S.confirmRerun = false;
       changed();
     },
     clearAoi() {
-      if (busy) return;
+      if (S.busy) return;
       stopDrawing();
-      aoi = null;
-      confirmRerun = false;
+      S.aoi = null;
+      S.confirmRerun = false;
       try {
-        getSelectionTool(viewerOf(), {})?.clear?.();
+        getSelectionTool(ctl.viewerOf(), {})?.clear?.();
       } catch {
       }
       changed();
     },
     setClassProfile(next) {
-      if (busy || !["general", "sports"].includes(next) || next === profile) return;
-      profile = next;
-      selectedKeys = defaultSelectedKeys(profile);
-      confirmRerun = false;
+      if (S.busy || !["general", "sports"].includes(next) || next === S.profile) return;
+      S.profile = next;
+      S.selectedKeys = defaultSelectedKeys(S.profile);
+      S.confirmRerun = false;
       changed();
     },
     toggleClass(key) {
-      if (busy || typeof key !== "string" || !catalog().some((entry2) => entry2.key === key)) return;
-      if (selectedKeys.has(key)) selectedKeys.delete(key);
-      else selectedKeys.add(key);
-      confirmRerun = false;
+      if (S.busy || typeof key !== "string" || !catalog().some((entry2) => entry2.key === key)) return;
+      if (S.selectedKeys.has(key)) S.selectedKeys.delete(key);
+      else S.selectedKeys.add(key);
+      S.confirmRerun = false;
       changed();
     },
     addCustomClass(label) {
-      if (busy) return;
+      if (S.busy) return;
       const clean = sanitizeCustomLabel(label);
       if (clean === "") {
         toast(t2("parse.customInvalid"));
@@ -35197,7 +36356,7 @@ function createParseController(ctx) {
       }
       const existing = catalog().find((entry2) => entry2.name === clean || entry2.key === clean);
       if (existing) {
-        selectedKeys.add(existing.key);
+        S.selectedKeys.add(existing.key);
         changed();
         return;
       }
@@ -35205,34 +36364,34 @@ function createParseController(ctx) {
         toast(t2("parse.classLimit"));
         return;
       }
-      customLabels.push(clean);
-      selectedKeys.add(`custom:${clean}`);
-      confirmRerun = false;
+      ctl.customLabels.push(clean);
+      S.selectedKeys.add(`custom:${clean}`);
+      S.confirmRerun = false;
       changed();
     },
     resetClasses() {
-      if (busy) return;
-      customLabels.length = 0;
-      selectedKeys = defaultSelectedKeys(profile);
-      confirmRerun = false;
+      if (S.busy) return;
+      ctl.customLabels.length = 0;
+      S.selectedKeys = defaultSelectedKeys(S.profile);
+      S.confirmRerun = false;
       changed();
     },
     run() {
       startRun();
     },
     confirmRun() {
-      if (busy) return;
-      confirmRerun = false;
+      if (S.busy) return;
+      S.confirmRerun = false;
       void executeRun();
     },
     cancelRerun() {
-      confirmRerun = false;
+      S.confirmRerun = false;
       changed();
     },
     stop() {
-      if (!busy) return;
+      if (!S.busy) return;
       try {
-        abort?.abort?.();
+        S.abort?.abort?.();
       } catch {
       }
       stopDrawing();
@@ -35240,28 +36399,28 @@ function createParseController(ctx) {
     },
     setFilter(next) {
       if (!FILTERS.has(next)) return;
-      filter = next;
-      selected = [];
+      S.filter = next;
+      S.selected = [];
       const rows = store.getState().candidates;
-      const visible = (filter === "all" ? rows : rows.filter((feature) => (feature?.properties?.status ?? "pending") === filter)).map((feature) => feature.properties.id);
-      activeId = visible.includes(activeId) ? activeId : visible[0] ?? null;
+      const visible = (S.filter === "all" ? rows : rows.filter((feature) => (feature?.properties?.status ?? "pending") === S.filter)).map((feature) => feature.properties.id);
+      S.activeId = visible.includes(S.activeId) ? S.activeId : visible[0] ?? null;
       changed();
     },
     select(ids) {
       const wanted = new Set(Array.isArray(ids) ? ids : []);
-      selected = store.getState().candidates.map((feature) => feature.properties.id).filter((id) => wanted.has(id));
+      S.selected = store.getState().candidates.map((feature) => feature.properties.id).filter((id) => wanted.has(id));
       emit();
     },
     activate(id) {
-      if (busy) return;
-      activeId = typeof id === "string" ? id : null;
-      preview.showAll(viewerOf(), cesiumOf(), pendingFeatures(), activeId);
+      if (S.busy) return;
+      S.activeId = typeof id === "string" ? id : null;
+      preview.showAll(ctl.viewerOf(), ctl.cesiumOf(), pendingFeatures(), S.activeId);
       emit();
     },
     deactivate() {
-      panelActive = false;
-      moveEndOff?.();
-      moveEndOff = null;
+      S.panelActive = false;
+      S.moveEndOff?.();
+      S.moveEndOff = null;
       stopDrawing();
       preview.clear();
       extractionFrame.clear();
@@ -35280,8 +36439,8 @@ function createParseController(ctx) {
       if (list.length === 0) return;
       store.remove(list);
       const live = new Set(store.getState().candidates.map((feature) => feature.properties.id));
-      selected = selected.filter((id) => live.has(id));
-      if (!live.has(activeId)) activeId = firstId();
+      S.selected = S.selected.filter((id) => live.has(id));
+      if (!live.has(S.activeId)) S.activeId = firstId();
       syncOverlay();
       changed();
     },
@@ -35292,8 +36451,8 @@ function createParseController(ctx) {
       afterHistory(() => store.redo());
     },
     flyTo(id) {
-      const viewer = viewerOf();
-      const Cesium = cesiumOf();
+      const viewer = ctl.viewerOf();
+      const Cesium = ctl.cesiumOf();
       if (!viewer || !Cesium) return;
       const ring = store.getState().candidates.find((item) => item.properties?.id === id)?.geometry?.coordinates?.[0];
       const lons = Array.isArray(ring) ? ring.map((point) => point?.[0]).filter(isNumber4) : [];
@@ -35323,107 +36482,127 @@ function createParseController(ctx) {
     clearAll() {
       const ids = store.getState().candidates.map((feature) => feature.properties.id);
       if (ids.length > 0) store.remove(ids);
-      selected = [];
-      activeId = null;
-      confirmRerun = false;
-      error = null;
-      report = null;
-      phase = "idle";
-      progress = null;
+      S.selected = [];
+      S.activeId = null;
+      S.confirmRerun = false;
+      S.error = null;
+      S.report = null;
+      S.phase = "idle";
+      S.progress = null;
       syncOverlay();
       changed();
     }
   };
+  return { actions };
+}
+function createSnapshotBlock(ctl) {
+  const { S, store, changed, view } = ctl;
   const snapshotBridge = bindParseSnapshot({
     store,
     getCounts: () => {
       const stats = store.stats();
       return { total: stats.total, pending: stats.pending, accepted: stats.accepted, rejected: stats.rejected };
     },
-    onRestored: (firstId2) => {
-      activeId = firstId2;
-      selected = [];
-      error = null;
-      phase = store.getState().candidates.length > 0 ? "review" : "idle";
-      syncOverlay();
+    onRestored: (firstId) => {
+      S.activeId = firstId;
+      S.selected = [];
+      S.error = null;
+      S.phase = store.getState().candidates.length > 0 ? "review" : "idle";
+      view.syncOverlay();
       changed();
     }
   });
   const snapshotPayload = () => {
     const base = snapshotBridge.snapshotPayload();
-    return base ? { ...base, customClasses: customLabels.slice(), scope, multiScale, locator, reuse, profile, selectedKeys: [...selectedKeys] } : null;
+    return base ? { ...base, customClasses: ctl.customLabels.slice(), scope: S.scope, multiScale: S.multiScale, locator: S.locator, reuse: S.reuse, profile: S.profile, selectedKeys: [...S.selectedKeys] } : null;
   };
   const restoreSnapshot = (payload) => {
     if (!payload || typeof payload !== "object") return false;
-    profile = payload?.profile === "sports" ? "sports" : "general";
-    selectedKeys = defaultSelectedKeys(profile);
+    S.profile = payload?.profile === "sports" ? "sports" : "general";
+    S.selectedKeys = defaultSelectedKeys(S.profile);
     const labels = Array.isArray(payload?.customClasses) ? payload.customClasses.map((label) => sanitizeCustomLabel(label)).filter((label) => label !== "") : [];
-    customLabels.length = 0;
-    customLabels.push(...labels.slice(0, TAXONOMY_LIMITS.maxClasses));
-    for (const label of customLabels) selectedKeys.add(`custom:${label}`);
+    ctl.customLabels.length = 0;
+    ctl.customLabels.push(...labels.slice(0, TAXONOMY_LIMITS.maxClasses));
+    for (const label of ctl.customLabels) S.selectedKeys.add(`custom:${label}`);
     if (Array.isArray(payload?.selectedKeys)) {
-      const known = new Set(catalog().map((entry2) => entry2.key));
-      selectedKeys = new Set(payload.selectedKeys.filter((key) => known.has(key)));
+      const known = new Set(view.catalog().map((entry2) => entry2.key));
+      S.selectedKeys = new Set(payload.selectedKeys.filter((key) => known.has(key)));
     }
-    reuse = payload?.reuse !== false;
+    S.reuse = payload?.reuse !== false;
     if (LOCATORS.has(payload?.locator)) {
-      locatorWanted = payload.locator;
-      locator = payload.locator === "onnx" && onnxModel?.ready !== true ? "fast" : payload.locator;
+      S.locatorWanted = payload.locator;
+      S.locator = payload.locator === "onnx" && S.onnxModel?.ready !== true ? "fast" : payload.locator;
     } else {
-      locator = onnxModel?.ready === true && refinerConfig.mode === "onnx-sam" ? "onnx" : "fast";
+      S.locator = S.onnxModel?.ready === true && S.refinerConfig.mode === "onnx-sam" ? "onnx" : "fast";
     }
-    multiScale = payload?.multiScale === true;
+    S.multiScale = payload?.multiScale === true;
     const restored = snapshotBridge.restoreSnapshot(payload);
-    if (payload?.scope === "aoi" || payload?.scope === "view") scope = payload.scope;
+    if (payload?.scope === "aoi" || payload?.scope === "view") S.scope = payload.scope;
     if (!restored && labels.length === 0 && !Array.isArray(payload.selectedKeys)) return false;
-    if (!restored) phase = "idle";
+    if (!restored) S.phase = "idle";
     changed();
     return true;
   };
+  return { snapshotBridge, snapshotPayload, restoreSnapshot };
+}
+function createParseController(ctx) {
+  const ctl = createParseRuntime(ctx);
+  ctl.view = createViewBlock(ctl);
+  ctl.vision = createVisionBlock(ctl);
+  ctl.run = createRunBlock(ctl);
+  ctl.queue = createQueueBlock(ctl);
+  ctl.stateView = createStateViewBlock(ctl);
+  ctl.actions = createActionsBlock(ctl);
+  ctl.snapshots = createSnapshotBlock(ctl);
+  ctl.selection = createSelectionBlock(ctl);
+  ctl.selection.attach();
+  const { actions } = ctl.actions;
+  const { snapshotPayload, restoreSnapshot } = ctl.snapshots;
   return {
-    getState,
+    getState: ctl.stateView.getState,
     updateContext(next) {
-      if (next && typeof next === "object") context = next;
+      if (next && typeof next === "object") ctl.S.context = next;
     },
     subscribe(listener) {
-      listeners2.add(listener);
-      return () => listeners2.delete(listener);
+      ctl.listeners.add(listener);
+      return () => ctl.listeners.delete(listener);
     },
     actions,
     refresh() {
-      panelActive = true;
-      attach();
-      changed();
+      ctl.S.panelActive = true;
+      ctl.selection.attach();
+      ctl.changed();
     },
     dispose() {
-      disposed = true;
-      panelActive = false;
-      moveEndOff?.();
-      moveEndOff = null;
-      preview.clear();
-      extractionFrame.clear();
-      void samRefiner?.dispose?.();
-      samRefiner = null;
+      const S = ctl.S;
+      S.disposed = true;
+      S.panelActive = false;
+      S.moveEndOff?.();
+      S.moveEndOff = null;
+      ctl.preview.clear();
+      ctl.extractionFrame.clear();
+      void S.samRefiner?.dispose?.();
+      S.samRefiner = null;
       try {
-        abort?.abort?.();
+        S.abort?.abort?.();
       } catch {
       }
-      stopDrawing();
+      ctl.view.stopDrawing();
       try {
-        unsubscribe2?.();
+        S.unsubscribe?.();
       } catch {
       }
-      unsubscribe2 = null;
-      listeners2.clear();
+      S.unsubscribe = null;
+      ctl.listeners.clear();
     },
     snapshotPayload,
     restoreSnapshot,
     notify(message2) {
-      toast(message2);
+      ctl.toast(message2);
     },
     // Exposed for tests: the queue and the selection event entry point.
-    store,
-    _onSelection: onSelection
+    store: ctl.store,
+    _onSelection: ctl.selection.onSelection
   };
 }
 function normalizeIds2(ids) {
@@ -35537,12 +36716,12 @@ try {
 }
 
 // src/client/ui/parse-panel.js
-var h43 = import_react51.default.createElement;
+var h44 = import_react54.default.createElement;
 var consumedAoiRequest = null;
 function ParsePanel(props) {
   const controller = parseSession(props);
-  const [, force] = import_react51.default.useState(0);
-  import_react51.default.useEffect(() => {
+  const [, force] = import_react54.default.useState(0);
+  import_react54.default.useEffect(() => {
     const unsubscribe2 = controller.subscribe(() => force((tick) => tick + 1));
     controller.refresh();
     return () => {
@@ -35550,7 +36729,7 @@ function ParsePanel(props) {
       controller.actions.deactivate?.();
     };
   }, [controller]);
-  import_react51.default.useEffect(() => {
+  import_react54.default.useEffect(() => {
     controller?.refresh();
     const request = props.openRequest;
     if (request?.aoiSeq && request !== consumedAoiRequest) {
@@ -35558,7 +36737,7 @@ function ParsePanel(props) {
       controller?.actions?.setScope?.("aoi");
     }
   }, [controller, props.openRequest?.id, props.openRequest?.aoiSeq]);
-  return h43(ParseWorkbench, {
+  return h44(ParseWorkbench, {
     t: props.t,
     state: controller.getState(),
     actions: controller.actions,
@@ -35567,7 +36746,7 @@ function ParsePanel(props) {
 }
 
 // src/client/ui/compare-panel.js
-var import_react52 = __toESM(require("react"), 1);
+var import_react55 = __toESM(require("react"), 1);
 
 // src/client/scene/compare-session.js
 function splitDirectionValues(Cesium) {
@@ -35911,7 +37090,7 @@ async function exportComparisonBundle({ getViewer, getCesium, getLayers, getMeta
       rightLayer.tileset.splitDirection = dirs.RIGHT;
     }
     viewer.scene.splitPosition = ratio;
-    const overlay = includeDivider || includeLabels ? (ctx, w, h61) => drawSplitFigureOverlay(ctx, w, h61, {
+    const overlay = includeDivider || includeLabels ? (ctx, w, h62) => drawSplitFigureOverlay(ctx, w, h62, {
       ratio,
       includeDivider,
       includeLabels,
@@ -35968,11 +37147,11 @@ async function exportComparisonBundle({ getViewer, getCesium, getLayers, getMeta
     camera,
     left: leftMeta,
     right: rightMeta,
-    files: shots.map(({ role, filename, width: w, height: h61, format: fmt }) => ({
+    files: shots.map(({ role, filename, width: w, height: h62, format: fmt }) => ({
       role,
       filename,
       width: w,
-      height: h61,
+      height: h62,
       format: fmt
     }))
   };
@@ -36013,7 +37192,7 @@ async function downloadComparisonBundle(bundle, { delayMs = 120 } = {}) {
 }
 
 // src/client/ui/compare-panel.js
-var h44 = import_react52.default.createElement;
+var h45 = import_react55.default.createElement;
 var SSE_PRESETS = [1, 4, 16, 32];
 var EXPORT_WIDTHS = [1280, 1920, 2560];
 function legacyCopyText(text2) {
@@ -36064,36 +37243,36 @@ function ComparePanel({
   const list = Array.isArray(layers2) ? layers2 : [];
   const swipeState = swipe?.state ?? null;
   const isActive = Boolean(swipeState && swipeState.kind !== "raster");
-  const [leftId, setLeftId] = import_react52.default.useState(() => {
+  const [leftId, setLeftId] = import_react55.default.useState(() => {
     if (swipeState?.kind === "pair") return swipeState.leftId;
     if (swipeState?.kind === "split" || swipeState?.kind === "3d") return swipeState.id;
     return (list.find((item) => item.visible !== false) ?? list[0])?.id ?? "";
   });
-  const [rightId, setRightId] = import_react52.default.useState(() => {
+  const [rightId, setRightId] = import_react55.default.useState(() => {
     if (swipeState?.kind === "pair") return swipeState.rightId;
     const initLeft = (list.find((item) => item.visible !== false) ?? list[0])?.id ?? "";
     return initLeft ? pickInitialRight(list, initLeft) : "";
   });
-  const [inspectId, setInspectId] = import_react52.default.useState(() => {
+  const [inspectId, setInspectId] = import_react55.default.useState(() => {
     const preferred2 = list.find((item) => item.visible !== false && item.kind !== "3dgs") ?? list[0];
     return preferred2?.id ?? "";
   });
-  const [draftRatio, setDraftRatio] = import_react52.default.useState(0.5);
-  const [diagRev, setDiagRev] = import_react52.default.useState(0);
-  const [poseOpen, setPoseOpen] = import_react52.default.useState(false);
-  const [poseText, setPoseText] = import_react52.default.useState("");
-  const [statusMsg, setStatusMsg] = import_react52.default.useState("");
-  const lastStatusRef = import_react52.default.useRef("");
-  const [exportDivider, setExportDivider] = import_react52.default.useState(true);
-  const [exportLabels, setExportLabels] = import_react52.default.useState(false);
-  const [exportWidth, setExportWidth] = import_react52.default.useState(1920);
-  const [exporting, setExporting] = import_react52.default.useState(false);
-  const announce = import_react52.default.useCallback((message2) => {
+  const [draftRatio, setDraftRatio] = import_react55.default.useState(0.5);
+  const [diagRev, setDiagRev] = import_react55.default.useState(0);
+  const [poseOpen, setPoseOpen] = import_react55.default.useState(false);
+  const [poseText, setPoseText] = import_react55.default.useState("");
+  const [statusMsg, setStatusMsg] = import_react55.default.useState("");
+  const lastStatusRef = import_react55.default.useRef("");
+  const [exportDivider, setExportDivider] = import_react55.default.useState(true);
+  const [exportLabels, setExportLabels] = import_react55.default.useState(false);
+  const [exportWidth, setExportWidth] = import_react55.default.useState(1920);
+  const [exporting, setExporting] = import_react55.default.useState(false);
+  const announce = import_react55.default.useCallback((message2) => {
     const next = message2 === lastStatusRef.current ? `${message2} ` : message2;
     lastStatusRef.current = message2;
     setStatusMsg(next);
   }, []);
-  import_react52.default.useEffect(() => {
+  import_react55.default.useEffect(() => {
     if (swipeState?.kind === "pair") {
       setLeftId(swipeState.leftId);
       setRightId(swipeState.rightId);
@@ -36118,7 +37297,7 @@ function ComparePanel({
       setRightId(pickInitialRight(list, nextLeft));
     }
   }, [list, swipeState, leftId, rightId]);
-  import_react52.default.useEffect(() => {
+  import_react55.default.useEffect(() => {
     if (list.length === 0) {
       if (inspectId !== "") setInspectId("");
       return;
@@ -36128,14 +37307,14 @@ function ComparePanel({
       setInspectId(preferred2?.id ?? "");
     }
   }, [list, inspectId]);
-  import_react52.default.useEffect(() => {
+  import_react55.default.useEffect(() => {
     if (list.length === 0) return void 0;
     const timer = setInterval(() => setDiagRev((n) => n + 1), 1e3);
     return () => clearInterval(timer);
   }, [list.length]);
   const runtimeLayers = typeof getLayers === "function" ? getLayers() : [];
   const inspectLayer = runtimeLayers.find((item) => item.id === inspectId) ?? null;
-  const diag = import_react52.default.useMemo(() => {
+  const diag = import_react55.default.useMemo(() => {
     void diagRev;
     return inspectLayer ? readTilesetDiagnostics(inspectLayer) : null;
   }, [inspectLayer, diagRev, swipeState]);
@@ -36277,54 +37456,54 @@ function ComparePanel({
     }
   };
   const is3dgsInspect = diag ? !diag.supportsWireframe : inspectLayer?.kind === "3dgs";
-  return h44(
+  return h45(
     "div",
     { className: "mv-compare" },
     // ---- Section 1: Dual-layer split comparison ----
-    h44(
+    h45(
       "section",
       { className: "mv-compare-sec" },
-      h44(
+      h45(
         "div",
         { className: "mv-compare-sec-head" },
-        h44("span", { className: "mv-compare-sec-title" }, t2("compare.sectionSplit"))
+        h45("span", { className: "mv-compare-sec-title" }, t2("compare.sectionSplit"))
       ),
-      list.length === 0 ? h44("p", { className: "mv-none" }, t2("compare.noLayers")) : h44(
-        import_react52.default.Fragment,
+      list.length === 0 ? h45("p", { className: "mv-none" }, t2("compare.noLayers")) : h45(
+        import_react55.default.Fragment,
         null,
-        h44(
+        h45(
           "label",
           { className: "mv-compare-field" },
-          h44("span", null, t2("compare.leftLayer")),
-          h44(
+          h45("span", null, t2("compare.leftLayer")),
+          h45(
             "select",
             {
               value: leftId,
               "aria-label": t2("compare.leftLayer"),
               onChange: (event) => handleLeftChange(event.target.value)
             },
-            ...list.map((layer) => h44("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
+            ...list.map((layer) => h45("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
           )
         ),
-        h44(
+        h45(
           "label",
           { className: "mv-compare-field" },
-          h44("span", null, t2("compare.rightLayer")),
-          h44(
+          h45("span", null, t2("compare.rightLayer")),
+          h45(
             "select",
             {
               value: rightId,
               "aria-label": t2("compare.rightLayer"),
               onChange: (event) => handleRightChange(event.target.value)
             },
-            h44("option", { value: "" }, t2("compare.rightNone")),
-            ...list.filter((layer) => layer.id !== leftId).map((layer) => h44("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
+            h45("option", { value: "" }, t2("compare.rightNone")),
+            ...list.filter((layer) => layer.id !== leftId).map((layer) => h45("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
           )
         ),
-        h44(
+        h45(
           "div",
           { className: "mv-compare-row" },
-          h44(
+          h45(
             "button",
             {
               type: "button",
@@ -36335,7 +37514,7 @@ function ComparePanel({
             },
             isActive ? t2("compare.stop") : t2("compare.start")
           ),
-          h44(
+          h45(
             "button",
             {
               type: "button",
@@ -36345,7 +37524,7 @@ function ComparePanel({
             },
             t2("compare.swap")
           ),
-          h44(
+          h45(
             "button",
             {
               type: "button",
@@ -36355,11 +37534,11 @@ function ComparePanel({
             t2("compare.center")
           )
         ),
-        h44(
+        h45(
           "label",
           { className: "mv-compare-slider-row" },
-          h44("span", null, t2("compare.ratio")),
-          h44("input", {
+          h45("span", null, t2("compare.ratio")),
+          h45("input", {
             type: "range",
             min: 5,
             max: 95,
@@ -36367,42 +37546,42 @@ function ComparePanel({
             "aria-label": t2("compare.ratio"),
             onChange: (event) => handleRatio(Number(event.target.value) / 100)
           }),
-          h44("b", null, `${pct}%`)
+          h45("b", null, `${pct}%`)
         )
       )
     ),
     // ---- Section 2: Mesh topology & LOD inspection ----
-    list.length > 0 ? h44(
+    list.length > 0 ? h45(
       "section",
       { className: "mv-compare-sec" },
-      h44(
+      h45(
         "div",
         { className: "mv-compare-sec-head" },
-        h44("span", { className: "mv-compare-sec-title" }, t2("compare.sectionInspect")),
-        h44(
+        h45("span", { className: "mv-compare-sec-title" }, t2("compare.sectionInspect")),
+        h45(
           "button",
           { type: "button", className: "mv-compare-sse-pill", disabled: !diag, onClick: handleResetInspect },
           t2("compare.resetInspect")
         )
       ),
-      h44(
+      h45(
         "label",
         { className: "mv-compare-field" },
-        h44("span", null, t2("compare.inspectTarget")),
-        h44(
+        h45("span", null, t2("compare.inspectTarget")),
+        h45(
           "select",
           {
             value: inspectId,
             "aria-label": t2("compare.inspectTarget"),
             onChange: (event) => setInspectId(event.target.value)
           },
-          ...list.map((layer) => h44("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
+          ...list.map((layer) => h45("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
         )
       ),
-      h44(
+      h45(
         "div",
         { className: "mv-compare-toggles" },
-        h44(
+        h45(
           "button",
           {
             type: "button",
@@ -36414,7 +37593,7 @@ function ComparePanel({
           },
           `${diag?.wireframe ? "☑" : "☐"} ${t2("compare.wireframe")}`
         ),
-        h44(
+        h45(
           "button",
           {
             type: "button",
@@ -36427,13 +37606,13 @@ function ComparePanel({
           `${diag?.clay ? "☑" : "☐"} ${t2("compare.clay")}`
         )
       ),
-      is3dgsInspect ? h44("p", { className: "mv-compare-warn" }, t2("compare.wireframe3dgsHint")) : null,
-      h44(
+      is3dgsInspect ? h45("p", { className: "mv-compare-warn" }, t2("compare.wireframe3dgsHint")) : null,
+      h45(
         "div",
         { className: "mv-compare-sse-row", title: t2("compare.sseHint") },
-        h44("span", { className: "mv-compare-sec-title" }, t2("compare.sse")),
+        h45("span", { className: "mv-compare-sec-title" }, t2("compare.sse")),
         ...SSE_PRESETS.map(
-          (preset) => h44(
+          (preset) => h45(
             "button",
             {
               key: preset,
@@ -36445,7 +37624,7 @@ function ComparePanel({
             String(preset)
           )
         ),
-        h44("input", {
+        h45("input", {
           type: "number",
           className: "mv-compare-sse-input",
           min: 0.25,
@@ -36460,29 +37639,29 @@ function ComparePanel({
           }
         })
       ),
-      diag ? h44(
+      diag ? h45(
         "div",
         { className: "mv-compare-stats" },
-        h44("span", null, t2("compare.statTiles"), h44("b", null, String(diag.statistics.selectedTiles))),
-        h44("span", null, t2("compare.statTriangles"), h44("b", null, formatCount2(diag.statistics.triangles))),
-        h44("span", null, t2("compare.statMemory"), h44("b", null, formatDiagnosticBytes(diag.statistics.totalMemoryBytes))),
-        h44("span", null, t2("compare.statPending"), h44("b", null, String(diag.statistics.pendingRequests)))
+        h45("span", null, t2("compare.statTiles"), h45("b", null, String(diag.statistics.selectedTiles))),
+        h45("span", null, t2("compare.statTriangles"), h45("b", null, formatCount2(diag.statistics.triangles))),
+        h45("span", null, t2("compare.statMemory"), h45("b", null, formatDiagnosticBytes(diag.statistics.totalMemoryBytes))),
+        h45("span", null, t2("compare.statPending"), h45("b", null, String(diag.statistics.pendingRequests)))
       ) : null
     ) : null,
     // ---- Section 3: Exact camera pose & multi-frame figure export ----
-    h44(
+    h45(
       "section",
       { className: "mv-compare-sec" },
-      h44(
+      h45(
         "div",
         { className: "mv-compare-sec-head" },
-        h44("span", { className: "mv-compare-sec-title" }, t2("compare.sectionPoseExport"))
+        h45("span", { className: "mv-compare-sec-title" }, t2("compare.sectionPoseExport"))
       ),
-      h44(
+      h45(
         "div",
         { className: "mv-compare-row" },
-        h44("button", { type: "button", className: "mv-cta", onClick: handleCopyPose }, t2("compare.copyPose")),
-        h44(
+        h45("button", { type: "button", className: "mv-cta", onClick: handleCopyPose }, t2("compare.copyPose")),
+        h45(
           "button",
           {
             type: "button",
@@ -36493,64 +37672,64 @@ function ComparePanel({
           poseOpen ? t2("compare.cancelPose") : t2("compare.pastePose")
         )
       ),
-      poseOpen ? h44(
+      poseOpen ? h45(
         "div",
         { className: "mv-compare-pose-box" },
-        h44("textarea", {
+        h45("textarea", {
           value: poseText,
           placeholder: t2("compare.posePlaceholder"),
           "aria-label": t2("compare.pastePose"),
           onChange: (event) => setPoseText(event.target.value)
         }),
-        h44(
+        h45(
           "div",
           { className: "mv-compare-row" },
-          h44("button", { type: "button", className: "mv-cta primary", onClick: handleApplyPose }, t2("compare.applyPose")),
-          h44("button", { type: "button", className: "mv-cta", onClick: () => setPoseOpen(false) }, t2("compare.cancelPose"))
+          h45("button", { type: "button", className: "mv-cta primary", onClick: handleApplyPose }, t2("compare.applyPose")),
+          h45("button", { type: "button", className: "mv-cta", onClick: () => setPoseOpen(false) }, t2("compare.cancelPose"))
         )
       ) : null,
-      list.length > 0 ? h44(
-        import_react52.default.Fragment,
+      list.length > 0 ? h45(
+        import_react55.default.Fragment,
         null,
-        h44(
+        h45(
           "div",
           { className: "mv-compare-checks" },
-          h44(
+          h45(
             "label",
             { className: "mv-compare-check" },
-            h44("input", {
+            h45("input", {
               type: "checkbox",
               checked: exportDivider,
               onChange: (event) => setExportDivider(event.target.checked)
             }),
-            h44("span", null, t2("compare.exportDivider"))
+            h45("span", null, t2("compare.exportDivider"))
           ),
-          h44(
+          h45(
             "label",
             { className: "mv-compare-check" },
-            h44("input", {
+            h45("input", {
               type: "checkbox",
               checked: exportLabels,
               onChange: (event) => setExportLabels(event.target.checked)
             }),
-            h44("span", null, t2("compare.exportLabels"))
+            h45("span", null, t2("compare.exportLabels"))
           )
         ),
-        h44(
+        h45(
           "label",
           { className: "mv-compare-field" },
-          h44("span", null, t2("compare.exportWidth")),
-          h44(
+          h45("span", null, t2("compare.exportWidth")),
+          h45(
             "select",
             {
               value: String(exportWidth),
               "aria-label": t2("compare.exportWidth"),
               onChange: (event) => setExportWidth(Number(event.target.value) || 1920)
             },
-            ...EXPORT_WIDTHS.map((w) => h44("option", { key: w, value: String(w) }, `${w} px`))
+            ...EXPORT_WIDTHS.map((w) => h45("option", { key: w, value: String(w) }, `${w} px`))
           )
         ),
-        h44(
+        h45(
           "button",
           {
             type: "button",
@@ -36560,35 +37739,35 @@ function ComparePanel({
           },
           exporting ? t2("compare.exporting") : t2("compare.exportBtn")
         ),
-        h44("p", { className: "mv-none" }, t2("compare.exportHint"))
+        h45("p", { className: "mv-none" }, t2("compare.exportHint"))
       ) : null,
-      h44("div", { className: "mv-compare-status", role: "status" }, statusMsg)
+      h45("div", { className: "mv-compare-status", role: "status" }, statusMsg)
     )
   );
 }
 
 // src/client/ui/tool-windows.js
-var h45 = import_react53.default.createElement;
+var h46 = import_react56.default.createElement;
 var MEASURE_TOOLS = [
   ["distance", "tool.distance"],
   ["area", "tool.area"],
   ["height", "tool.height"]
 ];
 function MeasureBody({ t: t2, tool, onStartTool, onClearMeasure, measureBasis }) {
-  const [bases, setBases] = import_react53.default.useState({ distance: "geodesic", area: "horizontal" });
+  const [bases, setBases] = import_react56.default.useState({ distance: "geodesic", area: "horizontal" });
   const options = tool === "distance" ? ["geodesic", "spatial"] : tool === "area" ? ["horizontal", "face", "ellipsoid"] : [];
   const changeBasis = (basis) => {
     setBases((current2) => ({ ...current2, [tool]: basis }));
     onStartTool(tool, basis);
   };
-  return h45(
-    import_react53.default.Fragment,
+  return h46(
+    import_react56.default.Fragment,
     null,
-    h45(
+    h46(
       "div",
       { className: "mv-tool-grid" },
       ...MEASURE_TOOLS.map(
-        ([mode, labelKey]) => h45(
+        ([mode, labelKey]) => h46(
           "button",
           {
             key: mode,
@@ -36601,18 +37780,18 @@ function MeasureBody({ t: t2, tool, onStartTool, onClearMeasure, measureBasis })
         )
       )
     ),
-    options.length ? h45(
+    options.length ? h46(
       "label",
       { className: "mv-field" },
       t2("measure.basis"),
-      h45(
+      h46(
         "select",
         { value: measureBasis ?? bases[tool], onChange: (e) => changeBasis(e.target.value) },
-        ...options.map((basis) => h45("option", { value: basis, key: basis }, t2(`measure.${basis}`)))
+        ...options.map((basis) => h46("option", { value: basis, key: basis }, t2(`measure.${basis}`)))
       )
     ) : null,
-    h45("button", { type: "button", className: "mv-cta", onClick: onClearMeasure }, t2("tool.clear")),
-    h45("p", { className: "mv-none" }, t2("tools.measureHint"))
+    h46("button", { type: "button", className: "mv-cta", onClick: onClearMeasure }, t2("tool.clear")),
+    h46("p", { className: "mv-none" }, t2("tools.measureHint"))
   );
 }
 function SelectBody({
@@ -36629,51 +37808,51 @@ function SelectBody({
   getSceneLayers,
   onParseSelection
 }) {
-  return h45(
-    import_react53.default.Fragment,
+  return h46(
+    import_react56.default.Fragment,
     null,
-    h45(SelectionTool, { t: t2, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, onParseSelection }),
+    h46(SelectionTool, { t: t2, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, onParseSelection }),
     // Ask Agent lives in the top toolbar only: one entry point for "hand the view
     // to the conversation", instead of a second one hiding inside the toolbox.
-    h45("p", { className: "mv-none" }, t2("tools.selectHint"))
+    h46("p", { className: "mv-none" }, t2("tools.selectHint"))
   );
 }
 function ProfileBody({ t: t2, analysis, onStartProfile, onClearAnalysis, getTerrainActive, getLayers, openRequest, runAnalysis, showToast }) {
   const sources = heightSourceOptions(getLayers?.() ?? [], t2);
-  const [target, setSource] = import_react53.default.useState("");
+  const [target, setSource] = import_react56.default.useState("");
   const source = sources.find(([id, , disabled]) => !disabled && id === target)?.[0] ?? sources[0][0];
   const sampling = heightSourceArgs(source);
-  const [samples, setSamples] = import_react53.default.useState("auto");
-  return h45(
+  const [samples, setSamples] = import_react56.default.useState("auto");
+  return h46(
     "div",
     { className: "mv-sp" },
-    h45("p", { className: "mv-sp-lead" }, t2("profile.subtitle")),
-    h45(
+    h46("p", { className: "mv-sp-lead" }, t2("profile.subtitle")),
+    h46(
       "div",
       { className: "mv-sp-card" },
-      h45("div", { className: "mv-sp-card-head" }, h45("span", { className: "mv-sp-card-title" }, t2("spatial.section.params"))),
-      h45(
+      h46("div", { className: "mv-sp-card-head" }, h46("span", { className: "mv-sp-card-title" }, t2("spatial.section.params"))),
+      h46(
         "div",
         { className: "mv-sp-grid" },
-        h45(
+        h46(
           "label",
           { className: "mv-sp-field" },
-          h45("span", null, t2("profile.sourceLabel")),
-          h45(
+          h46("span", null, t2("profile.sourceLabel")),
+          h46(
             "select",
             {
               value: source,
               "aria-label": t2("profile.sourceLabel"),
               onChange: (event) => setSource(event.target.value)
             },
-            sources.map(([id, label, disabled]) => h45("option", { key: id, value: id, disabled }, label))
+            sources.map(([id, label, disabled]) => h46("option", { key: id, value: id, disabled }, label))
           )
         ),
-        h45(
+        h46(
           "label",
           { className: "mv-sp-field" },
-          h45("span", null, t2("profile.samplesLabel")),
-          h45(
+          h46("span", null, t2("profile.samplesLabel")),
+          h46(
             "select",
             {
               value: String(samples),
@@ -36683,17 +37862,17 @@ function ProfileBody({ t: t2, analysis, onStartProfile, onClearAnalysis, getTerr
                 setSamples(value === "auto" ? "auto" : Number(value) || "auto");
               }
             },
-            h45("option", { value: "auto" }, t2("profile.samplesAuto")),
-            h45("option", { value: "64" }, t2("profile.samplesOption", { n: 64 })),
-            h45("option", { value: "128" }, t2("profile.samplesOption", { n: 128 })),
-            h45("option", { value: "256" }, t2("profile.samplesOption", { n: 256 })),
-            h45("option", { value: "512" }, t2("profile.samplesOption", { n: 512 }))
+            h46("option", { value: "auto" }, t2("profile.samplesAuto")),
+            h46("option", { value: "64" }, t2("profile.samplesOption", { n: 64 })),
+            h46("option", { value: "128" }, t2("profile.samplesOption", { n: 128 })),
+            h46("option", { value: "256" }, t2("profile.samplesOption", { n: 256 })),
+            h46("option", { value: "512" }, t2("profile.samplesOption", { n: 512 }))
           )
         )
       )
     ),
-    h45("button", { type: "button", className: "mv-cta primary mv-sp-run", onClick: () => onStartProfile({ ...sampling, samples: samples === "auto" ? void 0 : samples }) }, t2("profile.draw")),
-    Array.isArray(openRequest?.path) && h45("button", { type: "button", className: "mv-cta mv-sp-run", onClick: async () => {
+    h46("button", { type: "button", className: "mv-cta primary mv-sp-run", onClick: () => onStartProfile({ ...sampling, samples: samples === "auto" ? void 0 : samples }) }, t2("profile.draw")),
+    Array.isArray(openRequest?.path) && h46("button", { type: "button", className: "mv-cta mv-sp-run", onClick: async () => {
       const path = openRequest.path;
       try {
         await runAnalysis({
@@ -36708,15 +37887,15 @@ function ProfileBody({ t: t2, analysis, onStartProfile, onClearAnalysis, getTerr
         showToast?.(error.message ?? String(error));
       }
     } }, t2("profile.useLine")),
-    analysis?.operation === "profile" ? h45(
+    analysis?.operation === "profile" ? h46(
       "div",
       { className: "mv-sp-active-row" },
-      h45(
+      h46(
         "span",
         { className: "name" },
         `${typeof analysis.operation === "string" && analysis.operation !== "" ? t2(`analysis.title.${analysis.operation}`) : t2("layers.analysis")}${typeof analysis.layerName === "string" && analysis.layerName !== "" ? ` · ${analysis.layerName}` : ""}`
       ),
-      h45("button", { type: "button", className: "mv-icon-btn", title: t2("layers.analysisClear"), "aria-label": t2("layers.analysisClear"), onClick: onClearAnalysis }, "✕")
+      h46("button", { type: "button", className: "mv-icon-btn", title: t2("layers.analysisClear"), "aria-label": t2("layers.analysisClear"), onClick: onClearAnalysis }, "✕")
     ) : null
   );
 }
@@ -36724,7 +37903,7 @@ function SunBody({ t: t2, analysis, onClearAnalysis, getCesium, getViewer, getLa
   const beforeEnable = () => {
     if (analysis?.operation === "sunlight") onClearAnalysis();
   };
-  return h45(SunTimeline, { t: t2, getCesium, getViewer, getLayers, onBeforeEnable: beforeEnable, active });
+  return h46(SunTimeline, { t: t2, getCesium, getViewer, getLayers, onBeforeEnable: beforeEnable, active });
 }
 function EffectsBody({ t: t2, shaderActive, onOpenShader, onResetAllShaders }) {
   const list = Array.isArray(shaderActive) ? shaderActive : [];
@@ -36738,43 +37917,43 @@ function EffectsBody({ t: t2, shaderActive, onOpenShader, onResetAllShaders }) {
       return translated && translated !== key ? translated : String(item);
     }).join(" + ");
   };
-  return h45(
-    import_react53.default.Fragment,
+  return h46(
+    import_react56.default.Fragment,
     null,
-    list.length > 0 && typeof onResetAllShaders === "function" ? h45(
+    list.length > 0 && typeof onResetAllShaders === "function" ? h46(
       "div",
       { className: "mv-tool-grid" },
-      h45("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
-      h45("button", { type: "button", className: "mv-cta", onClick: onResetAllShaders }, t2("shader.resetAll"))
-    ) : h45("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
-    list.length > 0 ? h45(
+      h46("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
+      h46("button", { type: "button", className: "mv-cta", onClick: onResetAllShaders }, t2("shader.resetAll"))
+    ) : h46("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
+    list.length > 0 ? h46(
       "div",
       { className: "mv-tool-effects-list" },
       ...list.slice(0, 6).map(
-        (entry2) => h45(
+        (entry2) => h46(
           "div",
           { key: entry2.layerId ?? entry2.layer, className: "mv-layer has-shader" },
-          h45("span", { className: "name", title: entry2.layer }, entry2.layer),
-          h45("span", { className: "mv-tools-active-pill" }, formatEffect(entry2))
+          h46("span", { className: "name", title: entry2.layer }, entry2.layer),
+          h46("span", { className: "mv-tools-active-pill" }, formatEffect(entry2))
         )
       )
     ) : null,
-    h45("p", { className: "mv-none" }, list.length > 0 ? t2("tools.effectsActive", { n: list.length }) : t2("tools.effectsEmpty"))
+    h46("p", { className: "mv-none" }, list.length > 0 ? t2("tools.effectsActive", { n: list.length }) : t2("tools.effectsEmpty"))
   );
 }
 function ViewBody({ t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast }) {
-  return h45(ToolsBookmarks, { t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast });
+  return h46(ToolsBookmarks, { t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast });
 }
 function AnnotationBody({ t: t2, onStartAnnotation }) {
-  const [style, setStyle] = import_react53.default.useState("accent");
-  return h45(
-    import_react53.default.Fragment,
+  const [style, setStyle] = import_react56.default.useState("accent");
+  return h46(
+    import_react56.default.Fragment,
     null,
-    h45(
+    h46(
       "div",
       { className: "mv-tool-grid" },
       ...["point", "line", "area", "note"].map(
-        (kind) => h45(
+        (kind) => h46(
           "button",
           {
             key: kind,
@@ -36786,15 +37965,15 @@ function AnnotationBody({ t: t2, onStartAnnotation }) {
         )
       )
     ),
-    h45(
+    h46(
       "div",
       { className: "mv-anno-palette", role: "radiogroup", "aria-label": t2("annotation.styleLabel") },
-      h45("span", { className: "mv-anno-palette-label" }, t2("annotation.styleLabel")),
-      h45(
+      h46("span", { className: "mv-anno-palette-label" }, t2("annotation.styleLabel")),
+      h46(
         "div",
         { className: "mv-swatch-row" },
         ...ANNOTATION_STYLES.map(
-          (preset) => h45("button", {
+          (preset) => h46("button", {
             key: preset,
             type: "button",
             className: `mv-swatch${style === preset ? " on" : ""}`,
@@ -36808,74 +37987,27 @@ function AnnotationBody({ t: t2, onStartAnnotation }) {
         )
       )
     ),
-    h45("p", { className: "mv-none" }, t2("annotation.drawHint"))
+    h46("p", { className: "mv-none" }, t2("annotation.drawHint"))
   );
 }
 function ToolBody({ entryId, ...rest }) {
-  if (entryId === "measure") return h45(MeasureBody, rest);
-  if (entryId === "select") return h45(SelectBody, rest);
-  if (entryId === "annotation") return h45(AnnotationBody, rest);
-  if (entryId === "parse") return h45(ParsePanel, rest);
-  if (entryId === "profile") return h45(ProfileBody, rest);
-  if (entryId === "sunlight") return h45(SunBody, rest);
-  if (["clip", "skyline", "flood"].includes(entryId)) return h45(SpatialTool, { key: entryId, operation: entryId, ...rest });
-  if (entryId === "earthwork") return h45(EarthworkTool, rest);
-  if (entryId === "compare") return h45(ComparePanel, rest);
-  if (entryId === "effects") return h45(EffectsBody, rest);
-  if (entryId === "view") return h45(ViewBody, rest);
+  if (entryId === "measure") return h46(MeasureBody, rest);
+  if (entryId === "select") return h46(SelectBody, rest);
+  if (entryId === "annotation") return h46(AnnotationBody, rest);
+  if (entryId === "parse") return h46(ParsePanel, rest);
+  if (entryId === "profile") return h46(ProfileBody, rest);
+  if (entryId === "sunlight") return h46(SunBody, rest);
+  if (["clip", "skyline", "flood"].includes(entryId)) return h46(SpatialTool, { key: entryId, operation: entryId, ...rest });
+  if (entryId === "earthwork") return h46(EarthworkTool, rest);
+  if (entryId === "compare") return h46(ComparePanel, rest);
+  if (entryId === "effects") return h46(EffectsBody, rest);
+  if (entryId === "view") return h46(ViewBody, rest);
   return null;
 }
 
 // src/client/ui/panel-rail.js
-var import_react55 = __toESM(require("react"), 1);
-
-// src/client/ui/escape-stack.js
-var import_react54 = __toESM(require("react"), 1);
-var layers = [];
-var listening = false;
-function isEscape(event) {
-  return event?.key === "Escape" || event?.key === "Esc";
-}
-function onKeyDown(event) {
-  if (!isEscape(event)) return;
-  for (let index = layers.length - 1; index >= 0; index -= 1) {
-    const layer = layers[index];
-    if (!layer || typeof layer.handler !== "function") continue;
-    if (layer.handler(event) !== false) return;
-  }
-}
-function ensureListening() {
-  if (listening || typeof document === "undefined" || typeof document.addEventListener !== "function") return;
-  document.addEventListener("keydown", onKeyDown);
-  listening = true;
-}
-function stopListening() {
-  if (!listening || typeof document === "undefined" || typeof document.removeEventListener !== "function") return;
-  document.removeEventListener("keydown", onKeyDown);
-  listening = false;
-}
-function registerEscapeLayer(handler) {
-  if (typeof handler !== "function") throw new TypeError("registerEscapeLayer(handler) needs a function");
-  const layer = { handler };
-  layers.push(layer);
-  ensureListening();
-  return () => {
-    const index = layers.indexOf(layer);
-    if (index >= 0) layers.splice(index, 1);
-    if (layers.length === 0) stopListening();
-  };
-}
-function useEscapeLayer(handler, active = true) {
-  const handlerRef = import_react54.default.useRef(handler);
-  handlerRef.current = handler;
-  import_react54.default.useEffect(() => {
-    if (!active) return void 0;
-    return registerEscapeLayer((event) => handlerRef.current?.(event));
-  }, [active]);
-}
-
-// src/client/ui/panel-rail.js
-var h46 = import_react55.default.createElement;
+var import_react57 = __toESM(require("react"), 1);
+var h47 = import_react57.default.createElement;
 function tabLabel(t2, tabId) {
   if (tabId === "layers") return t2("panel.tab.layers");
   if (tabId === "tools") return t2("panel.tab.tools");
@@ -36897,14 +38029,14 @@ function PanelRail({
   ariaLabel = null
 }) {
   const resize = usePanelResize({
-    storageKey: "right-stack-2",
+    storageKey: null,
     initialWidth: width >= 300 ? width : 300,
     minWidth: 280,
     maxWidth: 720
   });
-  const railRef = import_react55.default.useRef(null);
-  const lastReportedWidth = import_react55.default.useRef(null);
-  import_react55.default.useEffect(() => {
+  const railRef = import_react57.default.useRef(null);
+  const lastReportedWidth = import_react57.default.useRef(null);
+  import_react57.default.useEffect(() => {
     const next = resize.size.width;
     if (Number.isFinite(next) && next !== lastReportedWidth.current) {
       lastReportedWidth.current = next;
@@ -36917,7 +38049,7 @@ function PanelRail({
     if (!isCollapsed && Number.isFinite(value)) chrome.style.setProperty("--mv-console-width", `${Math.round(value) + 1}px`);
     else chrome.style.removeProperty("--mv-console-width");
   };
-  import_react55.default.useEffect(() => {
+  import_react57.default.useEffect(() => {
     syncConsoleWidth(railRef.current, resize.size.width, collapsed);
   }, [resize.size.width, collapsed]);
   const railRefCallback = (node) => {
@@ -36934,7 +38066,7 @@ function PanelRail({
     return true;
   }, !collapsed);
   if (!tabs.length) return null;
-  return h46(
+  return h47(
     "div",
     {
       className: `mv-right mv-dock${collapsed ? " is-collapsed" : ""}`,
@@ -36945,21 +38077,12 @@ function PanelRail({
       style: collapsed ? void 0 : { width: "100%" },
       "aria-label": ariaLabel ?? void 0
     },
-    collapsed ? null : h46(ResizeHandle, {
-      axis: "width",
-      edge: "left",
-      label: t2("resize.width"),
-      value: resize.size.width,
-      onPointerDown: resize.beginWidth,
-      onKeyDown: resize.keyWidth,
-      min: resize.minWidth,
-      max: resize.maxWidth
-    }),
-    h46(
+    collapsed ? null : h47(ResizeHandle, resizeHandleProps(resize, "width", t2("resize.width"))),
+    h47(
       "div",
       { className: "mv-dock-body" },
       ...panels.map(
-        (panel) => h46(
+        (panel) => h47(
           "div",
           {
             key: panel.id,
@@ -36977,19 +38100,19 @@ function PanelRail({
 }
 
 // src/client/ui/report-preview.js
-var import_react56 = __toESM(require("react"), 1);
-var h47 = import_react56.default.createElement;
+var import_react58 = __toESM(require("react"), 1);
+var h48 = import_react58.default.createElement;
 function ReportPreview({ t: t2, report, onClose }) {
   if (!report?.html) return null;
   const title = typeof report.title === "string" && report.title ? report.title : t2("menu.report");
-  return h47(
+  return h48(
     "div",
     { className: "mv-report-preview" },
-    h47(
+    h48(
       "header",
       { className: "mv-report-preview-head" },
-      h47("span", { className: "mv-report-preview-title", title }, title),
-      h47(
+      h48("span", { className: "mv-report-preview-title", title }, title),
+      h48(
         "button",
         {
           type: "button",
@@ -37001,7 +38124,7 @@ function ReportPreview({ t: t2, report, onClose }) {
         "✕"
       )
     ),
-    h47("iframe", {
+    h48("iframe", {
       className: "mv-report-preview-frame",
       title,
       srcDoc: report.html,
@@ -37138,6 +38261,11 @@ function panelReducer(state, action) {
       if (!isPanelTab(tabId) || !current2.unread[tabId]) return current2;
       return clearUnread(current2, tabId);
     }
+    case "notify": {
+      const tabId = action.tabId;
+      if (!isPanelTab(tabId) || current2.unread[tabId]) return current2;
+      return { ...current2, unread: { ...current2.unread, [tabId]: true } };
+    }
     case "prune": {
       const available = Array.isArray(action.available) ? action.available.filter(isPanelTab) : PANEL_TABS;
       if (available.includes(current2.activeTab)) return current2;
@@ -37150,9 +38278,10 @@ function panelReducer(state, action) {
       return current2;
   }
 }
-function visiblePanelTabs({ hasResult = false, hasObject = false } = {}) {
+function visiblePanelTabs({ hasResult, hasObject = false } = {}) {
   return PANEL_TABS.filter((id) => {
     if (id === "object") return hasObject;
+    if (id === "result") return hasResult !== false;
     return true;
   });
 }
@@ -37183,8 +38312,9 @@ function readPanelState(storage2 = globalThis.localStorage) {
     const raw = storage2?.getItem?.(PANEL_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      const state = normalizePanelState(parsed);
-      return parsed?.version === 2 ? state : state;
+      if (parsed && typeof parsed === "object" && Number(parsed.version) === 2) {
+        return normalizePanelState(parsed);
+      }
     }
     const legacyRaw = storage2?.getItem?.(PANEL_LEGACY_DOCK_KEY);
     if (legacyRaw) {
@@ -37204,13 +38334,13 @@ function writePanelState(state, storage2 = globalThis.localStorage) {
 }
 
 // src/client/ui/right-stack.js
-var h48 = import_react57.default.createElement;
+var h49 = import_react59.default.createElement;
 function ResultEmpty({ t: t2 }) {
-  return h48(
+  return h49(
     "div",
     { className: "mv-panel-empty" },
-    h48("h3", null, t2("panel.result.emptyTitle")),
-    h48("p", null, t2("panel.result.emptyBody"))
+    h49("h3", null, t2("panel.result.emptyTitle")),
+    h49("p", null, t2("panel.result.emptyBody"))
   );
 }
 function RightStack({
@@ -37248,71 +38378,69 @@ function RightStack({
   const activeToolId = windowIds.length ? windowIds[windowIds.length - 1] : null;
   const hasResult = Boolean(analysis?.result);
   const hasObject = Boolean(objectPanel?.key);
-  const available = visiblePanelTabs({ hasResult, hasObject }).filter((id) => {
+  const available = visiblePanelTabs({ hasObject }).filter((id) => {
     if (id === "layers") return Boolean(showLayers);
     if (id === "tools") return Boolean(showTools || activeToolId);
     if (id === "places") return Boolean(placesPanel);
     return true;
   });
   const availableSignature = available.join("|");
-  const [state, setState] = import_react57.default.useState(
+  const [state, setState] = import_react59.default.useState(
     () => panelReducer(readPanelState(), { type: "prune", available })
   );
-  const dispatch = import_react57.default.useCallback((action) => setState((current2) => panelReducer(current2, action)), []);
-  import_react57.default.useEffect(() => {
+  const dispatch = import_react59.default.useCallback((action) => setState((current2) => panelReducer(current2, action)), []);
+  import_react59.default.useEffect(() => {
     dispatch({ type: "prune", available });
   }, [availableSignature]);
-  import_react57.default.useEffect(() => {
+  import_react59.default.useEffect(() => {
     writePanelState(state);
   }, [state]);
-  import_react57.default.useEffect(() => {
+  import_react59.default.useEffect(() => {
     onActiveTab?.(state.collapsed ? null : state.activeTab);
   }, [state.activeTab, state.collapsed, onActiveTab]);
-  import_react57.default.useEffect(() => {
+  import_react59.default.useEffect(() => {
     onUnread?.(state.unread);
   }, [state.unread.result, state.unread.object, onUnread]);
-  const prevResultRef = import_react57.default.useRef(analysis?.result);
+  const prevResultRef = import_react59.default.useRef(analysis?.result);
   const detailToolId = !showToolIndex ? activeToolId : null;
   const lockedByTool = Boolean(detailToolId) && state.activeTab === "tools";
   const analysisInitiator = detailToolId === analysis?.operation;
-  import_react57.default.useEffect(() => {
+  import_react59.default.useEffect(() => {
     const result = analysis?.result;
     if (result && result !== prevResultRef.current) {
       dispatch({ type: "resultArrived", busy: !analysisInitiator && (busy || lockedByTool) });
     }
     prevResultRef.current = result;
   }, [analysis?.result, busy, lockedByTool, analysisInitiator]);
-  const prevObjectRef = import_react57.default.useRef(objectPanel?.key);
-  import_react57.default.useEffect(() => {
+  const prevObjectRef = import_react59.default.useRef(objectPanel?.key);
+  import_react59.default.useEffect(() => {
     const key = objectPanel?.key;
     if (key && key !== prevObjectRef.current) dispatch({ type: "objectArrived", busy: busy || lockedByTool });
     else if (!key) dispatch({ type: "objectCleared" });
     prevObjectRef.current = key;
   }, [objectPanel?.key, busy, lockedByTool]);
-  const prevReportRef = import_react57.default.useRef(null);
-  import_react57.default.useEffect(() => {
+  const prevReportRef = import_react59.default.useRef(null);
+  import_react59.default.useEffect(() => {
     const key = reportPreview?.key;
     if (key && key !== prevReportRef.current) dispatch({ type: "activate", tabId: "result" });
     prevReportRef.current = key;
   }, [reportPreview?.key, dispatch]);
-  const pendingRequestRef = import_react57.default.useRef(null);
-  import_react57.default.useEffect(() => {
-    if (!dockRequest?.kind) return;
-    pendingRequestRef.current = ["layers", "tools", "places", "result", "object"].includes(dockRequest.kind) ? { tabId: dockRequest.kind, mode: dockRequest.mode === "activate" ? "activate" : "toggle" } : null;
-  }, [dockRequest?.seq, dockRequest?.kind, dockRequest?.mode]);
-  import_react57.default.useEffect(() => {
-    const req = pendingRequestRef.current;
-    if (!req) return;
-    if (!available.includes(req.tabId)) return;
-    pendingRequestRef.current = null;
-    dispatch({ type: req.mode, tabId: req.tabId });
+  import_react59.default.useEffect(() => {
+    const kind = dockRequest?.kind;
+    if (!kind) return;
+    if (!["layers", "tools", "places", "result", "object"].includes(kind)) return;
+    if (!available.includes(kind)) {
+      dispatch({ type: "notify", tabId: kind });
+      return;
+    }
+    dispatch({ type: dockRequest.mode === "activate" ? "activate" : "toggle", tabId: kind });
   }, [dockRequest?.seq, availableSignature]);
   if (!available.length) return null;
   const panels = [];
   if (showLayers) {
     panels.push({
       id: "layers",
-      node: h48(LayersPanel, { key: "layers", t: t2, ...layersPanel ?? {}, embedded: true })
+      node: h49(LayersPanel, { key: "layers", t: t2, ...layersPanel ?? {}, embedded: true })
     });
   }
   if (showTools || activeToolId) {
@@ -37320,10 +38448,10 @@ function RightStack({
     const detail = activeToolId && entry2 && !showToolIndex;
     panels.push({
       id: "tools",
-      node: detail ? h48(
+      node: detail ? h49(
         "div",
         { key: "tools", className: "mv-panel-detail" },
-        h48(
+        h49(
           ToolWindow,
           {
             t: t2,
@@ -37334,7 +38462,7 @@ function RightStack({
               onCloseToolWindow?.(activeToolId);
             }
           },
-          h48(ToolBody, {
+          h49(ToolBody, {
             t: t2,
             ...toolsPanel ?? {},
             active: !state.collapsed && state.activeTab === "tools",
@@ -37342,7 +38470,7 @@ function RightStack({
             openRequest: toolsPanel?.openRequest?.id === activeToolId ? toolsPanel.openRequest : null
           })
         )
-      ) : h48(ToolsPanel, {
+      ) : h49(ToolsPanel, {
         key: "tools",
         t: t2,
         surfaceId,
@@ -37350,6 +38478,8 @@ function RightStack({
         docked,
         ...toolsPanel ?? {},
         embedded: true,
+        // A8: the index ✕ is now a real collapse, persisted by the kernel.
+        onCollapse: () => dispatch({ type: "collapse" }),
         onSelectTool: (toolId) => {
           onShowToolIndex?.(false);
           onSelectTool?.(toolId);
@@ -37359,17 +38489,17 @@ function RightStack({
     });
   }
   if (placesPanel) {
-    panels.push({ id: "places", node: h48(PlaceSearchPanel, { key: "places", t: t2, ...placesPanel, visible: state.activeTab === "places" && !state.collapsed }) });
+    panels.push({ id: "places", node: h49(PlaceSearchPanel, { key: "places", t: t2, ...placesPanel, visible: state.activeTab === "places" && !state.collapsed }) });
   }
   if (reportPreview?.html) {
     panels.push({
       id: "result",
-      node: h48(ReportPreview, { key: "report-preview", t: t2, report: reportPreview, onClose: onCloseReport })
+      node: h49(ReportPreview, { key: "report-preview", t: t2, report: reportPreview, onClose: onCloseReport })
     });
   } else if (hasResult) {
     panels.push({
       id: "result",
-      node: h48(AnalysisCard, {
+      node: h49(AnalysisCard, {
         key: "result",
         state: analysis,
         t: t2,
@@ -37381,12 +38511,12 @@ function RightStack({
       })
     });
   } else {
-    panels.push({ id: "result", node: h48(ResultEmpty, { key: "result", t: t2 }) });
+    panels.push({ id: "result", node: h49(ResultEmpty, { key: "result", t: t2 }) });
   }
   if (hasObject) {
-    panels.push({ id: "object", node: h48("div", { key: "object", className: "mv-panel-object" }, objectPanel.node) });
+    panels.push({ id: "object", node: h49("div", { key: "object", className: "mv-panel-object" }, objectPanel.node) });
   }
-  return h48(PanelRail, {
+  return h49(PanelRail, {
     t: t2,
     tabs: available.map((id) => ({ id })),
     activeTab: state.activeTab,
@@ -37401,11 +38531,11 @@ function RightStack({
 }
 
 // src/client/ui/chrome-visibility.js
-var import_react58 = __toESM(require("react"), 1);
-var h49 = import_react58.default.createElement;
+var import_react60 = __toESM(require("react"), 1);
+var h50 = import_react60.default.createElement;
 var CHROME_HIDDEN_KEY = "chrome.hidden";
 function ChromeShell({ hidden, children }) {
-  return h49(
+  return h50(
     "div",
     {
       className: `mv-chrome${hidden ? " is-hidden" : ""}`,
@@ -37422,11 +38552,11 @@ function ChromeA11y({ t: t2, status, hidden, onShow }) {
       if (typeof document !== "undefined") document.querySelector(".mv-chrome-hide")?.focus?.();
     }, 0);
   };
-  return h49(
-    import_react58.default.Fragment,
+  return h50(
+    import_react60.default.Fragment,
     null,
-    h49("span", { className: "mv-sr-only", role: "status", "aria-live": "polite" }, status),
-    hidden ? h49(
+    h50("span", { className: "mv-sr-only", role: "status", "aria-live": "polite" }, status),
+    hidden ? h50(
       "button",
       {
         type: "button",
@@ -37438,7 +38568,7 @@ function ChromeA11y({ t: t2, status, hidden, onShow }) {
         autoFocus: true,
         onClick: show
       },
-      h49(GlyphIcon, { name: "view" })
+      h50(GlyphIcon, { name: "view" })
     ) : null
   );
 }
@@ -37453,12 +38583,12 @@ function isChromeShortcut(event, target, dialogOpen = false) {
   return !dialogOpen;
 }
 function useChromeVisibility() {
-  const [hidden, setHidden] = import_react58.default.useState(() => readPanelFlag(CHROME_HIDDEN_KEY, false));
-  const toggle = import_react58.default.useCallback(() => setHidden((value) => !value), []);
-  import_react58.default.useEffect(() => {
+  const [hidden, setHidden] = import_react60.default.useState(() => readPanelFlag(CHROME_HIDDEN_KEY, false));
+  const toggle = import_react60.default.useCallback(() => setHidden((value) => !value), []);
+  import_react60.default.useEffect(() => {
     writePanelFlag(CHROME_HIDDEN_KEY, hidden);
   }, [hidden]);
-  import_react58.default.useEffect(() => {
+  import_react60.default.useEffect(() => {
     const onKeyDown2 = (event) => {
       const dialogOpen = typeof document !== "undefined" && typeof document.querySelector === "function" && Boolean(document.querySelector('[role="dialog"]'));
       if (!isChromeShortcut(event, event.target, dialogOpen)) return;
@@ -37472,7 +38602,51 @@ function useChromeVisibility() {
 }
 
 // src/client/ui/tool-workspace.js
-var import_react59 = __toESM(require("react"), 1);
+var import_react61 = __toESM(require("react"), 1);
+var TOOL_WINDOWS_KEY = "mv.toolwin.v2";
+var TOOL_WINDOWS_VERSION = 2;
+function normalizeWindows(list) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const item of Array.isArray(list) ? list : []) {
+    const id = typeof item === "string" ? item : item?.id;
+    if (!id || seen.has(id) || !toolEntry(id)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      minimized: item?.minimized === true,
+      expanded: item?.expanded === true
+    });
+  }
+  return out;
+}
+function readToolWindows(storage2 = globalThis.localStorage) {
+  try {
+    const raw = storage2?.getItem?.(TOOL_WINDOWS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Number(parsed.version) !== TOOL_WINDOWS_VERSION) return null;
+    return normalizeWindows(parsed.windows);
+  } catch {
+    return null;
+  }
+}
+function writeToolWindows(windows, storage2 = globalThis.localStorage) {
+  try {
+    storage2?.setItem?.(
+      TOOL_WINDOWS_KEY,
+      JSON.stringify({ version: TOOL_WINDOWS_VERSION, windows: normalizeWindows(windows) })
+    );
+  } catch {
+  }
+}
+function migrateLegacyOpenTool(storage2) {
+  const state = readPanelState(storage2);
+  const toolId = state?.openTool;
+  if (!toolId || !toolEntry(toolId)) return [];
+  writePanelState({ ...state, openTool: null }, storage2);
+  return [{ id: toolId, minimized: false, expanded: false }];
+}
 function openWorkspaceTool(windows, id, { toggleIfOpen = false } = {}) {
   const list = Array.isArray(windows) ? windows : [];
   if (!toolEntry(id)) return list;
@@ -37498,36 +38672,44 @@ function toggleExpandWorkspaceTool(windows, id) {
     (item) => item.id === id ? { ...item, expanded: !item.expanded, minimized: false } : item
   );
 }
-function useToolWorkspace(openRequest) {
-  const [windows, setWindows] = import_react59.default.useState([]);
-  const lastSeqRef = import_react59.default.useRef(0);
-  import_react59.default.useEffect(() => {
+function applyToolClick(windows, id) {
+  if (!toolEntry(id)) return windows;
+  const onlyActive = windows.length === 1 && windows[0].id === id;
+  const next = selectToolWindow({ openTool: onlyActive ? id : null, minimized: false }, id);
+  if (next.openTool === null) return closeWorkspaceTool(windows, id);
+  return [{ id: next.openTool, minimized: false, expanded: false }];
+}
+function useToolWorkspace(openRequest, storage2 = globalThis.localStorage) {
+  const [windows, setWindows] = import_react61.default.useState(() => {
+    const saved = readToolWindows(storage2);
+    return saved === null ? migrateLegacyOpenTool(storage2) : saved;
+  });
+  const lastSeqRef = import_react61.default.useRef(0);
+  import_react61.default.useEffect(() => {
+    writeToolWindows(windows, storage2);
+  }, [windows, storage2]);
+  import_react61.default.useEffect(() => {
     const seq = openRequest?.seq ?? 0;
     if (!openRequest?.id || seq <= lastSeqRef.current) return;
     lastSeqRef.current = seq;
     setWindows((prev) => openWorkspaceTool(prev, openRequest.id, { toggleIfOpen: false }));
     focusFloatingWindow(`toolwin.${openRequest.id}`);
   }, [openRequest?.id, openRequest?.seq]);
-  const selectTool = import_react59.default.useCallback((id) => {
-    setWindows((prev) => {
-      const active = prev.length === 1 && prev[0].id === id;
-      if (active) return [];
-      if (!toolEntry(id)) return prev;
-      return [{ id, minimized: false, expanded: false }];
-    });
+  const selectTool = import_react61.default.useCallback((id) => {
+    setWindows((prev) => applyToolClick(prev, id));
     focusFloatingWindow(`toolwin.${id}`);
   }, []);
-  const openTool = import_react59.default.useCallback((id) => {
+  const openTool = import_react61.default.useCallback((id) => {
     setWindows((prev) => openWorkspaceTool(prev, id, { toggleIfOpen: false }));
     focusFloatingWindow(`toolwin.${id}`);
   }, []);
-  const closeTool = import_react59.default.useCallback((id) => {
+  const closeTool = import_react61.default.useCallback((id) => {
     setWindows((prev) => closeWorkspaceTool(prev, id));
   }, []);
-  const toggleMinimize = import_react59.default.useCallback((id) => {
+  const toggleMinimize = import_react61.default.useCallback((id) => {
     setWindows((prev) => toggleMinimizeWorkspaceTool(prev, id));
   }, []);
-  const toggleExpand = import_react59.default.useCallback((id) => {
+  const toggleExpand = import_react61.default.useCallback((id) => {
     setWindows((prev) => toggleExpandWorkspaceTool(prev, id));
     focusFloatingWindow(`toolwin.${id}`);
   }, []);
@@ -37582,8 +38764,8 @@ function consoleCloseAction({
 }
 
 // src/client/ui/profile-bar.js
-var import_react60 = __toESM(require("react"), 1);
-var h50 = import_react60.default.createElement;
+var import_react62 = __toESM(require("react"), 1);
+var h51 = import_react62.default.createElement;
 function ProfileBar({ t: t2, analysis, hidden = false, resultOpen = false, onOpenResult, onRedraw, onClear }) {
   if (hidden || analysis?.operation !== "profile" || !analysis?.result) return null;
   const result = analysis.result;
@@ -37591,22 +38773,22 @@ function ProfileBar({ t: t2, analysis, hidden = false, resultOpen = false, onOpe
     length: formatDistance(result.length_m ?? 0),
     relief: formatHeight(result.stats?.relief_m ?? 0)
   });
-  return h50(
+  return h51(
     "div",
     { className: "mv-measure mv-profile-bar mv-glass", role: "region", "aria-label": t2("analysis.title.profile") },
-    h50("span", { className: "text" }, summary),
-    h50(
+    h51("span", { className: "text" }, summary),
+    h51(
       "div",
       { className: "mv-measure-actions" },
-      !resultOpen && typeof onOpenResult === "function" ? h50("button", { type: "button", className: "mv-measure-end", onClick: onOpenResult }, t2("profile.viewChart")) : null,
-      typeof onRedraw === "function" ? h50("button", { type: "button", className: "mv-measure-end", onClick: onRedraw }, t2("analysis.redrawProfile")) : null,
-      typeof onClear === "function" ? h50("button", { type: "button", className: "mv-measure-end danger", onClick: onClear }, t2("profile.clear")) : null
+      !resultOpen && typeof onOpenResult === "function" ? h51("button", { type: "button", className: "mv-measure-end", onClick: onOpenResult }, t2("profile.viewChart")) : null,
+      typeof onRedraw === "function" ? h51("button", { type: "button", className: "mv-measure-end", onClick: onRedraw }, t2("analysis.redrawProfile")) : null,
+      typeof onClear === "function" ? h51("button", { type: "button", className: "mv-measure-end danger", onClick: onClear }, t2("profile.clear")) : null
     )
   );
 }
 
 // src/client/ui/loading-globe.js
-var import_react61 = __toESM(require("react"), 1);
+var import_react63 = __toESM(require("react"), 1);
 
 // src/client/ui/earth-mask.js
 var EARTH_MASK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAEACAYAAADFkM5nAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAABUQSURBVHhe7dmLjuW2siDR8/8/PQPbt+zqSD1I8U1GAAuNm5uiKO2qds+c//3vf//7f5Ik6ThhIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBluYprJEnTCQMpWU68dga94v14DkkaIAykJCnxmhZWjc8hSZ2FgfSv3/+xuovXtNAr3leSNhYG0r/e4voWWsZ7SdJBwkD6w+//UI76j+dTXPu2/ne8TpIOEgbSEp7+A87/wF/937xGkg4TBtJ2+A8ASVIcSEv7+Q89/1/8/gNAqustrtd0wkBa2lNcK+mb0rifhggDaQtXcY10ulHxHBoiDJTJH+j53MV10qlGxDNouDBQhre4Xn0xfi6dYrZ4Pg0RBsrw1NVaztQW4+fSF6v8LO0Qn+nu+fiZkoSBMqX88L3F9Tl7t/IU185s1XNLX50c34UehYE6SonX9JASr5kZ4+fSSIyf362z+/juUuXG6xcTBuooJ17b2l1ctwLGz6VR7kpdZ8/xPf68y17vlPf+ff8JhEFTJXGvWXw925e4x8xmOu+q7/AUT3Htbu5KWWNrx5+FAcKgup7x3iUYP+cafpbi7vqnuEeq0utzMX7e21Vco7ZqxD1Xd1fKGtsv/nw0FgbVWIzvqBfGz+/krqe7uK4Xxs9VX894756+9HRdjf3Nnmr6D4C/WIzv6M3X6672YFx3dw0/y3EX17VyFdeojZHxLF+MbKaz2J49/lTxB7DU7u34nPwOSzB+XttdXKf6Zopno5mb/Xy2dv/+/wA8xV+Yr3Zut2fl89TUev8fd3Gd6pkxnnH285r1qsn/BGBr9fOd8Xus4SmubeEurlO53Equ/YlnuGNmsSb/APiLrRG/t9re4voWruKakZ7i2lnlVnr977gXmdl1zf4BQDZn/J5auoprWmL8fCTGz2f1pRp7mFl+/N3zHwCHxu+nF8bPexl57x18rdY+ZpYff/+a/wPA5orfj5TrSzX2MLPv8Xfw/4RBNTZP/G6kXF/jPiV7mVl6/L27EAbV2Dzxu2lp1H3VRmnc7+ueJdeazRR/H6gk7vUiDKqqEfdMYf/Fd9PKW1yv+dWIe37d/8s1ZrPF34E7ufH6RGHQxJe4R4mT47toITVep7mVxv2emO0ef+YnEAZNpcbrajoxvoPacuK1mldp3O+J2ezxZ3YDYdAV4+etnRSfvabceL3mVRL3umM2a/xZ3UwYHOek+Ow11Yx7a05vcf0Vsxnjz2lLV3FNI2FwpJPis9dSO+6vb1q/07u4LuUasxniz2sLb3F9I2FwtJPis5dqEe+hPFdxTam7uC7lGrOR8ee0lZR4TSNhoMQvaLf4DnK1ivdRuqu45ounuPaK2WzxZ7Slt7i+oTBQwhd0Qnwnd3rEeyrdVVyT4ymuvWI2Y/w5bekprm0sDPR/7L/4bka8J95Xf2Jvn/8V17xJ6cs1ZqPjz21LT3FtY2GgX+y/+G5meD88z6mu+rLmjtkp8We/hau4ppMwENh/zfZueJ5TXfX2+U/cK+UasxP6/bvA348SV/cYJAx0wf5ptvfC85zs6b28xfUp15jtHn8X+DtSovZ+H4WBbth88TvStbdy1pqdEn8n+Hu1gTDQAxsbvw+lu+pubmb+A0AXrH58x+rLzP7s6veDvzcbCAMlsLrx/b4puVZ/MrPY1e8If3c2EAbKYPXiu71zFdcoMrO07n53ON9AGCjDDvGZRj4Xz3HlKq5RZGZp8XdnY2GgDKvH5xn5bLy/2jCz+/j7srkwUIYd4jONfD7eX/WZ2X38fdlcGCjDrvE5Rzwv7616Vu7p/E+fpcZ3tcM7s/T4vW8uDJThhEY9M++relrUat+/4vmvnuNunhP3L93P1orf+wHCQBlOqeUz852qvdr12jvHl7jH131snfh9U87aBYWBMuzW3TPVfGa+Q/X3padra+x/F/fOkROv/bKHrRW/6yuMny8uDJRht1o/F9+f6qoR9+I9+PnvuOZuXWrc66vUeF3u9TZ/P98nv+M7jJ8vLgyUwdLju1N9pXG/N4yf361LjfuUSInX5F5vc8bvMlfNvSYTBspgafG9qb4acc8UjJ8/rU2Je3yVGq/7sofNEb8/BWGgDPYe35naKIl7ffW235dy9uDalGuu4vVf97Fx8bvTpTBQBnuO70vtfIl71PC0/1Upa3rHM810NnuP35tuhYEy2H18V2rrS9yjhqf9GT+/W9c7nmems50Yv4O374Nrvqi518TCQBnsOr4ntfcl7tFD6v1HxrPMcq7T4ru/w/j5F7X3m1QYKJP9Gd+P+vgS9+gl5Qwj41lmONOp8Tu4chXX5GD8fCNhoA/sn/he1E9OvLa3lHOMjGeZ4Uz2T/xOnr4brklVY49FhIE+sH/ie1Ffb3F9rlr7pBrdTGexf+LPyNN3xM+fXMU1GwoDfWRH/MIsI+U7KYl7jWLnxO+eGD+/cxfXbSgMVODk+C40v9K43yi2f/zO7+RecxfXbSoMVOjE+A40Xut4v9Fs3/hdl3iL6zcXBqrgpPjsGq9HvOdotnf8vr+4i+sOEgaqaOf4rBqvd7z/KHZG/N5VLAxU2Y7xGTXe6HienuyM+L2rWBiogZ3is2kOs8RzEePnueys+P2rSBiokR3iM2keM8Wz5Z6R192x8+LPgIqEgTqYrdQz8Tk0B7NT4s++ioSBOpkhnulK7nr1Z3Xync4ff/ZVJAzUSY94z69a7Kk6rF6+27nj96NiYaAOesR7lmi1r8pY3fh+fcdzxe9GxcJAHfAHukW8Z6mWeyuftfn94Xuuvb99i9+JqggDDVA77l9D6/2Vxv6r1XvhO29xD8uL34WqCAMNVCvuW0vr/fXM/qzl++HeT6xtfN+qJgw0WI24p/ZgsZbvh+//jbWJ71nVhIEmUBr30/rsupbviXvXZu/xnamqMNAkSuJeWp/d1/Jdce/f+3Oey+7ju1ITYaCJfIl7aH32HN/XiHfG+6eyGN+RmgkDTSY3Xq+1WVp8byPeHe+fyv6L70ZNhYEmlBOvbaHnvU5n6Y1+d7x/qhGNvv9PfBfqKgw0oZx4bQu973cqy2v0++P9c/SK9219/7u9eX8NEQaaVE689g7j5ymu4hp9Z+nx3fV8f7xvqRbxHlS7q/0501BhoEnlxGuvXMU1KUqu1TvLi++vxzvk/WqoHfe/UyvuqymFgSaWE69924PrariKa/TM8uL7a/0Oea9aasV939SIe2paYaDJ5ZRzLdfWcBXX6Jnlx3fY6j3yHrWVxv1S1Yh7akphoIXUjHtrDvYtvsfa75J7t1AS98pRK+5bqsWehwsDLaZW3FdzsG/xPdZ6l9yzpa9xn1y14r6lWux5uDDQgmrFfTWWlVXzfXKvXnLitV9xz5K491ct9lQcaGE1497qz8qq9T65T28p8ZpS3LMk7v1F7f30tzDQxnLj9erLyit5p7x2lJR4TQslca8vau6lv4WBNpcbr1c/Vqecd8rvYAZvcX0rJXGvL2rto3+FgQ70FNeqH6vb03vlu5/JW1zfSkncS1MIAx3sLq5TH1a3q/fKdz6jt7i+Fd4zJ+6lKYSBDnYV16gvqx/f8Qqe4tpWru6XGvfSFMJAh7uKa3LV2udEVj++4xU8xbWt3N0vJV6jKYSBxN/d8PmT1Hidnln/+B2MdhfXjXAX12kqYSD97csvca24r/5h/eN3MNJVXDMS4+c1td7/EGEg/SHnF6123P901je+/xkwfn6K05+/kjCQLr39srWM9zqV9Y3vfxYjzzfqvvQ7fqZkYSBl6RnvfSLrE9/7zFY8c6lVv6vJhIGUpXe8/4msfXznM1vxzLWc+tyVhIGUZUQ8w4msXXzXsxtx7t73UxNhIGUbFc9xmpq12nfF+J4V+b62EAZStpni2U7xJe5Rut8O8T2c7u6dtHhnjJ+rujCQss0Wz6dvTovPr/v/eYHx8xx3cZ2qCwMp24zxjKpj5/is+sfd+6nx7p7iWlUXBlK2GeMZVc+O8Rn1n7v3dDdP9RbXq7owkLLMHM+qOnaLz6foLa5/kxKvUXVhICWbPZ5XdewSn0vPnuLaOznxWlUXBlKSVeK5VW6X+Fx69hTXXsmN16u6MJBerRTPrjI7xGdSuru4jr7EPVRdGEivVovn13czVHIWPo/yXcU1V3Lj9aouDKRHu8TnUpoZ+noWPou+u4prKCdeqybCQHq0U3w2vZuhr2fhs+i7p7g29bqfnq7hZ1/c7VPzHosIA+nRjvEZ9WzV+Bwq8xTXpl73V2/r+Xku7vEUr91MGEiPTorPrv+sEs+tuu7iujuMn6euyfE17rOBMJAenRafX/+ZPZ5XbVzFNSUYP//ia9xncWEgPTo5vovTzR7PqzYYP6+l1f5f4h6LCgPp0enxfZxu5nhWtbPDe8+N1y8oDKRXp8f3cbKZ41nVx6rvPzdev6AwkF6dHt/H6WaN51Q/q34HX+M+iwgDKcnJ8V2cbtZ4To3H+PlIpXG/BYSBlOzU+B5ON2s8p8Zi/HwGbz2t414LCAMp2cnxXZxu1nhOKRXj57/XcL6IMJCynBjfgeb9OeA5Jf0rDKQsp8Xn1z9mjmeV9LcwkLKdEJ9Zf5o5nlXS38JA+mT3+Lz608zxrJL+FgbSZ7vG51Q0czyrznMX113JWbuYMJA+2zU+p/40ezyvzvIU11LO2gWFgfTZrvE59afZ43nvMH6u9bzF9cT4+eLCQCqyW3w+RbPH8165ims0r6vvLTXudbfv29oFhYFUbKf4bPrTCvHMdBfXaU6lcb+3vblmYWEgVbFDfCZFK8Qzp5yf6zSfmnHvp3twzcLCQGpixfgMimaP5009O9dqPi1KvQfXLSoMpGZWi+dXNGs8Jz3FtZpPy1LvwTMtKAykZlaL51c0Wzzflbe4XnOZJZ5rQWEgNbNaPL+uzRLPdectrtc8ZopnW1AYSE2tFM+uazPEMz15i+s1hxnjGRcTBlJTq8Rz697oeJ43b3G9xlohnnkRYSA1tUI8s96NjGd58xTXqr9V43MsIAykplaIZ9a7kfEsb57iWvWzenyeBYSB1MwK8cxKNyqe481TXKs+donPNbkwkJqZMZ5R342K53jzFNeqvd3i800sDKRmZopnUx0j4hne3MV16mPH+IyTCgOpmVniuVTPiHiGN3dxnfrYNT7nhMJAamaGeCbV1TveP1WNPVTHrvE5JxQGUjOj43nURq94X61p5/iskwkDqZmR8Sxqp0e8p9a1e3zeiYSB1MToeB610zreT2vbPT7vRMJAamJkPIvaah3vp7XtHp93ImEgNTEynkXttYz30vp2js86kTCQmhgVz6F+WsR7aA87x2edSBhI1Y2MZ1E/LeI9tIed47NOJAyk6kbFc6i/mnFv7WXX+JwTCQOpuhHxDBqnNO6nPe0Yn3EyYSBV1zveX2OVxL20r5q12PNLfMbJhIFUXc94b41XEvfSvr7GfVL0iPecUBhI1fWK99UcvsZ9tLfceH2u1vF+EwoDqbpe8b6aj9+V7jzFtbW0iveZVBhIVbWO95O0LsbPW6oV951YGEhVtYr3kaRSNeKeEwsDqZqW8V6SVENp3G9iYSBV0zLeS5JqKIl7TS4MpGpaxntJUi1f4h6zeDhfGEjVtIj3kKRW+HfPan8PMXweL5BqqRX3lSS9Y/g8XiDVUhr3kySle/m7NAykakriXpKkqsJAquZL3EOSZjPz31kZ5woDqZrceL0kzYjx8xE+nCcMpGpy4/WSNKPZ/t76eJ4wkKrJjddL0qxm+XuL8fMHYSBVkxOvlSTdu4prXoSBVE1OvFaSdI/x8wRhIFWRGq+TJL2r8PdoGEhVpMRrJElpKvw9GgZSsZx4rSSpizCQiuXEayVJXYSBVCw1XidJ6iYMpGKp8TpJUjdhIFXxFtdLkroKA6mKt7hektRVGEjV3MV1kqTuwkCq5i6ukyR1FwZSNXdxnSSpuzCQqmL8XJI0RBhIkqT9hYEkSdpfGEjN+T8HSNJwYSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSbrwO362o7e4fjZvcf2BwkAaxl9MzeYprl1Ny3ivmmrFfVOVXDuZMJCGqfHLKaXqFe/byqzxnDzzzGd/is+yoDCQhmD8XKplVDxHDSu18tlz47NOKgyk7q7iGqnEDPFMNazWquduEb/LAcJA6uourpNyzBbPd3VOfka2Z/yeOwoDqZmceK3qK437tbJ6fJ6dns3qxZ+NDsJAaiI3Xq97P+9rtfgcKz7DU3y2HLZGP9/V7z9TfIl7VBAGUnVf4h6KbM74PX1lc8fvK0dp3O+jMNBiKv4wNJMbr9efbI5+fx/8jmqxM+PPQSNhoIXkxGt/X895TbnxeuW/Q+sTv6fa7Lz4M9BYGGghreJ9SrXce1c2V/x+WusV75tjlXjuWc/OM3YQBscpiXv1Nks8l76zNeL3VkvPeO8aZoxnnPGsPFsnYXCUGeMZn/To7T48k8r0jPfOdXp8HyVGxDPUNDKe5U5qP2t//1lTiz0ThcFydo/Pe6VFvMfd/fiZyvH9tor3zWX943fA74Gf/f6c89Zqxr0pZ+3ddYxrW+l9v1/CYHq94n1bSI3Xpfh9XWrco5Yv97iKa05n/8V3QzOWej4+yypqxD1n8hbX32H8vKEwmFLLeK+eUuN1d77GfWr7cp+f9W/xutOcHt/Hk1Xjc6yiRtxzJm9x/RPGzxsJA00g5wegRtxT6zg5vosUV93NW8ZzrWpkPMspKj57GChTSdzri5K4l9YzMp5FZxkdz7O7Bs8eBpI28tTP51/+lEbH8+zqKq75KAwkLaTBXwpSsp+fu95/nuYqrvkgDCRJ0v7CQJIk7S8MtJDSuJ8knaI07regMNBCSuN+u2L8XNJ5avWzV86fkwgDLaQ07reTlHjNinZ5DumLleOzDBAGuvHzhU3yxf2tNO63gxH93Lf3n+yvuXSSnfp5Hj5jMzxAbmHDBf08B5/n9/wu7pXrhPjMNVlZfJ/q7+d7yP2zFu6b+ucMrKyl3+BMPwA/Z8n902z1+DPd88/V1epnr9w/a8V9e/1pZfkWzczMDsx/AJiZmR2Y/wAwMzM7MP8BYGZmdmD/H2qz0FAxQljGAAAAAElFTkSuQmCC";
@@ -37660,8 +38842,8 @@ function renderGlobePixels(projection, texture, elapsed = 0) {
 
 // src/client/ui/loading-globe.js
 function LoadingGlobe() {
-  const canvasRef = import_react61.default.useRef(null);
-  import_react61.default.useEffect(() => {
+  const canvasRef = import_react63.default.useRef(null);
+  import_react63.default.useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!context) return;
@@ -37712,15 +38894,15 @@ function LoadingGlobe() {
       document.removeEventListener("visibilitychange", resume);
     };
   }, []);
-  return import_react61.default.createElement(
+  return import_react63.default.createElement(
     "div",
     { className: "mv-spinner", "aria-hidden": true },
-    import_react61.default.createElement("canvas", { ref: canvasRef, className: "mv-loading-globe" })
+    import_react63.default.createElement("canvas", { ref: canvasRef, className: "mv-loading-globe" })
   );
 }
 
 // src/client/ui/selection-actions.js
-var import_react62 = __toESM(require("react"), 1);
+var import_react64 = __toESM(require("react"), 1);
 function selectionLabel(selection, t2) {
   if (selection.kind === "point") {
     return [selection.lon, selection.lat].every(Number.isFinite) ? `${selection.lon.toFixed(5)}°, ${selection.lat.toFixed(5)}°` : t2("selection.point");
@@ -37729,8 +38911,8 @@ function selectionLabel(selection, t2) {
   return Number.isFinite(selection.area_m2) ? formatArea(selection.area_m2) : t2("tools.select");
 }
 function SelectionActions({ viewer, t: t2, onAdd, onDetails }) {
-  const [selection, setSelection] = import_react62.default.useState(null);
-  import_react62.default.useEffect(() => {
+  const [selection, setSelection] = import_react64.default.useState(null);
+  import_react64.default.useEffect(() => {
     setSelection(peekSelection(viewer));
     if (!viewer) return;
     const off = subscribeSelection(viewer, (event) => setSelection(event.type === "commit" ? event.selection : null));
@@ -37745,7 +38927,7 @@ function SelectionActions({ viewer, t: t2, onAdd, onDetails }) {
   const left = Math.min(...ring.map((point) => point[0])) * 100;
   const top = Math.max(...ring.map((point) => point[1])) * 100;
   const label = selectionLabel(selection, t2);
-  return import_react62.default.createElement(
+  return import_react64.default.createElement(
     "div",
     {
       className: "mv-selection-strip",
@@ -37753,14 +38935,14 @@ function SelectionActions({ viewer, t: t2, onAdd, onDetails }) {
       "aria-label": t2("tools.select"),
       style: { left: `clamp(6px, ${left}%, max(6px, 100% - 235px))`, top: `clamp(6px, calc(${top}% + 6px), 100% - 44px)` }
     },
-    import_react62.default.createElement("span", null, label),
-    import_react62.default.createElement("button", { type: "button", className: "mv-cta primary", onClick: () => onAdd(selection) }, t2("draft.add")),
-    import_react62.default.createElement("button", { type: "button", className: "mv-cta", onClick: onDetails }, t2("draft.details"))
+    import_react64.default.createElement("span", null, label),
+    import_react64.default.createElement("button", { type: "button", className: "mv-cta primary", onClick: () => onAdd(selection) }, t2("draft.add")),
+    import_react64.default.createElement("button", { type: "button", className: "mv-cta", onClick: onDetails }, t2("draft.details"))
   );
 }
 
 // src/client/ui/selection-overlay.js
-var import_react63 = __toESM(require("react"), 1);
+var import_react65 = __toESM(require("react"), 1);
 
 // src/client/scene/identify-place.js
 function identifyType(card, place) {
@@ -37810,7 +38992,7 @@ async function inferBuilding(controller, point, signal) {
     const geometry = feature.geometry;
     const polygons = geometry.type === "MultiPolygon" ? geometry.coordinates : geometry.type === "Polygon" ? [geometry.coordinates] : [];
     for (const [ring, ...holes] of polygons) {
-      if (contains(ring, lon, lat) && !holes.some((h61) => contains(h61, lon, lat))) return ring;
+      if (contains(ring, lon, lat) && !holes.some((h62) => contains(h62, lon, lat))) return ring;
     }
   }
   return null;
@@ -37884,7 +39066,7 @@ async function resolvePointContext({ controller, card, anchor, signal, names, fo
 }
 
 // src/client/ui/selection-overlay.js
-var h51 = import_react63.default.createElement;
+var h52 = import_react65.default.createElement;
 var TITLE_KEY = {
   tile_feature: "selection.unnamed",
   tileset: "selection.unnamed.tileset",
@@ -37903,13 +39085,13 @@ function numberParts(value, digits = 0) {
   return { num: String(rounded), unit: "m" };
 }
 function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, showToast, onMeasure, onPlaces, onProfile, onArea, onConfigure, onEditOutline, onExportGeoJson, onAskAgent }) {
-  const [card, setCard] = import_react63.default.useState(null);
-  const [busy, setBusy] = import_react63.default.useState(false);
-  const [errorLine, setErrorLine] = import_react63.default.useState("");
-  const [exporting, setExporting] = import_react63.default.useState(false);
-  const [showAllProps, setShowAllProps] = import_react63.default.useState(false);
-  const [showMore, setShowMore] = import_react63.default.useState(false);
-  const [prefs, setPrefs] = import_react63.default.useState(() => {
+  const [card, setCard] = import_react65.default.useState(null);
+  const [busy, setBusy] = import_react65.default.useState(false);
+  const [errorLine, setErrorLine] = import_react65.default.useState("");
+  const [exporting, setExporting] = import_react65.default.useState(false);
+  const [showAllProps, setShowAllProps] = import_react65.default.useState(false);
+  const [showMore, setShowMore] = import_react65.default.useState(false);
+  const [prefs, setPrefs] = import_react65.default.useState(() => {
     const defaults = { names: true, publicFallback: true, footprints: true, ai: "manual" };
     try {
       return { ...defaults, ...JSON.parse(localStorage.getItem("earth.identify") || "{}") };
@@ -37917,10 +39099,10 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
       return defaults;
     }
   });
-  const preferenceRef = import_react63.default.useRef(prefs);
-  const lastPosition = import_react63.default.useRef(null);
-  const aiRequest = import_react63.default.useRef(null);
-  const [ai, setAi] = import_react63.default.useState(null);
+  const preferenceRef = import_react65.default.useRef(prefs);
+  const lastPosition = import_react65.default.useRef(null);
+  const aiRequest = import_react65.default.useRef(null);
+  const [ai, setAi] = import_react65.default.useState(null);
   function preference(key, value) {
     const next = { ...prefs, [key]: value };
     preferenceRef.current = next;
@@ -37957,14 +39139,14 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
       }
     }
   }
-  const [reverseState, setReverseState] = import_react63.default.useState({ loading: false, place: null });
-  const anchorRef = import_react63.default.useRef(null);
-  const bracketRef = import_react63.default.useRef(null);
-  const chipRef = import_react63.default.useRef(null);
-  const requestRef = import_react63.default.useRef(null);
-  const reverseRef = import_react63.default.useRef(null);
-  const validityRef = import_react63.default.useRef(null);
-  const dismiss = import_react63.default.useCallback(() => {
+  const [reverseState, setReverseState] = import_react65.default.useState({ loading: false, place: null });
+  const anchorRef = import_react65.default.useRef(null);
+  const bracketRef = import_react65.default.useRef(null);
+  const chipRef = import_react65.default.useRef(null);
+  const requestRef = import_react65.default.useRef(null);
+  const reverseRef = import_react65.default.useRef(null);
+  const validityRef = import_react65.default.useRef(null);
+  const dismiss = import_react65.default.useCallback(() => {
     aiRequest.current?.abort();
     setAi(null);
     requestRef.current?.abort();
@@ -37982,7 +39164,7 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
     setShowMore(false);
     setReverseState({ loading: false, place: null });
   }, [controller]);
-  const identify = import_react63.default.useCallback(
+  const identify = import_react65.default.useCallback(
     async (position, manual = false, skipAI = false) => {
       lastPosition.current = position;
       if (!controller) return;
@@ -38056,7 +39238,7 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
     },
     [controller, t2, dismiss, prefs]
   );
-  import_react63.default.useEffect(() => {
+  import_react65.default.useEffect(() => {
     if (!apiRef) return void 0;
     identify.cancel = dismiss;
     apiRef.current = active ? identify : null;
@@ -38064,18 +39246,18 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
       if (apiRef) apiRef.current = null;
     };
   }, [apiRef, active, identify, dismiss]);
-  import_react63.default.useEffect(() => {
+  import_react65.default.useEffect(() => {
     if (active) return;
     dismiss();
   }, [active, dismiss]);
-  import_react63.default.useEffect(() => () => {
+  import_react65.default.useEffect(() => () => {
     aiRequest.current?.abort();
     requestRef.current?.abort();
     reverseRef.current?.abort();
     controller?.clearHighlight?.();
     if (bracketRef.current) bracketRef.current.style.display = "none";
   }, [controller]);
-  import_react63.default.useEffect(() => {
+  import_react65.default.useEffect(() => {
     if (!active || !card) return void 0;
     const viewer = controller?.getViewer?.();
     const Cesium = controller?.getCesium?.();
@@ -38112,13 +39294,17 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
       }
     };
   }, [active, card, controller, dismiss]);
-  import_react63.default.useEffect(() => {
+  import_react65.default.useEffect(() => {
     if (!active) return void 0;
     const onKey = (event) => {
-      if (event.key === "Escape") dismiss();
+      if (event?.key !== "Escape" && event?.key !== "Esc") return;
+      if (typeof document !== "undefined" && document.querySelector?.('[role="dialog"][aria-modal="true"]')) return;
+      if (typeof event.preventDefault === "function") event.preventDefault();
+      event.stopPropagation?.();
+      dismiss();
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
   }, [active, dismiss]);
   const flyNear = () => {
     const viewer = controller?.getViewer?.();
@@ -38230,67 +39416,67 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
       onPlaces(card.point);
     } };
   }
-  const preferences = h51(
+  const preferences = h52(
     "details",
     { className: "mv-sel-details" },
-    h51("summary", null, t2("identify.prefs")),
-    h51(
+    h52("summary", null, t2("identify.prefs")),
+    h52(
       "div",
       { className: "mv-sel-details-body" },
-      ["names", "footprints", "publicFallback"].map((key) => h51(
+      ["names", "footprints", "publicFallback"].map((key) => h52(
         "label",
         { key, style: { display: "block" } },
-        h51("input", { type: "checkbox", checked: prefs[key], onChange: (e) => preference(key, e.target.checked) }),
+        h52("input", { type: "checkbox", checked: prefs[key], onChange: (e) => preference(key, e.target.checked) }),
         t2("identify." + key)
       )),
-      h51(
+      h52(
         "select",
         { "aria-label": t2("identify.ai"), value: prefs.ai, onChange: (e) => preference("ai", e.target.value) },
-        ["off", "manual", "auto"].map((key) => h51("option", { key, value: key }, t2("identify." + key)))
+        ["off", "manual", "auto"].map((key) => h52("option", { key, value: key }, t2("identify." + key)))
       )
     )
   );
-  return h51(
-    import_react63.default.Fragment,
+  return h52(
+    import_react65.default.Fragment,
     null,
-    h51(
+    h52(
       "div",
       { ref: bracketRef, className: "mv-sel-anchor", style: { display: "none" }, "aria-hidden": true },
-      h51("i", { className: "c tl" }),
-      h51("i", { className: "c tr" }),
-      h51("i", { className: "c bl" }),
-      h51("i", { className: "c br" }),
-      h51("span", { className: "leader" }),
-      h51("b", { ref: chipRef, className: "chip" }, Number.isFinite(surface?.value) ? `${surfParts.num} m` : t2("selection.noHeight"))
+      h52("i", { className: "c tl" }),
+      h52("i", { className: "c tr" }),
+      h52("i", { className: "c bl" }),
+      h52("i", { className: "c br" }),
+      h52("span", { className: "leader" }),
+      h52("b", { ref: chipRef, className: "chip" }, Number.isFinite(surface?.value) ? `${surfParts.num} m` : t2("selection.noHeight"))
     ),
-    busy ? h51("div", { className: "mv-select mv-select-loading mv-glass", role: "status" }, h51("div", { className: "mv-spinner" }), h51("span", null, t2("selection.reading"))) : null,
-    errorLine !== "" ? h51("div", { className: "mv-select mv-glass" }, h51("div", { className: "mv-select-error" }, h51("span", null, errorLine))) : null,
-    card ? h51(
+    busy ? h52("div", { className: "mv-select mv-select-loading mv-glass", role: "status" }, h52("div", { className: "mv-spinner" }), h52("span", null, t2("selection.reading"))) : null,
+    errorLine !== "" ? h52("div", { className: "mv-select mv-glass" }, h52("div", { className: "mv-select-error" }, h52("span", null, errorLine))) : null,
+    card ? h52(
       "div",
       { className: "mv-select mv-glass", role: "region", "aria-label": t2("selection.resultLabel") },
-      h51(
+      h52(
         "div",
         { className: "mv-sel-top" },
-        h51(
+        h52(
           "div",
           { className: "mv-sel-badges" },
-          h51("span", { className: "mv-sel-badge" }, t2(card.footprintSource === "model_estimate" && !card.objectType ? "identify.possibleBuilding" : "identify." + type))
+          h52("span", { className: "mv-sel-badge" }, t2(card.footprintSource === "model_estimate" && !card.objectType ? "identify.possibleBuilding" : "identify." + type))
         ),
-        h51(
+        h52(
           "button",
           { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: dismiss },
           "✕"
         )
       ),
-      h51(
+      h52(
         "div",
         { className: "mv-sel-hero" },
-        h51("h3", null, heroTitle),
-        h51(
+        h52("h3", null, heroTitle),
+        h52(
           "div",
           { className: "mv-sel-sub" },
-          h51("span", { className: "mv-sel-addr", title: addrLine }, addrLine || addressStatus),
-          lonLat !== "" ? h51(
+          h52("span", { className: "mv-sel-addr", title: addrLine }, addrLine || addressStatus),
+          lonLat !== "" ? h52(
             "button",
             {
               type: "button",
@@ -38305,50 +39491,50 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
         )
       ),
       preferences,
-      locationOnly ? h51("p", { className: "footnote" }, t2("selection.ellipsoidHint")) : null,
-      geometry && h51("div", { className: "mv-sel-reading" }, h51("span", null, t2(geometry.key)), h51("strong", null, geometry.value + " " + geometry.unit)),
-      card.footprintSource && h51("small", null, t2(card.footprintSource === "ai" ? "identify.aiOutline" : "identify." + card.footprintSource)),
-      buildingHeight !== null ? h51("div", { className: "mv-sel-reading" }, h51("span", null, t2("identify.height")), h51("strong", null, buildingHeight + " m")) : ["point", "building"].includes(type) && Number.isFinite(surface?.value) ? h51(
+      locationOnly ? h52("p", { className: "footnote" }, t2("selection.ellipsoidHint")) : null,
+      geometry && h52("div", { className: "mv-sel-reading" }, h52("span", null, t2(geometry.key)), h52("strong", null, geometry.value + " " + geometry.unit)),
+      card.footprintSource && h52("small", null, t2(card.footprintSource === "ai" ? "identify.aiOutline" : "identify." + card.footprintSource)),
+      buildingHeight !== null ? h52("div", { className: "mv-sel-reading" }, h52("span", null, t2("identify.height")), h52("strong", null, buildingHeight + " m")) : ["point", "building"].includes(type) && Number.isFinite(surface?.value) ? h52(
         "div",
         { className: "mv-sel-reading" },
-        h51("span", null, t2("selection.kpiElevation")),
-        h51("strong", null, surfParts.num + " m")
+        h52("span", null, t2("selection.kpiElevation")),
+        h52("strong", null, surfParts.num + " m")
       ) : null,
-      h51(
+      h52(
         "details",
         { className: "mv-sel-details" },
-        h51("summary", null, t2("selection.sourceDetails")),
-        h51(
+        h52("summary", null, t2("selection.sourceDetails")),
+        h52(
           "div",
           { className: "mv-sel-details-body" },
-          card.layer?.name ? h51("p", null, card.layer.name) : !locationOnly && h51("p", null, t2("selection.unknownLayer")),
-          providerTag ? h51(
+          card.layer?.name ? h52("p", null, card.layer.name) : !locationOnly && h52("p", null, t2("selection.unknownLayer")),
+          providerTag ? h52(
             "p",
             null,
             t2("selection.addressSource", { provider: providerTag }),
-            ["photon", "nominatim"].includes(place?.providerType) && h51("a", { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" }, " © OpenStreetMap")
+            ["photon", "nominatim"].includes(place?.providerType) && h52("a", { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" }, " © OpenStreetMap")
           ) : null,
-          place?.address && addrLine !== place.address ? h51("p", null, place.address) : null,
-          featureId != null ? h51("p", null, t2("selection.featureId", { id: featureId })) : null,
-          Number.isFinite(evidence.above_neighbor_min_m) ? h51("p", null, t2("selection.kpiHeight") + " " + objParts.num + " m") : null,
-          Number.isFinite(evidence.above_neighbor_median_m) ? h51("p", null, t2("selection.kpiRelief") + " " + reliefVal + " m") : null,
-          properties.length > 0 ? h51(
+          place?.address && addrLine !== place.address ? h52("p", null, place.address) : null,
+          featureId != null ? h52("p", null, t2("selection.featureId", { id: featureId })) : null,
+          Number.isFinite(evidence.above_neighbor_min_m) ? h52("p", null, t2("selection.kpiHeight") + " " + objParts.num + " m") : null,
+          Number.isFinite(evidence.above_neighbor_median_m) ? h52("p", null, t2("selection.kpiRelief") + " " + reliefVal + " m") : null,
+          properties.length > 0 ? h52(
             "div",
             { className: "props" },
-            h51(
+            h52(
               "span",
               { className: "props-title" },
               propertyInfo.hidden > 0 ? t2("selection.propertiesCount", { shown: properties.length, total: propertyInfo.total }) : t2("selection.properties")
             ),
             ...properties.map(
-              (property, index) => h51(
+              (property, index) => h52(
                 "div",
                 { key: `${property.name}-${index}`, className: "mv-sel-prop" },
-                h51("span", { title: property.name }, property.name),
-                h51("b", { title: property.value }, property.value)
+                h52("span", { title: property.name }, property.name),
+                h52("b", { title: property.value }, property.value)
               )
             ),
-            propertyInfo.hidden > 0 ? h51(
+            propertyInfo.hidden > 0 ? h52(
               "button",
               {
                 type: "button",
@@ -38360,31 +39546,31 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
               showAllProps ? t2("selection.propertiesCollapse", { shown: propertyInfo.shown.length }) : t2("selection.propertiesShowAll", { total: propertyInfo.total })
             ) : null
           ) : null,
-          !locationOnly && h51("p", null, detailsSummary),
-          samplingMin != null && samplingMax != null ? h51("p", { className: "sampling" }, t2("selection.neighborBand", { min: Math.round(samplingMin), max: Math.round(samplingMax), spread: Math.round(samplingSpread ?? 0) })) : null,
-          !locationOnly && h51("p", { className: "sampling", title: t2("selection.samplingHint") }, t2("selection.sampling", { count: card.sampling?.count ?? 0, radii: radii.join("/") })),
-          groundSourceFact ? h51("p", { className: "sampling" }, t2(groundSourceLabelKey(groundSourceFact.value))) : null,
-          showFootnote ? h51("p", { className: "footnote" }, t2("selection.footnote")) : null
+          !locationOnly && h52("p", null, detailsSummary),
+          samplingMin != null && samplingMax != null ? h52("p", { className: "sampling" }, t2("selection.neighborBand", { min: Math.round(samplingMin), max: Math.round(samplingMax), spread: Math.round(samplingSpread ?? 0) })) : null,
+          !locationOnly && h52("p", { className: "sampling", title: t2("selection.samplingHint") }, t2("selection.sampling", { count: card.sampling?.count ?? 0, radii: radii.join("/") })),
+          groundSourceFact ? h52("p", { className: "sampling" }, t2(groundSourceLabelKey(groundSourceFact.value))) : null,
+          showFootnote ? h52("p", { className: "footnote" }, t2("selection.footnote")) : null
         )
       ),
-      h51(
+      h52(
         "div",
         { className: "mv-sel-actions" },
-        ai?.status === "empty" && h51("p", { className: "mv-sel-ai-status", role: "status" }, t2("identify.empty")),
-        h51(
+        ai?.status === "empty" && h52("p", { className: "mv-sel-ai-status", role: "status" }, t2("identify.empty")),
+        h52(
           "div",
           { className: "mv-sel-action-bar" },
-          h51("button", {
+          h52("button", {
             className: "mv-sel-more",
             type: "button",
             "aria-expanded": showMore,
             onClick: () => setShowMore((open) => !open)
           }, t2("layers.more")),
-          h51(
+          h52(
             "div",
             { className: "mv-sel-actions-main" },
-            contextAction && h51("button", { type: "button", className: "mv-cta", onClick: contextAction.run }, t2(contextAction.label)),
-            ai?.ring && h51("button", { type: "button", className: "mv-cta", onClick: async () => {
+            contextAction && h52("button", { type: "button", className: "mv-cta", onClick: contextAction.run }, t2(contextAction.label)),
+            ai?.ring && h52("button", { type: "button", className: "mv-cta", onClick: async () => {
               const req = requestRef.current;
               if (ai.status === "undo") {
                 await identify(lastPosition.current, false, true);
@@ -38398,31 +39584,31 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
                 setAi({ ...ai, status: "undo" });
               }
             } }, t2("identify." + ai.status)),
-            typeof onAskAgent === "function" ? h51("button", { type: "button", className: "mv-cta mv-sel-primary", title: t2("selection.askAgentHint"), onClick: sendToChat }, t2("selection.askAgent")) : null
+            typeof onAskAgent === "function" ? h52("button", { type: "button", className: "mv-cta mv-sel-primary", title: t2("selection.askAgentHint"), onClick: sendToChat }, t2("selection.askAgent")) : null
           )
         ),
-        showMore && h51(
+        showMore && h52(
           "div",
           { className: "mv-sel-more-items" },
-          h51(
+          h52(
             "div",
             { className: "mv-sel-action-grid" },
-            h51("button", { type: "button", onClick: () => identify(lastPosition.current, true) }, t2("identify.retry")),
-            prefs.ai !== "off" && h51(
+            h52("button", { type: "button", onClick: () => identify(lastPosition.current, true) }, t2("identify.retry")),
+            prefs.ai !== "off" && h52(
               "button",
               { type: "button", disabled: ai?.status === "pending", onClick: () => analyze(card.point) },
               t2(ai?.status === "pending" ? "identify.pending" : "identify.ai")
             ),
-            contextAction?.run !== flyNear && h51("button", { type: "button", onClick: flyNear, title: t2("selection.flyHint") }, t2("selection.fly")),
-            onMeasure && !locationOnly && contextAction?.run !== measure && h51("button", { type: "button", onClick: measure, title: t2("selection.measureHint") }, t2("selection.measure")),
-            ai?.ring && onEditOutline && h51("button", { type: "button", onClick: () => onEditOutline(ai.ring) }, t2("identify.edit")),
-            !place && onConfigure && h51("button", { type: "button", onClick: onConfigure }, t2("identify.connections"))
+            contextAction?.run !== flyNear && h52("button", { type: "button", onClick: flyNear, title: t2("selection.flyHint") }, t2("selection.fly")),
+            onMeasure && !locationOnly && contextAction?.run !== measure && h52("button", { type: "button", onClick: measure, title: t2("selection.measureHint") }, t2("selection.measure")),
+            ai?.ring && onEditOutline && h52("button", { type: "button", onClick: () => onEditOutline(ai.ring) }, t2("identify.edit")),
+            !place && onConfigure && h52("button", { type: "button", onClick: onConfigure }, t2("identify.connections"))
           ),
-          h51(
+          h52(
             "div",
             { className: "mv-sel-action-grid mv-sel-export" },
-            onExportGeoJson && h51("button", { type: "button", onClick: exportGeoJson, title: t2("selection.exportGeoJsonHint") }, t2("selection.exportGeoJson")),
-            h51(
+            onExportGeoJson && h52("button", { type: "button", onClick: exportGeoJson, title: t2("selection.exportGeoJsonHint") }, t2("selection.exportGeoJson")),
+            h52(
               "button",
               { type: "button", disabled: exporting, onClick: takeAway, title: t2("selection.exportHint") },
               exporting ? t2("selection.exporting") : t2("selection.takeAway")
@@ -38435,8 +39621,8 @@ function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t: t2, s
 }
 
 // src/client/ui/vector-card.js
-var import_react64 = __toESM(require("react"), 1);
-var h52 = import_react64.default.createElement;
+var import_react66 = __toESM(require("react"), 1);
+var h53 = import_react66.default.createElement;
 function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, onExport, onProfile, onSendToChat, t: t2, embedded = false }) {
   const feature = selection?.feature ?? null;
   const command = selection?.command ?? null;
@@ -38453,30 +39639,30 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
   const savedNote = feature?.properties?.note ?? "";
   const savedStyle = annotationStyleOf(feature, command?.style ?? "accent");
   const savedExtrusion = annotationExtrusionOf(feature);
-  const savedAttrs = import_react64.default.useMemo(() => extractCustomAttributes(feature), [feature]);
+  const savedAttrs = import_react66.default.useMemo(() => extractCustomAttributes(feature), [feature]);
   const hasZ = (positions) => Array.isArray(positions) && positions.length > 0 && (Array.isArray(positions[0]) ? positions.every(hasZ) : Number.isFinite(positions[2]));
   const savedMode = feature?.properties?.height_mode ?? (feature?.properties?.mode3d && hasZ(feature?.geometry?.coordinates) ? "absolute" : "legacy_ground");
   const savedOffset = feature?.properties?.terrain_offset_m ?? 0;
-  const [heightMode, setHeightMode] = import_react64.default.useState(savedMode);
-  const [offsetInput, setOffsetInput] = import_react64.default.useState(String(savedOffset));
-  const [name, setName] = import_react64.default.useState("");
-  const [note, setNote] = import_react64.default.useState("");
-  const [style, setStyle] = import_react64.default.useState("accent");
-  const [extruded, setExtruded] = import_react64.default.useState(false);
-  const [heightInput, setHeightInput] = import_react64.default.useState("15");
-  const [lonInput, setLonInput] = import_react64.default.useState("");
-  const [latInput, setLatInput] = import_react64.default.useState("");
-  const nextAttrId = import_react64.default.useRef(1);
-  const [attrs, setAttrs] = import_react64.default.useState([]);
-  const [attrsOpen, setAttrsOpen] = import_react64.default.useState(false);
-  const [busy, setBusy] = import_react64.default.useState(false);
+  const [heightMode, setHeightMode] = import_react66.default.useState(savedMode);
+  const [offsetInput, setOffsetInput] = import_react66.default.useState(String(savedOffset));
+  const [name, setName] = import_react66.default.useState("");
+  const [note, setNote] = import_react66.default.useState("");
+  const [style, setStyle] = import_react66.default.useState("accent");
+  const [extruded, setExtruded] = import_react66.default.useState(false);
+  const [heightInput, setHeightInput] = import_react66.default.useState("15");
+  const [lonInput, setLonInput] = import_react66.default.useState("");
+  const [latInput, setLatInput] = import_react66.default.useState("");
+  const nextAttrId = import_react66.default.useRef(1);
+  const [attrs, setAttrs] = import_react66.default.useState([]);
+  const [attrsOpen, setAttrsOpen] = import_react66.default.useState(false);
+  const [busy, setBusy] = import_react66.default.useState(false);
   const floating = useFloatingWindow({
     storageKey: "vector-card",
     title: selection?.title || t2("vector.selection"),
     t: t2,
     restoreSaved: false
   });
-  import_react64.default.useEffect(() => {
+  import_react66.default.useEffect(() => {
     setHeightMode(savedMode);
     setOffsetInput(String(savedOffset));
     setName(savedName);
@@ -38578,7 +39764,7 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
   const removeAttrRow = (id) => {
     setAttrs((prev) => prev.filter((item) => item.id !== id));
   };
-  return h52(
+  return h53(
     "section",
     {
       className: `mv-vector-card${embedded ? " in-dock" : ""} ${embedded ? "" : floating.className}`,
@@ -38587,18 +39773,18 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
       "aria-label": t2("vector.selection"),
       ...embedded ? {} : floating.panelProps
     },
-    h52(
+    h53(
       "header",
       embedded ? { className: "mv-dock-card-head" } : floating.headerProps,
       embedded ? null : floating.dragHandle,
-      h52(
+      h53(
         "div",
         null,
-        h52("span", { className: "eyebrow" }, selection.kind),
-        h52("h3", null, selection.title)
+        h53("span", { className: "eyebrow" }, selection.kind),
+        h53("h3", null, selection.title)
       ),
       embedded ? null : floating.resetButton,
-      h52(
+      h53(
         "button",
         {
           type: "button",
@@ -38611,16 +39797,16 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
       )
     ),
     embedded ? null : floating.liveRegion,
-    selection.summary ? h52("p", { className: "summary" }, selection.summary) : null,
-    editable ? h52(
+    selection.summary ? h53("p", { className: "summary" }, selection.summary) : null,
+    editable ? h53(
       "div",
       { className: "mv-vector-edit" },
-      h52("label", null, h52("span", null, t2("annotation.heightMode")), h52(
+      h53("label", null, h53("span", null, t2("annotation.heightMode")), h53(
         "select",
         { value: heightMode, onChange: (e) => setHeightMode(e.target.value) },
-        ...(savedMode === "legacy_ground" ? ["legacy_ground", "absolute", "terrain", "terrain_offset"] : ["absolute", "terrain", "terrain_offset"]).map((mode) => h52("option", { key: mode, value: mode, disabled: mode === "absolute" && !hasZ(feature.geometry.coordinates) }, t2(`annotation.${mode}`)))
+        ...(savedMode === "legacy_ground" ? ["legacy_ground", "absolute", "terrain", "terrain_offset"] : ["absolute", "terrain", "terrain_offset"]).map((mode) => h53("option", { key: mode, value: mode, disabled: mode === "absolute" && !hasZ(feature.geometry.coordinates) }, t2(`annotation.${mode}`)))
       )),
-      !hasZ(feature.geometry.coordinates) && onSampleTerrain ? h52("button", { type: "button", className: "mv-cta", disabled: busy || dirty, onClick: async () => {
+      !hasZ(feature.geometry.coordinates) && onSampleTerrain ? h53("button", { type: "button", className: "mv-cta", disabled: busy || dirty, onClick: async () => {
         setBusy(true);
         try {
           await onSampleTerrain(feature.geometry);
@@ -38628,36 +39814,36 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
           setBusy(false);
         }
       } }, t2("annotation.sampleTerrain")) : null,
-      heightMode === "terrain_offset" ? h52("label", null, h52("span", null, t2("annotation.offset")), h52("input", { type: "number", value: offsetInput, onChange: (e) => setOffsetInput(e.target.value) })) : null,
-      h52(
+      heightMode === "terrain_offset" ? h53("label", null, h53("span", null, t2("annotation.offset")), h53("input", { type: "number", value: offsetInput, onChange: (e) => setOffsetInput(e.target.value) })) : null,
+      h53(
         "label",
         null,
-        h52("span", null, t2("annotation.name")),
-        h52("input", {
+        h53("span", null, t2("annotation.name")),
+        h53("input", {
           value: name,
           maxLength: 80,
           placeholder: t2("annotation.namePlaceholder"),
           onChange: (event) => setName(event.target.value)
         })
       ),
-      h52(
+      h53(
         "div",
         { className: "mv-vector-row-2" },
-        h52(
+        h53(
           "div",
           { className: "mv-vector-field" },
-          h52("span", { className: "mv-vector-field-label" }, t2("annotation.kindLabel")),
-          h52("output", null, geomType)
+          h53("span", { className: "mv-vector-field-label" }, t2("annotation.kindLabel")),
+          h53("output", null, geomType)
         ),
-        h52(
+        h53(
           "div",
           { className: "mv-vector-field" },
-          h52("span", { className: "mv-vector-field-label" }, t2("annotation.styleLabel")),
-          h52(
+          h53("span", { className: "mv-vector-field-label" }, t2("annotation.styleLabel")),
+          h53(
             "div",
             { className: "mv-swatch-row", role: "radiogroup", "aria-label": t2("annotation.styleLabel") },
             ...ANNOTATION_STYLES.map(
-              (preset) => h52("button", {
+              (preset) => h53("button", {
                 key: preset,
                 type: "button",
                 className: `mv-swatch${style === preset ? " on" : ""}`,
@@ -38672,24 +39858,24 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
           )
         )
       ),
-      isPolygon ? h52(
+      isPolygon ? h53(
         "div",
         { className: "mv-extrude-box" },
-        h52(
+        h53(
           "label",
           { className: "mv-extrude-toggle" },
-          h52("input", {
+          h53("input", {
             type: "checkbox",
             checked: extruded,
             onChange: (event) => setExtruded(Boolean(event.target.checked))
           }),
-          h52("span", null, t2("annotation.extrude3d"))
+          h53("span", null, t2("annotation.extrude3d"))
         ),
-        extruded ? h52(
+        extruded ? h53(
           "label",
           { className: "mv-extrude-height" },
-          h52("span", null, t2("annotation.extrudeHeight")),
-          h52("input", {
+          h53("span", null, t2("annotation.extrudeHeight")),
+          h53("input", {
             type: "number",
             min: 0.5,
             max: ANNOTATION_MAX_HEIGHT_M,
@@ -38698,20 +39884,20 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
             "aria-label": t2("annotation.extrudeHeight"),
             onChange: (event) => setHeightInput(event.target.value)
           })
-        ) : h52("span", { className: "mv-extrude-hint" }, t2("annotation.extrudeHint"))
+        ) : h53("span", { className: "mv-extrude-hint" }, t2("annotation.extrudeHint"))
       ) : null,
-      isPoint ? h52(
+      isPoint ? h53(
         "div",
         { className: "mv-vector-field" },
-        h52("span", { className: "mv-vector-field-label" }, t2("annotation.pointCoords")),
-        h52(
+        h53("span", { className: "mv-vector-field-label" }, t2("annotation.pointCoords")),
+        h53(
           "div",
           { className: "mv-point-coords" },
-          h52(
+          h53(
             "label",
             null,
-            h52("span", null, t2("annotation.lon")),
-            h52("input", {
+            h53("span", null, t2("annotation.lon")),
+            h53("input", {
               type: "number",
               step: "0.000001",
               min: -180,
@@ -38721,11 +39907,11 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
               onChange: (event) => setLonInput(event.target.value)
             })
           ),
-          h52(
+          h53(
             "label",
             null,
-            h52("span", null, t2("annotation.lat")),
-            h52("input", {
+            h53("span", null, t2("annotation.lat")),
+            h53("input", {
               type: "number",
               step: "0.000001",
               min: -90,
@@ -38737,11 +39923,11 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
           )
         )
       ) : null,
-      h52(
+      h53(
         "label",
         null,
-        h52("span", null, t2("annotation.note")),
-        h52("textarea", {
+        h53("span", null, t2("annotation.note")),
+        h53("textarea", {
           value: note,
           maxLength: 280,
           rows: 2,
@@ -38749,13 +39935,13 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
           onChange: (event) => setNote(event.target.value)
         })
       ),
-      h52(
+      h53(
         "div",
         { className: "mv-attr-box" },
-        h52(
+        h53(
           "div",
           { className: "mv-attr-head" },
-          h52(
+          h53(
             "button",
             {
               type: "button",
@@ -38764,23 +39950,23 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
               "aria-label": t2(attrsOpen ? "annotation.attributesCollapse" : "annotation.attributesExpand"),
               onClick: () => setAttrsOpen((open) => !open)
             },
-            h52("span", { "aria-hidden": true }, attrsOpen ? "▾" : "▸"),
-            h52("span", null, `${t2("annotation.attributes")}${attrs.length ? ` (${attrs.length})` : ""}`)
+            h53("span", { "aria-hidden": true }, attrsOpen ? "▾" : "▸"),
+            h53("span", null, `${t2("annotation.attributes")}${attrs.length ? ` (${attrs.length})` : ""}`)
           ),
-          h52(
+          h53(
             "button",
             { type: "button", className: "mv-attr-add", onClick: addAttrRow },
             t2("annotation.addAttribute")
           )
         ),
-        attrsOpen && attrs.length > 0 ? h52(
+        attrsOpen && attrs.length > 0 ? h53(
           "div",
           { className: "mv-attr-list" },
           ...attrs.map(
-            (item) => h52(
+            (item) => h53(
               "div",
               { key: item.id, className: "mv-attr-row" },
-              h52("input", {
+              h53("input", {
                 type: "text",
                 maxLength: ANNOTATION_MAX_ATTR_KEY,
                 value: item.key,
@@ -38789,7 +39975,7 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
                 "aria-label": t2("annotation.attrKeyPlaceholder"),
                 onChange: (event) => updateAttrRow(item.id, "key", event.target.value)
               }),
-              item.preserveObject ? h52("span", { className: "mv-attr-json", title: item.value }, item.value) : h52("input", {
+              item.preserveObject ? h53("span", { className: "mv-attr-json", title: item.value }, item.value) : h53("input", {
                 type: "text",
                 maxLength: ANNOTATION_MAX_ATTR_VALUE,
                 value: item.value,
@@ -38797,7 +39983,7 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
                 "aria-label": item.key || t2("annotation.attrValuePlaceholder"),
                 onChange: (event) => updateAttrRow(item.id, "value", event.target.value)
               }),
-              h52(
+              h53(
                 "button",
                 {
                   type: "button",
@@ -38811,21 +39997,21 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
             )
           )
         ) : null,
-        attrsOpen && complexAttrCount > 0 ? h52("span", { className: "mv-attr-hint" }, t2("annotation.attrsComplexHint", { n: complexAttrCount })) : null
+        attrsOpen && complexAttrCount > 0 ? h53("span", { className: "mv-attr-hint" }, t2("annotation.attrsComplexHint", { n: complexAttrCount })) : null
       )
     ) : null,
-    rows.length ? h52(
+    rows.length ? h53(
       "dl",
       null,
       rows.map(
-        ([itemName, value], index) => h52("div", { key: index }, h52("dt", null, itemName), h52("dd", null, value))
+        ([itemName, value], index) => h53("div", { key: index }, h53("dt", null, itemName), h53("dd", null, value))
       )
     ) : null,
-    shapeEditable ? h52("p", { className: "mv-vector-shortcuts" }, t2("annotation.shortcutHint")) : null,
-    editable ? h52(
+    shapeEditable ? h53("p", { className: "mv-vector-shortcuts" }, t2("annotation.shortcutHint")) : null,
+    editable ? h53(
       "footer",
       { className: "mv-vector-actions" },
-      h52(
+      h53(
         "button",
         {
           type: "button",
@@ -38835,7 +40021,7 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
         },
         t2("annotation.save")
       ),
-      h52(
+      h53(
         "button",
         {
           type: "button",
@@ -38845,8 +40031,8 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
         },
         t2("annotation.export")
       ),
-      geomType === "LineString" && typeof onProfile === "function" && h52("button", { type: "button", className: "mv-btn", onClick: () => onProfile(feature.geometry.coordinates) }, t2("analysis.title.profile")),
-      typeof onSendToChat === "function" ? h52(
+      geomType === "LineString" && typeof onProfile === "function" && h53("button", { type: "button", className: "mv-btn", onClick: () => onProfile(feature.geometry.coordinates) }, t2("analysis.title.profile")),
+      typeof onSendToChat === "function" ? h53(
         "button",
         {
           type: "button",
@@ -38857,7 +40043,7 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
         },
         t2("annotation.sendToChat")
       ) : null,
-      h52(
+      h53(
         "button",
         {
           type: "button",
@@ -38868,12 +40054,12 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
         t2("annotation.delete")
       )
     ) : null,
-    h52("footer", null, editable ? t2("annotation.editHint") : t2("vector.selectedHint"))
+    h53("footer", null, editable ? t2("annotation.editHint") : t2("vector.selectedHint"))
   );
 }
 
 // src/client/ui/tour-bar.js
-var import_react65 = __toESM(require("react"), 1);
+var import_react67 = __toESM(require("react"), 1);
 
 // src/client/scene/tour.js
 var TOUR_MIN_DURATION = 1.6;
@@ -38910,6 +40096,7 @@ function stopCaption(stop, index, t2) {
   return typeof t2 === "function" ? t2("tour.stop", { n }) : `第 ${n} 站`;
 }
 function tourDuration(fromView, toView) {
+  if (prefersReducedMotion()) return 0;
   if (!fromView || !toView) return TOUR_MIN_DURATION;
   return flightDuration(viewDistanceM(fromView, toView), {
     min: TOUR_MIN_DURATION,
@@ -38919,16 +40106,16 @@ function tourDuration(fromView, toView) {
 }
 
 // src/client/ui/tour-bar.js
-var h53 = import_react65.default.createElement;
+var h54 = import_react67.default.createElement;
 function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
-  const [state, setState] = import_react65.default.useState(null);
-  const barRef = import_react65.default.useRef(null);
-  const apiRef = import_react65.default.useRef({});
+  const [state, setState] = import_react67.default.useState(null);
+  const barRef = import_react67.default.useRef(null);
+  const apiRef = import_react67.default.useRef({});
   apiRef.current = { t: t2, showToast, getCurrentView, onFlyView, onFinish };
-  const stop = import_react65.default.useCallback(() => {
+  const stop = import_react67.default.useCallback(() => {
     setState(null);
   }, []);
-  const start = import_react65.default.useCallback(
+  const start = import_react67.default.useCallback(
     (bookmarks) => {
       const stops = buildTour(bookmarks);
       if (stops.length < TOUR_MIN_STOPS) {
@@ -38940,7 +40127,7 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
     },
     [showToast, t2]
   );
-  import_react65.default.useEffect(() => {
+  import_react67.default.useEffect(() => {
     if (!state || !state.playing) return void 0;
     const api = apiRef.current;
     const current3 = state.stops[state.index];
@@ -38960,7 +40147,7 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
     }, Math.round(duration * 1e3) + TOUR_DWELL_MS);
     return () => clearTimeout(timer);
   }, [state]);
-  import_react65.default.useEffect(() => {
+  import_react67.default.useEffect(() => {
     if (!state || !state.playing) return void 0;
     const onPointerDown = (event) => {
       const bar = barRef.current;
@@ -38975,28 +40162,28 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
     return true;
   }, Boolean(state));
   const current2 = state ? state.stops[state.index] : null;
-  const element = state ? h53(
+  const element = state ? h54(
     "div",
     { ref: barRef, className: "mv-tour mv-glass", role: "region", "aria-label": t2("tour.title") },
-    h53(
+    h54(
       "div",
       { className: "mv-tour-head" },
-      h53("b", null, t2("tour.title")),
-      current2?.name ? h53("span", { className: "mv-tour-stop-name" }, current2.name) : null,
-      h53("span", { className: "mv-tour-progress" }, t2("tour.progress", { index: state.index + 1, total: state.stops.length })),
-      h53("button", { type: "button", className: "mv-icon-btn", title: t2("tour.exit"), "aria-label": t2("tour.exit"), onClick: stop }, "✕")
+      h54("b", null, t2("tour.title")),
+      current2?.name ? h54("span", { className: "mv-tour-stop-name" }, current2.name) : null,
+      h54("span", { className: "mv-tour-progress" }, t2("tour.progress", { index: state.index + 1, total: state.stops.length })),
+      h54("button", { type: "button", className: "mv-icon-btn", title: t2("tour.exit"), "aria-label": t2("tour.exit"), onClick: stop }, "✕")
     ),
-    h53(
+    h54(
       "div",
       { className: "mv-tour-body" },
-      current2?.thumb ? h53("img", { className: "mv-tour-thumb", src: current2.thumb, alt: current2.name || t2("tour.title") }) : null,
-      h53("p", { className: "mv-tour-caption" }, stopCaption(current2, state.index, t2))
+      current2?.thumb ? h54("img", { className: "mv-tour-thumb", src: current2.thumb, alt: current2.name || t2("tour.title") }) : null,
+      h54("p", { className: "mv-tour-caption" }, stopCaption(current2, state.index, t2))
     ),
-    h53(
+    h54(
       "div",
       { className: "mv-tour-actions" },
-      h53("button", { type: "button", className: "mv-icon-btn", title: t2("tour.prev"), "aria-label": t2("tour.prev"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, -1, previous.stops.length), playing: true } : null) }, "⏮"),
-      h53(
+      h54("button", { type: "button", className: "mv-icon-btn", title: t2("tour.prev"), "aria-label": t2("tour.prev"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, -1, previous.stops.length), playing: true } : null) }, "⏮"),
+      h54(
         "button",
         {
           type: "button",
@@ -39005,15 +40192,15 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
         },
         state.playing ? t2("tour.pause") : t2("tour.play")
       ),
-      h53("button", { type: "button", className: "mv-icon-btn", title: t2("tour.next"), "aria-label": t2("tour.next"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, 1, previous.stops.length), playing: true } : null) }, "⏭")
+      h54("button", { type: "button", className: "mv-icon-btn", title: t2("tour.next"), "aria-label": t2("tour.next"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, 1, previous.stops.length), playing: true } : null) }, "⏭")
     ),
-    h53("p", { className: "mv-tour-hint" }, t2("tour.hint"))
+    h54("p", { className: "mv-tour-hint" }, t2("tour.hint"))
   ) : null;
   return { start, stop, element };
 }
 
 // src/client/ui/swipe-bar.js
-var import_react66 = __toESM(require("react"), 1);
+var import_react68 = __toESM(require("react"), 1);
 
 // src/client/scene/swipe.js
 var clampSwipeRatio = (value) => {
@@ -39398,7 +40585,7 @@ function createSwipeSession({ getCesium, getViewer, getLayers, getOverlayLayers 
 }
 
 // src/client/ui/swipe-bar.js
-var h54 = import_react66.default.createElement;
+var h55 = import_react68.default.createElement;
 function engineLayersOf(deps) {
   const full = deps?.getLayers?.();
   if (Array.isArray(full)) return full;
@@ -39409,12 +40596,12 @@ function toastForReason(api, reason) {
   api.showToast?.(api.t?.(msgKey) ?? msgKey);
 }
 function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getViewer, getOverlayLayers, getLayers }) {
-  const [state, setState] = import_react66.default.useState(null);
-  const containerRef = import_react66.default.useRef(null);
-  const draggingRef = import_react66.default.useRef(false);
-  const depsRef = import_react66.default.useRef({});
+  const [state, setState] = import_react68.default.useState(null);
+  const containerRef = import_react68.default.useRef(null);
+  const draggingRef = import_react68.default.useRef(false);
+  const depsRef = import_react68.default.useRef({});
   depsRef.current = { t: t2, showToast, layers: layers2, overlays, getCesium, getViewer, getOverlayLayers, getLayers };
-  const sessionRef = import_react66.default.useRef(null);
+  const sessionRef = import_react68.default.useRef(null);
   if (!sessionRef.current) {
     sessionRef.current = createSwipeSession({
       getCesium: () => depsRef.current.getCesium?.(),
@@ -39423,11 +40610,11 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
       getOverlayLayers: () => depsRef.current.getOverlayLayers?.()
     });
   }
-  const stop = import_react66.default.useCallback(() => {
+  const stop = import_react68.default.useCallback(() => {
     sessionRef.current?.stop();
     setState(null);
   }, []);
-  const runAction = import_react66.default.useCallback((fn, { silent = false } = {}) => {
+  const runAction = import_react68.default.useCallback((fn, { silent = false } = {}) => {
     let res;
     try {
       res = fn(sessionRef.current);
@@ -39441,29 +40628,29 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
     setState(res.state);
     return res;
   }, []);
-  const startSplit = import_react66.default.useCallback(
+  const startSplit = import_react68.default.useCallback(
     (layerId, options) => runAction((session) => session.startSplit(layerId, options)),
     [runAction]
   );
-  const startPair = import_react66.default.useCallback(
+  const startPair = import_react68.default.useCallback(
     (leftLayerId, rightLayerId, options) => runAction((session) => session.startPair(leftLayerId, rightLayerId, options)),
     [runAction]
   );
-  const swapSides = import_react66.default.useCallback(() => runAction((session) => session.swapSides(), { silent: true }), [runAction]);
-  const setLeftLayer = import_react66.default.useCallback(
+  const swapSides = import_react68.default.useCallback(() => runAction((session) => session.swapSides(), { silent: true }), [runAction]);
+  const setLeftLayer = import_react68.default.useCallback(
     (leftLayerId) => runAction((session) => session.setLeftLayer(leftLayerId)),
     [runAction]
   );
-  const setRightLayer = import_react66.default.useCallback(
+  const setRightLayer = import_react68.default.useCallback(
     (rightLayerId) => runAction((session) => session.setRightLayer(rightLayerId)),
     [runAction]
   );
-  const setRatio = import_react66.default.useCallback((nextRatio) => {
+  const setRatio = import_react68.default.useCallback((nextRatio) => {
     const next = sessionRef.current?.setRatio(clampSwipeRatio(nextRatio));
     if (next) setState(next);
     return next;
   }, []);
-  const toggle3d = import_react66.default.useCallback(
+  const toggle3d = import_react68.default.useCallback(
     (layerId) => {
       const current2 = sessionRef.current?.getState();
       if (current2 && (current2.kind === "3d" || current2.kind === "split") && current2.id === layerId) {
@@ -39475,7 +40662,7 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
     },
     [stop, startSplit]
   );
-  const toggleRaster = import_react66.default.useCallback(
+  const toggleRaster = import_react68.default.useCallback(
     (overlayId) => {
       const current2 = sessionRef.current?.getState();
       if (current2 && current2.kind === "raster" && current2.id === overlayId) {
@@ -39487,23 +40674,22 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
     },
     [stop, runAction]
   );
-  import_react66.default.useEffect(() => {
+  import_react68.default.useEffect(() => {
     if (!state) return;
     if (sessionRef.current?.reconcile({ layers: engineLayersOf(depsRef.current), overlays: overlays ?? [] })) {
       setState(null);
     }
   }, [state, layers2, overlays]);
-  import_react66.default.useEffect(() => {
-    if (!state || typeof document === "undefined") return void 0;
-    const onKeyDown2 = (event) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
+  useEscapeLayer(
+    (event) => {
+      event?.stopPropagation?.();
       stop();
-    };
-    document.addEventListener("keydown", onKeyDown2, true);
-    return () => document.removeEventListener("keydown", onKeyDown2, true);
-  }, [state, stop]);
-  import_react66.default.useEffect(() => () => sessionRef.current?.stop(), []);
+      return true;
+    },
+    Boolean(state),
+    ESCAPE_PRIORITIES.floating
+  );
+  import_react68.default.useEffect(() => () => sessionRef.current?.stop(), []);
   const updateRatioFromClient = (clientX, clientY) => {
     const current2 = sessionRef.current?.getState();
     if (!current2) return;
@@ -39557,21 +40743,21 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
   const rightCandidates = is3dLike ? visible3d.filter((item) => item.id !== activeLeftId) : [];
   const axisDisabled = !state || state.kind === "raster" || isPair || isSplit && state.layerKind === "3dgs";
   const axisTitle = state?.kind === "raster" ? t2("swipe.rasterVerticalOnly") : isPair || isSplit && state?.layerKind === "3dgs" ? t2("swipe.horizontalUnsupported3dgs") : t2("swipe.switchAxis");
-  const element = state ? h54(
+  const element = state ? h55(
     "div",
     {
       key: "swipe",
       ref: containerRef,
       className: `mv-swipe ${horiz ? "horiz" : "vert"}`
     },
-    h54(
+    h55(
       "div",
       {
         className: "mv-swipe-line",
         style: horiz ? { top: pct } : { left: pct }
       },
-      h54("span", { className: "mv-swipe-badge with" }, leftBadgeText),
-      h54(
+      h55("span", { className: "mv-swipe-badge with" }, leftBadgeText),
+      h55(
         "div",
         {
           className: "mv-swipe-handle",
@@ -39590,18 +40776,18 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
         },
         horiz ? "═" : "║"
       ),
-      h54("span", { className: "mv-swipe-badge without" }, rightBadgeText)
+      h55("span", { className: "mv-swipe-badge without" }, rightBadgeText)
     ),
-    h54(
+    h55(
       "div",
       { className: "mv-swipe-bar mv-glass" },
-      h54(
+      h55(
         "span",
         { className: "mv-swipe-title" },
         isPair ? `${state.leftName} ↔ ${state.rightName}` : `${t2("swipe.title")} · ${state.name}`
       ),
-      h54("span", { className: "mv-swipe-pct" }, pctInt),
-      rightCandidates.length > 0 ? h54(
+      h55("span", { className: "mv-swipe-pct" }, pctInt),
+      rightCandidates.length > 0 ? h55(
         "select",
         {
           className: "mv-swipe-select",
@@ -39610,10 +40796,10 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
           "aria-label": t2("swipe.rightPicker"),
           onChange: (event) => setRightLayer(event.target.value || null)
         },
-        h54("option", { value: "" }, t2("swipe.rightNone")),
-        ...rightCandidates.map((item) => h54("option", { key: item.id, value: item.id }, item.name))
+        h55("option", { value: "" }, t2("swipe.rightNone")),
+        ...rightCandidates.map((item) => h55("option", { key: item.id, value: item.id }, item.name))
       ) : null,
-      isPair || isSplit ? h54(
+      isPair || isSplit ? h55(
         "button",
         {
           type: "button",
@@ -39624,7 +40810,7 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
         },
         "⇄"
       ) : null,
-      !isPair ? h54(
+      !isPair ? h55(
         "button",
         {
           type: "button",
@@ -39635,7 +40821,7 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
         },
         horiz ? t2("swipe.vertical") : t2("swipe.horizontal")
       ) : null,
-      h54(
+      h55(
         "button",
         {
           type: "button",
@@ -39662,12 +40848,12 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
 }
 
 // src/client/ui/scene-details.js
-var import_react67 = __toESM(require("react"), 1);
-var h55 = import_react67.default.createElement;
+var import_react69 = __toESM(require("react"), 1);
+var h56 = import_react69.default.createElement;
 function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shaderActive, embedded = false }) {
-  const [focus, setFocus] = import_react67.default.useState(null);
-  const open = import_react67.default.useCallback((layerId) => setFocus({ layerId: typeof layerId === "string" ? layerId : null }), []);
-  const close = import_react67.default.useCallback(() => setFocus(null), []);
+  const [focus, setFocus] = import_react69.default.useState(null);
+  const open = import_react69.default.useCallback((layerId) => setFocus({ layerId: typeof layerId === "string" ? layerId : null }), []);
+  const close = import_react69.default.useCallback(() => setFocus(null), []);
   useEscapeLayer(() => {
     setFocus(null);
     return true;
@@ -39680,11 +40866,11 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
     restoreSaved: false
   });
   const sourceName = (list, id) => (Array.isArray(list) ? list.find((source) => source.id === id)?.name : null) ?? t2("sceneDetails.none");
-  const row2 = (label, value) => h55("div", { className: "mv-sd-row" }, h55("span", null, label), h55("b", null, value));
+  const row2 = (label, value) => h56("div", { className: "mv-sd-row" }, h56("span", null, label), h56("b", null, value));
   const layerRows = (stats?.layers ?? (layers2 ?? []).map((layer) => ({ id: layer.id, name: layer.name }))).filter(
     (layer) => focusedLayer === null || layer.id === focusedLayer.id
   );
-  const element = focus ? h55(
+  const element = focus ? h56(
     "div",
     {
       className: `mv-scene-details${embedded ? " in-dock" : ""} mv-glass ${embedded ? "" : floating.className}`,
@@ -39694,19 +40880,19 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
       "aria-label": focusedLayer ? t2("sceneDetails.layerTitle") : t2("sceneDetails.title"),
       ...embedded ? {} : floating.panelProps
     },
-    h55(
+    h56(
       "header",
       embedded ? { className: "mv-dock-card-head" } : floating.headerProps,
       embedded ? null : floating.dragHandle,
-      h55("b", { className: "title" }, focusedLayer ? t2("sceneDetails.layerTitle") : t2("sceneDetails.title")),
+      h56("b", { className: "title" }, focusedLayer ? t2("sceneDetails.layerTitle") : t2("sceneDetails.title")),
       embedded ? null : floating.resetButton,
-      h55("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: close }, "✕")
+      h56("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: close }, "✕")
     ),
     embedded ? null : floating.liveRegion,
-    h55(
+    h56(
       "div",
       { className: "mv-sd-section" },
-      h55("div", { className: "mv-sd-title" }, t2("sceneDetails.scene")),
+      h56("div", { className: "mv-sd-title" }, t2("sceneDetails.scene")),
       row2(t2("hud.camera"), stats?.height ?? "—"),
       row2(t2("hud.heading"), `${stats?.heading ?? "—"} / ${stats?.pitch ?? "—"}`),
       row2(t2("layers.imagery"), sourceName(config?.imagery, config?.settings?.imagery)),
@@ -39717,17 +40903,17 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
       ),
       row2(t2("sceneDetails.shader"), shaderActive?.length ? String(shaderActive.length) : t2("sceneDetails.none"))
     ),
-    focusedLayer?.georefIssue ? h55("p", { className: "mv-sd-warn" }, `⚠ ${t2("layers.georefWarning")}`) : null,
-    h55(
+    focusedLayer?.georefIssue ? h56("p", { className: "mv-sd-warn" }, `⚠ ${t2("layers.georefWarning")}`) : null,
+    h56(
       "div",
       { className: "mv-sd-section" },
-      h55("div", { className: "mv-sd-title" }, focusedLayer ? t2("sceneDetails.layer") : t2("sceneDetails.layers")),
-      layerRows.length === 0 ? h55("div", { className: "mv-sd-empty" }, t2("sceneDetails.none")) : layerRows.map(
-        (layer) => h55(
+      h56("div", { className: "mv-sd-title" }, focusedLayer ? t2("sceneDetails.layer") : t2("sceneDetails.layers")),
+      layerRows.length === 0 ? h56("div", { className: "mv-sd-empty" }, t2("sceneDetails.none")) : layerRows.map(
+        (layer) => h56(
           "div",
           { key: layer.id, className: "mv-sd-layer" },
-          h55("b", null, layer.name ?? "—"),
-          h55(
+          h56("b", null, layer.name ?? "—"),
+          h56(
             "span",
             null,
             `${t2("hud.tiles")} ${formatCount(layer.tiles)} · ${t2("hud.pending")} ${formatCount(layer.pending)} · ${t2("hud.triangles")} ${formatCount(layer.triangles)} · ${t2("hud.cache")} ${formatBytes(layer.memory)}`
@@ -39740,13 +40926,13 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
 }
 
 // src/client/ui/use-workbench.js
-var import_react68 = __toESM(require("react"), 1);
+var import_react70 = __toESM(require("react"), 1);
 function useWorkbenchWiring(deps) {
-  const latest = import_react68.default.useRef(deps);
+  const latest = import_react70.default.useRef(deps);
   latest.current = deps;
-  const service2 = import_react68.default.useRef(null);
+  const service2 = import_react70.default.useRef(null);
   if (!service2.current) service2.current = createWorkbenchWiring(Object.fromEntries(Object.keys(deps).map((key) => [key, (...args) => latest.current[key]?.(...args)])));
-  import_react68.default.useEffect(() => {
+  import_react70.default.useEffect(() => {
     service2.current.activate();
     return () => service2.current.dispose();
   }, []);
@@ -39754,8 +40940,8 @@ function useWorkbenchWiring(deps) {
 }
 
 // src/client/ui/confirm-dialog.js
-var import_react69 = __toESM(require("react"), 1);
-var h56 = import_react69.default.createElement;
+var import_react71 = __toESM(require("react"), 1);
+var h57 = import_react71.default.createElement;
 function ConfirmDialog({
   open,
   title,
@@ -39769,18 +40955,18 @@ function ConfirmDialog({
   onCancel,
   onSecondary
 }) {
-  const cancelRef = import_react69.default.useRef(null);
-  const handlersRef = import_react69.default.useRef({ onCancel });
+  const cancelRef = import_react71.default.useRef(null);
+  const handlersRef = import_react71.default.useRef({ onCancel });
   handlersRef.current = { onCancel };
   const dialogRef = useDialogA11y({ open, onEscape: () => handlersRef.current.onCancel?.() });
-  import_react69.default.useEffect(() => {
+  import_react71.default.useEffect(() => {
     if (!open) return void 0;
     const timer = window.setTimeout(() => cancelRef.current?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, [open]);
   if (!open) return null;
   const titleId = "mv-confirm-title";
-  return h56(
+  return h57(
     "div",
     {
       className: "mv-modal mv-confirm-modal",
@@ -39788,7 +40974,7 @@ function ConfirmDialog({
         if (event.target === event.currentTarget) onCancel?.();
       }
     },
-    h56(
+    h57(
       "div",
       {
         ref: dialogRef,
@@ -39798,23 +40984,23 @@ function ConfirmDialog({
         "aria-labelledby": titleId,
         ...detail !== "" ? { "aria-describedby": "mv-confirm-detail" } : {}
       },
-      h56("header", null, h56("b", { id: titleId }, title)),
-      h56(
+      h57("header", null, h57("b", { id: titleId }, title)),
+      h57(
         "div",
         { className: "body" },
-        message2 !== "" ? h56("p", { className: "mv-confirm-message" }, message2) : null,
-        detail !== "" ? h56("p", { id: "mv-confirm-detail", className: "mv-note" }, detail) : null
+        message2 !== "" ? h57("p", { className: "mv-confirm-message" }, message2) : null,
+        detail !== "" ? h57("p", { id: "mv-confirm-detail", className: "mv-note" }, detail) : null
       ),
-      h56(
+      h57(
         "div",
         { className: "footer" },
-        h56("div", null),
-        h56(
+        h57("div", null),
+        h57(
           "div",
           { className: "right" },
-          secondaryLabel !== "" && typeof onSecondary === "function" ? h56("button", { type: "button", className: "mv-cta", onClick: onSecondary }, secondaryLabel) : null,
-          h56("button", { ref: cancelRef, type: "button", className: "mv-cta", onClick: onCancel }, cancelLabel),
-          h56(
+          secondaryLabel !== "" && typeof onSecondary === "function" ? h57("button", { type: "button", className: "mv-cta", onClick: onSecondary }, secondaryLabel) : null,
+          h57("button", { ref: cancelRef, type: "button", className: "mv-cta", onClick: onCancel }, cancelLabel),
+          h57(
             "button",
             { type: "button", className: `mv-cta${danger ? " danger" : " primary"}`, onClick: onConfirm },
             confirmLabel
@@ -39825,8 +41011,8 @@ function ConfirmDialog({
   );
 }
 function useConfirm() {
-  const [request, setRequest] = import_react69.default.useState(null);
-  const resolveRef = import_react69.default.useRef(null);
+  const [request, setRequest] = import_react71.default.useState(null);
+  const resolveRef = import_react71.default.useRef(null);
   const settle = (value) => {
     const resolve = resolveRef.current;
     resolveRef.current = null;
@@ -39838,7 +41024,7 @@ function useConfirm() {
     resolveRef.current = resolve;
     setRequest({ ...options, open: true });
   });
-  const dialog = request ? h56(ConfirmDialog, {
+  const dialog = request ? h57(ConfirmDialog, {
     ...request,
     onConfirm: () => settle(true),
     onCancel: () => settle(false),
@@ -42183,7 +43369,7 @@ function createProfileEdit({ getCesium, getViewer, getRoot, pickSurface, onRecom
 }
 
 // src/client/viewer/ViewerSurface.js
-var h57 = import_react70.default.createElement;
+var h58 = import_react72.default.createElement;
 var TOOL_WINDOW_OF_MODE = {
   distance: "measure",
   area: "measure",
@@ -42196,102 +43382,103 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   const t2 = typeof injectedT === "function" ? injectedT : fallbackT;
   const net = createNetwork({ t: t2 });
   const environmentDark = useEnvironmentDark();
-  const rootRef = import_react70.default.useRef(null);
+  const rootRef = import_react72.default.useRef(null);
   usePanelViewport(rootRef);
-  const globeRef = import_react70.default.useRef(null);
-  const creditRef = import_react70.default.useRef(null);
-  const menuRef = import_react70.default.useRef(null);
-  const viewerRef = import_react70.default.useRef(null);
-  const cesiumRef = import_react70.default.useRef(null);
-  const metaRef = import_react70.default.useRef(null);
-  const layersRef = import_react70.default.useRef([]);
-  const toolRef = import_react70.default.useRef("identify");
-  const profileToolRef = import_react70.default.useRef(null);
-  const measureRef = import_react70.default.useRef({ points: [], entities: [] });
-  const measurePreviewRef = import_react70.default.useRef(null);
-  const vectorRef = import_react70.default.useRef(null);
-  const handlerRef = import_react70.default.useRef(null);
-  const imageryRef = import_react70.default.useRef(null);
-  const overlayLayersRef = import_react70.default.useRef(null);
-  const sourcesRef = import_react70.default.useRef(null);
-  const toastTimer = import_react70.default.useRef(0);
-  const captureReadoutRef = import_react70.default.useRef(null);
-  const commandChainRef = import_react70.default.useRef(Promise.resolve());
-  const commandRef = import_react70.default.useRef(null);
-  const selectionApiRef = import_react70.default.useRef(null);
-  const accessRef = import_react70.default.useRef(null);
-  const analysisRef = import_react70.default.useRef({ operation: null, layerId: null, layerName: null, entities: [], restore: null });
-  const analysisCommandRef = import_react70.default.useRef(null);
-  const shaderEntriesRef = import_react70.default.useRef(/* @__PURE__ */ new Map());
-  const shaderTickRef = import_react70.default.useRef(null);
-  const readyGateRef = import_react70.default.useRef({ ready: false, error: null, waiters: [] });
-  const healthSeqRef = import_react70.default.useRef(0);
-  const sessionRef = import_react70.default.useRef(sessionId);
+  const globeRef = import_react72.default.useRef(null);
+  const creditRef = import_react72.default.useRef(null);
+  const menuRef = import_react72.default.useRef(null);
+  const viewerRef = import_react72.default.useRef(null);
+  const cesiumRef = import_react72.default.useRef(null);
+  const metaRef = import_react72.default.useRef(null);
+  const layersRef = import_react72.default.useRef([]);
+  const toolRef = import_react72.default.useRef("identify");
+  const profileToolRef = import_react72.default.useRef(null);
+  const measureRef = import_react72.default.useRef({ points: [], entities: [] });
+  const measurePreviewRef = import_react72.default.useRef(null);
+  const vectorRef = import_react72.default.useRef(null);
+  const handlerRef = import_react72.default.useRef(null);
+  const imageryRef = import_react72.default.useRef(null);
+  const overlayLayersRef = import_react72.default.useRef(null);
+  const sourcesRef = import_react72.default.useRef(null);
+  const { toasts, showToast, dismissToast, stopToastTimer } = useToastQueue();
+  const removedLayerRef = import_react72.default.useRef(null);
+  const captureReadoutRef = import_react72.default.useRef(null);
+  const commandChainRef = import_react72.default.useRef(Promise.resolve());
+  const commandRef = import_react72.default.useRef(null);
+  const selectionApiRef = import_react72.default.useRef(null);
+  const accessRef = import_react72.default.useRef(null);
+  const analysisRef = import_react72.default.useRef({ operation: null, layerId: null, layerName: null, entities: [], restore: null });
+  const analysisCommandRef = import_react72.default.useRef(null);
+  const shaderEntriesRef = import_react72.default.useRef(/* @__PURE__ */ new Map());
+  const shaderTickRef = import_react72.default.useRef(null);
+  const readyGateRef = import_react72.default.useRef({ ready: false, error: null, waiters: [] });
+  const healthSeqRef = import_react72.default.useRef(0);
+  const sessionRef = import_react72.default.useRef(sessionId);
   sessionRef.current = sessionId;
-  const initialScenePropRef = import_react70.default.useRef(initialScene);
+  const initialScenePropRef = import_react72.default.useRef(initialScene);
   initialScenePropRef.current = initialScene;
-  const baseCatalogRef = import_react70.default.useRef(null);
-  const appliedInitSigRef = import_react70.default.useRef("");
-  const [phase, setPhase] = import_react70.default.useState("loading");
-  const [error, setError] = import_react70.default.useState("");
-  const [layers2, setLayers] = import_react70.default.useState([]);
-  const [sources, setSources] = import_react70.default.useState(null);
-  const [defaults, setDefaults] = import_react70.default.useState(null);
-  const [tool, setTool] = import_react70.default.useState("identify");
-  const [fps, setFps] = import_react70.default.useState(null);
-  const fpsRef = import_react70.default.useRef(null);
-  const [fullscreen, setFullscreen] = import_react70.default.useState(false);
-  const [stats, setStats] = import_react70.default.useState(null);
-  const [measureInfo, setMeasureInfo] = import_react70.default.useState(null);
-  const [vectorSelection, setVectorSelection] = import_react70.default.useState(null);
-  const [scan, setScan] = import_react70.default.useState(null);
-  const [emptyDismissed, setEmptyDismissed] = import_react70.default.useState(() => {
+  const baseCatalogRef = import_react72.default.useRef(null);
+  const appliedInitSigRef = import_react72.default.useRef("");
+  const [phase, setPhase] = import_react72.default.useState("loading");
+  const [error, setError] = import_react72.default.useState("");
+  const [layers2, setLayers] = import_react72.default.useState([]);
+  const [sources, setSources] = import_react72.default.useState(null);
+  const [defaults, setDefaults] = import_react72.default.useState(null);
+  const [tool, setTool] = import_react72.default.useState("identify");
+  const [measureBasis, setMeasureBasis] = import_react72.default.useState(null);
+  const [fps, setFps] = import_react72.default.useState(null);
+  const fpsRef = import_react72.default.useRef(null);
+  const [fullscreen, setFullscreen] = import_react72.default.useState(false);
+  const [stats, setStats] = import_react72.default.useState(null);
+  const [measureInfo, setMeasureInfo] = import_react72.default.useState(null);
+  const [vectorSelection, setVectorSelection] = import_react72.default.useState(null);
+  const [scan, setScan] = import_react72.default.useState(null);
+  const [emptyDismissed, setEmptyDismissed] = import_react72.default.useState(() => {
     try {
       return globalThis.localStorage?.getItem("mv.addHint.dismissed") === "1";
     } catch {
       return false;
     }
   });
-  const dismissAddHint = import_react70.default.useCallback(() => {
+  const dismissAddHint = import_react72.default.useCallback(() => {
     setEmptyDismissed(true);
     try {
       globalThis.localStorage?.setItem("mv.addHint.dismissed", "1");
     } catch {
     }
   }, []);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (layers2.length) dismissAddHint();
   }, [layers2.length, dismissAddHint]);
-  const [restoringScene, setRestoringScene] = import_react70.default.useState(false);
-  const [urlBar, setUrlBar] = import_react70.default.useState(false);
-  const [urlInput, setUrlInput] = import_react70.default.useState("");
-  const [busy, setBusy] = import_react70.default.useState("");
-  const [toast, setToast] = import_react70.default.useState("");
-  const [openMenu, setOpenMenu] = import_react70.default.useState(null);
-  const [recentDirs, setRecentDirs] = import_react70.default.useState([]);
-  const [recentUrls, setRecentUrls] = import_react70.default.useState(() => readRecentUrls());
-  const recentUrlsRef = import_react70.default.useRef(recentUrls);
-  const [accessRequest, setAccessRequest] = import_react70.default.useState(null);
-  const [accessBusy, setAccessBusy] = import_react70.default.useState(false);
-  const [analysis, setAnalysis] = import_react70.default.useState(null);
-  const [profileHover, setProfileHover] = import_react70.default.useState(null);
-  const [shaderOpen, setShaderOpen] = import_react70.default.useState(false);
-  const [showTools, setShowTools] = import_react70.default.useState(true);
-  const [activePanelTab, setActivePanelTab] = import_react70.default.useState("layers");
-  const [dockUnread, setDockUnread] = import_react70.default.useState({ result: false, object: false });
-  const [toolIndexShown, setToolIndexShown] = import_react70.default.useState(false);
-  const [reportPreview, setReportPreview] = import_react70.default.useState(null);
-  const [dockRequest, setDockRequest] = import_react70.default.useState(null);
+  const [restoringScene, setRestoringScene] = import_react72.default.useState(false);
+  const [urlBar, setUrlBar] = import_react72.default.useState(false);
+  const [urlInput, setUrlInput] = import_react72.default.useState("");
+  const [busy, setBusy] = import_react72.default.useState("");
+  const [openMenu, setOpenMenu] = import_react72.default.useState(null);
+  const [recentDirs, setRecentDirs] = import_react72.default.useState([]);
+  const [recentUrls, setRecentUrls] = import_react72.default.useState(() => readRecentUrls());
+  const recentUrlsRef = import_react72.default.useRef(recentUrls);
+  const [accessRequest, setAccessRequest] = import_react72.default.useState(null);
+  const [accessBusy, setAccessBusy] = import_react72.default.useState(false);
+  const [analysis, setAnalysis] = import_react72.default.useState(null);
+  const [profileHover, setProfileHover] = import_react72.default.useState(null);
+  const [shaderOpen, setShaderOpen] = import_react72.default.useState(false);
+  const [showTools, setShowTools] = import_react72.default.useState(true);
+  const [activePanelTab, setActivePanelTab] = import_react72.default.useState("layers");
+  const [dockUnread, setDockUnread] = import_react72.default.useState({ result: false, object: false });
+  const [toolIndexShown, setToolIndexShown] = import_react72.default.useState(false);
+  const [reportPreview, setReportPreview] = import_react72.default.useState(null);
+  const [dockRequest, setDockRequest] = import_react72.default.useState(null);
   const requestDock = (kind, mode = "toggle") => setDockRequest((prev) => ({ kind, mode, seq: (prev?.seq ?? 0) + 1 }));
-  const [placeFocus, setPlaceFocus] = import_react70.default.useState(null);
-  const [toolRequest, setToolRequest] = import_react70.default.useState(null);
+  const [placeFocus, setPlaceFocus] = import_react72.default.useState(null);
+  const [toolRequest, setToolRequest] = import_react72.default.useState(null);
   const requestToolWindow = (id, extra = {}) => {
     setToolIndexShown(false);
     setToolRequest((prev) => ({ id, ...extra, seq: (prev?.seq ?? 0) + 1 }));
   };
   const workspace = useToolWorkspace(toolRequest);
-  const prevWindowsRef = import_react70.default.useRef(workspace.windows);
-  import_react70.default.useEffect(() => {
+  const prevWindowsRef = import_react72.default.useRef(workspace.windows);
+  import_react72.default.useEffect(() => {
     const prev = prevWindowsRef.current;
     prevWindowsRef.current = workspace.windows;
     const owner = TOOL_WINDOW_OF_MODE[tool];
@@ -42300,9 +43487,9 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     if (!prev.some((item) => item.id === owner)) return;
     setToolMode(null);
   }, [tool, workspace.windows]);
-  const [, setOverlayRev] = import_react70.default.useState(0);
-  const [shaderActive, setShaderActive] = import_react70.default.useState([]);
-  const [shaderForm, setShaderForm] = import_react70.default.useState({
+  const [, setOverlayRev] = import_react72.default.useState(0);
+  const [shaderActive, setShaderActive] = import_react72.default.useState([]);
+  const [shaderForm, setShaderForm] = import_react72.default.useState({
     layerId: "",
     preset: "height-false-color",
     minHeight: "",
@@ -42313,17 +43500,17 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     waterHeight: "",
     depthMax: ""
   });
-  const [settingsOpen, setSettingsOpen] = import_react70.default.useState(false);
-  const [health, setHealth] = import_react70.default.useState(null);
-  const [terrainBusy, setTerrainBusy] = import_react70.default.useState(false);
-  const [terrainError, setTerrainError] = import_react70.default.useState("");
-  const [imageryBusy, setImageryBusy] = import_react70.default.useState(false);
-  const [rasterFrames, setRasterFrames] = import_react70.default.useState({});
-  const rasterFramesRef = import_react70.default.useRef({});
-  const [meta, setMeta] = import_react70.default.useState(null);
-  const [bridgeOn, setBridgeOn] = import_react70.default.useState(false);
-  const [bridgeReload, setBridgeReload] = import_react70.default.useState(false);
-  const [bridgeEpoch, setBridgeEpoch] = import_react70.default.useState(0);
+  const [settingsOpen, setSettingsOpen] = import_react72.default.useState(false);
+  const [health, setHealth] = import_react72.default.useState(null);
+  const [terrainBusy, setTerrainBusy] = import_react72.default.useState(false);
+  const [terrainError, setTerrainError] = import_react72.default.useState("");
+  const [imageryBusy, setImageryBusy] = import_react72.default.useState(false);
+  const [rasterFrames, setRasterFrames] = import_react72.default.useState({});
+  const rasterFramesRef = import_react72.default.useRef({});
+  const [meta, setMeta] = import_react72.default.useState(null);
+  const [bridgeOn, setBridgeOn] = import_react72.default.useState(false);
+  const [bridgeReload, setBridgeReload] = import_react72.default.useState(false);
+  const [bridgeEpoch, setBridgeEpoch] = import_react72.default.useState(0);
   const { confirm, dialog: confirmDialog } = useConfirm();
   const themeMode = sources?.settings?.theme ?? "auto";
   const resolvedDark = themeMode === "auto" ? environmentDark : themeMode === "dark";
@@ -42332,11 +43519,11 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   const activeImageryId = sources?.settings?.imagery ?? null;
   const activeTerrainId = sources?.settings?.terrain ?? null;
   const activeImagery = sources?.imagery?.find((source) => source.id === activeImageryId) ?? null;
-  const showToast = (text2, options = {}) => {
-    setToast({ text: text2, ...options });
-    clearTimeout(toastTimer.current);
-    if (!options.retry) toastTimer.current = setTimeout(() => setToast(""), 6e3);
-  };
+  import_react72.default.useEffect(() => {
+    applyToolCursor(globeRef.current, tool);
+  }, [tool]);
+  useViewportKeys({ globeRef, viewerRef, label: t2("panel.title") });
+  useVisibilityRenderLoop(viewerRef);
   const settleReadyWaiters = (error2) => {
     const gate = readyGateRef.current;
     if (error2 === void 0) {
@@ -42381,7 +43568,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     setLayers(layersRef.current.map((layer) => ({ id: layer.id, name: layer.name, visible: layer.visible, kind: layer.kind, georefIssue: layer.georefIssue, isGlobal: isGlobalTilesetLayer(layer) })));
     markSceneDirty();
   };
-  const persistCatalog = import_react70.default.useMemo(() => createCatalogWriter({
+  const persistCatalog = import_react72.default.useMemo(() => createCatalogWriter({
     base: baseCatalogRef,
     scene: sourcesRef,
     setScene: setSources,
@@ -42522,7 +43709,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       setBusy("");
     }
   }
-  const ionRequests = import_react70.default.useRef(/* @__PURE__ */ new Map());
+  const ionRequests = import_react72.default.useRef(/* @__PURE__ */ new Map());
   const openIon = (asset) => openIonLayer(asset, layersRef.current, ionRequests.current, loadTileset, setLayerVisible);
   async function addTileset(url, name, source = null) {
     try {
@@ -42565,9 +43752,9 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       showToast(t2("toast.reportFailed", { message: message(error2) }), { retry: openSceneReport });
     }
   }
-  const imagerySeqRef = import_react70.default.useRef(0);
-  const terrainSeqRef = import_react70.default.useRef(0);
-  const imageryErrorUnsubRef = import_react70.default.useRef(null);
+  const imagerySeqRef = import_react72.default.useRef(0);
+  const terrainSeqRef = import_react72.default.useRef(0);
+  const imageryErrorUnsubRef = import_react72.default.useRef(null);
   async function applyImagery(id, notify, frameIndex) {
     const Cesium = cesiumRef.current;
     const viewer = viewerRef.current;
@@ -42721,75 +43908,48 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     syncOverlays: (list) => overlayLayersRef.current?.sync(list).catch(() => {
     })
   });
-  function setToolMode(mode, basis) {
-    if (basis && mode === toolRef.current) {
-      measureRef.current.basis = basis;
-      if (measureRef.current.points.length) redrawMeasure(mode);
-      viewerRef.current?.scene?.requestRender?.();
-      return;
-    }
-    cancelSelection(viewerRef.current);
-    commitMeasurement();
-    measureRef.current.basis = basis;
-    const next = mode ?? "identify";
-    toolRef.current = next;
-    setTool(next);
-    if (next !== "profile") profileToolRef.current?.clear();
-    if (next !== "distance" && next !== "area" && next !== "height") measurePreviewRef.current?.clear();
-    vectorRef.current?.clearSelection();
-    if (next !== "identify" || measureRef.current.points.length < (measureRef.current.mode === "area" ? 3 : 2)) clearMeasure({ keepProfile: next === "profile" });
-    setOpenMenu(null);
-  }
-  function clearMeasure({ keepProfile = false } = {}) {
-    measurePreviewRef.current?.clear();
-    if (!keepProfile) profileToolRef.current?.clear();
-    const viewer = viewerRef.current;
-    const state = measureRef.current;
-    if (viewer) {
-      for (const entity of state.entities) viewer.entities.remove(entity);
-    }
-    state.entities = [];
-    state.points = [];
-    setMeasureInfo(null);
-    viewer?.scene?.requestRender?.();
-  }
-  function clearAllMeasurements() {
-    clearMeasure({ keepProfile: true });
-    if (agentOverlayRef.current.measure.length > 0) clearAgentOverlays2("measure");
-    if (["distance", "area", "height"].includes(toolRef.current)) {
-      toolRef.current = "identify";
-      setTool("identify");
-    }
-    viewerRef.current?.scene?.requestRender?.();
-  }
-  function commitMeasurement() {
-    const Cesium = cesiumRef.current;
-    const viewer = viewerRef.current;
-    if (!Cesium || !viewer) return false;
-    const command = commitMeasurementToOverlay({ Cesium, state: measureRef.current, overlay: agentOverlayRef.current });
-    if (!command) return false;
-    setMeasureInfo(null);
-    syncAgentOverlayCount();
-    markSceneDirty();
-    viewer.scene?.requestRender?.();
-    return true;
-  }
-  function redrawMeasure(mode) {
-    const Cesium = cesiumRef.current;
-    const viewer = viewerRef.current;
-    if (!Cesium || !viewer) return;
-    drawMeasurePreview({
-      Cesium,
-      viewer,
-      state: measureRef.current,
-      mode,
+  function measureDeps() {
+    return {
+      toolRef,
+      measureRef,
+      measurePreviewRef,
+      profileToolRef,
+      vectorRef,
+      agentOverlayRef,
+      cesiumRef,
+      viewerRef,
+      setMeasureInfo,
+      setMeasureBasis,
+      setTool,
+      setOpenMenu,
+      cancelSelection,
+      clearAgentOverlays: clearAgentOverlays2,
+      syncAgentOverlayCount,
+      markSceneDirty,
       t: t2,
-      vector: vectorRef.current,
-      onInfo: setMeasureInfo
-    });
-    if (toolRef.current === mode) measurePreviewRef.current?.sync(mode);
+      clearMeasure: clearMeasure2,
+      clearAllMeasurements: clearAllMeasurements2,
+      commitMeasurement: commitMeasurement2,
+      redrawMeasure: redrawMeasure2
+    };
   }
-  const agentOverlayRef = import_react70.default.useRef({
+  function setToolMode(mode, basis) {
+    const next = mode ?? "identify";
+    return applyToolMode(measureDeps(), next, basis);
+  }
+  function clearMeasure2(options) {
+    return clearMeasure(measureDeps(), options);
+  }
+  function clearAllMeasurements2() {
+    return clearAllMeasurements(measureDeps());
+  }
+  function commitMeasurement2() {
+    return commitMeasurement(measureDeps());
+  }
+  function redrawMeasure2(mode) {
+    return redrawMeasure(measureDeps(), mode);
+  }
+  const agentOverlayRef = import_react72.default.useRef({
     draw: [],
     measure: [],
     drawnFeatures: 0,
@@ -42800,7 +43960,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     // Entities per command (WeakMap keeps snapshots JSON-clean).
     entityGroups: /* @__PURE__ */ new WeakMap()
   });
-  const [agentOverlayCount, setAgentOverlayCount] = import_react70.default.useState(0);
+  const [agentOverlayCount, setAgentOverlayCount] = import_react72.default.useState(0);
   const syncAgentOverlayCount = () => {
     const state = agentOverlayRef.current;
     setAgentOverlayCount(state.draw.length + state.measure.length);
@@ -42860,7 +44020,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     t: t2,
     onFinish: annotations.add
   });
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (tool !== "annotate") annotationTool.abort();
   }, [tool]);
   const annotationEditor = createAnnotationEditor({
@@ -42872,10 +44032,10 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     showToast,
     t: t2
   });
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     annotationEditor.focus(vectorSelection);
   }, [vectorSelection]);
-  import_react70.default.useEffect(() => () => annotationEditor.dispose(), []);
+  import_react72.default.useEffect(() => () => annotationEditor.dispose(), []);
   const vectorExport = createVectorExport({ stateRef: agentOverlayRef, getMeta: () => metaRef.current, getSession: () => sessionId, openConversation: () => service("layout")?.selectPanel?.(null), showToast, t: t2 });
   const vectorRenderer = createVectorRenderer({
     getState: () => agentOverlayRef.current,
@@ -42886,7 +44046,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   });
   const drawAgentOverlay = (Cesium, viewer, geojson, style, caption, origin) => vectorRenderer.drawAgentOverlay(Cesium, viewer, geojson, style, caption, origin);
   const measureAgentOverlay = (Cesium, viewer, args) => vectorRenderer.measureAgentOverlay(Cesium, viewer, args);
-  const parseOverlayRef = import_react70.default.useRef(null), parseOverlay = parseOverlayRef.current ??= createParseOverlaySync({
+  const parseOverlayRef = import_react72.default.useRef(null), parseOverlay = parseOverlayRef.current ??= createParseOverlaySync({
     getState: () => agentOverlayRef.current,
     getViewer: () => viewerRef.current,
     draw: (geojson, style, caption, origin) => drawAgentOverlay(cesiumRef.current, viewerRef.current, geojson, style, caption, origin),
@@ -42941,7 +44101,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       ...path ? { path } : {}
     }).catch((error2) => showToast(t2("profile.recomputeFailed", { message: error2?.message ?? String(error2) })))
   });
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     profileEdit.sync(analysis);
     return () => profileEdit.clear();
   }, [analysis]);
@@ -42961,9 +44121,9 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   const shaderActiveList = () => shaderEngine.activeList();
   const detachShaderForLayer = (id, restore) => shaderEngine.detachForLayer(id, restore);
   const releaseShaderTick = () => shaderEngine.releaseTick();
-  const sceneDirtyRef = import_react70.default.useRef(false);
-  const restoringRef = import_react70.default.useRef(false);
-  const sceneRestoredRef = import_react70.default.useRef(false);
+  const sceneDirtyRef = import_react72.default.useRef(false);
+  const restoringRef = import_react72.default.useRef(false);
+  const sceneRestoredRef = import_react72.default.useRef(false);
   const hostSceneStore = createHostSceneStore({
     getMeta: () => metaRef.current,
     loadMeta,
@@ -43003,7 +44163,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     } catch {
     }
   };
-  import_react70.default.useEffect(() => watchViewerConnections({
+  import_react72.default.useEffect(() => watchViewerConnections({
     viewerRef,
     cesiumRef,
     sourcesRef,
@@ -43157,7 +44317,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }
     layersRef.current = [];
     setLayers([]);
-    clearMeasure();
+    clearMeasure2();
     clearAgentOverlays(agentOverlayRef.current, viewerRef.current, "all");
     syncAgentOverlayCount();
     clearAnalysis();
@@ -43228,7 +44388,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     measureRef,
     showToast,
     pickSurface,
-    redrawMeasure,
+    redrawMeasure: redrawMeasure2,
     onFinishTool: () => setToolMode(null),
     formatValue,
     layerLabel,
@@ -43288,7 +44448,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     drawVectorLabels: (context, width, height) => vectorRef.current?.drawLabels(context, width, height)
   });
   const { renderSnapshot, screenshot, captureScene } = capture;
-  const selectionController = import_react70.default.useMemo(() => createSelectionController({
+  const selectionController = import_react72.default.useMemo(() => createSelectionController({
     getViewer: () => viewerRef.current,
     getCesium: () => cesiumRef.current,
     getLayers: () => layersRef.current,
@@ -43298,7 +44458,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     if (!anchor) return;
     setToolMode("height");
     measureRef.current.points = [anchor];
-    redrawMeasure("height");
+    redrawMeasure2("height");
   }
   const tour = useTour({
     t: t2,
@@ -43315,7 +44475,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     ...(overlayLayersRef.current?.list() ?? []).filter((layer) => layer.visible).map((layer) => layer.name),
     ...buildAgentOverlayList(agentOverlayRef.current).filter((row2) => !row2.hidden).map((row2) => row2.label)
   ].filter(Boolean).slice(0, 60);
-  const [sceneDraft, setSceneDraft] = import_react70.default.useState(null);
+  const [sceneDraft, setSceneDraft] = import_react72.default.useState(null);
   const askAgentService = createAskAgent({
     getViewer: () => viewerRef.current,
     getLayers: getSceneLayerNames,
@@ -43417,6 +44577,22 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     void overlayLayersRef.current?.sync(list).catch(() => {
     });
   }
+  const { removeLayerWithConfirm } = createLayerRemoval({
+    confirm,
+    t: t2,
+    layersRef,
+    viewerRef,
+    analysisRef,
+    shaderEntriesRef,
+    removedLayerRef,
+    removeLayer,
+    clearAnalysis,
+    detachShaderForLayer,
+    syncGlobeVisibilityForGlobalTilesets,
+    syncLayers,
+    saveSceneSnapshot,
+    showToast
+  });
   function removeLayer(id) {
     const viewer = viewerRef.current;
     const index = layersRef.current.findIndex((item) => item.id === id);
@@ -43580,7 +44756,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   });
   const runCommand = (action, args = {}, session = null) => commandBridge.runCommand(action, args, session);
   commandRef.current = runCommand;
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (!sessionId || !meta?.bridgeUrl) return void 0;
     const bridgeSession = sessionId;
     const endpoint = `${meta.bridgeUrl}?token=${encodeURIComponent(meta.token)}&session=${encodeURIComponent(bridgeSession)}`;
@@ -43689,7 +44865,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       }
     };
   }, [sessionId, meta, bridgeEpoch]);
-  import_react70.default.useEffect(
+  import_react72.default.useEffect(
     () => () => {
       const current2 = accessRef.current;
       if (!current2) return;
@@ -43699,7 +44875,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     },
     []
   );
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
@@ -43819,7 +44995,6 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       saveSceneSnapshot(true);
       readyGateRef.current.ready = false;
       settleReadyWaiters(new Error(t2("agent.notReady")));
-      clearTimeout(toastTimer.current);
       try {
         handlerRef.current?.destroy();
       } catch {
@@ -43848,7 +45023,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       layersRef.current = [];
     };
   }, []);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     return initialSceneCoordinator.registerViewer({
       getSessionId: () => sessionRef.current,
@@ -43856,7 +45031,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       apply: (normalized) => applyInitialScene(normalized)
     });
   }, [phase]);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (phase !== "ready" || initialScene === null || initialScene === void 0) return void 0;
     const normalized = normalizeInitialScene(initialScene, sessionRef.current);
     if (!normalized.active) return void 0;
@@ -43866,7 +45041,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     });
     return void 0;
   }, [phase, initialScene]);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (phase !== "ready" || sceneRestoredRef.current) return void 0;
     if (typeof sessionId !== "string" || sessionId === "") return void 0;
     sceneRestoredRef.current = true;
@@ -43889,7 +45064,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       cancelled = true;
     };
   }, [phase, sessionId]);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     const timer = setInterval(() => {
       if (sceneDirtyRef.current) saveSceneSnapshot();
     }, 3e3);
@@ -43907,7 +45082,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (!openMenu) return void 0;
     const close = (event) => {
       if (!menuRef.current?.contains(event.target)) setOpenMenu(null);
@@ -43915,10 +45090,10 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     document.addEventListener("pointerdown", close, true);
     return () => document.removeEventListener("pointerdown", close, true);
   }, [openMenu]);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (openMenu === "data" || showLayers) refreshRecentDirs();
   }, [openMenu, showLayers, meta?.directoriesUrl]);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     const element = globeRef.current;
     if (!element || typeof ResizeObserver === "undefined") return void 0;
@@ -43931,7 +45106,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     observer.observe(element);
     return () => observer.disconnect();
   }, [phase]);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     const onChange = () => {
       setFullscreen(document.fullscreenElement === rootRef.current);
       try {
@@ -43942,7 +45117,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     const viewer = viewerRef.current;
     if (!viewer) return void 0;
@@ -44007,7 +45182,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     finishMeasure();
     return true;
   }, measureMode);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     let lastKey = "";
     const timer = setInterval(() => {
@@ -44020,7 +45195,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }, 1e3);
     return () => clearInterval(timer);
   }, [phase]);
-  import_react70.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     const viewer = viewerRef.current;
     const Cesium = cesiumRef.current;
     if (phase !== "ready" || !viewer || !Cesium) return;
@@ -44079,7 +45254,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   });
   const objectPanel = vectorSelection ? {
     key: `vector:${vectorSelection.id ?? vectorSelection.feature?.id ?? vectorSelection.title ?? "selection"}`,
-    node: h57(VectorCard, {
+    node: h58(VectorCard, {
       embedded: true,
       selection: vectorSelection,
       onClose: () => vectorRef.current?.clearSelection(),
@@ -44117,8 +45292,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       saveSceneSnapshot(true);
     }
   });
-  const [addLayerRequest, setAddLayerRequest] = import_react70.default.useState(null);
-  const [layerProps, setLayerProps] = import_react70.default.useState(null);
+  const [addLayerRequest, setAddLayerRequest] = import_react72.default.useState(null);
+  const [layerProps, setLayerProps] = import_react72.default.useState(null);
   const [chromeHidden, toggleChrome] = useChromeVisibility();
   const openAddLayer = (kind) => setAddLayerRequest({ kind: kind ?? null, token: Date.now() });
   const openLayerShader = (layer, entry2) => {
@@ -44152,7 +45327,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     onCloseReport: () => setReportPreview(null),
     onCloseObject: () => vectorSelection ? vectorRef.current?.clearSelection() : sceneDetails.close()
   });
-  return h57(
+  return h58(
     "div",
     {
       ref: rootRef,
@@ -44177,16 +45352,16 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         );
       }
     },
-    h57("style", { key: "css" }, CSS),
-    h57("div", { key: "globe", ref: globeRef, className: "mv-globe" }),
-    h57(CanvasOverlayHost, { key: "ext-overlay", surfaceId, sessionId, docked, t: t2 }),
-    activeImagery?.credit ? h57("div", { key: "attr", className: "mv-attr" }, `${t2("credit.imagery")} © ${activeImagery.credit}`) : null,
-    h57("div", { key: "credits", ref: creditRef, className: "mv-credits" }),
-    h57(Compass, { key: "compass", getViewer: () => viewerRef.current, t: t2 }),
-    h57(
+    h58("style", { key: "css" }, CSS),
+    h58("div", { key: "globe", ref: globeRef, className: "mv-globe" }),
+    h58(CanvasOverlayHost, { key: "ext-overlay", surfaceId, sessionId, docked, t: t2 }),
+    activeImagery?.credit ? h58("div", { key: "attr", className: "mv-attr" }, `${t2("credit.imagery")} © ${activeImagery.credit}`) : null,
+    h58("div", { key: "credits", ref: creditRef, className: "mv-credits" }),
+    h58(Compass, { key: "compass", getViewer: () => viewerRef.current, t: t2 }),
+    h58(
       ChromeShell,
       { key: "chrome", hidden: chromeHidden },
-      h57(TopBar, {
+      h58(TopBar, {
         key: "top",
         t: t2,
         panelLabel: header.panelLabel,
@@ -44259,7 +45434,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         },
         onOpenSettings: () => setSettingsOpen(true)
       }),
-      h57(RightStack, {
+      h58(RightStack, {
         t: t2,
         surfaceId,
         sessionId,
@@ -44339,7 +45514,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
           onFlyLayer: flyToLayer,
           onFrameAll: () => frameAllLayers(viewerRef.current, cesiumRef.current, layersRef.current),
           onToggleLayer: toggleLayer,
-          onRemoveLayer: removeLayer,
+          onRemoveLayer: removeLayerWithConfirm,
           shaderActive,
           onEditLayerShader: openLayerShader,
           onAddLayer: openAddLayer,
@@ -44392,8 +45567,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
           openRequest: toolRequest,
           onCollapse: () => setShowTools(false),
           onStartTool: setToolMode,
-          measureBasis: measureRef.current.basis,
-          onClearMeasure: clearAllMeasurements,
+          measureBasis: measureBasis ?? measureRef.current.basis,
+          onClearMeasure: clearAllMeasurements2,
           onStartProfile: (options) => profileTool.start(options),
           onStartAnnotation: annotationTool.start,
           onSyncParse: parseOverlay.sync,
@@ -44428,7 +45603,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
           },
           onRemoveOverlayRows: (rows) => {
             const manual = Array.isArray(rows) && rows.some((row2) => row2.kind === "manual");
-            if (manual) clearMeasure();
+            if (manual) clearMeasure2();
             const removed = removeAgentOverlayRows(agentOverlayRef.current, viewerRef.current, rows);
             syncAgentOverlayCount();
             markSceneDirty();
@@ -44444,7 +45619,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         }
       })
     ),
-    urlBar ? h57(UrlBar, {
+    urlBar ? h58(UrlBar, {
       key: "urlbar",
       value: urlInput,
       placeholder: t2("urlbar.placeholder"),
@@ -44454,7 +45629,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       onSubmit: submitUrl,
       onClose: () => setUrlBar(false)
     }) : null,
-    shaderOpen ? h57(ShaderWorkbench, {
+    shaderOpen ? h58(ShaderWorkbench, {
       key: "shader-" + shaderOpen,
       initialSurface: shaderOpen === "terrain" ? "terrain" : void 0,
       imageryTone: toneRef.current,
@@ -44490,13 +45665,15 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       onResetEntry: workbench.resetLayerFor
     }) : null,
     // v1.7 P0: 指认 card + corner brackets (panel-only) and the tour bar.
-    !chromeHidden && !tool && h57(SelectionActions, {
+    // P0-1: `tool` is always a mode string, so `!tool` could never be true and the
+    // bar never mounted. Identify is the mode that shows a picked object's actions.
+    !chromeHidden && tool === "identify" && h58(SelectionActions, {
       viewer: viewerRef.current,
       t: t2,
       onAdd: askAgentService.askSelection,
       onDetails: () => requestToolWindow("select")
     }),
-    h57(SelectionOverlay, {
+    h58(SelectionOverlay, {
       key: "selection",
       active: tool === "identify",
       apiRef: selectionApiRef,
@@ -44524,37 +45701,37 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }),
     tour.element,
     swipe.element,
-    h57(ChromeA11y, { key: "chrome-a11y", t: t2, status, hidden: chromeHidden, onShow: toggleChrome }),
-    phase === "loading" ? h57("div", { key: "loading", className: "mv-overlay dim", role: "status" }, h57("div", { className: "mv-empty" }, h57(LoadingGlobe), h57("p", null, t2("panel.status.loading")))) : null,
-    phase === "error" ? h57(
+    h58(ChromeA11y, { key: "chrome-a11y", t: t2, status, hidden: chromeHidden, onShow: toggleChrome }),
+    phase === "loading" ? h58("div", { key: "loading", className: "mv-overlay dim", role: "status" }, h58("div", { className: "mv-empty" }, h58(LoadingGlobe), h58("p", null, t2("panel.status.loading")))) : null,
+    phase === "error" ? h58(
       "div",
       { key: "error", className: "mv-overlay dim" },
-      h57(
+      h58(
         "div",
         { className: "mv-empty" },
-        h57("h2", null, "⚠"),
-        h57("p", null, error),
-        h57("div", { className: "buttons" }, h57("button", { type: "button", className: "mv-cta", onClick: () => location.reload() }, t2("btn.retry")))
+        h58("h2", null, "⚠"),
+        h58("p", null, error),
+        h58("div", { className: "buttons" }, h58("button", { type: "button", className: "mv-cta", onClick: () => location.reload() }, t2("btn.retry")))
       )
     ) : null,
-    stats && showHud ? h57(StatusHud, { key: "hud", fps, stats, viewerRef, cesiumRef, labels: hudLabels, readoutRef: captureReadoutRef, detailed: hudDetailed }) : null,
-    measureInfo ? h57(
+    stats && showHud ? h58(StatusHud, { key: "hud", fps, stats, viewerRef, cesiumRef, labels: hudLabels, readoutRef: captureReadoutRef, detailed: hudDetailed }) : null,
+    measureInfo ? h58(
       "div",
       { key: "measure", className: "mv-measure mv-glass" },
-      h57("span", { className: "text" }, measureInfo.text),
-      h57(
+      h58("span", { className: "text" }, measureInfo.text),
+      h58(
         "button",
         {
           type: "button",
           className: "mv-measure-end",
           title: measureMode ? t2("measure.endHint") : t2("tool.clear"),
           "aria-label": measureMode ? t2("measure.endHint") : t2("tool.clear"),
-          onClick: () => measureMode ? finishMeasure() : clearAllMeasurements()
+          onClick: () => measureMode ? finishMeasure() : clearAllMeasurements2()
         },
         measureMode ? t2("measure.end") : t2("tool.clear")
       )
     ) : null,
-    h57(ProfileBar, {
+    h58(ProfileBar, {
       key: "profile-bar",
       t: t2,
       analysis,
@@ -44564,26 +45741,10 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       onRedraw: () => profileTool.start({ source: analysis.result?.height_mode, layer: analysis.layerId, samples: analysis.result?.requested_samples }),
       onClear: () => clearAnalysis()
     }),
-    // aria-live: screen readers announce scene feedback without stealing focus.
-    toast ? h57(
-      "div",
-      { key: "toast", className: "mv-toast", role: "status", "aria-live": "polite" },
-      toast.text,
-      toast.detail && h57(
-        "details",
-        { onToggle: (e) => {
-          if (e.currentTarget.open) clearTimeout(toastTimer.current);
-        } },
-        h57("summary", null, t2("draft.details")),
-        h57("span", null, toast.detail)
-      ),
-      toast.retry && h57("button", { type: "button", onClick: () => {
-        setToast("");
-        void toast.retry();
-      } }, t2("btn.retry")),
-      (toast.retry || toast.detail) && h57("button", { type: "button", onClick: () => setToast(""), "aria-label": t2("btn.close") }, "×")
-    ) : null,
-    sceneDraft && sceneDraft.session === sessionId && h57(SceneDraft, {
+    // C5: the keyed toast rows (markup, aria-live and the details-open timer
+    // stop) live in viewer/toast-queue.js.
+    h58(ToastStack, { key: "toasts", toasts, t: t2, dismissToast, stopToastTimer }),
+    sceneDraft && sceneDraft.session === sessionId && h58(SceneDraft, {
       draft: sceneDraft,
       t: t2,
       onClose: () => setSceneDraft(null),
@@ -44593,7 +45754,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       }
     }),
     // v1.8: one surface for adding data, one for per-layer properties.
-    h57(SceneDialogs, {
+    h58(SceneDialogs, {
       key: "scene-dialogs",
       t: t2,
       request: addLayerRequest,
@@ -44626,7 +45787,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }),
     // Shared destructive-action confirmation (focus trap, Esc = cancel).
     confirmDialog,
-    h57(ViewerDialogs, {
+    h58(ViewerDialogs, {
       key: "viewer-dialogs",
       t: t2,
       scan,
@@ -44655,26 +45816,30 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       onAllowAccess: allowPathAccess,
       onDenyAccess: () => settleAccess({ allowed: false, message: t2("access.denied") })
     }),
-    imageryBusy || terrainBusy ? h57("div", { key: "busy", className: "mv-measure mv-glass", style: { bottom: "44px" } }, t2("toast.loadingData")) : null
+    imageryBusy || terrainBusy ? h58(
+      "div",
+      { key: "busy", className: "mv-measure mv-glass", role: "status", "aria-live": "polite", style: { bottom: "44px" } },
+      busy || t2("toast.loadingData")
+    ) : null
   );
 }
 
 // src/client/ui/layout.js
-var h58 = import_react71.default.createElement;
+var h59 = import_react73.default.createElement;
 function ViewerPanel(props) {
   const initialScene = extractInitialSceneParam(props);
-  return h58(ViewerSurface, { t: props.t, sessionId: null, docked: false, initialScene });
+  return h59(ViewerSurface, { t: props.t, sessionId: null, docked: false, initialScene });
 }
 function EarthTabBody(props) {
   const info = typeof props.useTabInfo === "function" ? props.useTabInfo() : null;
   const sessionId = props.sessionId ?? info?.tab?.sessionId ?? info?.sessionId ?? null;
   const initialScene = extractInitialSceneParam(props, info);
-  return h58(ViewerSurface, { t: props.t, sessionId, docked: true, initialScene });
+  return h59(ViewerSurface, { t: props.t, sessionId, docked: true, initialScene });
 }
 
 // src/client/ui/selection-capsule.js
-var import_react72 = __toESM(require("react"), 1);
-var h59 = import_react72.default.createElement;
+var import_react74 = __toESM(require("react"), 1);
+var h60 = import_react74.default.createElement;
 var CAPSULE_STYLE_ID = "dsh-digital-earth-selection-capsule-css";
 var CAPSULE_CSS = `
 .de-sel-capsule-wrap{display:inline-flex;flex-direction:column;vertical-align:middle;max-width:100%;margin:2px 0}
@@ -44716,7 +45881,7 @@ function metricsLabel(t2, data) {
   return parts.join(" · ");
 }
 function SelectionCapsuleNode({ node, raw, t: t2 }) {
-  const [expanded, setExpanded] = import_react72.default.useState(false);
+  const [expanded, setExpanded] = import_react74.default.useState(false);
   const translate2 = typeof t2 === "function" ? t2 : (key) => key;
   const data = node?.data ?? {};
   const metrics = metricsLabel(translate2, data);
@@ -44725,10 +45890,10 @@ function SelectionCapsuleNode({ node, raw, t: t2 }) {
     `${translate2("capsule.meta.approximate")}: ${data.approximate ? "true" : "false"} · ${translate2("capsule.meta.complete")}: ${data.complete ? "true" : "false"} · ${data.height_reference || "ellipsoid"}`
   ];
   if (data.raw_json) detailLines.push(data.raw_json);
-  return h59(
+  return h60(
     "span",
     { className: "de-sel-capsule-wrap" },
-    h59(
+    h60(
       "button",
       {
         type: "button",
@@ -44738,11 +45903,11 @@ function SelectionCapsuleNode({ node, raw, t: t2 }) {
         title: typeof raw === "string" ? raw.slice(0, 240) : translate2("capsule.title"),
         onClick: () => setExpanded((prev) => !prev)
       },
-      h59("span", { className: "de-sel-capsule-badge" }, `${translate2("capsule.title")} · ${kindLabel(translate2, data.kind)}`),
-      metrics ? h59("span", { className: "de-sel-capsule-meta" }, metrics) : null,
-      data.approximate ? h59("span", { className: "de-sel-capsule-approx" }, translate2("capsule.approximate")) : null
+      h60("span", { className: "de-sel-capsule-badge" }, `${translate2("capsule.title")} · ${kindLabel(translate2, data.kind)}`),
+      metrics ? h60("span", { className: "de-sel-capsule-meta" }, metrics) : null,
+      data.approximate ? h60("span", { className: "de-sel-capsule-approx" }, translate2("capsule.approximate")) : null
     ),
-    expanded ? h59(
+    expanded ? h60(
       "span",
       { className: "de-sel-capsule-detail", role: "region", "aria-label": translate2("capsule.details") },
       detailLines.join("\n")
@@ -44751,7 +45916,7 @@ function SelectionCapsuleNode({ node, raw, t: t2 }) {
 }
 
 // src/client/plugin.js
-var h60 = import_react73.default.createElement;
+var h61 = import_react75.default.createElement;
 var plugin = {
   inject: ["slots", "uiWorkspace", "locale", "theme"],
   apply(ctx) {
@@ -44816,7 +45981,7 @@ var plugin = {
       "conversation.session.header.utilities",
       () => ctx.slots.register(
         { name: "conversation.session.header.utilities", id: "digital-earth-open", order: -1, locale: NS },
-        (props) => h60(HeaderButton, { ...props, onOpen: openEarthPanel })
+        (props) => h61(HeaderButton, { ...props, onOpen: openEarthPanel })
       )
     );
     ctx.inject(["betterSidebar"], (betterScope) => {
@@ -44827,7 +45992,7 @@ var plugin = {
           id: "dsh-digital-earth",
           title: () => translate2("panel.title"),
           description: () => translate2("panel.description"),
-          icon: (size) => h60(ViewerIcon, { size }),
+          icon: (size) => h61(ViewerIcon, { size }),
           order: 15,
           // One Digital Earth pane per session: clicking the start-page card
           // again should focus the existing tab, never stack duplicates.
@@ -44835,7 +46000,7 @@ var plugin = {
           component: (tabProps = {}) => {
             const tabScope = tabProps?.scope;
             const initialScene = extractInitialSceneParam(tabProps, tabScope);
-            return h60(EarthTabBody, { t: translate2, sessionId: tabScope?.sessionId ?? null, initialScene });
+            return h61(EarthTabBody, { t: translate2, sessionId: tabScope?.sessionId ?? null, initialScene });
           }
         }),
         "dsh-digital-earth: better-sidebar tab"

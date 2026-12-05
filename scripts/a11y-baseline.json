@@ -1,21 +1,15 @@
 {
-  "generatedAt": "2026-12-05T18:42:44.978Z",
+  "generatedAt": "2026-12-05T19:43:03.956Z",
   "counts": {
-    "modals": 2,
-    "menuChildren": 8
+    "modals": 0,
+    "menuChildren": 5
   },
-  "modals": [
-    "modal:src/client/ui/dialogs.js:{ ref: dialogRef, className: 'mv-dialog mv-health', role: 'dialog', 'aria-modal': true }",
-    "modal:src/client/ui/dialogs.js:{ ref: dialogRef, className: 'mv-dialog', role: 'dialog', 'aria-modal': true }"
-  ],
+  "modals": [],
   "menuChildren": [
     "menu:src/client/ui/data-menu.js:{ key: 'recent-label', className: 'mv-menu-section' }",
     "menu:src/client/ui/layer-row.js:{ key: item.key ?? `sep-${index}`, className: 'mv-sep' }",
     "menu:src/client/ui/toolbar-output.js:{ key: 'sep2', className: 'mv-sep', style: MENU_SEP }",
     "menu:src/client/ui/toolbar-view.js:{ key: 'chrome-sep', className: 'mv-sep', style: MENU_SEP }",
-    "menu:src/client/ui/toolbar-view.js:{ key: 'sep', className: 'mv-sep', style: MENU_SEP }",
-    "menu:src/client/ui/topbar.js:{ key: 'manage-section', className: 'mv-menu-section' }",
-    "menu:src/client/ui/topbar.js:{ key: 'output-section', className: 'mv-menu-section' }",
-    "menu:src/client/ui/topbar.js:{ key: 'view-section', className: 'mv-menu-section' }"
+    "menu:src/client/ui/toolbar-view.js:{ key: 'sep', className: 'mv-sep', style: MENU_SEP }"
   ]
 }

@@ -36,6 +36,11 @@ const DYNAMIC_KEY_TABLES = {
   'selection.hitKind.': ['map_location', 'tile_feature', 'tileset', 'entity', 'scene'],
   // scene/vector-renderer.js:271 — geometry.type with 'Multi' stripped.
   'vector.geometry.': ['Point', 'LineString', 'Polygon'],
+  // ui/dialogs.js:186 SETTINGS_TABS — tab id -> label key, resolved with t(key).
+  // E5 turned the settings header into a real tablist, so the labels now come from a
+  // table instead of four inline t('settings.tab.*') calls; the closed value set below
+  // keeps a typo or a new tab id from rendering a raw key.
+  'settings.tab.': ['resources', 'places', 'appearance', 'about', 'imagery', 'terrain'],
 }
 
 const DYNAMIC_PREFIXES = [

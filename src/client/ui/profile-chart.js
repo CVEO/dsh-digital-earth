@@ -9,6 +9,7 @@ import React from 'react'
 import { formatDistance, formatHeight } from '../format.js'
 import { nearestProfileIndex, profileCsv, profileSvg } from '../analysis/profile-metrics.js'
 import { downloadText } from '../scene/download.js'
+import { useDialogA11y } from './use-dialog-a11y.js'
 
 const h = React.createElement
 
@@ -24,23 +25,11 @@ export const profileChartLabels = (t) => ({
 
 /** Full-size profile preview; the card keeps a thumbnail that opens this. */
 export function ProfileChartDialog({ metrics, t, onClose }) {
-  const dialogRef = React.useRef(null)
-  React.useEffect(() => {
-    const previous = document.activeElement
-    dialogRef.current?.focus()
-    const onKey = (event) => {
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose() }
-      if (event.key === 'Tab') {
-        const buttons = [...(dialogRef.current?.querySelectorAll('button:not([disabled]),[href],input,select,textarea,[tabindex="0"]') ?? [])]
-        const first = buttons[0], last = buttons.at(-1)
-        if (!first) { event.preventDefault(); return }
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) { event.preventDefault(); last.focus() }
-        else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialogRef.current)) { event.preventDefault(); first.focus() }
-      }
-    }
-    document.addEventListener('keydown', onKey, true)
-    return () => { document.removeEventListener('keydown', onKey, true); if (previous?.isConnected) previous.focus() }
-  }, [])
+  // P0-8: this dialog no longer hand-rolls a focus trap. It used to carry its own
+  // keydown handler (Escape + a Tab wrap that only fired on the exact first/last
+  // button, so a dialog holding an <img> let focus walk out). The shared modal
+  // contract now owns initial focus, the wrap, Escape and focus restore.
+  const dialogRef = useDialogA11y({ open: true, onEscape: onClose })
 
   const svg = profileSvg(metrics, profileChartLabels(t))
   const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
@@ -145,15 +134,41 @@ export function AnalysisProfileChart({ points, t, hoverIndex = null, onHover }) 
   const onPointerLeave = () => {
     if (typeof onHover === 'function') onHover(null)
   }
-  return h(
+  // E6: the readout used to be pointer-only. The chart is now a tab stop with a
+  // keyboard path (Arrow = one sample, Shift+Arrow = five, Home/End = the ends)
+  // and the same handler serves a touch drag or tap, so a touch device gets the
+  // readout without a hover.
+  const onKeyDown = (event) => {
+    if (typeof onHover !== 'function' || points.length === 0) return
+    const step = event.shiftKey ? 5 : 1
+    const at = Number.isInteger(hoverIndex) && hoverIndex >= 0 ? hoverIndex : -1
+    let next = -1
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next = at < 0 ? 0 : Math.min(points.length - 1, at + step)
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = at < 0 ? 0 : Math.max(0, at - step)
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = points.length - 1
+    else if (event.key === 'Escape') {
+      event.preventDefault()
+      onHover(null)
+      return
+    }
+    if (next < 0) return
+    event.preventDefault()
+    onHover(next)
+  }
+  const readout = hoverValid ? `${formatDistance(hoverDistance)} · ${formatHeight(hoverPoint.height_m)}` : ''
+  const chart = h(
     'svg',
     {
       className: 'chart',
       viewBox: `0 0 ${width} ${height}`,
       role: 'img',
       'aria-label': t('analysis.chart'),
+      tabIndex: 0,
       onPointerMove,
+      onPointerDown: onPointerMove,
       onPointerLeave,
+      onKeyDown,
     },
     h('line', { x1: padX, y1: midY, x2: width - padX, y2: midY, stroke: 'var(--mv-line)', strokeDasharray: '2 3' }),
     h('line', { x1: padX, y1: floorY, x2: width - padX, y2: floorY, stroke: 'var(--mv-line)' }),
@@ -205,5 +220,13 @@ export function AnalysisProfileChart({ points, t, hoverIndex = null, onHover }) 
           ),
         )
       : null,
+  )
+  // role="img" means the drawn hover text is not announced on its own; this
+  // polite live region carries the same numbers for screen-reader users.
+  return h(
+    React.Fragment,
+    null,
+    chart,
+    h('span', { className: 'mv-sr-only', role: 'status', 'aria-live': 'polite' }, readout),
   )
 }

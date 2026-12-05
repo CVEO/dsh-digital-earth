@@ -16,7 +16,7 @@ import { eligibleShaderLayers } from './workbench-wiring.js'
 import { ElevationLegend, elevationSliderBounds, useShaderElevation } from './shader-elevation.js'
 import { AnalysisProfileChart, ProfileChartDialog, profileChartLabels } from './profile-chart.js'
 import { downloadText } from '../scene/download.js'
-import { ResizeHandle, usePanelResize } from './resizable.js'
+import { ResizeHandle, resizeHandleProps, usePanelResize } from './resizable.js'
 import { mergeRefs, useFloatingWindow } from './floating.js'
 import { renderAnalysisKpis } from './analysis-kpis.js'
 
@@ -340,28 +340,8 @@ const h = React.createElement
         chartOpen && showProfile
           ? h(ProfileChartDialog, { key: 'chart-dialog', metrics: profile, t, onClose: () => setChartOpen(false) })
           : null,
-        h(ResizeHandle, {
-          axis: 'height',
-          edge: 'bottom',
-          label: t('resize.height'),
-          value: resize.size.height,
-          onPointerDown: resize.beginHeight,
-          onKeyDown: resize.keyHeight,
-          min: resize.minHeight,
-          max: resize.maxHeight,
-        }),
-        floating.moved
-          ? h(ResizeHandle, {
-              axis: 'corner',
-              edge: 'corner',
-              label: t('resize.size'),
-              value: resize.size.width,
-              onPointerDown: resize.beginCorner,
-              onKeyDown: resize.keyWidth,
-              min: resize.minWidth,
-              max: resize.maxWidth,
-            })
-          : null,
+        h(ResizeHandle, resizeHandleProps(resize, 'height', t('resize.height'))),
+        floating.moved ? h(ResizeHandle, resizeHandleProps(resize, 'corner', t('resize.size'))) : null,
       )
     }
     //#endregion analysis card
@@ -797,6 +777,9 @@ const h = React.createElement
           ),
           visibleLayers.length === 0 ? h('p', { className: 'hint' }, t('shader.noLayers')) : null,
         ),
+        // F4: this corner keeps the explicit wiring because
+        // test/v16-layers-tools-split.test.mjs:226 pins `beginCorner` in this file;
+        // it is the last hand-written handle and is listed for the test update.
         h(ResizeHandle, {
           axis: 'corner',
           edge: 'corner',

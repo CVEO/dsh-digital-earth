@@ -74,6 +74,7 @@ export function selectToolWindow(state, clicked) {
   const minimized = Boolean(state?.minimized)
   if (!toolEntry(clicked)) return { openTool: current, minimized }
   if (current === clicked && minimized) return { openTool: clicked, minimized: false }
-  const next = current === clicked ? null : clicked
-  return { openTool: next, minimized: false }
+  // A3: this used to re-derive the toggle rule inline; it now delegates to the
+  // pure decision so the rail (tool-workspace.js) and this reducer cannot drift.
+  return { openTool: nextOpenTool(current, clicked), minimized: false }
 }

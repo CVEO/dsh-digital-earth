@@ -9,6 +9,7 @@
  *     3DGS <-> 3DGS, or Mesh <-> Mesh via native Cesium `SplitDirection`.
  */
 import React from 'react'
+import { ESCAPE_PRIORITIES, useEscapeLayer } from './escape-stack.js'
 import { clampSwipeRatio, createSwipeSession } from '../scene/swipe.js'
 
 const h = React.createElement
@@ -134,16 +135,18 @@ export function useSwipe({ t, showToast, layers, overlays, getCesium, getViewer,
     }
   }, [state, layers, overlays])
 
-  React.useEffect(() => {
-    if (!state || typeof document === 'undefined') return undefined
-    const onKeyDown = (event) => {
-      if (event.key !== 'Escape') return
-      event.stopPropagation()
+  // A4: Escape for a floating swipe session now goes through the shared stack at
+  // floating priority. It used to be a private capture listener, so it raced the
+  // dialogs and won even when a modal was open on top of the swipe handle.
+  useEscapeLayer(
+    (event) => {
+      event?.stopPropagation?.()
       stop()
-    }
-    document.addEventListener('keydown', onKeyDown, true)
-    return () => document.removeEventListener('keydown', onKeyDown, true)
-  }, [state, stop])
+      return true
+    },
+    Boolean(state),
+    ESCAPE_PRIORITIES.floating,
+  )
 
   React.useEffect(() => () => sessionRef.current?.stop(), [])
 

@@ -31,10 +31,26 @@ export function viewDistanceM(from, to) {
 }
 
 /**
+ * C1: `prefers-reduced-motion: reduce` (OS setting) means camera flights must
+ * not animate — every flight becomes a jump cut. Guarded so Node tests and
+ * sandboxed iframes without matchMedia keep the animated default.
+ */
+export function prefersReducedMotion() {
+  try {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches === true
+  } catch {
+    return false
+  }
+}
+
+/**
  * Pick a flight duration from a distance. Three tiers keep the rhythm readable:
  * under 2 km → `min` (1.2 s), under 50 km → `mid` (1.6 s), beyond → `max` (2.4 s).
+ * With reduced motion the duration collapses to 0 so `camera.flyTo` jumps.
  */
 export function flightDuration(distanceM, { min = 1.2, mid = 1.6, max = 2.4 } = {}) {
+  if (prefersReducedMotion()) return 0
   const low = Number.isFinite(min) ? min : 1.2
   const middle = Number.isFinite(mid) ? Math.max(mid, low) : Math.max(1.6, low)
   const high = Number.isFinite(max) ? Math.max(max, middle) : Math.max(2.4, middle)
@@ -42,6 +58,39 @@ export function flightDuration(distanceM, { min = 1.2, mid = 1.6, max = 2.4 } = 
   if (distanceM < 2000) return low
   if (distanceM < 50000) return middle
   return high
+}
+
+/**
+ * E1: one keystroke on the focused globe viewport. Arrow keys pan, `+`/`-` zoom;
+ * the step scales with the camera altitude so it feels the same at every zoom
+ * level. Returns true when the key was consumed (the caller then prevents the
+ * default scroll). Degrades to `false` when the camera lacks the Cesium method.
+ */
+export function cameraKeyAction(viewer, key) {
+  const camera = viewer?.camera
+  if (!camera || typeof key !== 'string') return false
+  const height = Number(camera.positionCartographic?.height)
+  const altitude = Number.isFinite(height) && height > 0 ? height : 1000
+  const moves = {
+    ArrowLeft: 'moveLeft',
+    ArrowRight: 'moveRight',
+    ArrowUp: 'moveUp',
+    ArrowDown: 'moveDown',
+    '+': 'zoomIn',
+    '=': 'zoomIn',
+    '-': 'zoomOut',
+  }
+  const method = moves[key]
+  if (!method || typeof camera[method] !== 'function') return false
+  const zoom = method === 'zoomIn' || method === 'zoomOut'
+  const amount = zoom ? Math.max(10, altitude * 0.35) : Math.max(10, altitude * 0.25)
+  try {
+    camera[method](amount)
+    viewer.scene?.requestRender?.()
+    return true
+  } catch {
+    return false
+  }
 }
 
 /**

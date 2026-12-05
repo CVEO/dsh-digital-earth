@@ -18,10 +18,41 @@ const PLAYBACK_SPEEDS = [
   { label: '2×', ms: 500 },
 ]
 
+// C7 (audit 2026-12-06): an autoplay interval keeps firing in a hidden document
+// (browsers only clamp it to ~1 Hz), so the user came back to a frame they never
+// chose. Playback now stops while `document.hidden`, and because the selected
+// frame lives in state / `currentRef`, resuming continues from that exact frame
+// instead of jumping. Playback is also gated on a frame list that can actually
+// advance, so a 0/1-frame source never starts a timer.
+export function rasterPlaybackRunning({ playing, hidden, disabled, frameCount }) {
+  return playing === true && hidden !== true && disabled !== true && (Number(frameCount) || 0) >= 2
+}
+
+/** Next frame in the loop, wrapping; safe for index 0 / non-numeric input. */
+export function nextRasterFrameIndex(index, total) {
+  const count = Math.max(1, Math.round(Number(total) || 0))
+  const base = ((Math.round(Number(index) || 0) % count) + count) % count
+  return (base + 1) % count
+}
+
+/** `document.hidden`, declared before paint and kept in sync; safe without a DOM. */
+function useDocumentHidden() {
+  const [hidden, setHidden] = React.useState(false)
+  React.useEffect(() => {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return undefined
+    const sync = () => setHidden(document.visibilityState === 'hidden')
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [])
+  return hidden
+}
+
 export function RasterTimeline({ t, source, frameIndex = 0, disabled = false, onSelectFrame }) {
   const frames = React.useMemo(() => resolveSourceFrames(source), [source])
   const [playing, setPlaying] = React.useState(false)
   const [speedIdx, setSpeedIdx] = React.useState(1)
+  const hidden = useDocumentHidden()
   const current = clampFrameIndex(frameIndex, frames)
   const currentRef = React.useRef(current)
   currentRef.current = current
@@ -34,14 +65,13 @@ export function RasterTimeline({ t, source, frameIndex = 0, disabled = false, on
   }, [disabled, frames.length, playing])
 
   React.useEffect(() => {
-    if (!playing || disabled || frames.length < 2) return undefined
+    if (!rasterPlaybackRunning({ playing, hidden, disabled, frameCount: frames.length })) return undefined
     const intervalMs = PLAYBACK_SPEEDS[speedIdx]?.ms ?? 1000
     const timer = setInterval(() => {
-      const next = (currentRef.current + 1) % frames.length
-      selectRef.current?.(source.id, next)
+      selectRef.current?.(source.id, nextRasterFrameIndex(currentRef.current, frames.length))
     }, intervalMs)
     return () => clearInterval(timer)
-  }, [playing, disabled, frames.length, speedIdx, source?.id])
+  }, [playing, hidden, disabled, frames.length, speedIdx, source?.id])
 
   if (frames.length < 2) return null
 

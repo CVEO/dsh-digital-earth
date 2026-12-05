@@ -23,7 +23,7 @@
  */
 import React from 'react'
 
-import { ResizeHandle, usePanelResize } from './resizable.js'
+import { ResizeHandle, resizeHandleProps, usePanelResize } from './resizable.js'
 import { useEscapeLayer } from './escape-stack.js'
 
 const h = React.createElement
@@ -49,10 +49,12 @@ export function PanelRail({
   onWidth,
   ariaLabel = null,
 }) {
-  // The pre-fix clamp pinned every saved width to the 280px minimum, so a stored
-  // 280 is not a user choice; start from the panel-state width instead.
+  // A11: `panel-state.js` (`mv.ui.v2`) is the ONE width truth. This file used to
+  // keep a second copy in `mv.panel-sizes.v1` under 'right-stack-2', so the two
+  // could disagree after a reload. It now reports the drag through `onWidth` and
+  // persists nothing itself; the saved width comes back in as the `width` prop.
   const resize = usePanelResize({
-    storageKey: 'right-stack-2',
+    storageKey: null,
     initialWidth: width >= 300 ? width : 300,
     minWidth: 280,
     maxWidth: 720,
@@ -114,16 +116,7 @@ export function PanelRail({
     },
     collapsed
       ? null
-      : h(ResizeHandle, {
-          axis: 'width',
-          edge: 'left',
-          label: t('resize.width'),
-          value: resize.size.width,
-          onPointerDown: resize.beginWidth,
-          onKeyDown: resize.keyWidth,
-          min: resize.minWidth,
-          max: resize.maxWidth,
-        }),
+      : h(ResizeHandle, resizeHandleProps(resize, 'width', t('resize.width'))),
     h(
       'div',
       { className: 'mv-dock-body' },

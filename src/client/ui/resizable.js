@@ -91,7 +91,11 @@ export function usePanelResize({
   minHeight = 140,
   maxHeight = 720,
 } = {}) {
-  const stored = React.useMemo(() => readPanelSizes()[storageKey] ?? {}, [storageKey])
+  // A11: a panel whose width is owned by the panel kernel passes no storageKey at
+  // all. It still resizes for this mount, it just never writes a second width
+  // truth next to `mv.ui.v2`.
+  const persistKey = typeof storageKey === 'string' && storageKey ? storageKey : null
+  const stored = React.useMemo(() => (persistKey ? readPanelSizes()[persistKey] ?? {} : {}), [persistKey])
   const initial = React.useMemo(() => {
     const bounds = viewportBounds(maxWidth, maxHeight)
     return {
@@ -126,14 +130,27 @@ export function usePanelResize({
 
   const finish = React.useCallback(() => {
     const current = sizeRef.current
-    if (Number.isFinite(current.width) || Number.isFinite(current.height)) savePanelSize(storageKey, current)
-  }, [storageKey])
+    if (!persistKey) return
+    if (Number.isFinite(current.width) || Number.isFinite(current.height)) savePanelSize(persistKey, current)
+  }, [persistKey])
+
+  // A15: the drag listeners and the body cursor live on `window`/`document.body`,
+  // so a panel unmounted mid-drag (tool switched, dock collapsed) used to leave
+  // both behind: a stuck `ew-resize` cursor and a leaked pointermove listener.
+  const dragCleanupRef = React.useRef(null)
+  React.useEffect(() => () => {
+    dragCleanupRef.current?.()
+    dragCleanupRef.current = null
+  }, [])
 
   const start = React.useCallback(
     (axis) => (event) => {
       if (event?.button !== 0 || !event?.clientX) return
       event.preventDefault()
       event.stopPropagation()
+      // A second pointerdown while a drag is running must not stack a second set
+      // of listeners.
+      dragCleanupRef.current?.()
       const element = ref.current
       const rect = element?.getBoundingClientRect?.()
       const startX = event.clientX
@@ -166,8 +183,10 @@ export function usePanelResize({
         window.removeEventListener('pointercancel', stop)
         document.body.style.cursor = previousCursor
         document.body.style.userSelect = previousSelect
+        dragCleanupRef.current = null
         finish()
       }
+      dragCleanupRef.current = stop
       window.addEventListener('pointermove', move)
       window.addEventListener('pointerup', stop)
       window.addEventListener('pointercancel', stop)
@@ -198,9 +217,9 @@ export function usePanelResize({
       event.stopPropagation()
       sizeRef.current = next
       setSize(next)
-      savePanelSize(storageKey, next)
+      if (persistKey) savePanelSize(persistKey, next)
     },
-    [maxHeight, maxWidth, minHeight, minWidth, storageKey],
+    [maxHeight, maxWidth, minHeight, minWidth, persistKey],
   )
 
   const style = {
@@ -238,4 +257,53 @@ export function ResizeHandle({ axis = 'width', edge = 'left', label, value, min,
     onPointerDown,
     onKeyDown,
   })
+}
+
+/**
+ * Prop bundle for one handle wired to a `usePanelResize` result (F4).
+ *
+ * The four in-dock panels used to repeat the same eight props by hand, and the
+ * copies had already drifted. One factory keeps `axis`/`edge`/value/limit/handler
+ * consistent, so a handle cannot read the width while dragging the height.
+ *
+ * @param {object} resize  return value of `usePanelResize`
+ * @param {'width'|'height'|'corner'} kind
+ * @param {string} label   translated accessible label
+ * @param {string} [edge]  override for the CSS edge class
+ */
+export function resizeHandleProps(resize, kind = 'height', label = '', edge = null) {
+  if (kind === 'width') {
+    return {
+      axis: 'width',
+      edge: edge ?? 'left',
+      label,
+      value: resize.size?.width,
+      onPointerDown: resize.beginWidth,
+      onKeyDown: resize.keyWidth,
+      min: resize.minWidth,
+      max: resize.maxWidth,
+    }
+  }
+  if (kind === 'corner') {
+    return {
+      axis: 'corner',
+      edge: edge ?? 'corner',
+      label,
+      value: resize.size?.width,
+      onPointerDown: resize.beginCorner,
+      onKeyDown: resize.keyWidth,
+      min: resize.minWidth,
+      max: resize.maxWidth,
+    }
+  }
+  return {
+    axis: 'height',
+    edge: edge ?? 'bottom',
+    label,
+    value: resize.size?.height,
+    onPointerDown: resize.beginHeight,
+    onKeyDown: resize.keyHeight,
+    min: resize.minHeight,
+    max: resize.maxHeight,
+  }
 }

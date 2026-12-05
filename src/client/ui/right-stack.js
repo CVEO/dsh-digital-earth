@@ -27,6 +27,10 @@ import {
 
 const h = React.createElement
 
+// A12 (downgraded): the empty 「结果」 destination is intentional product UX
+// ("还没有结果" + how to start one), pinned by test/v16-batch17-phase1-ui.test.mjs
+// and test/v162-right-dock.test.mjs. `hasResult` therefore still selects between
+// the card and this hint, and pruning the tab stays an explicit caller choice.
 function ResultEmpty({ t }) {
   return h(
     'div',
@@ -71,7 +75,11 @@ export function RightStack({
   const activeToolId = windowIds.length ? windowIds[windowIds.length - 1] : null
   const hasResult = Boolean(analysis?.result)
   const hasObject = Boolean(objectPanel?.key)
-  const available = visiblePanelTabs({ hasResult, hasObject }).filter((id) => {
+  // A12: `hasResult` is deliberately NOT forwarded — the empty 结果 destination
+  // with its "how to start" hint is intended UX (pinned by v16/v162 tests), and
+  // pruning it needs a product decision, not a code cleanup. The kernel accepts
+  // `hasResult: false` for callers that do want the rail without the empty tab.
+  const available = visiblePanelTabs({ hasObject }).filter((id) => {
     if (id === 'layers') return Boolean(showLayers)
     if (id === 'tools') return Boolean(showTools || activeToolId)
     if (id === 'places') return Boolean(placesPanel)
@@ -135,19 +143,19 @@ export function RightStack({
 
   // Toolbar domain buttons toggle the destination (re-clicking collapses),
   // whereas programmatic shortcuts pass mode='activate' so they always open.
-  const pendingRequestRef = React.useRef(null)
   React.useEffect(() => {
-    if (!dockRequest?.kind) return
-    pendingRequestRef.current = ['layers', 'tools', 'places', 'result', 'object'].includes(dockRequest.kind)
-      ? { tabId: dockRequest.kind, mode: dockRequest.mode === 'activate' ? 'activate' : 'toggle' }
-      : null
-  }, [dockRequest?.seq, dockRequest?.kind, dockRequest?.mode])
-  React.useEffect(() => {
-    const req = pendingRequestRef.current
-    if (!req) return
-    if (!available.includes(req.tabId)) return
-    pendingRequestRef.current = null
-    dispatch({ type: req.mode, tabId: req.tabId })
+    const kind = dockRequest?.kind
+    if (!kind) return
+    if (!['layers', 'tools', 'places', 'result', 'object'].includes(kind)) return
+    // A14: a request for a pruned destination (no result yet, no object yet) used
+    // to be parked until the tab appeared — for 「结果」 that could be never, and
+    // the click then vanished without feedback. Announce it instead.
+    if (!available.includes(kind)) {
+      dispatch({ type: 'notify', tabId: kind })
+      return
+    }
+    dispatch({ type: dockRequest.mode === 'activate' ? 'activate' : 'toggle', tabId: kind })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dockRequest?.seq, availableSignature])
 
   if (!available.length) return null
@@ -196,6 +204,8 @@ export function RightStack({
             docked,
             ...(toolsPanel ?? {}),
             embedded: true,
+            // A8: the index ✕ is now a real collapse, persisted by the kernel.
+            onCollapse: () => dispatch({ type: 'collapse' }),
             onSelectTool: (toolId) => {
               onShowToolIndex?.(false)
               onSelectTool?.(toolId)
