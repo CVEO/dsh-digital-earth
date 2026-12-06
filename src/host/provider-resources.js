@@ -43,7 +43,7 @@ function createUpstream(fetchConnection, fetchImpl) {
       throw fail(response.status, scope ? 'ion_asset_forbidden' : 'ion_token_invalid')
     }
     await response.body?.cancel()
-    throw fail(response.status === 404 ? 404 : 502, 'upstream')
+    throw fail([401, 403, 404, 429].includes(response.status) ? response.status : 502, 'upstream')
   }
 }
 
@@ -95,7 +95,7 @@ export function createProviderResourceHandler({ lookup, streamRemoteBody, fetchI
       const contentRange = response.headers.get('content-range')
       res.writeHead(response.status, {
         'content-type': response.headers.get('content-type') || 'application/octet-stream',
-        'cache-control': 'private, max-age=60',
+        'cache-control': response.headers.get('cache-control')?.match(/(?:no-store|no-cache|must-revalidate|max-age=\d+)/gi)?.reduce((value, directive) => value + ', ' + directive, 'private') || 'private, no-store',
         ...(contentRange && { 'content-range': contentRange }),
       })
       streamRemoteBody(Readable.fromWeb(response.body), req, res, { controller, timer })
@@ -149,6 +149,7 @@ export function createProviderResourceHandler({ lookup, streamRemoteBody, fetchI
       res.once('finish', release)
       const path = parts.join('/')
       if (provider.type === 'map' || provider.type === 'tianditu') {
+        if (provider.type === 'tianditu' && !provider.key) throw fail(401, 'provider_key_missing')
         const proxied = !!provider.key || provider.proxy !== 'direct'
         if (path === 'policy') return sendJson(res, 200, { proxied })
         if (!path.startsWith('map/') || !proxied) throw fail(404, 'resource')
@@ -166,7 +167,6 @@ export function createProviderResourceHandler({ lookup, streamRemoteBody, fetchI
           }
         }
         if (provider.type === 'tianditu') {
-          if (!provider.key) throw fail(401, 'provider_key_missing')
           target.searchParams.set('tk', provider.key)
         }
         return await stream(provider, target, '', req, res)

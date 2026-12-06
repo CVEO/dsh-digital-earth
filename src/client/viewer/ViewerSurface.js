@@ -3,7 +3,9 @@ import { createCatalogWriter, saveMapSettings, surfaceSelection, withSurface } f
 import { registerContentSources } from '../scene/content-use.js'
 import { watchViewerConnections } from '../scene/refresh-connections.js'
 import { useSurfaceEffects } from '../ui/use-surface-effects.js'
-import { applyTone } from '../scene/imagery-tone.js'
+import { createImagerySwitch } from '../scene/apply-imagery.js'
+import { trackMapCredits } from '../scene/map-credits.js'
+import { MapSetupHint } from '../ui/map-setup.js'
 import { serializeScene } from '../scene/serialize-scene.js'
 import { terrainEffectCommand, terrainEffectSupported } from '../shader/terrain-effect.js'
 /**
@@ -26,7 +28,7 @@ import { service } from '../runtime.js'
 import { normalizeSceneSnapshot, readSceneSnapshot, writeSceneSnapshot } from '../scene-store.js'
 import { createOverlayLayers } from '../scene/overlay-layers.js'
 import { createRasterFrameController } from '../scene/raster-frame-controller.js'
-import { resolveFrameSource } from '../scene/raster-time.js'
+import { OFFLINE_ID } from '../../shared/map-sources.js'
 import { createLayerKindProbe } from '../scene/layer-kind.js'
 import { flyToBookmark } from '../scene/bookmarks.js'
 import { flyToCartographic, frameAllLayers, frameLoadedTileset } from '../scene/frame.js'
@@ -35,7 +37,8 @@ import { isGlobalTilesetLayer, syncGlobeVisibilityForGlobalTilesets } from '../s
 import { buildBuildingAskSelection, downloadBuildingGeoJson } from '../scene/building-export.js'
 import { tilesetGeorefIssue } from '../scene/georef-check.js'
 import { flightDuration, motionDuration } from '../scene/motion.js'
-import { openIonLayer } from '../scene/ion-layer.js'
+import { ION_WORLD_TERRAIN } from '../../shared/ion-presets.js'
+import { openIonLayer, openIonTerrain } from '../scene/ion-layer.js'
 import { SceneDraft } from '../ui/scene-draft.js'
 import { createAskAgent } from '../scene/ask-agent.js'
 import { createCaptureService } from '../scene/capture.js'
@@ -360,7 +363,10 @@ const TOOL_WINDOW_OF_MODE = {
 
       const persistCatalog = React.useMemo(() => createCatalogWriter({
         base: baseCatalogRef, scene: sourcesRef, setScene: setSources,
-        persist: config => persistSources(metaRef.current, config),
+        persist: config => {
+          if (baseCatalogRef.current?.unavailable) throw new Error(t('map.reloadCatalog'))
+          return persistSources(metaRef.current, config)
+        },
         onError: error => showToast(t('toast.saveFailed', { message: message(error) })),
       }), [])
       const commitSources = (next, notify, defaults) =>
@@ -492,7 +498,7 @@ const TOOL_WINDOW_OF_MODE = {
         const Cesium = cesiumRef.current
         const viewer = viewerRef.current
         if (!Cesium || !viewer) throw new Error(t('agent.notReady'))
-        const label = name || decodeURIComponent(url.split('/').filter(Boolean).slice(-2).join('/'))
+        const label = name || decodeURIComponent(redactUrl(url).split('/').filter(Boolean).slice(-2).join('/'))
         // The tier decides the photogrammetry LOD; both direct & proxy use it
         // (`enableDebugWireframe` is added in tileset-diagnostics for wireframe mode).
         const tilesetOptions = buildTilesetLoadOptions({
@@ -553,7 +559,9 @@ const TOOL_WINDOW_OF_MODE = {
       }
 
       const ionRequests = React.useRef(new Map())
-      const openIon = asset => openIonLayer(asset, layersRef.current, ionRequests.current, loadTileset, setLayerVisible)
+      const openIon = asset => asset.assetId === ION_WORLD_TERRAIN.id
+        ? openIonTerrain(asset, sourcesRef, commitSources, updateSettings, applyTerrain)
+        : openIonLayer(asset, layersRef.current, ionRequests.current, loadTileset, setLayerVisible)
 
       async function addTileset(url, name, source = null) {
         try {
@@ -606,61 +614,9 @@ const TOOL_WINDOW_OF_MODE = {
       const terrainSeqRef = React.useRef(0)
       const imageryErrorUnsubRef = React.useRef(null)
 
-      async function applyImagery(id, notify, frameIndex) {
-        const Cesium = cesiumRef.current
-        const viewer = viewerRef.current
-        if (!Cesium || !viewer) return { ok: false, error: t('agent.notReady') }
-        const config = sourcesRef.current
-        const rawSource = config?.imagery.find((item) => item.id === id) ?? null
-        const activeFrame = frameIndex !== undefined ? frameIndex : (rasterFramesRef.current[id] ?? 0)
-        const source = rawSource ? resolveFrameSource(rawSource, activeFrame) : null
-        const seq = (imagerySeqRef.current += 1)
-        setImageryBusy(true)
-        try {
-          const provider = source ? await net.withNetworkTimeout(imageryProvider(Cesium, source)) : null
-          if (seq !== imagerySeqRef.current) return { ok: false, stale: true }
-          try {
-            imageryErrorUnsubRef.current?.()
-          } catch {
-            /* previous provider may already be disposed */
-          }
-          imageryErrorUnsubRef.current = null
-          if (imageryRef.current) {
-            viewer.scene.imageryLayers.remove(imageryRef.current, true)
-            imageryRef.current = null
-          }
-          if (source && provider) {
-            // Index 0: the basemap is always the BOTTOM imagery layer, so switching
-            // it never covers the L3 raster overlays stacked above it.
-            imageryRef.current = viewer.scene.imageryLayers.addImageryProvider(provider, 0)
-            applyTone(imageryRef.current, toneRef.current)
-            let tileFailures = 0
-            let tileWarned = false
-            const removeError = typeof provider.errorEvent?.addEventListener === 'function'
-              ? provider.errorEvent.addEventListener(() => {
-                  if (seq !== imagerySeqRef.current) return
-                  tileFailures += 1
-                  if (tileFailures >= 3 && !tileWarned) {
-                    tileWarned = true
-                    showToast(t('toast.basemapTilesWarn', { name: source.name }))
-                  }
-                })
-              : null
-            if (typeof removeError === 'function') imageryErrorUnsubRef.current = removeError
-            if (notify) showToast(t('toast.basemap', { name: source.name }))
-          } else if (notify) {
-            showToast(t('toast.basemapNone'))
-          }
-          viewer.scene.requestRender?.()
-          return { ok: true, source }
-        } catch (error) {
-          if (seq !== imagerySeqRef.current) return { ok: false, stale: true }
-          showToast(t('toast.basemapFailed', { message: message(error) }))
-          return { ok: false, error: message(error) }
-        } finally {
-          if (seq === imagerySeqRef.current) setImageryBusy(false)
-        }
-      }
+      const labelRef = React.useRef(null)
+      const [mapIssue, setMapIssue] = React.useState(null)
+      const applyImagery = createImagerySwitch({ cesiumRef, viewerRef, sourcesRef, rasterFramesRef, imageryRef, getTone: () => toneRef.current, net, setImageryBusy, showToast, t, imagerySeqRef, imageryErrorUnsubRef, labelRef, setMapIssue })
 
       async function applyTerrain(id, notify) {
         const Cesium = cesiumRef.current
@@ -1854,14 +1810,20 @@ const TOOL_WINDOW_OF_MODE = {
             metaRef.current = meta
             setMeta(meta)
             const [Cesium, catalog] = await Promise.all([loadCesium(), loadSources(meta)])
-            const bootTerrain = catalog.config.terrain?.find((item) => item.id === catalog.config.settings?.terrain) ?? null
-            if (bootTerrain) prefetchTerrainProvider(Cesium, bootTerrain)
+            const bootScene = resolveInitialSceneForMount(initialScenePropRef.current, sessionRef.current)
+            const bootSession = sessionRef.current
+            const savedScene = bootSession && !bootScene?.skipSnapshot ? await loadSceneSnapshot(bootSession) : null
+            if (cancelled) return
+            const deferred = docked && !bootSession && !bootScene?.hasLayers
+            const selectedConfig = withSurface(catalog.config, deferred ? { imagery: OFFLINE_ID, terrain: null } : savedScene?.surface)
+            const bootTerrain = selectedConfig.terrain.find(item => item.id === selectedConfig.settings.terrain)
+            if (bootTerrain && !bootScene?.replaceScene) prefetchTerrainProvider(Cesium, bootTerrain)
             await loadCesiumStyle()
             if (cancelled || !globeRef.current) return
             cesiumRef.current = Cesium
-            baseCatalogRef.current = { config: catalog.config, defaults: catalog.defaults }
-            sourcesRef.current = catalog.config
-            setSources(catalog.config)
+            baseCatalogRef.current = catalog
+            sourcesRef.current = selectedConfig
+            setSources(selectedConfig)
             setDefaults(catalog.defaults)
             const viewer = new Cesium.Viewer(globeRef.current, {
               baseLayer: false,
@@ -1890,6 +1852,7 @@ const TOOL_WINDOW_OF_MODE = {
             // keep that invariant if you touch either site.
             contextOptions: { webgl: { preserveDrawingBuffer: false } },
             })
+            trackMapCredits(viewer)
             registerContentSources(viewer, () => layersRef.current)
             viewerRef.current = viewer; announceViewerReady(viewerRef, viewer)
             vectorRef.current = createVectorInteraction({ Cesium, viewer, root: rootRef.current, getTool: () => toolRef.current,
@@ -1898,15 +1861,14 @@ const TOOL_WINDOW_OF_MODE = {
             // Apply the persisted render tier before the first frame: resolution
             // scale and terrain LOD are the two biggest per-frame costs.
             applyQuality(viewer, catalog.config.settings?.quality)
-            const bootScene = resolveInitialSceneForMount(initialScenePropRef.current, sessionRef.current)
             const bootRasterOverride = bootScene !== null && (bootScene.hasLayers || bootScene.replaceScene)
             viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(104, 31, 14000000) })
             if (!bootRasterOverride) {
-              await applyImagery(catalog.config.settings.imagery, false)
+              await applyImagery(selectedConfig.settings.imagery, false)
               // Terrain metadata can fail or hang (network/proxy); it must not hold the
               // loading overlay. Start it in the background; the switch itself shows a
               // toast and falls back to the ellipsoid on failure.
-              if (catalog.config.settings.terrain) void applyTerrain(catalog.config.settings.terrain, false).catch(() => {})
+              if (selectedConfig.settings.terrain) void applyTerrain(selectedConfig.settings.terrain, false).catch(() => {})
             }
             applyGlobeDepthTest()
             // L3 raster overlays: created after the basemap so the stack order is
@@ -1920,7 +1882,7 @@ const TOOL_WINDOW_OF_MODE = {
               onError: (error, source) =>
                 showToast(t('toast.overlayFailed', { name: source?.name ?? '', message: message(error) })),
             })
-            if (!bootRasterOverride) {
+            if (!bootRasterOverride && !deferred) {
               try {
                 await net.withNetworkTimeout(overlayLayersRef.current.sync(catalog.config.rasterOverlays ?? []), 10000)
               } catch {
@@ -1952,14 +1914,13 @@ const TOOL_WINDOW_OF_MODE = {
             // commands wait for this so they cannot race the restored camera. The
             // host store is tried first (it survives origin changes), then the
             // localStorage cache.
-            const savedScene = typeof sessionId === 'string' && sessionId !== '' && !(bootScene?.skipSnapshot) ? await loadSceneSnapshot(sessionId) : null
             if (savedScene !== null || bootScene) dismissAddHint()
             if (savedScene !== null && bootScene?.view) savedScene.view = null
             // Mark the restore decision before phase becomes ready so the late-restore
             // effect does not start a second one. The restore itself runs in the
             // background: a stale or hanging layer load must never keep the loading
             // overlay up (each layer load is timeout-guarded inside restore).
-            sceneRestoredRef.current = (typeof sessionId === 'string' && sessionId !== '') || Boolean(bootScene?.skipSnapshot)
+            sceneRestoredRef.current = Boolean(bootSession || bootScene?.skipSnapshot)
             settleReadyWaiters()
             setPhase('ready')
             if (savedScene !== null && !cancelled) {
@@ -2056,6 +2017,17 @@ const TOOL_WINDOW_OF_MODE = {
             if (lateScene.skipSnapshot) return
           }
           const snapshot = await loadSceneSnapshot(sessionId)
+          if (cancelled) return
+          const catalog = baseCatalogRef.current?.config
+          if (docked && catalog && !lateScene?.hasLayers) {
+            const selected = withSurface(catalog, snapshot?.surface).settings
+            updateSettings(surfaceSelection(selected))
+            await applyImagery(selected.imagery, false)
+            if (cancelled) return
+            if (selected.terrain) await applyTerrain(selected.terrain, false)
+            if (cancelled) return
+            await overlayLayersRef.current?.sync(catalog.rasterOverlays ?? [])
+          }
           if (snapshot) dismissAddHint()
           if (!cancelled && snapshot !== null) {
             if (lateScene?.view) snapshot.view = null
@@ -2412,9 +2384,7 @@ const TOOL_WINDOW_OF_MODE = {
         h('style', { key: 'css' }, CSS),
         h('div', { key: 'globe', ref: globeRef, className: 'mv-globe' }),
         h(CanvasOverlayHost, { key: 'ext-overlay', surfaceId, sessionId, docked, t }),
-        activeImagery?.credit
-          ? h('div', { key: 'attr', className: 'mv-attr' }, `${t('credit.imagery')} © ${activeImagery.credit}`)
-          : null,
+        h(MapSetupHint, { key: 'map-setup', t, retry: () => applyImagery(activeImageryId, true), issue: mapIssue?.id === activeImageryId ? mapIssue : null, chooseRegion: activeImageryId === OFFLINE_ID && !sources?.settings?.region, open: provider => setSettingsOpen(provider ? { provider } : true) }),
         h('div', { key: 'credits', ref: creditRef, className: 'mv-credits' }),
         h(Compass, { key: 'compass', getViewer: () => viewerRef.current, t }),
         h(ChromeShell, { key: 'chrome', hidden: chromeHidden },
@@ -2769,7 +2739,7 @@ const TOOL_WINDOW_OF_MODE = {
         // stop) live in viewer/toast-queue.js.
         h(ToastStack, { key: 'toasts', toasts, t, dismissToast, stopToastTimer }),
         sceneDraft && sceneDraft.session === sessionId && h(SceneDraft, {
-          draft: sceneDraft, t, onClose: () => setSceneDraft(null), onSent: () => {
+          draft: sceneDraft, policyUrl: meta?.visionConfigUrl, t, onClose: () => setSceneDraft(null), onSent: () => {
             setSceneDraft(null)
             showToast(t('draft.sent'))
           },

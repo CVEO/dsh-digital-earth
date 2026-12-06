@@ -7,11 +7,7 @@
  * the GeoJSON download). Extraction itself is scene/instance-segment.js and
  * returns flat WGS84 footprints: no heights, no refinement, no 3D geometry.
  *
- * F7 (audit 2026-12-06): the old 751-line `createParseController` closure is now
- * a thin composition of nine responsibility-scoped blocks (runtime, view, state
- * view, selection/AOI, vision model, run, queue, actions, snapshot) sharing one
- * handle `ctl` and one mutable state object `S`; fields, actions and emitted
- * payloads are unchanged.
+ * View, model, extraction and persistence operations share the controller state.
  */
 import { buildGeoJsonExport, suggestedFilename } from '../scene/annotation-export.js'
 import { createAnnotationStore } from '../scene/annotation-store.js'
@@ -81,6 +77,7 @@ function failText(t, code) {
     case 'restricted_source': return t('selection.restricted')
     case 'unavailable': return t('parse.err.unavailable')
     case 'model_not_visual': return t('parse.err.model_not_visual')
+    case 'image_sharing_disabled': return t('parse.sharingDisabled')
     case 'model_changed': return t('parse.modelChanged')
     case 'model_unknown': return t('parse.err.model_unknown')
     case 'invalid_request': return t('parse.err.invalid_request')
@@ -212,6 +209,7 @@ function createViewBlock(ctl) {
 
   const reasonOf = () => {
     if (S.modelSaving) return t('parse.savingModel')
+    if (S.imageSharingDisabled) return t('parse.sharingDisabled')
     if (S.busy) return null
     if (!ctl.viewerOf() || !ctl.cesiumOf()) return t('parse.err.not_ready')
     if (selectedEntries().length === 0) return t('parse.needClasses')
@@ -400,6 +398,7 @@ function createVisionBlock(ctl) {
     const wasReady = S.onnxModel?.ready === true && S.refinerConfig.mode === 'onnx-sam'
     if (model !== undefined) S.onnxModel = model
     if (config && typeof config === 'object') {
+      S.imageSharingDisabled = probe?.code === 'image_sharing_disabled'
       if (config.refiner && typeof config.refiner === 'object') {
         S.refinerConfig = { ...S.refinerConfig, ...config.refiner }
       }

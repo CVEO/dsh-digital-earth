@@ -1,10 +1,15 @@
+import { rememberTerrainSource } from './scene/terrain-source.js'
 /**
  * api.js — authored module of the Digital Earth client half.
  *
  * Motion-move target of the v1.x client.js monolith: the artifact is rebuilt with
  * `npm run build:client` and client.js is never edited by hand.
  */
+import { SIGNED_REFERENCE } from '../shared/source-url.js'
+import { localXyzPath } from '../shared/local-xyz.js'
+import { rememberMapCredit } from './scene/map-credits.js'
 import { connectionRevision } from './scene/connection-changes.js'
+import { createTiandituTerrain } from './scene/tianditu-terrain.js'
 import { t } from './i18n.js'
 import { cloneDefaults } from '../shared/map-sources.js'
 
@@ -64,7 +69,7 @@ import { cloneDefaults } from '../shared/map-sources.js'
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         return await response.json()
       } catch {
-        return { config: cloneDefaults(), defaults: cloneDefaults() }
+        return { config: cloneDefaults(), defaults: cloneDefaults(), unavailable: true }
       }
     }
 
@@ -157,6 +162,9 @@ import { cloneDefaults } from '../shared/map-sources.js'
     }
 
     async function sourceResource(Cesium, source, url) {
+      if (url.includes(SIGNED_REFERENCE)) throw new Error(t('ion.renewSignedUrl'))
+      const localPath = source.type === 'xyz' && localXyzPath(url)
+      if (localPath) return (await loadMeta()).tilesBase + localPath
       if (!source.connectionId) return url
       const meta = await loadMeta()
       const base = `${meta.providerResourceBase}/${encodeURIComponent(source.connectionId)}`
@@ -173,11 +181,15 @@ import { cloneDefaults } from '../shared/map-sources.js'
     }
 
     async function imageryProvider(Cesium, source) {
-      return createImageryProvider(Cesium, source)
+      return rememberMapCredit(Cesium, await createImageryProvider(Cesium, source), source)
     }
 
     async function createImageryProvider(Cesium, source) {
       const options = {}
+      if (source.type === 'offline') {
+        const meta = await loadMeta()
+        return Cesium.TileMapServiceImageryProvider.fromUrl(meta.cesiumBase + 'Assets/Textures/NaturalEarthII/', { maximumLevel: 2, credit: 'Natural Earth' })
+      }
       if (source.credit) options.credit = source.credit
       if (source.type === 'ion') return loadIon(async () => Cesium.IonImageryProvider.fromAssetId(source.assetId, await ionOptions(source)))
       if (source.type === 'arcgis') return Cesium.ArcGisMapServerImageryProvider.fromUrl(await sourceResource(Cesium, source, source.url), options)
@@ -208,6 +220,11 @@ import { cloneDefaults } from '../shared/map-sources.js'
     async function createTerrainProviderPromise(Cesium, source) {
       const options = {}
       if (source.credit) options.credit = source.credit
+      if (source.type === 'tianditu') {
+        if (!source.connectionId) throw new Error(t('ion.needsKey'))
+        const resource = await sourceResource(Cesium, source, source.url)
+        return createTiandituTerrain(Cesium, resource, source.credit)
+      }
       if (source.requestVertexNormals) options.requestVertexNormals = true
       if (source.requestWaterMask) options.requestWaterMask = true
       if (source.type === 'ion') return loadIon(async () => {
@@ -234,12 +251,10 @@ import { cloneDefaults } from '../shared/map-sources.js'
     /** Map a stored terrain source onto a Cesium terrain provider. */
     async function terrainProvider(Cesium, source) {
       const key = terrainPrefetchKey(source)
-      if (key && prefetchedTerrain.has(key)) {
-        const pending = prefetchedTerrain.get(key)
-        prefetchedTerrain.delete(key)
-        return pending
-      }
-      return createTerrainProviderPromise(Cesium, source)
+      const pending = prefetchedTerrain.get(key) ?? createTerrainProviderPromise(Cesium, source)
+      prefetchedTerrain.delete(key)
+      const provider = await pending
+      return rememberMapCredit(Cesium, rememberTerrainSource(provider, source), source)
     }
     //#endregion data access
 

@@ -7,6 +7,15 @@ import { randomBytes } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import { dirname, join } from 'node:path'
 
+const writes = new Map()
+
+export async function serialized(file, task) {
+  const pending = (writes.get(file) ?? Promise.resolve()).catch(() => {}).then(task)
+  writes.set(file, pending)
+  try { return await pending }
+  finally { if (writes.get(file) === pending) writes.delete(file) }
+}
+
 /**
  * Replace the catalog atomically. Windows antivirus filters can hold a freshly
  * written file for a moment, so a transient rename failure is retried briefly

@@ -70,7 +70,7 @@ export function buildBuildingFeatureCollection({ card, place } = {}) {
   } else if (Number.isFinite(lon) && Number.isFinite(lat)) {
     geometry = {
       type: 'Point',
-      coordinates: Number.isFinite(roofHeight)
+      coordinates: Number.isFinite(roofHeight) && evidence.height_reference === 'WGS84_ellipsoid'
         ? [Number(lon.toFixed(6)), Number(lat.toFixed(6)), roundMetric(roofHeight, 2)]
         : [Number(lon.toFixed(6)), Number(lat.toFixed(6))],
     }
@@ -79,7 +79,11 @@ export function buildBuildingFeatureCollection({ card, place } = {}) {
 
   const attributes = attributeRecord(card)
   const properties = {
-    ...evidence, kind: card?.identity?.kind ?? null,
+    ...evidence,
+    ...(evidence.footprint_source === 'osm_containing_building' && {
+      attribution: '© OpenStreetMap contributors', license_url: 'https://www.openstreetmap.org/copyright',
+    }),
+    kind: card?.identity?.kind ?? null,
     area_m2: areaM2, perimeter_m: perimeterM,
     ...(attributes ? { attributes } : {}),
   }

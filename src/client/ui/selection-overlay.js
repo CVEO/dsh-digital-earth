@@ -36,6 +36,39 @@ function numberParts(value, digits = 0) {
   return { num: String(rounded), unit: 'm' }
 }
 
+function reading(label, value) {
+  return h('div', { className: 'mv-sel-reading' }, h('span', null, label), h('strong', null, value))
+}
+
+function surfaceReading(point, surface, surfParts, t) {
+  const elevationLabel = point?.height_reference === 'scene_surface' ? t('selection.modelElevation')
+    : point?.height_source && point.height_reference !== 'WGS84_ellipsoid' ? t('selection.terrainElevation') : t('selection.kpiElevation')
+  return Number.isFinite(surface?.value) ? reading(elevationLabel, surfParts.num + ' m') : point?.height_status && reading(elevationLabel, point.height_status === 'unavailable' ? t('selection.terrainUnavailable') : t('selection.terrainPending'))
+}
+
+function heightSourceDetails(point, t) {
+  if (!point?.height_source) return null
+  const datum = point.height_reference === 'orthometric' ? t('selection.datum.orthometric')
+    : point.height_reference === 'WGS84_ellipsoid' ? t('selection.datum.WGS84_ellipsoid') : t('selection.datum.source_native')
+  const level = Number.isInteger(point.height_level) && ('L' + point.height_level)
+  return h('p', null, [point.height_source, datum, level].filter(Boolean).join(' · '))
+}
+
+function copyCoordinates(lonLat, t, showToast) {
+  if (lonLat === '') return
+  const done = () => showToast(t('selection.copied'))
+  try {
+    const clipboard = globalThis.navigator?.clipboard
+    if (clipboard && typeof clipboard.writeText === 'function') {
+      Promise.resolve(clipboard.writeText(lonLat)).then(done, () => showToast(t('selection.copyFailed')))
+      return
+    }
+  } catch {
+    /* fall through */
+  }
+  showToast(t('selection.copyFailed'))
+}
+
 export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t, showToast, onMeasure, onPlaces, onProfile, onArea, onConfigure, onEditOutline, onExportGeoJson, onAskAgent }) {
   const [card, setCard] = React.useState(null)
   const [busy, setBusy] = React.useState(false)
@@ -44,7 +77,7 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
   const [showAllProps, setShowAllProps] = React.useState(false)
   const [showMore, setShowMore] = React.useState(false)
   const [prefs,setPrefs] = React.useState(() => {
-    const defaults = {names:true, publicFallback:true, footprints:true, ai:'manual'}
+    const defaults = {names:false, onlineOutlines:false, footprints:true, ai:'manual'}
     try { return {...defaults,...JSON.parse(localStorage.getItem('earth.identify') || '{}')} } catch { return defaults }
   })
   const preferenceRef = React.useRef(prefs)
@@ -125,14 +158,14 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
         anchorRef.current = result?.anchor ?? null
         const nextCard = result?.card ?? null
         setCard(nextCard)
-        if (nextCard?.point && (manual || prefs.names || prefs.footprints) && typeof controller.reverseGeocodeAt === 'function') {
+        if (nextCard?.point && (manual || prefs.names || prefs.footprints || prefs.onlineOutlines) && typeof controller.reverseGeocodeAt === 'function') {
           const rev = new AbortController()
           reverseRef.current = rev
           const names = manual || prefs.names
           setReverseState({ loading: names, place: null, status: names ? 'loading' : 'disabled' })
           void resolvePointContext({
             controller, card:nextCard, anchor:result.anchor, signal:rev.signal, names,
-            footprints:manual || prefs.footprints, publicFallback:prefs.publicFallback,
+            footprints:prefs.footprints, onlineOutlines:prefs.onlineOutlines && !manual,
             onPlace(place,status) {
               controller.setPointPlace?.(nextCard.id, place)
               setReverseState({ loading:status === 'loading', place, status })
@@ -309,21 +342,6 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
   const samplingSpread = card?.sampling?.spread
   const lonLat = coordinateText(card?.point)
 
-  const copyCoordinates = () => {
-    if (lonLat === '') return
-    const done = () => showToast(t('selection.copied'))
-    try {
-      const clipboard = globalThis.navigator?.clipboard
-      if (clipboard && typeof clipboard.writeText === 'function') {
-        Promise.resolve(clipboard.writeText(lonLat)).then(done, () => showToast(t('selection.copyFailed')))
-        return
-      }
-    } catch {
-      /* fall through */
-    }
-    showToast(t('selection.copyFailed'))
-  }
-
   const showFootnote = limitations.includes('no_building_identity') || limitations.includes('tile_feature_only')
   const place = reverseState.place
   const evidence = pointEvidence(card, place)
@@ -342,7 +360,8 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
       ? reverseState.status : prefs.names ? 'emptyPlace' : 'disabled'))
 
   const objParts = numberParts(evidence.above_neighbor_min_m)
-  const surfParts = numberParts(surface?.value)
+  const surfParts = numberParts(surface?.value, 1)
+  const point = card?.point
   const reliefVal = numberParts(evidence.above_neighbor_median_m).num
 
   const detailsSummary =
@@ -369,8 +388,8 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
   }
 
   const preferences = h('details',{className:'mv-sel-details'},h('summary',null,t('identify.prefs')),
-            h('div',{className:'mv-sel-details-body'},['names','footprints','publicFallback'].map(key=>h('label',{key,style:{display:'block'}},
-              h('input',{type:'checkbox',checked:prefs[key],onChange:e=>preference(key,e.target.checked)}),t('identify.'+key))),
+            h('div',{className:'mv-sel-details-body'},[['names',t('identify.names')], ['footprints',t('identify.footprints')], ['onlineOutlines',t('identify.onlineOutlines')]].map(([key,label])=>h('label',{key,style:{display:'block'}},
+              h('input',{type:'checkbox',checked:prefs[key],onChange:e=>preference(key,e.target.checked)}),label)),
               h('select',{'aria-label':t('identify.ai'),value:prefs.ai,onChange:e=>preference('ai',e.target.value)},
                 ['off','manual','auto'].map(key=>h('option',{key,value:key},t('identify.'+key))))))
   return h(
@@ -426,7 +445,7 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
                       className: 'coords',
                       title: `${t('selection.coordinates')} · ${t('selection.copyCoords')}`,
                       'aria-label': t('selection.copyCoords'),
-                      onClick: copyCoordinates,
+                      onClick: () => copyCoordinates(lonLat, t, showToast),
                     },
                     lonLat,
                     ' ⧉',
@@ -434,17 +453,18 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
                 : null,
             ),
           ),
+          surfaceReading(point, surface, surfParts, t),
           preferences,
           locationOnly ? h('p', { className: 'footnote' }, t('selection.ellipsoidHint')) : null,
-          geometry && h('div',{className:'mv-sel-reading'},h('span',null,t(geometry.key)),h('strong',null,geometry.value+' '+geometry.unit)),
+          geometry && reading(t(geometry.key), geometry.value + ' ' + geometry.unit),
           card.footprintSource && h('small',null,t(card.footprintSource==='ai'?'identify.aiOutline':'identify.'+card.footprintSource)),
-          buildingHeight !== null ? h('div',{className:'mv-sel-reading'},h('span',null,t('identify.height')),h('strong',null,buildingHeight+' m')) : ['point','building'].includes(type) && Number.isFinite(surface?.value) ? h('div', { className: 'mv-sel-reading' },
-            h('span', null, t('selection.kpiElevation')), h('strong', null, surfParts.num + ' m')) : null,
+          buildingHeight !== null && reading(t('identify.height'), buildingHeight + ' m'),
           h('details', { className: 'mv-sel-details' }, h('summary', null, t('selection.sourceDetails')),
             h('div', { className: 'mv-sel-details-body' },
-              card.layer?.name ? h('p', null, card.layer.name) : !locationOnly && h('p', null, t('selection.unknownLayer')),
+              heightSourceDetails(point, t),
+              card.layer?.name ? h('p', null, card.layer.name) : !locationOnly && !point?.height_source && h('p', null, t('selection.unknownLayer')),
               providerTag ? h('p', null, t('selection.addressSource', { provider: providerTag }),
-                ['photon','nominatim'].includes(place?.providerType) && h('a',{href:'https://www.openstreetmap.org/copyright',target:'_blank',rel:'noreferrer'},' © OpenStreetMap')) : null,
+                (['photon','nominatim','osm-footprints'].includes(place?.providerType) || place?.footprintSource === 'osm_containing_building') && h('a',{href:'https://www.openstreetmap.org/copyright',target:'_blank',rel:'noreferrer'},' © OpenStreetMap')) : null,
               place?.address && addrLine !== place.address ? h('p', null, place.address) : null,
               featureId != null ? h('p', null, t('selection.featureId', { id: featureId })) : null,
               Number.isFinite(evidence.above_neighbor_min_m) ? h('p', null, t('selection.kpiHeight') + ' ' + objParts.num + ' m') : null,

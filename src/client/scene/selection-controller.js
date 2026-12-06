@@ -1,3 +1,4 @@
+import { terrainSource } from './terrain-source.js'
 import { surfaceReadAt } from './content-use.js'
 /**
  * scene/selection-controller.js — the viewer-side half of "指认" (v1.7 P0).
@@ -129,7 +130,8 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
     const Cesium = getCesium()
     if (!viewer || !Cesium) throw new Error('not_ready')
     const read = surfaceReadAt(viewer, position)
-    const anchor = pickSurfaceLocation(viewer, position, true, read)?.position
+    const picked = pickSurfaceLocation(viewer, position, true, read)
+    const anchor = picked?.position
     const carto = anchor ? Cesium.Cartographic.fromCartesian(anchor) : null
     if (!carto) throw new Error('no_surface')
     const lon = Cesium.Math.toDegrees(carto.longitude)
@@ -146,12 +148,19 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
     // (`detailed: false`) in one batch so single-click identify resolves in
     // milliseconds instead of serialising 24 async most-detailed tile streams.
     const heightService = createHeightService({ Cesium, viewer, layer })
+    const terrain = picked.source === 'globe' ? viewer.scene?.globe?.terrainProvider : null
+    let native = terrain?.sampleLoadedTerrain?.(carto)
+    if (native?.status === 'pending') {
+      await heightService.sampleMany([carto], { mode: 'terrain', signal })
+      native = terrain.sampleLoadedTerrain(carto)
+    }
+    const provenance = terrainSource(terrain)
     const offsets = selectionOffsets({ lon, lat })
     if (signal?.aborted) throw new Error('cancelled')
     const probes = offsets.map((offset) => new Cesium.Cartographic(Cesium.Math.toRadians(offset.lon), Cesium.Math.toRadians(offset.lat)))
     let sampledValues = []
     try {
-      const sampled = await heightService.sampleMany(probes, { mode: 'surface', detailed: false, signal })
+      const sampled = await heightService.sampleMany(probes, { mode: terrain ? 'terrain' : 'surface', detailed: false, signal })
       sampledValues = Array.isArray(sampled?.values) ? sampled.values : []
     } catch {
       sampledValues = []
@@ -165,14 +174,18 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
         source: sample?.source ?? 'none',
       }
     })
-    const isValid = () => getViewer() === viewer && (!layer ||
+    const isValid = () => getViewer() === viewer && (!terrain || terrain === viewer.scene?.globe?.terrainProvider) && (!layer ||
       ((getLayers?.() ?? []).includes(layer) && layer.visible !== false && layer.tileset?.show !== false))
     if (signal?.aborted || !isValid()) {
       highlight.clear()
       throw new Error('cancelled')
     }
     const card = buildSelectionCard({
-      point: { lon, lat, surface_height_m: carto.height },
+      point: { lon, lat, surface_height_m: native ? native.height : carto.height,
+        ...(provenance && { height_reference: provenance.reference, height_source: provenance.name }),
+        ...(picked.source === 'scene_object' && { height_reference: 'scene_surface' }),
+        ...(native && { height_status: native.status, height_level: native.level }),
+      },
       layer,
       identity,
       samples,
@@ -257,7 +270,7 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
     })
   }
 
-  async function reverseGeocodeAt({ lon, lat, heightM = null, names, footprints, publicFallback, signal } = {}) {
+  async function reverseGeocodeAt({ lon, lat, heightM = null, names, footprints, signal } = {}) {
     const meta = typeof getMeta === 'function' ? getMeta() : null
     if (!meta?.placesUrl || !Number.isFinite(lon) || !Number.isFinite(lat)) return null
     const langTag = String(globalThis.document?.documentElement?.lang || globalThis.navigator?.language || '').toLowerCase()
@@ -267,7 +280,7 @@ export function createSelectionController({ getViewer, getCesium, getLayers, get
       signal,
       credentials: 'same-origin',
       headers: { 'x-dsh-panel': '1', 'content-type': 'application/json' },
-      body: JSON.stringify({ mode: 'reverse', lon, lat, names, footprints, publicFallback, ...(Number.isFinite(heightM) ? { heightM } : {}), language }),
+      body: JSON.stringify({ mode: 'reverse', lon, lat, names, footprints, ...(Number.isFinite(heightM) ? { heightM } : {}), language }),
     })
     const data = await response.json()
     if (!response.ok) throw Object.assign(new Error(data?.error || 'provider'), { code: data?.error })

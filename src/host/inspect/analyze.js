@@ -3,6 +3,7 @@
  *
  * v1.5 host split: implementation moved verbatim from the index.js monolith.
  */
+import { redactSourceUrl } from '../../shared/source-url.js'
 import { dirname } from 'node:path'
 import { INSPECT_FETCH_TIMEOUT_MS, MAX_INSPECT_TILESETS } from '../constants.js'
 import { INSPECT_FORBIDDEN_MESSAGE, INSPECT_SUPPORTED_EXTENSIONS, InspectError, MAX_GLB_CONTENT_CHECKS, inspectAllowedLocalPath, inspectBoundingVolume, inspectDeepContents, inspectDocTiles, inspectExternalLoadIssueCode, inspectFetchRemote, inspectGlbHeaderLocal, inspectGlbHeaderRemote, inspectHasEcefPlacement, inspectIssue, inspectLocalPath, inspectParseJson, inspectReadLocalJson, inspectRemaining, inspectSourceLabel, normalizeInspectRuntime } from './fetch.js'
@@ -96,7 +97,7 @@ export async function analyzeTileset(source, options = {}) {
   }
   let rootDoc = null
   let rootBytes = 0
-  const queue = [{ location: rootLocation, isRoot: true, label: source.kind === 'local' ? source.path : source.url }]
+  const queue = [{ location: rootLocation, isRoot: true, label: source.kind === 'local' ? source.path : redactSourceUrl(source.url) }]
   const seen = new Set()
   while (queue.length > 0 && state.documents < MAX_INSPECT_TILESETS) {
     const entry = queue.shift()

@@ -1,3 +1,4 @@
+import { restoredImageryId } from '../../shared/map-sources.js'
 import { temporalSignature } from './raster-time.js'
 
 /** A catalog owns new-scene defaults. Each viewer owns its active surface. */
@@ -9,7 +10,7 @@ export function withSurface(config, selection) {
   if (!config) return config
   const chosen = {}
   for (const kind of ['imagery', 'terrain']) {
-    const id = selection?.[kind]
+    const id = kind === 'imagery' ? restoredImageryId(selection?.imagery, config.imagery, config.settings.tiandituLabels) : selection?.terrain
     chosen[kind] = id === null || config[kind]?.some(source => source.id === id) ? id : config.settings[kind]
   }
   return { ...config, settings: { ...config.settings, ...chosen } }
@@ -61,19 +62,25 @@ export function createCatalogWriter({ base, scene, setScene, persist, onError })
 export function changedSurface(before, after, kind) {
   if (before.settings[kind] !== after.settings[kind]) return true
   const active = config => config[kind].find(source => source.id === config.settings[kind])
-  const a = active(before), b = active(after)
+  return mapSourceChanged(active(before), active(after))
+}
+
+export function mapSourceChanged(a, b) {
   const fields = ['type', 'connectionId', 'assetId', 'url', 'requestWaterMask', 'requestVertexNormals',
-    'layers', 'tilingScheme', 'maximumLevel', 'subdomains', 'reverseY', 'credit']
+    'layers', 'tilingScheme', 'maximumLevel', 'subdomains', 'reverseY', 'credit', 'creditUrl', 'approvalNumber']
   return fields.some(key => String(a?.[key] ?? '') !== String(b?.[key] ?? '')) || temporalSignature(a) !== temporalSignature(b)
 }
 
 /** Changing defaults in Settings never changes a valid surface chosen in the current scene. */
 export async function saveMapSettings(draft, { scene, commit, onClose, applyImagery, applyTerrain, setQuality, applyDepth, syncOverlays }) {
   const before = scene.current
-  if (!before || !await commit(withSurface(draft, before.settings), true, draft.settings)) return false
+  if (!before) return false
+  const setup = !before.settings.region && draft.settings.region && before.settings.imagery === 'natural-earth'
+  const selection = setup ? { ...before.settings, imagery: draft.settings.imagery } : before.settings
+  if (!await commit(withSurface(draft, selection), true, draft.settings)) return false
   const after = scene.current
   onClose()
-  if (changedSurface(before, after, 'imagery')) applyImagery(after.settings.imagery, false)
+  if (changedSurface(before, after, 'imagery') || before.settings.tiandituLabels !== after.settings.tiandituLabels) applyImagery(after.settings.imagery, false)
   if (changedSurface(before, after, 'terrain')) applyTerrain(after.settings.terrain, false)
   if (before.settings.quality !== after.settings.quality) setQuality(after.settings.quality)
   applyDepth()

@@ -16,13 +16,14 @@
  * capabilities), and two rapid settings saves must not interleave inserts/removes.
  */
 
+import { mapSourceChanged } from './catalog-state.js'
+import { redactSourceUrl } from '../../shared/source-url.js'
 import {
   clampFrameIndex,
   describeRasterFrames,
   parseTemporalDraft,
   resolveFrameSource,
   resolveSourceFrames,
-  temporalSignature,
 } from './raster-time.js'
 
 /** Overlay source types the inline "add overlay" form accepts. */
@@ -121,13 +122,7 @@ export function createOverlayLayers({ Cesium, viewer, providerFactory, onError =
 
   /** True when the stored descriptor differs from what the layer was built from. */
   function needsRebuild(entry, source) {
-    return (
-      entry.source.type !== source.type ||
-      entry.source.url !== source.url ||
-      entry.source.connectionId !== source.connectionId || entry.source.assetId !== source.assetId ||
-      (entry.source.layers ?? '') !== (source.layers ?? '') ||
-      temporalSignature(entry.source) !== temporalSignature(source)
-    )
+    return mapSourceChanged(entry.source, source)
   }
 
   function applyStyle(entry) {
@@ -333,7 +328,7 @@ export function createOverlayLayers({ Cesium, viewer, providerFactory, onError =
           id: entry.id,
           name: entry.source.name,
           type: entry.source.type,
-          url: activeUrl,
+          url: redactSourceUrl(activeUrl),
           opacity: entry.source.opacity,
           visible: entry.source.visible !== false,
           ...(temporal ?? {}),

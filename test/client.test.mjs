@@ -77,7 +77,7 @@ test('场景按会话快照持久化，重新挂载时恢复', () => {
   assert.match(client, /saveSceneSnapshot\(\)/)
   assert.match(client, /addEventListener\('pagehide', flush\)/)
   // 恢复在 ready 之前完成，Agent 命令才不会和恢复的相机竞争。
-  assert.match(client, /const savedScene = .*await loadSceneSnapshot\(sessionId\)/)
+  assert.match(client, /const savedScene = .*await loadSceneSnapshot\(bootSession\)/)
   // 宿主侧场景库优先（跨重启/换端口可恢复），localStorage 只是回退与缓存。
   assert.match(client, /async function readHostSceneSnapshot/)
   assert.match(client, /function saveHostSceneSnapshot/)

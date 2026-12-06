@@ -7,7 +7,7 @@ import { Readable } from 'node:stream'
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { DEFAULT_ENABLED, fetchConnection, resolveConnection, listMapConnections, getMapCatalog, saveMapCatalog, amapResults, createPlaceHandler, normalizePlaceConfig, osmResults, photonResults, tiandituResults, validateProviders } from '../src/host/place-search.js'
+import { DEFAULT_ENABLED, fetchConnection, resolveConnection, listMapConnections, getMapCatalog, saveMapCatalog, amapResults, createPlaceHandler, createPlaceService, normalizePlaceConfig, osmResults, photonResults, tiandituResults, validateProviders } from '../src/host/place-search.js'
 import { placeBounds } from '../src/client/scene/fly-target.js'
 
 const ok = { status: { infocode: 1000 } }
@@ -38,6 +38,24 @@ async function call(handler, method, data, panel = true) {
   await handler(req, res)
   return res
 }
+
+test('public geocoding endpoints are available interactively; agent aliases use private services', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-public-place-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const seen = []
+  const service = createPlaceService({ env:{}, keyFile:join(dir,'providers.json'), fetchImpl:async url => {
+    seen.push(url.hostname)
+    return Response.json(photon)
+  } })
+  const alias = custom({id:'other-name', url:URLS.photon})
+  await call(service.handle, 'PUT', {providers:[...providers({photon:{enabled:true}}), alias, custom()]})
+  assert.ok(!(await service.listProviders()).some(row => row.source === 'place:other-name'))
+  await assert.rejects(service.search({provider:'other-name', query:'Park'}), {code:'interactive_only'})
+  assert.deepEqual(seen,[])
+  await service.search({provider:'photon-lan', query:'Park'})
+  await call(service.handle, 'POST', {provider:'photon',query:'Park'})
+  assert.deepEqual(seen,['geo.lan','photon.komoot.io'])
+})
 
 test('place search fits every provider extent and skips invalid POIs', () => {
   const [a] = tiandituResults({ ...ok, area, pois: [{ name: 'bad', lonlat: ',30' }] })
@@ -104,7 +122,7 @@ test('stored config normalizes providers and migrates every older file shape', (
 })
 
 test('the settings list is validated before anything is stored', () => {
-  assert.equal(validateProviders(providers()).length, 5)
+  assert.equal(validateProviders(providers()).length, TYPES.length)
   assert.deepEqual(validateProviders([...providers(), custom()]).at(-1), { id: 'photon-lan', name: '内网 Photon', type: 'photon', url: 'https://geo.lan/photon/', enabled: true, proxy: 'system' })
   assert.throws(() => validateProviders([]), /input/)
   assert.throws(() => validateProviders(providers().slice(0, 3)), /input/, 'built-in providers may not be removed')
@@ -183,9 +201,9 @@ test('Amap searches with its own key and reports quota separately from a bad key
   assert.equal(urls[0].hostname, 'restapi.amap.com')
   assert.equal(urls[0].searchParams.get('key'), 'amap-key')
   assert.equal(urls[0].searchParams.get('city'), '420100')
-  // Identical queries are cached instead of burning the daily quota again.
+  // Amap results are only retained for the current request.
   assert.equal((await call(handler, 'POST', { provider: 'amap', query: '武汉大学', region: 420100 })).status, 200)
-  assert.equal(urls.length, 1)
+  assert.equal(urls.length, 2)
   reply = () => Response.json({ status: '0', info: 'INVALID_USER_KEY' })
   const denied = await call(handler, 'POST', { provider: 'amap', query: '武汉', region: 420100 })
   assert.equal(denied.status, 403)
@@ -257,7 +275,7 @@ test('custom providers are added, renamed, re-pointed and removed without touchi
   assert.equal(urls[1].origin, 'https://geo2.lan')
   // Removing it drops the selection and makes the id unknown to the host.
   const removed = (await call(handler, 'PUT', { providers: providers() })).body
-  assert.equal(removed.providers.length, 5)
+  assert.equal(removed.providers.length, TYPES.length)
   assert.equal(removed.selected, '')
   assert.equal((await call(handler, 'POST', { provider: 'photon-lan', query: '武汉' })).status, 400)
   // Clearing a key needs an explicit empty string; the file is 0600 either way.

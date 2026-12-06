@@ -1,4 +1,4 @@
-import { ION_TILESETS } from '../../shared/ion-presets.js'
+import { ION_TILESETS, ION_WORLD_TERRAIN } from '../../shared/ion-presets.js'
 import { REMOTE_PROXY_TIMEOUT_MS } from '../constants.js'
 import { createIonAssetPager } from '../provider-resources.js'
 import { fetchConnection, listMapConnections, resolveConnection } from '../provider-store.js'
@@ -9,7 +9,7 @@ export async function ionCatalog(listConnections = listMapConnections) {
   const connections = (await listConnections()).filter(row => row.type === 'ion' && row.enabled).map(
     ({ id, name, configured }) => ({ id, name: name || id, configured }),
   )
-  return { assets: ION_TILESETS.map(({ id, name, alias }) => ({ id, name, alias, type: '3DTILES' })), connections }
+  return { assets: ION_TILESETS.map(({ id, name, alias }) => ({ id, name, alias, type: '3DTILES' })).concat(ION_WORLD_TERRAIN), connections }
 }
 
 const readAssetPage = createIonAssetPager(fetchConnection)
@@ -35,7 +35,7 @@ export async function accountCatalog({ connection, cursor, offset = 0 }, signal,
 
 export async function resolveIonAsset(args, listConnections) {
   const { connections } = await ionCatalog(listConnections)
-  const asset = ION_TILESETS.find(row => row.alias === args.asset || row.legacyAliases?.includes(args.asset) || String(row.id) === args.asset)
+  const asset = [...ION_TILESETS, ION_WORLD_TERRAIN].find(row => row.alias === args.asset || row.legacyAliases?.includes(args.asset) || String(row.id) === args.asset)
   const id = asset?.id ?? Number(args.asset)
   if (!id || !Number.isSafeInteger(id) || id < 1) throw error('unknown_asset', 'Use catalog for a preset alias or specify a numeric 3D Tiles asset ID.')
   let connection

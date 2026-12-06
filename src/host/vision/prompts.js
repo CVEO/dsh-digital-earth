@@ -18,6 +18,7 @@ export const NEXT = {
   model_not_visual: 'change_model',
   model_unknown: 'change_model',
   model_changed: 'retry',
+  image_sharing_disabled: 'change_settings',
   busy: 'retry',
   timeout: 'retry',
   cancelled: 'retry',

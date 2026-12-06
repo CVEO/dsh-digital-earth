@@ -1,3 +1,4 @@
+import { redactSourceUrl, snapshotWithoutCredentials } from '../shared/source-url.js'
 import { normalizeTone } from './scene/imagery-tone.js'
 import { migrateModelShader, readTerrainEffect } from './shader/terrain-effect.js'
 /**
@@ -43,6 +44,7 @@ import { migrateModelShader, readTerrainEffect } from './shader/terrain-effect.j
       typeof layer.name === 'string' &&
       layer.source !== null &&
       typeof layer.source === 'object' &&
+      redactSourceUrl(layer.source.url) === layer.source.url &&
       (typeof layer.source.path === 'string' || typeof layer.source.url === 'string')
 
     const SNAPSHOT_ANALYSIS_ACTIONS = ['profile', 'flood', 'sunlight']
@@ -159,7 +161,12 @@ import { migrateModelShader, readTerrainEffect } from './shader/terrain-effect.j
       try {
         const raw = store.getItem(sceneStoreKey(sessionId))
         if (typeof raw !== 'string' || raw === '') return null
-        return normalizeSceneSnapshot(JSON.parse(raw))
+        const previous = JSON.parse(raw)
+        const safe = snapshotWithoutCredentials(previous)
+        if (safe !== previous) {
+          try { store.setItem(sceneStoreKey(sessionId), JSON.stringify(safe)) } catch { /* read-only storage */ }
+        }
+        return normalizeSceneSnapshot(safe)
       } catch {
         return null
       }
@@ -360,7 +367,7 @@ import { migrateModelShader, readTerrainEffect } from './shader/terrain-effect.j
       if (typeof sessionId !== 'string' || sessionId === '') return null
       const savedAt =
         typeof snapshot?.savedAt === 'string' && snapshot.savedAt !== '' ? snapshot.savedAt : new Date().toISOString()
-      const body = { v: SCENE_STORE_VERSION, ...snapshot, savedAt }
+      const body = { v: SCENE_STORE_VERSION, ...snapshotWithoutCredentials(snapshot), savedAt }
       // Never carry a stale marker from a previous save into this one.
       delete body.compacted
       let text = ''

@@ -1,3 +1,4 @@
+import { redactSourceUrl } from '../shared/source-url.js'
 /**
  * format.js — authored module of the Digital Earth client half.
  *
@@ -13,7 +14,7 @@ import { t } from './i18n.js'
     // guards /tiles and /files, so an Agent cannot mutate the local allowlist.
     const redactUrl = (value) =>
       typeof value === 'string'
-        ? value.replace(/\/api\/3dviewer\/(tiles|files)\/[^/]+\//g, '/api/3dviewer/$1/<token>/')
+        ? redactSourceUrl(value).replace(/\/api\/3dviewer\/(tiles|files|remote|provider)\/[^/]+\//g, '/api/3dviewer/$1/<token>/')
         : value
     const b64url = (value) => {
       const bytes = new TextEncoder().encode(value)

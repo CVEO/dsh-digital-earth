@@ -314,13 +314,15 @@ test('ShaderWorkbench 与 EffectsBody 渲染多图层同步、行操作与本地
   assert.ok(textOf(effectsLocalized).includes(`${MESSAGES.zh['shader.preset.water']} + ${MESSAGES.zh['shader.preset.scan']}`))
 })
 
-test('sources catalog 精简至 3 项内置底图并兼容清理旧版空白 Esri 预设', () => {
+test('sources catalog 包含地区底图并兼容清理旧版空白 Esri 预设', () => {
   const fresh = normalizeConfig({})
-  assert.deepEqual(fresh.imagery.map((s) => s.id), ['esri-world-imagery', 'esri-world-topo', 'esri-world-street'])
-  assert.equal(fresh.settings.imagery, 'esri-world-imagery')
-  assert.equal(fresh.imagery[0].url, 'https://wi.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}')
-  assert.equal(fresh.imagery[0].tilingScheme, 'geographic')
-  assert.equal(fresh.imagery[0].maximumLevel, 19)
+  const legacy = fresh.imagery.find(s => s.id === 'esri-world-imagery')
+  const regional = ['tianditu-imagery-labels', 'tianditu-imagery-plain', 'tianditu-vector-labels', 'tianditu-vector-plain']
+  assert.deepEqual(fresh.imagery.map(s => s.id), [...regional, 'esri-world-imagery', 'esri-world-topo', 'esri-world-street', 'natural-earth'])
+  assert.equal(fresh.settings.imagery, 'natural-earth')
+  assert.equal(legacy.url, 'https://wi.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}')
+  assert.equal(legacy.tilingScheme, 'geographic')
+  assert.equal(legacy.maximumLevel, 19)
 
   // 旧版 7 项默认列表在升级后会自动移除未改 URL 的 4 项空白/山影底图。
   const upgraded = normalizeConfig({
@@ -336,22 +338,22 @@ test('sources catalog 精简至 3 项内置底图并兼容清理旧版空白 Esr
     ],
     settings: { imagery: 'esri-world-imagery' },
   })
-  assert.deepEqual(upgraded.imagery.map((s) => s.id), ['esri-world-imagery', 'esri-world-topo', 'esri-world-street', 'custom-wmts'])
-  assert.equal(upgraded.imagery[0].url, fresh.imagery[0].url)
-  assert.equal(upgraded.imagery[0].tilingScheme, 'geographic')
+  assert.deepEqual(upgraded.imagery.map((s) => s.id), [...regional.slice(0, 3), 'custom-wmts', regional[3], 'esri-world-imagery', 'esri-world-topo', 'esri-world-street', 'natural-earth'])
+  assert.equal(upgraded.imagery.find(row => row.id === legacy.id).url, legacy.url)
+  assert.equal(upgraded.imagery.find(row => row.id === legacy.id).tilingScheme, 'geographic')
   assert.equal(upgraded.settings.imagery, 'esri-world-imagery')
 
   // 已落盘但漏配 tilingScheme 的 wi.maptiles.arcgis.com 配置也会自动补全 geographic（EPSG:4326）。
   const missingScheme = normalizeConfig({
     imagery: [
-      { id: 'esri-world-imagery', name: 'Esri World Imagery', type: 'xyz', url: fresh.imagery[0].url, maximumLevel: 19 },
+      { id: 'esri-world-imagery', name: 'Esri World Imagery', type: 'xyz', url: legacy.url, maximumLevel: 19 },
     ],
   })
-  assert.equal(missingScheme.imagery[0].tilingScheme, 'geographic')
+  assert.equal(missingScheme.imagery.find(row => row.id === legacy.id).tilingScheme, 'geographic')
 
   const customUrl = 'https://example.com/{z}/{y}/{x}.jpg'
-  const custom = normalizeConfig({ imagery: [{ ...fresh.imagery[0], url: customUrl }] })
-  assert.equal(custom.imagery[0].url, customUrl)
+  const custom = normalizeConfig({ imagery: [{ ...legacy, url: customUrl }] })
+  assert.equal(custom.imagery.find(row => row.id === legacy.id).url, customUrl)
 
   // 若旧会话当前正激活着某个已淘汰预设，或用户自定义了 URL，必须保留不破坏兼容性。
   const activeLegacy = normalizeConfig({
@@ -391,7 +393,7 @@ test('LayersSurface 展开底图列表时展示高缩放覆盖说明，ViewerSur
     assert.ok(textOf(imageryGroup).includes('layers.imageryCoverageHint'))
   })
 
-  const viewer = readRepoFile('src/client/viewer/ViewerSurface.js')
+  const viewer = readRepoFile('src/client/scene/apply-imagery.js')
   assert.match(viewer, /provider\.errorEvent\?\.addEventListener/)
   assert.match(viewer, /toast\.basemapTilesWarn/)
   assert.match(viewer, /imageryErrorUnsubRef\.current\?\.\(\)/)

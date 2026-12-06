@@ -378,7 +378,7 @@ export function createCommandBridge(deps) {
             : pick()
           const provenance = args.capture_id ? { capture_id: args.capture_id } : {}
           return batch
-            ? { ...provenance, count: results.length, height_reference: 'ellipsoid', viewport_css: size, results }
+            ? { ...provenance, count: results.length, height_reference: results.every(row => row.height_reference === results[0].height_reference) ? results[0].height_reference : 'mixed', viewport_css: size, results }
             : { ...provenance, ...results[0] }
         }
         if (action === 'draw') {

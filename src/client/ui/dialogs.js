@@ -12,6 +12,8 @@ import { FALLBACK_ABOUT } from '../messages.js'
 import { readAutoOpen, writeAutoOpen } from '../preferences.js'
 
 import { useDialogA11y } from './use-dialog-a11y.js'
+import { RegionField } from './map-setup.js'
+import { regionalImagery, orderMapSources } from '../../shared/map-sources.js'
 import { PlaceProvidersPanel } from './place-providers.js'
 
 const h = React.createElement
@@ -26,6 +28,8 @@ const sourceFrameCount = (source) =>
     //#region sources dialog ---------------------------------------------------
 
     const SOURCE_TYPE_KEY = {
+      offline: 'map.offline',
+      tianditu: 'places.provider.tianditu',
       ion: 'ion.type',
       xyz: 'settings.type.xyz',
       arcgis: 'settings.type.arcgis',
@@ -74,7 +78,13 @@ const sourceFrameCount = (source) =>
         ),
         h(ResourceConnectionFields, { kind, source, onChange, onManageConnections, t }),
         source.type !== 'ion' && field(t('settings.field.url'), text('url', source.url, kind === 'imagery' ? 'https://…/{z}/{x}/{y}.png' : 'https://…')),
-        source.type !== 'ion' && field(t('settings.field.credit'), text('credit', source.credit)),
+        field(t('settings.field.credit'), text('credit', source.credit)),
+        h('details', null, h('summary', null, t('map.details')),
+          field(t('map.creditUrl'), text('creditUrl', source.creditUrl)),
+          field(t('map.approval'), text('approvalNumber', source.approvalNumber)),
+          field(t('map.crs'), h('select', { value: source.coordinateReference || '', onChange: e => set({ coordinateReference: e.target.value }) },
+            ['', 'WGS84', 'CGCS2000', 'GCJ02', 'BD09'].map(crs => h('option', { key: crs, value: crs }, crs || '—')))),
+          ['GCJ02','BD09'].includes(source.coordinateReference) && h('p', { className: 'mv-note' }, t('map.offset'))),
         kind === 'imagery' && source.type === 'wms'
           ? field(t('settings.field.layers'), text('layers', source.layers))
           : null,
@@ -244,8 +254,6 @@ const sourceFrameCount = (source) =>
       const [tab, setTab] = React.useState(initialProvider === undefined ? 'resources' : 'places')
       const [kind, setKind] = React.useState('imagery')
       const [editing, setEditing] = React.useState(null)
-      // Local form-row helper: `field` is also defined inside SourceForm, but the
-      // Appearance tab renders one here, outside that component's scope.
       const field = (label, input) =>
         h('label', { className: 'mv-field' }, label, input)
       const [autoOpen, setAutoOpen] = React.useState(readAutoOpen)
@@ -276,7 +284,7 @@ const sourceFrameCount = (source) =>
         const hasAddress = source.type === 'ion'
           ? source.connectionId && Number.isSafeInteger(source.assetId) && source.assetId > 0
           : source.url?.trim() || (kind === 'imagery' && sourceFrameCount(source) > 0)
-        if (!source.name.trim() || !hasAddress) {
+        if (!source.name.trim() || (!hasAddress && source.type !== 'offline')) {
           notify?.(t('settings.required'))
           setTab('resources')
           setKind(kind)
@@ -313,7 +321,7 @@ const sourceFrameCount = (source) =>
           cancelLabel: t('btn.cancel'),
         })
         if (!accepted) return
-        setDraft(current => ({ ...current, [kind]: clone(defaults[kind]), settings: { ...current.settings, [kind]: defaults.settings[kind] } }))
+        setDraft(current => ({ ...current, [kind]: orderMapSources(kind, clone(defaults[kind]), current.settings.region), settings: { ...current.settings, [kind]: kind === 'imagery' ? regionalImagery(current.settings.region) : defaults.settings[kind] } }))
         setEditing(null)
       }
       const segments = [
@@ -623,6 +631,7 @@ const sourceFrameCount = (source) =>
                   : h(
                     React.Fragment,
                     null,
+                    kind === 'imagery' && !editing && h(RegionField, { draft, setDraft, t }),
                     h('div', { className: 'mv-seg', role: 'group', 'aria-label': t('settings.tab.resources') },
                       ['imagery', 'terrain'].map(value => h('button', {
                         key: value, type: 'button', className: kind === value ? 'on' : '',

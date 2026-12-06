@@ -1,10 +1,12 @@
+import { isMapKey, isSignature } from '../shared/source-url.js'
+import { catalogSignatures, protectCatalogUrls } from './map-credentials.js'
 import { PROVIDER_PRESETS, BUILTIN_PROVIDERS, legacyMapConnectionId, linkLegacyMapSources } from '../shared/provider-presets.js'
 import { normalizeTemplate } from './provider-template.js'
 import { resolveSystemProxyUrl } from './system-proxy.js'
 import { EnvHttpProxyAgent, ProxyAgent } from 'undici'
 import { readFile } from 'node:fs/promises'
 import { PLACE_KEY_FILE, PROVIDERS_FILE, SOURCES_FILE } from './constants.js'
-import { writeJsonAtomic } from './fs-util.js'
+import { serialized, writeJsonAtomic } from './fs-util.js'
 
 export const PLACE_TYPES = Object.keys(PROVIDER_PRESETS)
 export const DEFAULT_ENABLED = Object.freeze({ tianditu: true, amap: true, photon: false, nominatim: false, ion: true })
@@ -13,7 +15,7 @@ export const geocodes = entry => PROVIDER_PRESETS[entry.type]?.kinds.includes('g
 const validKey = (key, type) => type === 'ion' || PROVIDER_PRESETS[type]?.optionalKey
   ? /^[!-~]{1,4096}$/.test(key)
   : TOKEN_PATTERN.test(key)
-const credentialParam = name => /^(key|tk|token|access_token|api_?key)$/i.test(name)
+const credentialParam = isMapKey
 const keyText = value => typeof value === 'string' ? value.trim() : ''
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,40}$/
@@ -165,21 +167,13 @@ export function validateProviders(entries) {
   return out
 }
 
-const writes = new Map()
-
-async function serialized(file, task) {
-  const pending = (writes.get(file) ?? Promise.resolve()).catch(() => {}).then(task)
-  writes.set(file, pending)
-  try { return await pending }
-  finally { if (writes.get(file) === pending) writes.delete(file) }
-}
-
 async function load(file) {
   try { return JSON.parse(await readFile(file, 'utf8')) }
   catch (err) { if (err.code === 'ENOENT') return null; throw err }
 }
 
 const snapshots = new Map()
+const signedCatalogs = new Map()
 
 async function persist(file, config) {
   const secrets = Object.create(null)
@@ -187,17 +181,26 @@ async function persist(file, config) {
     if (key) secrets[entry.id] = key
     return entry
   })
-  await writeJsonAtomic(file, { version: 1, providers, bindings: { ...config.bindings, geocode: config.selected }, secrets, ...(config.mapCatalog && { mapCatalog: config.mapCatalog }) }, { mode: 0o600 })
+  const signed = new Map()
+  const mapCatalog = catalogSignatures(config.mapCatalog, signed, true)
+  await writeJsonAtomic(file, { version: 1, catalogCredentialsVersion: 1, providers, bindings: { ...config.bindings, geocode: config.selected }, secrets, ...(mapCatalog && { mapCatalog }) }, { mode: 0o600 })
+  if (signed.size) signedCatalogs.set(file, signed)
+  else signedCatalogs.delete(file)
   snapshots.delete(file)
 }
 
 async function readConfig(file, legacyFile, env, sourceFile = file === PROVIDERS_FILE && SOURCES_FILE) {
   const data = await load(file)
   if (data?.bindings && Array.isArray(data.providers)) {
-    return { ...normalizePlaceConfig({
+    const config = { ...normalizePlaceConfig({
       selected: data.bindings.geocode,
       providers: data.providers.map(entry => ({ ...entry, key: data.secrets?.[entry.id] })),
-    }, env), bindings: data.bindings, mapCatalog: data.mapCatalog }
+    }, env), bindings: data.bindings, mapCatalog: catalogSignatures(data.mapCatalog, signedCatalogs.get(file)) }
+    if (config.mapCatalog && data.catalogCredentialsVersion !== 1) {
+      protectCatalogUrls(config)
+      await persist(file, config)
+    }
+    return config
   }
   const config = normalizePlaceConfig(data ?? (legacyFile && await load(legacyFile)), env)
   config.bindings = {}
@@ -211,7 +214,7 @@ async function readConfig(file, legacyFile, env, sourceFile = file === PROVIDERS
           if (!url || !id) return null
           let endpoint
           try { endpoint = new URL(url.replace('{s}', source.subdomains?.[0] || '0')) } catch { return null }
-          if (!serviceUrl(endpoint.origin)) return null
+          if (!serviceUrl(endpoint.origin) || [...endpoint.searchParams.keys()].some(isSignature)) return null
           const credential = [...endpoint.searchParams].find(([param, value]) =>
             credentialParam(param) && validKey(value, 'map') && !/[{}]/.test(value))
           const key = credential?.[1]
@@ -258,14 +261,15 @@ export async function getMapCatalog(keyFile = PROVIDERS_FILE) {
 export async function saveMapCatalog(catalog, keyFile = PROVIDERS_FILE) {
   return serialized(keyFile, async () => {
     const config = await readConfig(keyFile, keyFile === PROVIDERS_FILE && PLACE_KEY_FILE, process.env)
+    config.mapCatalog = structuredClone(catalog)
+    protectCatalogUrls(config)
     for (const kind of ['imagery', 'terrain']) {
-      const active = catalog[kind]?.find(source => source.id === catalog.settings?.[kind])
+      const active = config.mapCatalog[kind]?.find(source => source.id === catalog.settings?.[kind])
       if (active?.connectionId) config.bindings[kind] = active.connectionId
       else delete config.bindings[kind]
     }
-    config.mapCatalog = catalog
     await persist(keyFile, config)
-    return catalog
+    return config.mapCatalog
   })
 }
 

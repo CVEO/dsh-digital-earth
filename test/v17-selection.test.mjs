@@ -318,7 +318,7 @@ test('指认邻域采样不触发异步 pickFromRayMostDetailed 阻塞，24 点�
   const evidence = controller.getPointEvidence()
   assert.equal(evidence.surface_height_m, 50)
   assert.equal(evidence.above_neighbor_min_m, 18)
-  assert.equal(evidence.height_reference, 'WGS84_ellipsoid')
+  assert.equal(evidence.height_reference, 'scene_surface')
   controller.setPointPlace(result.card.id, { name: 'Nearby park' })
   assert.equal(controller.getPointEvidence().nearby_name, 'Nearby park')
   assert.equal(controller.getPointEvidence().name, null)

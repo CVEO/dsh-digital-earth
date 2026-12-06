@@ -120,7 +120,7 @@ function modelsHandler(req, res) {
   serveFile(req, res, resolve(MODELS_DIR), relParts.join(sep), 'public, max-age=3600')
 }
 
-export async function tilesHandler(req, res, allowedDirs) {
+export async function tilesHandler(req, res, allowedDirs, directoriesReady) {
   const raw = subPath(requestPath(req), TILES_ROUTE)
   if (raw === null) return sendText(res, 403, 'forbidden')
   const parts = segments(raw)
@@ -134,6 +134,8 @@ export async function tilesHandler(req, res, allowedDirs) {
   // have been widened by a junction: the served root itself must never be a
   // drive/share root.
   if (!isSafeOpenedDirectory(resolvedDir) || !isSafeOpenedDirectory(realDir)) return sendText(res, 403, 'forbidden')
+  // A restored scene can request its first tile while startup is still reading directories.json.
+  if (directoriesReady && !allowedDirs.has(resolvedDir) && !allowedDirs.has(realDir)) await directoriesReady
   if (!allowedDirs.has(resolvedDir) && !allowedDirs.has(realDir)) return sendText(res, 403, 'forbidden')
   const relParts = []
   for (const part of parts.slice(2)) {
@@ -329,7 +331,7 @@ export function streamRemoteBody(source, req, res, options = {}) {
  * that only provide `connection.requestRejection(req)` remain supported, and
  * anything doubtful fails closed.
  */
-export function registerRoutes(ctx, { allowedDirs, bridge, directories, getService, placeService = createPlaceService(), onSourcesSaved }) {
+export function registerRoutes(ctx, { allowedDirs, bridge, directories, directoriesReady, getService, placeService = createPlaceService(), onSourcesSaved }) {
   const rejection = (req, peer) => {
     const headers = req.headers ?? {}
     const site = headers['sec-fetch-site']
@@ -410,7 +412,7 @@ export function registerRoutes(ctx, { allowedDirs, bridge, directories, getServi
       register('exact', `${API}/meta`, metaHandler),
       register('prefix', CESIUM_ROUTE, cesiumHandler),
       register('prefix', MODELS_ROUTE, modelsHandler),
-      register('prefix', TILES_ROUTE, (req, res) => tilesHandler(req, res, allowedDirs)),
+      register('prefix', TILES_ROUTE, (req, res) => tilesHandler(req, res, allowedDirs, directoriesReady)),
       register('prefix', REMOTE_ROUTE, remoteHandler),
       register('prefix', PROVIDER_RESOURCES, createProviderResourceHandler({ lookup: resolveConnection, streamRemoteBody, fetchConnection })),
       register('exact', `${API}/scan`, (req, res) => scanHandler(req, res, allowedDirs, directories.rememberScannedDirectory)),

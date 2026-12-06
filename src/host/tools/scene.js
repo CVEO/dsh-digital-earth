@@ -427,16 +427,16 @@ function renderSceneResult(value) {
   try {
     // Keep all sampled coordinates in the model-facing batch text. Per-object
     // attributes are available in the structured result or a single pick.
-    const summary = Array.isArray(value?.results) && value?.height_reference === 'ellipsoid'
+    const summary = Array.isArray(value?.results) && typeof value?.height_reference === 'string'
       ? {
           capture_id: value.capture_id,
           count: value.count,
           height_reference: value.height_reference,
           ...(value.results.some(row => row.coordinate_source === 'camera_ellipsoid')
             ? { restricted_coordinates: 'Approximate WGS84 camera-ray / ellipsoid intersection. Object heights and attributes are unavailable.' } : {}),
-          columns: ['u', 'v', 'lon', 'lat', 'height', 'hit_source', 'picked', 'type'],
-          results: value.results.map(({ u, v, lon, lat, height, hit_source, picked, type }) =>
-            [u, v, lon, lat, height, hit_source, picked, type]),
+          columns: ['u', 'v', 'lon', 'lat', 'height', 'hit_source', 'picked', 'type', ...(value.height_reference === 'mixed' ? ['height_reference'] : [])],
+          results: value.results.map(({ u, v, lon, lat, height, hit_source, picked, type, height_reference }) =>
+            [u, v, lon, lat, height, hit_source, picked, type, ...(value.height_reference === 'mixed' ? [height_reference] : [])]),
         }
       : value
     text = JSON.stringify(summary)

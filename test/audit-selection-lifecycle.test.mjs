@@ -23,8 +23,8 @@ function hookHarness() {
     values: () => hooks.slice(0, 4).map((hook) => hook.value), unmount() { hooks.forEach((hook) => hook.cleanup?.()) } }
 }
 
-test('指认：最后一次请求获胜，加载中取消及卸载使迟到结果失效', async () => {
-  const harness = hookHarness()
+let overlayImport = 0
+async function loadOverlay(harness) {
   globalThis.__earthAuditReact = harness.React
   const source = (await readFile(new URL('../src/client/ui/selection-overlay.js', import.meta.url), 'utf8'))
     .replace("import React from 'react'", 'const React = globalThis.__earthAuditReact')
@@ -35,8 +35,14 @@ test('指认：最后一次请求获胜，加载中取消及卸载使迟到结�
     // C1 (v2.2): the card's approach flight now asks motionDuration() first, so the
     // stub loader has to resolve one more real module.
     .replace("'../scene/motion.js'", JSON.stringify(new URL('../src/client/scene/motion.js', import.meta.url).href))
-  const { SelectionOverlay } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))
+  const { SelectionOverlay } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64') + '#' + ++overlayImport)
   delete globalThis.__earthAuditReact
+  return SelectionOverlay
+}
+
+test('指认：最后一次请求获胜，加载中取消及卸载使迟到结果失效', async () => {
+  const harness = hookHarness()
+  const SelectionOverlay = await loadOverlay(harness)
   const oldDocument = globalThis.document
   const listeners = new Map()
   globalThis.document = { addEventListener: (type, callback) => listeners.set(type, callback), removeEventListener: (type) => listeners.delete(type) }
@@ -83,4 +89,45 @@ test('选择会话：取消恢复全部相机开关，dispose 移除会话并释
   assert.equal(handlers[1].destroyed, true)
   assert.notEqual(getSelectionTool(viewer, {}), tool)
   disposeSelection(viewer)
+})
+
+test('surface elevation remains visible after a place lookup and alongside building height', async () => {
+  const harness = hookHarness()
+  const Overlay = await loadOverlay(harness)
+  let card, resolvePlace
+  const props = { active: true, apiRef: {}, t: key => key, controller: {
+    identifyAt: async () => ({ card }),
+    reverseGeocodeAt: () => new Promise(resolve => { resolvePlace = resolve }),
+  } }
+  const oldDocument = globalThis.document
+  globalThis.document = { addEventListener() {}, removeEventListener() {} }
+  function readings(tree) {
+    if (tree?.props?.className === 'mv-sel-reading') return [tree.children.map(child => child.children[0])]
+    return tree?.children?.flatMap(readings) ?? []
+  }
+  try {
+    const render = () => harness.render(Overlay, props)
+    render()
+    for (const [category, elevation] of [['poi', 0], ['road', -12], ['park', 23], ['water', 8]]) {
+      card = { point: { lon: 114, lat: 30, surface_height_m: elevation }, facts: [{ key: 'surface_height', value: elevation }] }
+      await props.apiRef.current({ x: 1, y: 2 }, true)
+      const expected = [['selection.kpiElevation', elevation + ' m']]
+      assert.deepEqual(readings(render()), expected)
+      resolvePlace({ name: 'Test location', category, distanceM: 3 })
+      await new Promise(resolve => setImmediate(resolve))
+      const tree = render()
+      assert.ok(JSON.stringify(tree).includes('identify.' + category))
+      assert.deepEqual(readings(tree), expected)
+    }
+    card = { ...card, objectType: 'building', identity: { properties: [{ name: 'height', value: '20' }] } }
+    await props.apiRef.current({ x: 2, y: 2 })
+    assert.deepEqual(readings(render()), [['selection.kpiElevation', '8 m'], ['identify.height', '20 m']])
+    card = { ...card, point: { lon: 114, lat: 30 }, facts: [] }
+    await props.apiRef.current({ x: 3, y: 2 })
+    assert.deepEqual(readings(render()), [['identify.height', '20 m']])
+  } finally {
+    harness.unmount()
+    if (oldDocument === undefined) delete globalThis.document
+    else globalThis.document = oldDocument
+  }
 })

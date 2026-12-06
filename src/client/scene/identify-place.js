@@ -53,7 +53,7 @@ export function geometryReading(card) {
 }
 
 /** Resolve the address and outlines independently. A mapped outline supersedes a sampled estimate. */
-export async function resolvePointContext({ controller, card, anchor, signal, names, footprints, publicFallback, onPlace, onOutline }) {
+export async function resolvePointContext({ controller, card, anchor, signal, names, footprints, onlineOutlines, onPlace, onOutline }) {
   let address = null
   let building = null
   let nameStatus = names ? 'loading' : 'disabled'
@@ -78,7 +78,7 @@ export async function resolvePointContext({ controller, card, anchor, signal, na
   async function lookupName() {
     if (!names) return
     try {
-      address = await controller.reverseGeocodeAt({...card.point, names:true, footprints:false, publicFallback, signal})
+      address = await controller.reverseGeocodeAt({...card.point, names:true, footprints:false, signal})
       nameStatus = address?.name || address?.address ? 'ready' : 'emptyPlace'
     } catch (error) {
       nameStatus = ({no_reverse_provider:'configurePlace', key:'configurePlace', denied:'deniedPlace', rate:'limitedPlace'})[error.code] || 'failedPlace'
@@ -86,7 +86,7 @@ export async function resolvePointContext({ controller, card, anchor, signal, na
     publish()
   }
   async function lookupBoundary() {
-    if (!footprints) return
+    if (!onlineOutlines) return
     building = await controller.reverseGeocodeAt({...card.point, names:false, footprints:true,
       heightM: Number.isFinite(card.sampling?.min) && Number.isFinite(card.point.surface_height_m) ? card.point.surface_height_m - card.sampling.min : null, signal})
     if (signal.aborted || !building) return

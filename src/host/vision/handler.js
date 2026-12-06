@@ -16,7 +16,7 @@ import { sendJson, sendText } from '../http.js'
 import { visionError } from '../../client/scene/vision-geometry.js'
 import { defaultVisionBackends } from './backends/registry.js'
 import { clearProbeCache } from './capability.js'
-import { normalizeVisionConfig, readVisionConfig, redactVisionConfig, writeVisionConfig } from './config.js'
+import { allowsVisionImages, normalizeVisionConfig, readVisionConfig, redactVisionConfig, writeVisionConfig } from './config.js'
 import { normalizeInstanceClasses } from './instances.js'
 import { MAX_BODY, NEXT, sanitizeDiagnosticDetail } from './prompts.js'
 
@@ -296,6 +296,7 @@ function makeVisionRouteHandler(ctx, {
     let backendId = null
     const work = async () => {
       const saved = await loadConfig()
+      if (!allowsVisionImages(saved)) throw visionError('image_sharing_disabled')
       const instances = panelHeader === 'vision-instances'
       const config = instances ? await effectiveVisionConfig(ctx, getService, saved, req.headers?.['x-dsh-session'], controller.signal) : saved
       const route = instances ? modelRouteKey(config) : null
@@ -407,6 +408,7 @@ export function createVisionConfigHandler(ctx, {
     const signal = AbortSignal.timeout(10000)
     let backend, probe
     try {
+      if (!allowsVisionImages(config)) throw visionError('image_sharing_disabled')
       const effective = await effectiveVisionConfig(ctx, getService, config, sessionId, signal)
       backend = backends.resolve({ ctx, getService, config:effective, fetchImpl })
       probe = await backend.probe(signal, { force:false })
@@ -422,6 +424,9 @@ export function createVisionConfigHandler(ctx, {
     if (req.method === 'PUT' && req.headers?.['x-dsh-panel'] !== 'vision-config') return sendText(res, 403, 'forbidden')
     try {
       if (req.method === 'GET') {
+        if (req.headers?.['x-dsh-panel'] === 'image-sharing') {
+          return sendJson(res, 200, { allowed: (await loadConfig()).allowImageSharing !== false })
+        }
         if (req.headers?.['x-dsh-panel'] === 'vision-model-directory') {
           return sendJson(res, 200, { ok: true, directory: await visionModelDirectory(ctx, getService) })
         }

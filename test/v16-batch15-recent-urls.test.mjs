@@ -115,7 +115,7 @@ test('writing stores the sanitised list and never throws on a dead store', () =>
 
 test('loaded remote sources persist and snapshot recovery preserves recent-use order', () => {
   const storage = fakeStorage()
-  const city = { kind: 'remote', url: 'https://example.com/city/tileset.json?key=foo' }
+  const city = { kind: 'remote', url: 'https://example.com/city/tileset.json?version=2026' }
   const hills = { kind: 'remote', url: 'https://example.com/hills/tileset.json' }
   const older = { kind: 'remote', url: 'https://example.com/older/tileset.json' }
   recordRecentTilesetUrl([], city, { storage })

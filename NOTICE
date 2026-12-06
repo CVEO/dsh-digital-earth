@@ -9,8 +9,11 @@ vendor/cesium/ThirdParty.
 Cesium® is a registered trademark of Cesium GS, Inc. This plugin is not
 affiliated with or endorsed by Cesium GS, Inc.
 
-Imagery and elevation are streamed at runtime from public ArcGIS services and
-remain subject to Esri's terms of use.
+Online imagery and elevation are streamed from the selected Tianditu, ArcGIS,
+Cesium ion or custom service. The World Imagery preset uses anonymous access.
+Esri and its data providers specify the applicable terms and attribution on the
+layer page: https://www.arcgis.com/home/item.html?id=898f58f2ee824b3c97bae0698563a4b3
+Users may connect their own data or layers they are authorized to use.
 
 The loading globe's bundled land mask is derived from the Natural Earth II
 textures included with CesiumJS (vendor/cesium/Assets/Textures/NaturalEarthII).
@@ -33,11 +36,12 @@ Service availability, data content and terms of use are the responsibility of
 each provider, not of this plugin or its developers; confirm and comply with the
 applicable provider terms before use.
 
-The plugin itself sends no telemetry and collects no usage statistics. Only the
-features the user starts send data out: AI 2D instance extraction and "send view
-to AI" upload a nadir panel capture to the chosen vision-model service (the DSH
-model or a custom OpenAI-compatible endpoint), and place search sends the typed
-query to the selected provider.
+The plugin sends no telemetry. Place search sends the query to the selected
+provider. Optional point identification sends coordinates to enabled geocoders
+and a bounding box to the user's configured read-only footprint service.
+AI extraction sends scene images or crops to the selected model. Sending a view
+to a DSH chat attaches the selected image to that conversation. External image
+sharing can be disabled in extraction settings.
 
 Geocoder coordinate conversion uses gcoord 1.0.7, copyright (c) 2018-present,
 Jiulong Hu. HTTP proxy transport uses undici, copyright (c) Matteo Collina

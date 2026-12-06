@@ -1,7 +1,7 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -17,7 +17,8 @@ after(async () => {
   await rm(home, { recursive: true, force: true })
 })
 
-const { createVisionHandler, validateVisionRequest } = await import('../src/host/vision.js')
+const { createVisionHandler, createVisionBatchHandler, createVisionInstancesHandler, validateVisionRequest } = await import('../src/host/vision.js')
+const { defaultVisionConfig, readVisionConfig } = await import('../src/host/vision/config.js')
 const { registerRoutes } = await import('../src/host/routes.js')
 
 const outline = { polygon: [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]] }
@@ -75,6 +76,23 @@ async function invoke(handler, options) {
   assert.equal(res.listenerCount('close'), 0)
   return res
 }
+
+test('unreadable settings keep images local while a fresh install uses its default', async () => {
+  const path = join(home, 'invalid-vision.json')
+  assert.equal((await readVisionConfig(path)).allowImageSharing, true)
+  await writeFile(path, '{')
+  assert.equal((await readVisionConfig(path)).allowImageSharing, false)
+})
+
+test('image sharing preference stops a vision request before attachments or model contact', async () => {
+  const ctx = context()
+  for (const [panel, make] of [['vision', createVisionHandler], ['vision-batch', createVisionBatchHandler], ['vision-instances', createVisionInstancesHandler]]) {
+    const handler = make(ctx, { loadConfig: async () => ({ mode: 'dsh-default', allowImageSharing: false }) })
+    const res = await invoke(handler, { headers:{'x-dsh-panel':panel} })
+    assert.equal(res.json().code, 'image_sharing_disabled')
+  }
+  assert.deepEqual(ctx.calls, { saves: [], streams: [] })
+})
 
 test('视觉直连：一次图片调用，无 tools/历史；完整文本块不重复拼接', async () => {
   const ctx = context({ chunks: [
@@ -163,7 +181,7 @@ test('视觉结果：拒绝工具、坏 JSON、自交、偏离点击及不完整
 test('视觉超时/取消：中断信号到达模型，不重试，连接事件被清理', async () => {
   for (const cancel of [false, true]) {
     const ctx = context({ stream: () => (async function* () { await new Promise(() => {}) })() })
-    const handler = createVisionHandler(ctx, { timeoutMs: 30 })
+    const handler = createVisionHandler(ctx, { timeoutMs: 30, loadConfig: defaultVisionConfig })
     const req = request(), res = response()
     const pending = handler(req, res)
     await tick()
@@ -180,7 +198,7 @@ test('视觉超时/取消：中断信号到达模型，不重试，连接事件�
 
 test('视觉并发：模型忽略取消时仍占槽位，避免重复点击无限调用', async () => {
   const ctx = context({ stream: () => (async function* () { await new Promise(() => {}) })() })
-  const handler = createVisionHandler(ctx, { timeoutMs: 30 })
+  const handler = createVisionHandler(ctx, { timeoutMs: 30, loadConfig: defaultVisionConfig })
   const first = invoke(handler), second = invoke(handler)
   await tick()
   assert.equal((await invoke(handler)).json().code, 'busy')

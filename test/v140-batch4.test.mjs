@@ -193,6 +193,7 @@ test('B4 README 中英对齐：章节数、工具行、安装命令与代码围�
 
 test('B4 README 链接与本地资源：离线可判定的值均有效，无占位/死链', () => {
   const allowedHttp = [
+    'https://www.arcgis.com/home/item.html?id=898f58f2ee824b3c97bae0698563a4b3',
     'https://img.shields.io/badge/',
     'https://img.shields.io/npm/',
     'https://github.com/CVEO/dsh-digital-earth',

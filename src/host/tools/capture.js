@@ -7,11 +7,13 @@ import { promises as fs } from 'node:fs'
 import { resolve } from 'node:path'
 import { CAPTURES_DIR, CAPTURE_TIMEOUT_MS } from '../constants.js'
 import { PANEL_CLOSED_MESSAGE, SESSION_FALLBACK_NOTE, asResultObject, resolveSessionTarget, scrubToken } from '../session.js'
+import { readVisionConfig } from '../vision/config.js'
 import { isWithinDirectory } from '../paths.js'
 
 const CAPTURE_TOOL_NAME = 'earth_capture'
 
-const CAPTURE_NOTE = 'Image file written. If this model can read images, call read_image with this path; otherwise rely on earth_scene status JSON. To show the image to the user, call present with the path; never embed a local path in Markdown image syntax.'
+const CAPTURE_NOTE = 'Next: read the image with read_image if the model supports vision, or use earth_scene action=status for the numbers. To show the local image to the user, call present with its path.'
+const LOCAL_CAPTURE_NOTE = 'Image sharing is disabled. Keep the image local, use earth_scene action=status for scene information, and use present with the path to show the capture to the user.'
 
 const CAPTURE_ARG_NAMES = new Set(['width', 'format', 'include_hud', 'label'])
 const CAPTURE_FORMATS = new Set(['jpeg', 'png'])
@@ -49,7 +51,7 @@ const CAPTURE_DESCRIPTION = [
   'Save the current digital earth view as an image file on the host and return its absolute path.',
   '',
   'By default the image follows the panel screenshot setting (usually a clean view); set include_hud true to burn in the coordinate HUD and team credit. The DOM toolbar is never part of the image.',
-  'If this model can read images, call read_image on the returned path; otherwise describe the scene only from earth_scene status JSON.',
+  'Follow the returned note for image sharing and scene analysis.',
   'To show the image to the user, call present with its path. Never embed a local path in Markdown image syntax: the chat cannot load it and renders a broken preview.',
 ].join('\n')
 
@@ -212,7 +214,7 @@ async function captureResultValue(ack, request) {
     path: target,
     bytes: stat.size,
     hud_hidden: typeof result.hud_hidden === 'boolean' ? result.hud_hidden : request.includeHud !== true,
-    note: CAPTURE_NOTE,
+    note: (await readVisionConfig()).allowImageSharing ? CAPTURE_NOTE : LOCAL_CAPTURE_NOTE,
   }
   if (Number.isInteger(result.width) && result.width > 0) value.width = result.width
   if (Number.isInteger(result.height) && result.height > 0) value.height = result.height
@@ -288,9 +290,6 @@ function renderCaptureResult(value) {
   }
   if (typeof value.metadata_path === 'string') lines.push(`Capture metadata sidecar: ${value.metadata_path}`)
   if (typeof value.note === 'string') lines.push(value.note)
-  // C1: every successful tool result should end with one actionable next step so
-  // a model plans the follow-up instead of stopping after a bare file path.
-  lines.push('Next: read the image with read_image when the model supports vision; otherwise use earth_scene action=status for the numbers.')
   return lines.join('\n')
 }
 

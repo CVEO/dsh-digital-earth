@@ -24,10 +24,20 @@ export function pickSurfaceLocation(viewer, position, identify = true, read = su
 }
 
 export function pickSurfaceAt(viewer, position) {
-  return pickSurfaceLocation(viewer, position, false)?.position ?? null
+  const terrain = viewer?.scene?.globe?.terrainProvider
+  const hit = pickSurfaceLocation(viewer, position, Boolean(terrain?.sampleLoadedTerrain))
+  if (terrain?.sampleLoadedTerrain && hit?.source === 'globe') {
+    const ellipsoid = viewer.scene.globe.ellipsoid
+    const carto = ellipsoid.cartesianToCartographic(hit.position)
+    const sample = terrain.sampleLoadedTerrain(carto)
+    if (!Number.isFinite(sample.height)) return null
+    carto.height = sample.height
+    return ellipsoid.cartographicToCartesian(carto)
+  }
+  return hit?.position ?? null
 }
 
 /** Profile endpoints supply lon/lat only. Heights come from the selected sampler. */
 export function pickProfilePosition(viewer, position) {
-  return pickSurfaceAt(viewer, position) ?? ellipsoidLocation(viewer, position)
+  return pickSurfaceLocation(viewer, position, false)?.position ?? ellipsoidLocation(viewer, position)
 }

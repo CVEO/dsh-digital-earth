@@ -21,8 +21,18 @@ test('explicit destination receives text and image in one queued admission witho
     assert.equal(target, 'b')
     return send({ ready: Promise.resolve({ session: { prompt(...args) { calls.push(args); return { ok: true, value: { accepted: true } } } } }) })
   } }
-  await sendSceneDraft({ sessions, draft, target: 'b', question: 'Why?', includeImage: true, requestId: 'unique' })
+  await sendSceneDraft({ sessions, draft, target: 'b', question: 'Why?', includeImage: true, requestId: 'unique', checkImageSharing: async () => true })
   assert.deepEqual(calls, [[[ { type: 'text', text: 'Why?\n\nScene A' }, { type: 'image', mediaType: 'image/jpeg', data: 'YQ==', name: 'digital-earth.jpg' } ], 'queue', undefined, 'unique']])
+})
+
+test('disabled image sharing still admits a text-only chat prompt', async () => {
+  const posted = []
+  const sessions = { binding: () => ({ session: { prompt(content) { posted.push(content); return {ok:true,value:{accepted:true}} } } }) }
+  const opts = {sessions, target:'a', draft, checkImageSharing:async () => false}
+  await assert.rejects(sendSceneDraft({...opts,includeImage:true}), /sharingDisabled/)
+  assert.equal(posted.length,0)
+  await sendSceneDraft({...opts,includeImage:false})
+  assert.deepEqual(posted,[[{type:'text',text:'Scene A'}]])
 })
 
 test('missing target, unavailable session, bad screenshot and rejected admission stay distinguishable', async () => {

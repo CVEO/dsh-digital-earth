@@ -10,7 +10,7 @@
  * Pure metric helpers (area/perimeter) live here as well so they are unit-tested
  * without a browser or GPU.
  */
-import { pickSurfaceAt } from './pick-surface.js'
+import { pickSurfaceLocation } from './pick-surface.js'
 
 const EARTH_RADIUS_M = 6378137
 const DEG = 180 / Math.PI
@@ -30,7 +30,9 @@ export function canvasPosition(viewer, position, Cesium) {
  * `source` reports which pick path produced the point (diagnostics).
  */
 export function unprojectGround(viewer, Cesium, position) {
-  const cartesian = pickSurfaceAt(viewer, position)
+  const provider = viewer?.scene?.globe?.terrainProvider
+  const hit = pickSurfaceLocation(viewer, position, Boolean(provider?.sampleLoadedTerrain))
+  const cartesian = hit?.position
   if (!cartesian) return null
   let carto = null
   try {
@@ -43,7 +45,7 @@ export function unprojectGround(viewer, Cesium, position) {
     cartesian,
     lon: carto.longitude * DEG,
     lat: carto.latitude * DEG,
-    height: Number.isFinite(carto.height) ? carto.height : 0,
+    height: hit.source === 'globe' && provider?.sampleLoadedTerrain ? provider.sampleLoadedTerrain(carto).height : Number.isFinite(carto.height) ? carto.height : null,
   }
 }
 

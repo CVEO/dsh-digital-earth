@@ -1,7 +1,4 @@
-import { fetchConnection } from './provider-store.js'
-
 const USER_AGENT = 'DSH-Digital-Earth (+https://github.com/CVEO/dsh-digital-earth)'
-const OSM_MAP_URL = 'https://api.openstreetmap.org/api/0.6/map.json'
 const GRID_DEG = 0.0016
 const KX_METERS = 111320
 const KY_METERS = 110540
@@ -109,11 +106,11 @@ export function matchBuildingAt(buildings, lon, lat, heightM = null) {
   return hit ? { ...hit.building, relation: hit.inside ? 'contains' : 'nearby', distanceM: hit.inside ? 0 : Math.round(hit.edgeM) } : null
 }
 
-export function createBuildingLookup({ fetchImpl = fetch, now = Date.now } = {}) {
+export function createBuildingLookup({ endpoint, fetchImpl = fetch, now = Date.now } = {}) {
   const tileCache = new Map()
   const inflight = new Map()
 
-  async function loadTile(lon, lat, proxyEntry, signal) {
+  async function loadTile(lon, lat, signal) {
     const gx = Math.floor(lon / GRID_DEG)
     const gy = Math.floor(lat / GRID_DEG)
     const key = `${gx}:${gy}`
@@ -125,15 +122,14 @@ export function createBuildingLookup({ fetchImpl = fetch, now = Date.now } = {})
     const south = (gy * GRID_DEG - 0.0002).toFixed(5)
     const east = ((gx + 1) * GRID_DEG + 0.0002).toFixed(5)
     const north = ((gy + 1) * GRID_DEG + 0.0002).toFixed(5)
-    const url = new URL(`${OSM_MAP_URL}?bbox=${west},${south},${east},${north}`)
+    const url = new URL(endpoint)
+    url.searchParams.set('bbox', [west, south, east, north].join(','))
 
     const promise = (async () => {
       try {
-        const res = await fetchConnection(
-          proxyEntry || { proxy: 'system' },
+        const res = await fetchImpl(
           url,
           { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, redirect: 'error', signal: signal || AbortSignal.timeout(8000) },
-          fetchImpl,
         )
         if (!res.ok) return []
         const data = await res.json().catch(() => null)
@@ -152,9 +148,9 @@ export function createBuildingLookup({ fetchImpl = fetch, now = Date.now } = {})
     return promise
   }
 
-  async function lookup({ lon, lat, heightM, proxyEntry, signal } = {}) {
-    if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null
-    const buildings = await loadTile(lon, lat, proxyEntry, signal)
+  async function lookup({ lon, lat, heightM, signal } = {}) {
+    if (!endpoint || !Number.isFinite(lon) || !Number.isFinite(lat)) return null
+    const buildings = await loadTile(lon, lat, signal)
     return matchBuildingAt(buildings, lon, lat, heightM)
   }
 

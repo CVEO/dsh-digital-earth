@@ -1,3 +1,4 @@
+import { redactSourceUrl } from '../../shared/source-url.js'
 /**
  * ui/recent-urls.js — remembered online 3D Tiles addresses (page-local).
  *
@@ -56,7 +57,7 @@ function sanitizeRecentUrls(list) {
   for (const item of Array.isArray(list) ? list : []) {
     const raw = typeof item === 'string' ? item : item?.url
     const url = sanitizeRecentUrl(raw)
-    if (url === null || seen.has(url)) continue
+    if (url === null || redactSourceUrl(url) !== url || seen.has(url)) continue
     seen.add(url)
     clean.push({ url, at: typeof item?.at === 'string' ? item.at : '' })
     if (clean.length >= RECENT_URLS_LIMIT) break
@@ -70,7 +71,13 @@ export function readRecentUrls(storage) {
   try {
     const text = target.getItem(RECENT_URLS_KEY)
     if (typeof text !== 'string' || text === '') return []
-    return sanitizeRecentUrls(JSON.parse(text))
+    const previous = JSON.parse(text)
+    const safe = sanitizeRecentUrls(previous)
+    if (Array.isArray(previous) && previous.some(item => {
+      const url = typeof item === 'string' ? item : item?.url
+      return redactSourceUrl(url) !== url
+    })) writeRecentUrls(safe, target)
+    return safe
   } catch {
     return []
   }

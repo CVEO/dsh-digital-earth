@@ -1,6 +1,8 @@
+import { isMapKey, isSignature } from './source-url.js'
+
 /** Protocol presets shared by the connection editor and host. */
 export const PROVIDER_PRESETS = Object.freeze({
-  tianditu: { params: { type: 'query', tk: '{key}' }, kinds: ['geocode', 'imagery'], needsKey: true, help: 'https://cloudcenter.tianditu.gov.cn/', url: 'https://api.tianditu.gov.cn/v2/search' },
+  tianditu: { params: { type: 'query', tk: '{key}' }, kinds: ['geocode', 'imagery', 'terrain'], needsKey: true, help: 'https://cloudcenter.tianditu.gov.cn/', url: 'https://api.tianditu.gov.cn/v2/search' },
   amap: { params: { keywords: '{query}', offset: '{limit}', page: '1', extensions: 'base', key: '{key}' }, kinds: ['geocode'], needsKey: true, help: 'https://console.amap.com/dev/key/app', url: 'https://restapi.amap.com/v3/place/text' },
   photon: { params: { q: '{query}', limit: '{limit}' }, kinds: ['geocode'], osm: true, proxy: 'system', url: 'https://photon.komoot.io/api/' },
   nominatim: { params: { q: '{query}', format: 'jsonv2', limit: '{limit}', 'accept-language': '{language}' }, kinds: ['geocode'], osm: true, proxy: 'system', policy: 'https://operations.osmfoundation.org/policies/nominatim/', url: 'https://nominatim.openstreetmap.org/search' },
@@ -26,12 +28,14 @@ export function legacyMapConnectionId(kind, source) {
 }
 
 /** Preserve tile template braces when replacing a credential in the URL. */
-function scrubLegacyKey(url) {
+export function scrubLegacyKey(url) {
   if (typeof url !== 'string') return url
+  const query = url.split('?')[1]
+  if (query && [...new URLSearchParams(query).keys()].some(isSignature)) return url
   return url.replace(/([?&])([^#&=]+)=([^&#]*)/g, (match, separator, raw) => {
     let name
     try { name = decodeURIComponent(raw) } catch { return match }
-    return /^(tk|key|access_token|token|api_?key)$/i.test(name) ? `${separator}${raw}={key}` : match
+    return isMapKey(name) ? `${separator}${raw}={key}` : match
   })
 }
 

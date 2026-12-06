@@ -1,5 +1,5 @@
 /** Submit one frozen preview through the public DSH session API. */
-export async function sendSceneDraft({ sessions, target, draft, question, includeImage, requestId }) {
+export async function sendSceneDraft({ sessions, target, draft, question, includeImage, requestId, checkImageSharing }) {
   if (!target) throw new Error('draft.noSession')
   const text = [question?.trim(), draft.text].filter(Boolean).join('\n\n')
   const content = [{ type: 'text', text }]
@@ -11,6 +11,7 @@ export async function sendSceneDraft({ sessions, target, draft, question, includ
 
   async function submit(binding) {
     if (!binding?.session?.prompt) throw new Error('draft.unsupported')
+    if (includeImage && !await checkImageSharing?.()) throw new Error('parse.sharingDisabled')
     const result = await binding.session.prompt(content, 'queue', undefined, requestId)
     if (!result?.ok || result.value?.accepted !== true) throw new Error('draft.rejected')
   }

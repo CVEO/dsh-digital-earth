@@ -79,9 +79,9 @@ function parsePhotonReverse(data) {
     relation: 'nearby', category: text(place.osm_value), distanceM: null } : null
 }
 
-export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNominatim, now = Date.now }) {
+export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNominatim, footprintEndpoint, now = Date.now }) {
   const cache = new Map()
-  const buildingLookup = createBuildingLookup({ fetchImpl, now })
+  const buildingLookup = createBuildingLookup({ endpoint: footprintEndpoint, fetchImpl, now })
 
   function pickCandidates(config, lon, lat, preferredId) {
     const enabled = (config?.providers ?? []).filter((entry) => {
@@ -108,16 +108,11 @@ export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNomina
     const config = await store.get()
     const preferredId = typeof body?.provider === 'string' && body.provider.trim() ? body.provider.trim() : ''
     const candidates = body.names === false ? [] : pickCandidates(config, lon, lat, preferredId)
-    if (body.names !== false && body.publicFallback === true && !candidates.some(entry => entry.type === 'photon')) {
-      candidates.push({ id: 'public-photon', type: 'photon', url: PROVIDER_PRESETS.photon.url, proxy: 'system' })
-    }
-    const osmProvider = (config?.providers ?? []).find((entry) => entry?.enabled && entry.type === 'nominatim') ?? null
-    const buildingTask = body.footprints !== false && (osmProvider || body.footprints === true)
+    const buildingTask = body.footprints === true && footprintEndpoint
       ? buildingLookup.lookup({
           lon,
           lat,
           heightM,
-          proxyEntry: osmProvider,
           signal: requestSignal ? AbortSignal.any([requestSignal, AbortSignal.timeout(7000)]) : AbortSignal.timeout(7000),
         })
       : Promise.resolve(null)
@@ -175,7 +170,7 @@ export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNomina
         const parsed = entry.type === 'amap' ? parseAmapReverse(data) : entry.type === 'photon' ? parsePhotonReverse(data) : parseNominatimReverse(data)
         receivedResults = true
         const place = parsed ? { ...parsed, provider: entry.id, providerType: entry.type } : null
-        if (startedRev === revisionGetter()) {
+        if (entry.type !== 'amap' && startedRev === revisionGetter()) {
           cache.set(cacheKey, { place, expires: now() + 86400000 })
           if (cache.size > 256) cache.delete(cache.keys().next().value)
         }
@@ -197,8 +192,8 @@ export function createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNomina
         matchedBuildingName: building.relation === 'contains' ? building.name || null : null,
         nearbyName: revPlace?.name ?? null,
         footprintSource: building.relation === 'contains' ? 'osm_containing_building' : null,
-        provider: revPlace?.provider || osmProvider?.id || 'nominatim',
-        providerType: revPlace?.providerType || 'nominatim',
+        provider: revPlace?.provider || 'osm-footprints',
+        providerType: revPlace?.providerType || 'osm-footprints',
         levels: building.relation === 'contains' ? building.levels : null,
         footprintRing: building.relation === 'contains' ? building.ring : null,
       }

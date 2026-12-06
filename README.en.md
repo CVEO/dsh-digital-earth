@@ -121,7 +121,7 @@ Mesh tilesets support automatic elevation colors, clay, hillshade, scan, ripples
 
 Profile, skyline and flood tools list elevation sources by layer name. Choose Cesium OSM Buildings or your own global mesh tileset to sample model surfaces. Gaps between buildings may have no data.
 
-Place names and building outlines update independently after a click. When automatic place lookup is enabled, public Photon can supply a nearby name if configured services return no result. Disable this fallback in Identify settings. Outlines inferred from local surface relief are labelled as possible buildings.
+Identify reads object attributes and estimates outlines from local geometry by default. Enable address lookup or online building outlines separately in Identify settings. Address lookups use enabled providers with suitable credentials. For online outlines, set `DSH_OSM_FOOTPRINT_URL` before starting DSH to your read-only OSM service, accepting a `bbox` query and returning OSM JSON `elements`.
 
 ### Place search
 
@@ -146,14 +146,15 @@ Place search is provided by third-party map and geocoding services. Service avai
 
 - **3D Tiles**: standard 1.0 / 1.1 (b3dm, glb); the root tile must carry a world placement (`root.transform` or `root.boundingVolume.region`). If an OSGB-converted dataset lacks that transform, run the `georef-osgb` script once in the repository (the npm package does not include the script).
 - **3DGS**: `KHR_gaussian_splatting` (including SPZ compression). The panel reads content headers to tell mesh from 3DGS. Splats are great for browsing, identification and annotations, but they do not provide a sampleable surface height: 3D profile / flood / skyline need terrain or a mesh 3D Tiles layer.
-- **Basemaps and terrain**: built-in Esri imagery, ArcGIS terrain and other common services, or your own XYZ / ArcGIS / WMS sources; turn the basemap off when offline.
+- **Basemaps and terrain**: choosing mainland China on first run selects Tianditu imagery, which requires your Tianditu key. Choosing another region selects Esri World Imagery with anonymous access. Users in mainland China can also select Esri manually. Terrain starts off. Choose Tianditu 3D terrain, ArcGIS terrain or Cesium World Terrain (ion asset ID 1) separately. You can add XYZ, WMS, ArcGIS or ion layers that you own or have permission to use. Esri’s layer page lists its terms of use and attribution. [World Imagery layer details](https://www.arcgis.com/home/item.html?id=898f58f2ee824b3c97bae0698563a4b3)
+- **Elevation readings** show the active terrain and its height reference under Source and sampling. Tianditu returns empty tiles at some locations and levels. Identify keeps the coordinates and reports missing elevation. Select another terrain to compare the same location.
 - **Heights and areas.** Heights use the ellipsoid reference. Measurements distinguish local horizontal projection, triangulated 3D face and ellipsoidal polygon area. In Spatial analysis → Terrain area and earthwork, draw a boundary or reuse an existing annotation polygon, including holes and drawn exclusions. A constant design ellipsoidal height adds a map preview of cut, fill, on-design and missing areas. Results include sampled terrain area, cut/fill volumes, sample spacing and area coverage. Triangles with missing heights are excluded.
 - **Large datasets**: reality-capture models of hundreds of MB and tilesets with thousands of tiles load directly; the snapshot and report folders keep the most recent files automatically.
 
 Public sample data: <a href="https://3d.craig.fr/datasets/Clermont/3dtiles/tileset.json">Clermont-Ferrand 3D Tiles</a> (France, published by CRAIG, dataset centre about 45.7944°N, 3.1676°E) — paste the address into the panel to open it.
 
 ## AI 2D instance segmentation
-AI extraction locates the selected classes in a nadir image, then asks the vision model to trace individual objects in enlarged crops. A review sheet holds up to four crops. Suspected detection boxes can receive a second trace in a rotated view. The catalog covers buildings, water, vegetation, roads, vehicles, sports fields, farmland and other features, with support for custom classes.
+Extraction settings let you turn off sending scene images to external models and DSH chats while keeping loopback model endpoints available. AI extraction locates the selected classes in a nadir image, then asks the vision model to trace individual objects in enlarged crops. A review sheet holds up to four crops. Suspected detection boxes can receive a second trace in a rotated view. The catalog covers buildings, water, vegetation, roads, vehicles, sports fields, farmland and other features, with support for custom classes.
 
 Under AI extraction settings, follow the current conversation, choose a DSH model, or enter an OpenAI-compatible API URL, model and optional key. Apply the selection to save it for this local plugin. Switch between general features and sports facilities or add custom classes. Multi-scale search adds overlapping detail windows within the same call limit. Localization can use joint IDs, class names, or a separate search per class. Identical requests can reuse a completed answer in the same session for 15 minutes. Disable reuse to rerun inference.
 
@@ -206,6 +207,6 @@ Contact: collaboration page <a href="https://www.whu-cveo.com/collaboration/">wh
 
 ### License and credits
 
-Released under MIT; see [LICENSE](LICENSE) for the full text and [THIRD-PARTY.md](THIRD-PARTY.md) / [NOTICE](NOTICE) for third-party components and data. The 3D engine CesiumJS is distributed under Apache-2.0 and self-hosted with the plugin; imagery and terrain use ArcGIS public services at runtime and remain the property of their providers; the loading animation uses the public-domain Natural Earth II data shipped with CesiumJS. The screenshots use the publicly released Clermont-Ferrand 3D Tiles dataset published by CRAIG.
+Released under MIT; see [LICENSE](LICENSE) for the full text and [THIRD-PARTY.md](THIRD-PARTY.md) / [NOTICE](NOTICE) for third-party components and data. The 3D engine CesiumJS is distributed under Apache-2.0 and self-hosted with the plugin; online imagery and terrain use the selected service at runtime and remain the property of their providers; the loading animation uses the public-domain Natural Earth II data shipped with CesiumJS. The screenshots use the publicly released Clermont-Ferrand 3D Tiles dataset published by CRAIG.
 
 Maintained by the **CVEO Research Group, Wuhan University** · <a href="https://www.whu-cveo.com/">www.whu-cveo.com</a>

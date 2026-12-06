@@ -9,6 +9,9 @@
  */
 
 export const LAYERS_CSS = `
+.mv-map-setup{position:absolute;bottom:54px;left:50%;transform:translateX(-50%);display:flex;align-items:center;max-width:90%;z-index:var(--mv-z-float);background:var(--mv-glass-strong);color:var(--mv-text);border-radius:var(--mv-r-md);box-shadow:var(--mv-shadow)}
+@container earth (max-width:600px){.mv-map-setup{bottom:auto;top:max(10px,env(safe-area-inset-top));width:max-content;z-index:var(--mv-z-overlay)}}
+
 /* ---- scene secondary segmented control (三维 / 地表) ---- */
 .mv-layers .mv-layer-tabs{display:flex;gap:2px;margin:8px 10px 4px;padding:2px;border-radius:var(--mv-r-md);border:.5px solid color-mix(in srgb,var(--mv-line) 75%,transparent);background:color-mix(in srgb,var(--mv-lift) 80%,transparent)}
 .mv-layers .mv-layer-tab{padding:4px 10px;border-radius:var(--mv-r-sm);font-size:var(--mv-fs-lg);font-weight:500;line-height:1.4;color:var(--mv-dim);transition:background-color var(--mv-dur-2) var(--mv-ease),color var(--mv-dur-2) var(--mv-ease),box-shadow var(--mv-dur-2) var(--mv-ease)}

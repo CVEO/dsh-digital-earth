@@ -159,3 +159,18 @@ test('downloadBuildingGeoJson notifies when surface point is missing', () => {
   assert.equal(ok, false)
   assert.deepEqual(toasts, ['selection.noSurface'])
 })
+
+test('native heights retain provenance in evidence and use 2D GeoJSON coordinates', () => {
+  for (const height of [null, 0, -17]) {
+    const point = { lon: 114, lat: 30, surface_height_m: height, height_reference: 'source_native',
+      height_source: 'Tianditu', height_status: height === null ? 'unavailable' : 'sampled' }
+    const card = { point }
+    const feature = buildBuildingFeatureCollection({ card }).geojson.features[0]
+    assert.deepEqual(feature.geometry.coordinates, [114, 30])
+    assert.equal(feature.properties.surface_height_m, height)
+    assert.equal(feature.properties.height_reference, 'source_native')
+    const context = selectionContext(buildBuildingAskSelection({ card }))
+    assert.equal(context.height_source, 'Tianditu')
+    assert.equal(context.height_m, height)
+  }
+})

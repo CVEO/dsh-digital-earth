@@ -42,16 +42,18 @@ test('catalog 契约：settings 键集合固定，新增项不得挤掉旧项', 
     'hudDetailed',
     'imagery',
     'quality',
+    'region',
     'screenshotHud',
     'showHud',
     'showLayers',
     'terrain',
     'terrainDepthTest',
     'theme',
+    'tiandituLabels',
   ])
   // 类型也不能漂移（旧客户端按这些类型读）。
   assert.equal(typeof settings.theme, 'string')
-  assert.equal(settings.imagery, 'esri-world-imagery')
+  assert.equal(settings.imagery, 'natural-earth')
   assert.equal(settings.terrain, null)
   assert.equal(settings.screenshotHud, false)
   assert.equal(settings.showLayers, true)

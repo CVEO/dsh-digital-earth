@@ -127,6 +127,9 @@ export function ParseModelSettings({ t, url, modelsUrl, sessionId, busy, actions
 
   const fields = [
     h('legend', { key: 'legend' }, t('parse.modelTitle')),
+    h('label', { key: 'sharing', className: 'mv-parse-scale' },
+      h('input', { type: 'checkbox', checked: draft.allowImageSharing !== false, onChange: e => update('allowImageSharing', e.target.checked) }),
+      t('parse.allowImageSharing')),
     field('parse.modelSource', select(draft.mode, v => update('mode', v), Object.entries(modeLabels).map(([id, key]) => option(id, t(key))))),
   ]
 
@@ -254,7 +257,7 @@ export function ParseModelSettings({ t, url, modelsUrl, sessionId, busy, actions
   const probeMsg = saved.probe?.code === 'model_not_visual'
     ? t('parse.err.model_not_visual')
     : saved.probe?.ok === false
-      ? (saved.probe?.diagnostic?.detail || t('parse.modelUnavailable'))
+      ? (saved.probe?.code === 'image_sharing_disabled' ? t('parse.sharingDisabled') : saved.probe?.diagnostic?.detail || t('parse.modelUnavailable'))
       : saved.probe?.modelListed === false
         ? `${t('parse.modelNotListed')} (${activeLabel})`
         : t('parse.activeModel', { name: activeLabel })

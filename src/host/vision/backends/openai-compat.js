@@ -38,6 +38,7 @@ async function postChatCompletion({ endpoint, apiKey, body, signal, fetchImpl })
   if (apiKey) headers.authorization = `Bearer ${apiKey}`
   const response = await fetchImpl(endpoint, {
     method: 'POST',
+    redirect: 'error',
     headers,
     body: JSON.stringify(body),
     signal,

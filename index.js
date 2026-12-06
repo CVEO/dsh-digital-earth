@@ -50,10 +50,10 @@ export function apply(ctx) {
   const bridge = createBridge(allowedDirs)
   // Remembered folders are re-allowed in the background: apply() never blocks on disk.
   const directories = createRecentDirectories(allowedDirs)
-  void directories.restore().catch(() => {})
+  const directoriesReady = directories.restore().catch(() => {})
   const placeService = createPlaceService()
   const onSourcesSaved = mountOptionalSelect(ctx, { bridge, allowedDirs, searchPlaces: placeService.search, listPlaces: placeService.listProviders })
-  registerRoutes(ctx, { allowedDirs, bridge, directories, getService, placeService, onSourcesSaved })
+  registerRoutes(ctx, { allowedDirs, bridge, directories, directoriesReady, getService, placeService, onSourcesSaved })
   mountAgentTools(ctx, bridge, allowedDirs, placeService)
   mountEarthCommand(ctx, bridge)
   mountExtensionService(ctx, { bridge })

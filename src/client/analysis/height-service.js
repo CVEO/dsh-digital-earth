@@ -252,6 +252,8 @@ export function createHeightService({ Cesium, viewer, layer = null } = {}) {
   function fromTerrain(carto) {
     if (!hasRealTerrain()) return null
     try {
+      const provider = terrainProvider()
+      if (provider.sampleLoadedTerrain) return provider.sampleLoadedTerrain(carto).height
       const value = viewer.scene.globe.getHeight(carto)
       if (typeof value === 'number' && Number.isFinite(value)) return value
     } catch {

@@ -51,7 +51,7 @@ export const INSTANCE_LIMITS = Object.freeze({
 })
 
 /** Backend/view state that makes the rest of the run pointless. */
-const ABORT_CODES = new Set(['unavailable', 'model_not_visual', 'model_unknown', 'invalid_request', 'not_ready', 'busy', 'model_changed'])
+const ABORT_CODES = new Set(['unavailable', 'model_not_visual', 'model_unknown', 'invalid_request', 'not_ready', 'busy', 'model_changed', 'image_sharing_disabled'])
 
 /** Default prompt definition for a class the user added without one. */
 const CUSTOM_DEFINITION_PREFIX = '\u7528\u6237\u81ea\u5b9a\u4e49\uff1a'

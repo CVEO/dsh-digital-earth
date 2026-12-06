@@ -1,3 +1,4 @@
+import { restoredImageryId } from '../../shared/map-sources.js'
 /**
  * scene/initial-scene.js — explicit panel initialization with oblique view
  * and/or whitelisted raster layers (imagery basemap + rasterOverlays).
@@ -7,6 +8,7 @@
  * ViewerSurface stays well inside its line budget and every rule is directly
  * unit-testable in Node without a browser.
  */
+
 
 export const RASTER_LAYER_TYPES = new Set(['xyz', 'arcgis', 'wms'])
 export const MAX_INITIAL_RASTER_OVERLAYS = 8
@@ -402,11 +404,7 @@ export function buildInitialRasterCatalog(baseConfig, defaultsConfig, normalized
   const safeBase = baseConfig && typeof baseConfig === 'object' ? baseConfig : { imagery: [], terrain: [], rasterOverlays: [], settings: {} }
   const safeDefaults = defaultsConfig && typeof defaultsConfig === 'object' ? defaultsConfig : safeBase
   const fallbackImageryId =
-    safeDefaults.settings?.imagery ??
-    safeBase.settings?.imagery ??
-    safeDefaults.imagery?.[0]?.id ??
-    safeBase.imagery?.[0]?.id ??
-    null
+    safeBase.settings?.imagery !== undefined ? safeBase.settings.imagery : (safeDefaults.settings?.imagery ?? null)
 
   if (!normalized || (!normalized.hasLayers && !normalized.replaceScene)) {
     return {
@@ -431,8 +429,9 @@ export function buildInitialRasterCatalog(baseConfig, defaultsConfig, normalized
 
   if (requestedImagery !== null) {
     if (typeof requestedImagery.catalogId === 'string') {
+      const id = restoredImageryId(requestedImagery.catalogId, mergedImagery, safeBase.settings?.tiandituLabels)
       const found = mergedImagery.find(
-        (item) => item.id === requestedImagery.catalogId || item.name === requestedImagery.catalogId,
+        (item) => item.id === id || item.name === requestedImagery.catalogId,
       )
       if (found) {
         activeImageryId = found.id

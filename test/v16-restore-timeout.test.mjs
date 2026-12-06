@@ -42,7 +42,7 @@ test('恢复：先应用相机视角，再加载图层（避免迟到回跳）',
 
 test('恢复：面板先就绪，恢复在后台执行（不再阻塞 loading 覆盖层）', () => {
   const init = viewer.slice(
-    viewer.indexOf('const savedScene = typeof sessionId'),
+    viewer.indexOf('const savedScene = bootSession'),
     viewer.indexOf('settleReadyWaiters(error instanceof Error'),
   )
   const readyIndex = init.indexOf("setPhase('ready')")
@@ -73,7 +73,7 @@ test('网络超时：底图/地形/瓦片/叠加层请求都不会无限等待',
   assert.match(network, /export const NETWORK_TIMEOUT_MS = 8000/)
   assert.match(network, /function withNetworkTimeout\(promise, ms = NETWORK_TIMEOUT_MS\)/)
   assert.match(viewer, /const net = createNetwork\(\{ t \}\)/)
-  assert.match(viewer, /await net\.withNetworkTimeout\(imageryProvider\(Cesium, source\)\)/)
+  assert.match(readRepoFile('src/client/scene/apply-imagery.js'), /await net\.withNetworkTimeout\(imageryProvider\(Cesium, source\)\)/)
   assert.match(viewer, /await net\.withNetworkTimeout\(terrainProvider\(Cesium, source\)\)/)
   assert.match(viewer, /await net\.withNetworkTimeout\(tilesetResource\(Cesium, url\)\)/)
   assert.match(viewer, /await net\.withNetworkTimeout\(Cesium\.Cesium3DTileset\.fromUrl\(resource, tilesetOptions\), 15000\)/)
@@ -81,8 +81,8 @@ test('网络超时：底图/地形/瓦片/叠加层请求都不会无限等待',
   assert.match(viewer, /net\.withNetworkTimeout\(overlayLayersRef\.current\.sync\(/)
 
   // 地形在初始化时后台加载：地形服务失败/卡住不能遮住面板就绪。
-  assert.match(viewer, /void applyTerrain\(catalog\.config\.settings\.terrain, false\)\.catch\(\(\) => \{\}\)/)
-  assert.doesNotMatch(viewer, /await applyTerrain\(catalog\.config\.settings\.terrain, false\)/)
+  assert.match(viewer, /void applyTerrain\(selectedConfig\.settings\.terrain, false\)\.catch\(\(\) => \{\}\)/)
+  assert.doesNotMatch(viewer, /await applyTerrain\(selectedConfig\.settings\.terrain, false\)/)
 
   for (const lang of ['请求超时', 'Request timed out']) {
     assert.ok(messages.includes(lang), `缺少超时文案：${lang}`)

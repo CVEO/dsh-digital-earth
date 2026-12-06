@@ -118,7 +118,7 @@ test('select uses the configured place service, reports source CRS, and returns 
     await service.search({ query: 'Library', provider: 'custom-amap', language: 'en' })
     const tool = createSelectTool({ searchPlaces: service.search, listPlaces: service.listProviders }, () => true)
     const result = await tool.execute({ source: 'place:custom-amap', name: 'Library', limit: 1 })
-    assert.equal(requests, 1, 'the panel search and agent use the same cache and credentials')
+    assert.equal(requests, 2, 'each Amap lookup uses the configured credentials without cross-request caching')
     assert.equal(result.source, 'place:custom-amap')
     assert.equal(result.crs, 'OGC:CRS84')
     assert.equal(result.truncated, true)

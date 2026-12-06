@@ -6,6 +6,7 @@
  * (`ok: false`) instead of silently truncating or letting malformed URLs /
  * timestamps reach Cesium or the remote proxy.
  */
+import { localXyzPath, localXyzUrl } from '../shared/local-xyz.js'
 import { MAX_RASTER_FRAMES } from './constants.js'
 import { cleanText, cleanUrl, isPlainObject } from './sanitize.js'
 
@@ -90,7 +91,8 @@ export const isValidTimeString = (value) => cleanTimeString(value) !== ''
  */
 export function normalizeTemporalImagery(raw, type) {
   const hasRawUrl = Object.hasOwn(raw, 'url') && raw.url !== undefined && raw.url !== null && raw.url !== ''
-  const baseUrl = hasRawUrl ? cleanUrl(raw.url) : ''
+  const local = type === 'xyz' && localXyzPath(raw.url)
+  const baseUrl = local ? localXyzUrl(local) : hasRawUrl ? cleanUrl(raw.url) : ''
   if (hasRawUrl && baseUrl === '') return { ok: false }
 
   const hasFrames = Object.hasOwn(raw, 'frames') && raw.frames !== undefined
@@ -141,7 +143,7 @@ export function normalizeTemporalImagery(raw, type) {
       frames.push({
         label,
         url: frameUrl,
-        ...(typeof entry.connectionId === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(entry.connectionId) && { connectionId: entry.connectionId }),
+        ...(typeof entry.connectionId === 'string' && /^[A-Za-z0-9_-]{0,40}$/.test(entry.connectionId) && { connectionId: entry.connectionId }),
         ...(entryTime !== '' ? { time: entryTime } : {}),
       })
     }

@@ -6,7 +6,7 @@
 import { promises as fs } from 'node:fs'
 import { getMapCatalog, listMapConnections, saveMapCatalog } from './place-search.js'
 import { linkLegacyMapSources } from '../shared/provider-presets.js'
-import { DEFAULT_SOURCES, cloneDefaults, WORLD_IMAGERY_ID, WORLD_IMAGERY_URL, MAP_SOURCE_TYPES } from '../shared/map-sources.js'
+import { DEFAULT_SOURCES, cloneDefaults, WORLD_IMAGERY_ID, WORLD_IMAGERY_URL, OFFLINE_ID, regionalImagery, restoredImageryId, orderMapSources, MAP_SOURCE_TYPES } from '../shared/map-sources.js'
 import { MAX_IMAGERY_SOURCES, MAX_SOURCES_BODY, MAX_TERRAIN_SOURCES, SOURCES_FILE, THEME_MODES } from './constants.js'
 import { cleanId, cleanLevel, cleanText, cleanUrl } from './sanitize.js'
 import { normalizeTemporalImagery } from './raster-time.js'
@@ -22,9 +22,19 @@ const QUALITY_MODES = new Set(['balanced', 'high'])
 const MAX_RASTER_OVERLAYS = 8
 const LEGACY_WORLD_IMAGERY_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 
+function mapMetadata(raw) {
+  const credit = cleanText(raw.credit, 200)
+  const approvalNumber = cleanText(raw.approvalNumber, 80)
+  const creditUrl = cleanUrl(raw.creditUrl)
+  const coordinateReference = ['WGS84','CGCS2000','GCJ02','BD09'].includes(raw.coordinateReference) && raw.coordinateReference
+  return { ...(credit && { credit }), ...(approvalNumber && { approvalNumber }), ...(creditUrl && { creditUrl }),
+    ...(coordinateReference && { coordinateReference }) }
+}
+
 function normalizeSource(kind, raw, index) {
   if (raw === null || typeof raw !== 'object') return null
   const type = cleanText(raw.type, 16).toLowerCase()
+  if (kind === 'imagery' && raw.id === OFFLINE_ID && type === 'offline') return { ...DEFAULT_SOURCES.imagery.find(row => row.id === OFFLINE_ID) }
   if (!MAP_SOURCE_TYPES[kind].includes(type)) return null
   const connectionId = typeof raw.connectionId === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(raw.connectionId) ? raw.connectionId : ''
   if (type === 'ion') {
@@ -33,7 +43,7 @@ function normalizeSource(kind, raw, index) {
     return {
       id: cleanId(raw.id, `${kind}-${index + 1}`),
       name: cleanText(raw.name, 60) || `${kind} ${index + 1}`,
-      type, connectionId, assetId,
+      type, connectionId, assetId, ...mapMetadata(raw),
       ...(kind === 'terrain' && raw.requestVertexNormals === true && { requestVertexNormals: true }),
       ...(kind === 'terrain' && raw.requestWaterMask === true && { requestWaterMask: true }),
     }
@@ -55,8 +65,7 @@ function normalizeSource(kind, raw, index) {
     url,
     ...(typeof raw.connectionId === 'string' && { connectionId }),
   }
-  const credit = cleanText(raw.credit, 200)
-  if (credit !== '') source.credit = credit
+  Object.assign(source, mapMetadata(raw))
   if (kind === 'imagery') {
     const maximumLevel = cleanLevel(raw.maximumLevel)
     if (maximumLevel !== undefined) source.maximumLevel = maximumLevel
@@ -152,7 +161,15 @@ function pruneRetiredStockImagery(list, activeId) {
   })
 }
 
-function migrateStockImagery(source) {
+function migrateStockImagery(source, legacyLabels) {
+  if (source.id === 'tianditu-imagery' || source.id === 'tianditu-vector') {
+    const id = restoredImageryId(source.id, [], legacyLabels)
+    const preset = DEFAULT_SOURCES.imagery.find(row => row.id === id)
+    if (source.url === preset.url) {
+      const oldName = preset.name.split('（')[0]
+      return { ...source, id, name: source.name === oldName ? preset.name : source.name }
+    }
+  }
   if (source.id !== WORLD_IMAGERY_ID || source.type !== 'xyz') return source
   const normalized = normalizeImageryUrl(source.url)
   if (
@@ -180,9 +197,16 @@ export function normalizeConfig(raw) {
   // HUD detail is off unless explicitly enabled, so catalogs written by older
   // versions keep the five-number instrument.
   const hudDetailed = input.settings?.hudDetailed === true
+  const legacyLabels = input.settings?.tiandituLabels !== false
+  let rows = normalizeSourceList('imagery', input.imagery, DEFAULT_SOURCES.imagery).map(row => migrateStockImagery(row, legacyLabels))
+  const hasWorldImagery = rows.some(row => row.id === WORLD_IMAGERY_ID)
+  rows = rows.flatMap(row => {
+    if (row.id !== 'esri-satellite' || normalizeImageryUrl(row.url) !== 'https://ibasemaps-api.arcgis.com/arcgis/rest/services/world_imagery/mapserver') return [row]
+    return hasWorldImagery ? [] : [{ ...DEFAULT_SOURCES.imagery.find(item => item.id === WORLD_IMAGERY_ID) }]
+  })
   const imagery = withBuiltins(
     pruneRetiredStockImagery(
-      normalizeSourceList('imagery', input.imagery, DEFAULT_SOURCES.imagery).map(migrateStockImagery),
+      rows,
       input.settings?.imagery,
     ),
     DEFAULT_SOURCES.imagery,
@@ -198,12 +222,14 @@ export function normalizeConfig(raw) {
   const selection = (value, list, fallback) =>
     value === undefined ? cleanSelection(fallback, list) : cleanSelection(value, list)
   return {
-    imagery,
-    terrain,
+    imagery: orderMapSources('imagery', imagery, input.settings?.region),
+    terrain: orderMapSources('terrain', terrain, input.settings?.region),
     rasterOverlays: normalizeRasterOverlays(input.rasterOverlays),
     settings: {
       theme,
-      imagery: selection(input.settings?.imagery, imagery, DEFAULT_SOURCES.settings.imagery),
+      region: ['cn','global'].includes(input.settings?.region) ? input.settings.region : '',
+      tiandituLabels: legacyLabels,
+      imagery: selection(restoredImageryId(input.settings?.imagery, imagery, legacyLabels), imagery, regionalImagery(input.settings?.region)),
       terrain: selection(input.settings?.terrain, terrain, DEFAULT_SOURCES.settings.terrain),
       screenshotHud: input.settings?.screenshotHud === true,
       showLayers,
@@ -260,11 +286,11 @@ export async function saveSourcesHandler(req, res, onSaved) {
   } catch {
     return sendText(res, 400, 'invalid json')
   }
-  const config = normalizeConfig(parsed)
+  let config = normalizeConfig(parsed)
   try {
-    await saveMapCatalog(config)
+    config = await saveMapCatalog(config)
   } catch (error) {
-    return sendText(res, 500, `save failed: ${error instanceof Error ? error.message : String(error)}`)
+    return sendText(res, error.status || 500, `save failed: ${error instanceof Error ? error.message : String(error)}`)
   }
   onSaved?.(config)
   sendJson(res, 200, { config })

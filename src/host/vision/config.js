@@ -4,7 +4,7 @@
  * contracts stay untouched and vision can target a dedicated model or external
  * OpenAI-compatible VLM / future SAM endpoint independently of chat defaults.
  */
-import { existsSync, promises as fs } from 'node:fs'
+import { promises as fs } from 'node:fs'
 import { VISION_CONFIG_FILE } from '../constants.js'
 import { writeJsonAtomic } from '../fs-util.js'
 
@@ -24,9 +24,14 @@ function isLoopbackUrl(value) {
   }
 }
 
+export function allowsVisionImages(config) {
+  return config.allowImageSharing !== false || (config.mode === 'openai-compat' && isLoopbackUrl(config.openaiCompat?.baseUrl))
+}
+
 export function defaultVisionConfig() {
   return {
     mode: 'dsh-default',
+    allowImageSharing: true,
     allowUnverifiedModalities: true,
     dshModel: {
       provider: '',
@@ -138,7 +143,8 @@ export function normalizeVisionConfig(raw, existing = null) {
     provider: REFINER_PROVIDERS.has(refRaw.provider) ? refRaw.provider : base.refiner.provider,
   }
 
-  return { mode, allowUnverifiedModalities, dshModel, openaiCompat, refiner }
+  const allowImageSharing = input.allowImageSharing ?? existing?.allowImageSharing ?? true
+  return { mode, allowImageSharing: allowImageSharing === true, allowUnverifiedModalities, dshModel, openaiCompat, refiner }
 }
 
 function maskKey(key) {
@@ -152,6 +158,7 @@ export function redactVisionConfig(config) {
   const safe = normalizeVisionConfig(config)
   return {
     mode: safe.mode,
+    allowImageSharing: safe.allowImageSharing,
     allowUnverifiedModalities: safe.allowUnverifiedModalities,
     dshModel: { ...safe.dshModel },
     openaiCompat: {
@@ -170,14 +177,17 @@ export function redactVisionConfig(config) {
 
 export async function readVisionConfig(filePath = VISION_CONFIG_FILE) {
   if (configCache.has(filePath)) return configCache.get(filePath)
-  if (!existsSync(filePath)) return defaultVisionConfig()
   try {
     const text = await fs.readFile(filePath, 'utf8')
-    const normalized = normalizeVisionConfig(JSON.parse(text))
+    const raw = JSON.parse(text)
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid vision configuration')
+    const normalized = normalizeVisionConfig(raw)
     configCache.set(filePath, normalized)
     return normalized
-  } catch {
-    return defaultVisionConfig()
+  } catch (error) {
+    const config = defaultVisionConfig()
+    if (error?.code !== 'ENOENT') config.allowImageSharing = false
+    return config
   }
 }
 

@@ -2,6 +2,8 @@ import { PROVIDER_PRESETS, HTTP_TEMPLATE } from '../../shared/provider-presets.j
 import React from 'react'
 import { connectionChanged } from '../scene/connection-changes.js'
 import { isChinese } from '../i18n.js'
+import { probeTiandituConnection } from '../scene/map-probe.js'
+import { createNetwork } from '../scene/network.js'
 
 const h = React.createElement
 
@@ -17,7 +19,8 @@ export const placeProvider = (config, id) => config?.providers?.find((entry) => 
 export function providerLabel(t, entry) {
   const item = typeof entry === 'string' ? { id: entry, type: entry, name: '' } : (entry ?? {})
   const name = typeof item.name === 'string' ? item.name.trim() : ''
-  return name || t(`places.provider.${item.type ?? item.id ?? 'photon'}`)
+  const type = item.type ?? item.id ?? 'photon'
+  return name || (PLACE_TYPES.includes(type) ? t(`places.provider.${type}`) : type)
 }
 
 const isHttpUrl = (value) => /^https?:\/\/\S+$/i.test(String(value ?? '').trim())
@@ -159,11 +162,18 @@ export function PlaceProvidersPanel({ t, url, askConfirm, initialProvider }) {
     setBusy(entry.id)
     setStatus({ kind: 'busy', text: t('settings.places.testing') })
     try {
+      if (entry.type === 'tianditu' && kind !== 'geocode') {
+        await createNetwork({ t }).withNetworkTimeout(probeTiandituConnection(entry, kind), 20000)
+        const testKind = kind === 'terrain' ? 'terrain' : 'imagery'
+        setStatus({ kind: 'ok', text: t('connections.tileVerified', { kind: t('connections.kind.' + testKind) }) })
+        return
+      }
       const data = await placeRequest(url, 'POST', { probe: !placeTypeMeta(entry.type).kinds.includes('geocode'), provider: entry.id, query: isChinese() ? '武汉' : 'Paris', language })
       const ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - started)
       setStatus({ kind: 'ok', text: data.catalogUnavailable ? t('ion.listError') : data.connected ? t('connections.connected', { ms }) : t('settings.places.testOk', { n: data?.results?.length ?? 0, ms }) })
     } catch (err) {
-      setStatus({ kind: 'fail', text: t('settings.places.testFail', { reason: placeErrorMessage(t, err.message, entry) }) })
+      const code = ({ 401: 'denied', 403: 'denied', 429: 'rate' })[err.statusCode] || err.message
+      setStatus({ kind: 'fail', text: t('settings.places.testFail', { reason: placeErrorMessage(t, code, entry) }) })
     } finally { setBusy('') }
   }
 
@@ -258,6 +268,9 @@ export function PlaceProvidersPanel({ t, url, askConfirm, initialProvider }) {
       ? t('settings.places.managed')
       : entry.configured ? t('settings.places.configured') : entry.needsKey ? t('settings.places.notConfigured') : t('settings.places.noKey')
     const testable = on && (!entry.needsKey || entry.configured)
+    const testLabel = entry.type === 'tianditu'
+      ? t('settings.places.test') + ' · ' + t('connections.kind.' + (kind === 'all' ? 'imagery' : kind))
+      : t('settings.places.test')
     return h('div', { key: entry.id, className: `mv-src mv-provider${on ? ' on' : ''}` },
       h('input', {
         type: 'checkbox',
@@ -276,8 +289,8 @@ export function PlaceProvidersPanel({ t, url, askConfirm, initialProvider }) {
       h('button', {
         type: 'button',
         className: 'mv-icon-btn',
-        title: t('settings.places.test'),
-        'aria-label': `${t('settings.places.test')} · ${providerLabel(t, entry)}`,
+        title: testLabel,
+        'aria-label': `${testLabel} · ${providerLabel(t, entry)}`,
         disabled: !testable || busy === entry.id,
         onClick: () => void runTest(entry),
       }, '⟳'),

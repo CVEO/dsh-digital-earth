@@ -121,7 +121,7 @@ export function resolveSourceFrames(source) {
         (typeof entry.label === 'string' ? entry.label.trim().slice(0, MAX_FRAME_LABEL_LENGTH) : '') ||
         time ||
         `#${index + 1}`
-      out.push({ index: out.length, label, url, time, ...(entry.connectionId && { connectionId: entry.connectionId }) })
+      out.push({ index: out.length, label, url, time, ...(typeof entry.connectionId === 'string' && { connectionId: entry.connectionId }) })
     }
     return out
   }
@@ -203,7 +203,7 @@ export function resolveFrameSource(source, frameIndex = 0) {
   const frames = resolveSourceFrames(source)
   if (frames.length === 0) return source
   const active = frames[clampFrameIndex(frameIndex, frames)]
-  const effective = { ...source, url: active.url, ...(active.connectionId && { connectionId: active.connectionId }) }
+  const effective = { ...source, url: active.url, ...(typeof active.connectionId === 'string' && { connectionId: active.connectionId }) }
   if (source.type === 'wms' && active.time) effective.wmsTime = active.time
   return effective
 }

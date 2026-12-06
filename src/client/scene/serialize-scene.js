@@ -1,3 +1,5 @@
+import { redactSourceUrl } from '../../shared/source-url.js'
+
 export function serializeScene(Cesium, viewer, { layers, overlays, surface, analysis, terrainEffect, imageryTone, shaders, frames }) {
   const carto = viewer.camera.positionCartographic
   const round = (value) => Math.round(value * 1e6) / 1e6
@@ -15,6 +17,7 @@ export function serializeScene(Cesium, viewer, { layers, overlays, surface, anal
         (layer) =>
           layer.source !== null &&
           typeof layer.source === 'object' &&
+          redactSourceUrl(layer.source.url) === layer.source.url &&
           (typeof layer.source.path === 'string' || typeof layer.source.url === 'string'),
       )
       .map((layer) => ({ name: layer.name, source: layer.source, visible: layer.visible !== false })),

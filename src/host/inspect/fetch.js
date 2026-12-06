@@ -3,6 +3,7 @@
  *
  * v1.5 host split: implementation moved verbatim from the index.js monolith.
  */
+import { redactSourceUrl } from '../../shared/source-url.js'
 import { promises as fs } from 'node:fs'
 import { basename, dirname, extname, isAbsolute, resolve, sep } from 'node:path'
 import { INSPECT_FETCH_TIMEOUT_MS, MAX_INSPECT_CONTENT_BYTES, MAX_INSPECT_CONTENT_CHECKS, MAX_INSPECT_ISSUES, MAX_INSPECT_JSON, SPZ_MAGIC } from '../constants.js'
@@ -175,7 +176,7 @@ export async function inspectFetchRemote(url, deadline, method = 'GET') {
     if (Number.isFinite(reported) && reported > MAX_INSPECT_JSON) {
       throw new InspectError('too_large', `the remote tileset JSON is ${reported} bytes, above the ${MAX_INSPECT_JSON / (1024 * 1024)} MB inspection limit.`)
     }
-    if (response.body === null) return { text: '', bytes: 0, label: url }
+    if (response.body === null) return { text: '', bytes: 0, label: redactSourceUrl(url) }
     const reader = response.body.getReader()
     const chunks = []
     let total = 0
@@ -203,7 +204,7 @@ export async function inspectFetchRemote(url, deadline, method = 'GET') {
       }
       chunks.push(Buffer.from(step.value))
     }
-    return { text: Buffer.concat(chunks).toString('utf8'), bytes: total, label: url }
+    return { text: Buffer.concat(chunks).toString('utf8'), bytes: total, label: redactSourceUrl(url) }
   } finally {
     clearTimeout(timer)
   }
@@ -335,13 +336,13 @@ export function inspectDocTiles(doc, docLabel, state, base, isRootDoc) {
       const resolved = resolveInspectUri(base, uri)
       if (extension === 'json') {
         state.externalFiles += 1
-        if (resolved !== null) state.externalTilesets.push({ location: inspectLocation(resolved), label: uri })
+        if (resolved !== null) state.externalTilesets.push({ location: inspectLocation(resolved), label: redactSourceUrl(uri) })
       } else if (INSPECT_CONTENT_KINDS[extension] !== undefined) {
         state.kinds[INSPECT_CONTENT_KINDS[extension]] += 1
       }
       if (extension === 'spz') state.spzCount += 1
-      state.contentRefs.push({ uri, extension, resolved })
-      if (isRootDoc && depth === 0) state.rootContents.push({ uri, extension, resolved })
+      state.contentRefs.push({ uri: redactSourceUrl(uri), extension, resolved })
+      if (isRootDoc && depth === 0) state.rootContents.push({ uri: redactSourceUrl(uri), extension, resolved })
     }
     for (let index = children.length - 1; index >= 0; index -= 1) {
       stack.push({ tile: children[index], path: `${path}.children[${index}]`, depth: depth + 1 })

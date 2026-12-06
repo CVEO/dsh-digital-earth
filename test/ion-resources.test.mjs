@@ -30,6 +30,18 @@ const connection = { id: 'A_1', type: 'ion', proxy: 'direct', url: 'https://api.
 const endpoint = { type: 'TERRAIN', url: 'https://tiles.example.org/assets/7/', accessToken: 'scoped', attributions: [] }
 const prefix = '/resources/A_1'
 
+test('Tianditu requires a configured key before exposing any tile policy, including terrain', async t => {
+  const provider = { id: 'A_1', type: 'tianditu', proxy: 'direct', key: '' }
+  const fx = await fixture(t, { provider, upstream: () => new Response('fixture') })
+  assert.equal((await fx.get(prefix + '/policy')).status, 401)
+  assert.equal(fx.requests.length, 0)
+  provider.key = 'server-only'
+  assert.deepEqual(await (await fx.get(prefix + '/policy')).json(), { proxied: true })
+  const res = await fx.get(prefix + '/map/mapservice/swdx?T=elv_c&x=400&y=200&l=12')
+  assert.equal(res.status, 200)
+  assert.equal(fx.requests[0].url, 'https://t0.tianditu.gov.cn/mapservice/swdx?T=elv_c&x=400&y=200&l=12&tk=server-only')
+})
+
 test('catalog retains ion asset roles, terrain options and write-only connection references', () => {
   const source = { type: 'ion', name: 'World', connectionId: 'A_1', id: 'earth', assetId: 7, requestWaterMask: true, key: 'unused' }
   const config = normalizeConfig({ imagery: [source], terrain: [source, { ...source, id: 'bad', assetId: -1 }] })

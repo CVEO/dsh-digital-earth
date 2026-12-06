@@ -7,7 +7,8 @@ import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { MAX_SCENE_BODY, MAX_SCENE_FILES, SCENES_DIR } from './constants.js'
-import { pruneByMtime, writeJsonAtomic } from './fs-util.js'
+import { snapshotWithoutCredentials } from '../shared/source-url.js'
+import { pruneByMtime, serialized, writeJsonAtomic } from './fs-util.js'
 import { sendJson, sendText } from './http.js'
 import { validSessionId } from './session.js'
 
@@ -20,6 +21,19 @@ import { validSessionId } from './session.js'
 /** Deterministic, filesystem-safe file name for one session id. */
 export function sceneSnapshotFile(sessionId) {
   return join(SCENES_DIR, `${createHash('sha256').update(sessionId).digest('hex')}.json`)
+}
+
+const saveSnapshot = (file, stored) => writeJsonAtomic(file, stored, { space: 0, trailingNewline: false })
+
+async function readSnapshot(file, session) {
+  const stored = JSON.parse(await fs.readFile(file, 'utf8'))
+  if (stored?.session !== session || !stored.snapshot || typeof stored.snapshot !== 'object') return { snapshot: null }
+  const snapshot = snapshotWithoutCredentials(stored.snapshot)
+  if (snapshot !== stored.snapshot) {
+    // A read-only store can still return a clean response.
+    await saveSnapshot(file, { ...stored, snapshot }).catch(() => {})
+  }
+  return { snapshot, savedAt: typeof stored.savedAt === 'string' ? stored.savedAt : null }
 }
 
 /** GET/PUT one session's scene snapshot. */
@@ -36,20 +50,7 @@ export async function sceneSnapshotHandler(req, res) {
     if (!validSessionId(querySession)) return sendText(res, 400, 'missing or invalid session')
     const file = sceneSnapshotFile(querySession)
     try {
-      const stored = JSON.parse(await fs.readFile(file, 'utf8'))
-      if (
-        stored === null ||
-        typeof stored !== 'object' ||
-        stored.session !== querySession ||
-        stored.snapshot === null ||
-        typeof stored.snapshot !== 'object'
-      ) {
-        return sendJson(res, 200, { snapshot: null })
-      }
-      return sendJson(res, 200, {
-        snapshot: stored.snapshot,
-        savedAt: typeof stored.savedAt === 'string' ? stored.savedAt : null,
-      })
+      return sendJson(res, 200, await serialized(file, () => readSnapshot(file, querySession)))
     } catch {
       // Missing, unreadable or corrupt: the page falls back to its local cache.
       return sendJson(res, 200, { snapshot: null })
@@ -89,9 +90,9 @@ export async function sceneSnapshotHandler(req, res) {
     return sendText(res, 400, 'invalid snapshot')
   }
   const file = sceneSnapshotFile(session)
-  const stored = { version: 1, session, savedAt: new Date().toISOString(), snapshot }
+  const stored = { version: 1, session, savedAt: new Date().toISOString(), snapshot: snapshotWithoutCredentials(snapshot) }
   try {
-    await writeJsonAtomic(file, stored, { space: undefined, trailingNewline: false })
+    await serialized(file, () => saveSnapshot(file, stored))
   } catch (error) {
     return sendText(res, 500, `save failed: ${error instanceof Error ? error.message : String(error)}`)
   }

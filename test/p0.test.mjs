@@ -163,6 +163,38 @@ test('P0 PUT→GET 往返：同一会话取回完全相同的快照 JSON 与 sav
   assert.equal(payload.savedAt, ack.savedAt)
 })
 
+test('credential-bearing layer URLs are removed from legacy host and browser snapshots and from new writes', async t => {
+  const { sceneStoreKey, readSceneSnapshot, writeSceneSnapshot } = await import('../src/client/scene-store.js')
+  const session = sessionId('credentials')
+  const key = sceneStoreKey(session)
+  const savedAt = '2026-01-01T00:00:00Z'
+  const safeLayer = { name: 'Public source', source: { url: 'https://example.org/tiles?lang=zh' }, visible: true }
+  const snapshot = { v: 1, surface: { imagery: null, terrain: null }, layers: [safeLayer,
+    ...['?api_key=private', '?X-Amz-Signature=private', '?tk=private'].map(query => ({
+      name: 'Private source', source: { url: 'https://example.org/tiles' + query }, visible: true,
+    })),
+  ] }
+  const safe = { ...snapshot, layers: [safeLayer] }
+  await mkdir(scenesDir, { recursive: true })
+  const file = host.sceneSnapshotFile(session)
+  await writeFile(file, JSON.stringify({ session, savedAt, snapshot }))
+  const response = await callSceneHandler({ url: sceneUrl(session) })
+  assert.deepEqual(json(response.res), { snapshot: safe, savedAt })
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), { session, savedAt, snapshot: safe })
+  const put = await callSceneHandler({ method: 'PUT', url: sceneUrl(session), chunks: [JSON.stringify({ snapshot })] })
+  assert.equal(put.res.status, 200)
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')).snapshot, safe)
+
+  const items = new Map([[key, JSON.stringify(snapshot)]])
+  const previous = globalThis.window
+  t.after(() => { if (previous === undefined) delete globalThis.window; else globalThis.window = previous })
+  globalThis.window = { localStorage: { getItem: id => items.get(id), setItem: (id, value) => items.set(id, value) } }
+  assert.deepEqual(readSceneSnapshot(session).layers, [safeLayer])
+  assert.deepEqual(JSON.parse(items.get(key)), safe)
+  assert.deepEqual(writeSceneSnapshot(session, snapshot).layers, [safeLayer])
+  assert.deepEqual(JSON.parse(items.get(key)).layers, [safeLayer])
+})
+
 test('P0 GET 对没有快照的合法会话返回 {snapshot:null}，不建文件', async () => {
   const session = sessionId('unknown')
   const { res } = await callSceneHandler({ url: sceneUrl(session) })

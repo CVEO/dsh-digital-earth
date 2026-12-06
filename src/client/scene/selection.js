@@ -53,7 +53,10 @@ export function pointEvidence(card, place) {
     name, nearby_name: nearby !== name ? nearby : null,
     name_source: card?.identity?.name ? 'model' : name ? 'osm_containing_building' : null,
     address: place?.address || null, address_provider: place?.provider || null,
-    height_reference: 'WGS84_ellipsoid', surface_height_m: card?.point?.surface_height_m ?? null,
+    height_reference: card?.point?.height_reference ?? 'WGS84_ellipsoid',
+    ...(card?.point?.height_source && { height_source: card.point.height_source }),
+    ...(card?.point?.height_status && { height_status: card.point.height_status, height_level: card.point.height_level }),
+    surface_height_m: card?.point?.surface_height_m ?? null,
     above_neighbor_min_m: relative(card?.sampling?.min, 'object_height'),
     above_neighbor_median_m: relative(card?.sampling?.median, 'above_median'),
     sample_count: card?.sampling?.count ?? null, source_layer: card?.layer?.name ?? null,
@@ -239,6 +242,9 @@ export function buildSelectionCard({ point, layer, identity: rawIdentity, sample
     lon: Number.isFinite(point?.lon) ? point.lon : 0,
     lat: Number.isFinite(point?.lat) ? point.lat : 0,
     surface_height_m: round1(point?.surface_height_m),
+    ...(point?.height_reference && { height_reference: point.height_reference }),
+    ...(point?.height_source && { height_source: point.height_source }),
+    ...(point?.height_status && { height_status: point.height_status, height_level: point.height_level }),
     ...(point?.coordinate_source === 'camera_ellipsoid' ? { coordinate_source: 'camera_ellipsoid' } : {}),
   }
   const identity = normalizeIdentity(rawIdentity)
@@ -344,7 +350,7 @@ export function buildEvidencePack({ card, view, pluginVersion, capturedAt, image
     confidence: card?.confidence ?? 'inferred',
     unknowns: Array.isArray(card?.unknowns) ? card.unknowns : [],
     limitations: Array.isArray(card?.limitations) ? card.limitations : [],
-    earth: { datum: 'WGS84', height_reference: 'ellipsoid' },
+    earth: { datum: 'WGS84', height_reference: card?.point?.height_reference ?? 'ellipsoid' },
     image:
       image && typeof image === 'object'
         ? {

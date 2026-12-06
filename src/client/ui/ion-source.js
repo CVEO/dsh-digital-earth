@@ -1,4 +1,4 @@
-import { ION_TILESETS } from '../../shared/ion-presets.js'
+import { ION_TILESETS, ION_WORLD_TERRAIN } from '../../shared/ion-presets.js'
 import React from 'react'
 import { probeIonAsset } from '../scene/ion-diagnostics.js'
 import { loadMeta } from '../api.js'
@@ -23,6 +23,7 @@ export function ResourceConnectionFields({
   const [probe, setProbe] = React.useState('')
   const activeProbe = React.useRef(null)
   const ion = source.type === 'ion'
+  const assetKind = kind === 'tiles3d' && source.assetId === ION_WORLD_TERRAIN.id ? 'terrain' : kind
   const connectionId = source.connectionId || (ion ? 'ion' : '')
 
   React.useEffect(() => {
@@ -92,7 +93,7 @@ export function ResourceConnectionFields({
       setProbe(authorized ? 'ion.tileFailed' : 'ion.endpointFailed')
     }, 25000)
     try {
-      await probeIonAsset({ ...source, connectionId }, kind, controller.signal, () => {
+      await probeIonAsset({ ...source, connectionId }, assetKind, controller.signal, () => {
         authorized = true
         setProbe('ion.checkingTile')
       })
@@ -112,7 +113,7 @@ export function ResourceConnectionFields({
   const field = (label, input) => h('label', { className: 'mv-field' }, label, input)
   const providerLabel = (p) => {
     const base = p.name || (p.type === 'ion' ? t('ion.type') : p.id)
-    return p.configured === false ? `${base} (${t('ion.needsKey')})` : base
+    return p.needsKey && p.configured === false ? `${base} (${t('ion.needsKey')})` : base
   }
   const errorKeyMap = {
     ion_host_unavailable: 'ion.hostUnavailable',
@@ -172,7 +173,7 @@ export function ResourceConnectionFields({
         )
       : field(t('ion.connection'), connectionSelect),
     ion &&
-      kind === 'tiles3d' &&
+      (kind === 'tiles3d' || kind === 'terrain') &&
       h(
         'div',
         { className: 'mv-ion-presets' },
@@ -180,7 +181,7 @@ export function ResourceConnectionFields({
         h(
           'div',
           { className: 'mv-ion-chip-row' },
-          ION_TILESETS.map((preset) =>
+          (kind === 'terrain' ? [ION_WORLD_TERRAIN] : [...ION_TILESETS, ION_WORLD_TERRAIN]).map((preset) =>
             h(
               'button',
               {

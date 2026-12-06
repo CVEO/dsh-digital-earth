@@ -84,6 +84,8 @@ export function osmResults(data, pageSize = limit) {
   return rows.slice(0, pageSize)
 }
 
+const publicPlaceEndpoint = address => ['nominatim.openstreetmap.org', 'photon.komoot.io'].includes(new URL(address).hostname.toLowerCase().replace(/\.$/, ''))
+
 const resultParsers = { tianditu: tiandituResults, amap: amapResults, photon: photonResults, nominatim: osmResults }
 
 async function readInput(req) {
@@ -118,7 +120,8 @@ export function createPlaceService(options = {}) {
       mirrorRequests.set(url.origin, now() + 1100)
     }
   }
-  const reverse = createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNominatim, now })
+  const footprintEndpoint = (options.env ?? process.env).DSH_OSM_FOOTPRINT_URL
+  const reverse = createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNominatim, footprintEndpoint, now })
 
   function requestUrl(entry, query, region, language, page, pageSize) {
     let url
@@ -151,7 +154,7 @@ export function createPlaceService(options = {}) {
     return { url, request, parse }
   }
 
-  async function search(body, requestSignal) {
+  async function search(body, requestSignal, interactive = false) {
     const startedAtRevision = configRevision
     const query = typeof body?.query === 'string' ? body.query.trim() : ''
     const poiId = body?.poiId
@@ -169,6 +172,7 @@ export function createPlaceService(options = {}) {
     // Only enabled providers are queried; the panel also filters its list, so
     // this is the guard for a stale client or a hand-written request.
     if (!entry || !entry.enabled || !geocodes(entry)) throw fail(400, 'disabled')
+    if (!interactive && publicPlaceEndpoint(entry.url)) throw fail(403, 'interactive_only')
     // Region refine is adapter specific: Tianditu takes a 9-digit adcode, Amap a 6-digit city code.
     const regionText = body.region == null || body.region === '' ? null : String(body.region)
     if (regionText && !(entry.type === 'tianditu' ? /^\d{9}$/.test(regionText) : entry.type === 'amap' ? /^\d{6}$/.test(regionText) : false)) throw fail(400, 'input')
@@ -217,7 +221,7 @@ export function createPlaceService(options = {}) {
       ...(maxResults !== null && { maxResults }),
       nextPage: hasMore === false ? null : page + 1, pagination: canPage ? 'pages' : 'limited',
     }
-    if (startedAtRevision === configRevision) {
+    if (entry.type !== 'amap' && startedAtRevision === configRevision) {
       queryCache.set(cacheKey, { value, expires: now() + 86400000 })
       if (queryCache.size > 256) queryCache.delete(queryCache.keys().next().value)
     }
@@ -281,14 +285,14 @@ export function createPlaceService(options = {}) {
         return sendJson(res, 200, { connected: true })
       }
 
-      return sendJson(res, 200, await search(body, req.signal))
+      return sendJson(res, 200, await search(body, req.signal, true))
     } catch (err) {
       return sendJson(res, err.status || 502, { error: err.status ? err.code : 'provider', ...(err.need && { provider: err.provider, need: err.need }) })
     }
   }
   async function listProviders() {
     const config = await store.get()
-    return config.providers.filter((entry) => entry.enabled && geocodes(entry)).map((entry) => ({
+    return config.providers.filter((entry) => entry.enabled && geocodes(entry) && !publicPlaceEndpoint(entry.url)).map((entry) => ({
       source: 'place:' + entry.id,
       name: entry.name || entry.id,
       type: entry.type,

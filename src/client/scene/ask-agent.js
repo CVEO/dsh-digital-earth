@@ -32,13 +32,15 @@ export function compactBoundsText(ring, t) {
 
 export function describeScene(context, t) {
   const kindKeys = { view: 'draft.kind.view', screen: 'draft.kind.screen', objects: 'draft.kind.objects', point: 'draft.kind.point', building: 'draft.kind.building' }
+  const heightLabel = context.height_reference === 'scene_surface' ? t('selection.modelElevation')
+    : ['source_native', 'orthometric'].includes(context.height_reference) ? t('selection.terrainElevation') : t('selection.kpiElevation')
   const lines = [t('draft.context') + ' · ' + t(kindKeys[context.kind] ?? 'draft.kind.region')]
   if (context.kind === 'building') {
     if (context.name) lines.push(t('draft.buildingName') + ' ' + context.name)
     if (context.address) lines.push(t('draft.address') + ' ' + context.address)
     if (Number.isFinite(context.levels)) lines.push(t('draft.levels') + ' ' + context.levels + 'F')
     if (Number.isFinite(context.building_height_m)) lines.push(t('selection.kpiHeight') + ' ≈ ' + Math.round(context.building_height_m) + ' m')
-    if (Number.isFinite(context.surface_height_m)) lines.push(t('selection.kpiElevation') + ' ≈ ' + Math.round(context.surface_height_m) + ' m')
+    if (Number.isFinite(context.surface_height_m)) lines.push(heightLabel + ' ≈ ' + Math.round(context.surface_height_m) + ' m')
     if (Number.isFinite(context.lon) && Number.isFinite(context.lat)) lines.push(t('selection.coordinates') + ' ' + [roundCoord(context.lon), roundCoord(context.lat)].join(', '))
   }
   if (context.captured_at) lines.push(t('draft.time') + ' ' + context.captured_at)
@@ -49,11 +51,12 @@ export function describeScene(context, t) {
   }
   if (context.visible_layers?.length) lines.push(t('draft.layers') + ' ' + context.visible_layers.join(', '))
   if (context.kind === 'point') lines.push(t('selection.coordinates') + ' ' + [roundCoord(context.lon), roundCoord(context.lat)].join(', ')
-    + (Number.isFinite(context.height_m) ? ' · ' + t('draft.ellipsoidHeight') + ' ' + context.height_m + ' m' : ''))
+    + (Number.isFinite(context.height_m) ? ' · ' + (context.height_source || context.height_reference === 'scene_surface' ? heightLabel : t('draft.ellipsoidHeight')) + ' ' + context.height_m + ' m' : ''))
   if (context.coordinate_source === 'camera_ellipsoid') lines.push(t('selection.ellipsoidHint'))
   if (context.kind === 'point' && context.name) lines.push(context.name)
   if (context.nearby_name) lines.push(t('selection.nearby', { name: context.nearby_name }))
   if (context.kind === 'point' && context.address) lines.push(t('draft.address') + ' ' + context.address)
+  if (context.height_source) lines.push(context.height_source)
   if (context.source_layer) lines.push(t('draft.layers') + ' ' + context.source_layer)
   if (Number.isFinite(context.above_neighbor_min_m)) lines.push(t('selection.kpiHeight') + ' ' + context.above_neighbor_min_m + ' m')
   if (Number.isFinite(context.above_neighbor_median_m)) lines.push(t('selection.kpiRelief') + ' ' + context.above_neighbor_median_m + ' m')

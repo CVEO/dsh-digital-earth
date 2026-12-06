@@ -10,6 +10,7 @@
  *
  * The pure helpers are exported so the mapping is unit-testable without React.
  */
+import { localXyzUrl } from '../../shared/local-xyz.js'
 import { shaderGaussianLayer, shaderHeightRange } from '../shader/presets.js'
 
 /**
@@ -558,7 +559,7 @@ export function createLocalDirectoryWiring({
       await scanLocalDirectory(metaRef.current, dir)
       void refreshRecentDirs()
       const folder = dir.replace(/\\/g, '/').replace(/\/+$/, '')
-      const url = `${metaRef.current.tilesBase}${encodeURIComponent(b64url(folder))}/{z}/{x}/{y}.png`
+      const url = localXyzUrl(`${b64url(folder)}/{z}/{x}/{y}.png`)
       return options?.withMeta ? { url, name: folderName(folder) } : url
     } catch (error) {
       showToast(formatScanFailure(t, error))

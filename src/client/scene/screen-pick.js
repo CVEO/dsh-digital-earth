@@ -1,3 +1,4 @@
+import { terrainSource } from './terrain-source.js'
 import { surfaceReadAt } from './content-use.js'
 import { overlayOriginOf } from './agent-overlays.js'
 import { normalizedToCssPosition, sampleCssPosition } from './screen-coords.js'
@@ -22,6 +23,10 @@ export function pickViewportPoints({ viewer, Cesium, size, points, overlays, pic
     const read = surfaceReadAt(viewer, position, hit ?? null)
     const object = pickResult(position, hit ?? null)
     const sample = sampleCssPosition(viewer, Cesium, position, read)
+    const terrain = viewer.scene.globe?.terrainProvider
+    const ground = sample.hit_source === 'terrain' || (sample.hit_source === 'surface' && !hit)
+    const source = ground && terrainSource(terrain)
+    const native = ground && sample.point && terrain?.sampleLoadedTerrain?.(Cesium.Cartographic.fromDegrees(sample.point.lon, sample.point.lat))
     return {
       u,
       v,
@@ -29,9 +34,11 @@ export function pickViewportPoints({ viewer, Cesium, size, points, overlays, pic
       ...(agent ? { overlay_hit: true, overlay_name: String(agent.name ?? agent.id) } : {}),
       lon: sample.point?.lon ?? null,
       lat: sample.point?.lat ?? null,
-      height: sample.point?.height ?? null,
+      height: native ? native.height : sample.point?.height ?? null,
       hit_source: sample.hit_source,
-      height_reference: 'ellipsoid',
+      height_reference: source && source.reference !== 'WGS84_ellipsoid' ? source.reference : 'ellipsoid',
+      ...(source && { height_source: source.name }),
+      ...(native && { height_status: native.status, height_level: native.level }),
     }
   }
 
