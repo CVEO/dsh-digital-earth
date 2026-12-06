@@ -2577,7 +2577,7 @@ var V18_MESSAGES = {
     "spatial.status.siteReady": "已绘 {n} 点",
     "spatial.status.siteEmpty": "未绘边界",
     "spatial.status.holesCount": "{n} 个排除区",
-    "panel.empty.hint": "从这里添加本地数据或服务地址",
+    "panel.empty.hint": "点上方「＋」添加本地数据或服务地址",
     "tools.group.analysis": "空间分析",
     "tools.group.view": "显示与对比",
     "tools.title": "工具",
@@ -2822,7 +2822,7 @@ var V18_MESSAGES = {
     "spatial.status.siteReady": "{n} pts",
     "spatial.status.siteEmpty": "No boundary",
     "spatial.status.holesCount": "{n} exclusions",
-    "panel.empty.hint": "Add local data or a service address here",
+    "panel.empty.hint": "Use + above to add local data or a service address",
     "tools.group.analysis": "Spatial analysis",
     "tools.group.view": "Display & compare",
     "tools.title": "Tools",
@@ -6028,7 +6028,7 @@ var SELECTION_CSS = `
 
 // src/client/ui/compact-css.js
 var COMPACT_CSS = `
-.mv-root{container:earth / inline-size;--mv-viewport-inset:0px}
+.mv-root{container:earth / inline-size;--mv-viewport-inset:0px;--mv-chrome-height:67%}
 /* Give unclassified controls the same base treatment as the resource dialogs.
    Low specificity preserves toolbar icons, semantic colors and segmented controls. */
 :where(.mv-root) :where(button,input,select,textarea){font:inherit;color:inherit;box-sizing:border-box}
@@ -6072,6 +6072,9 @@ var COMPACT_CSS = `
   .mv-root .mv-chrome:has(.mv-dock:not(.is-collapsed)){
     top:auto;bottom:calc(var(--mv-viewport-inset,0px) + max(8px,env(safe-area-inset-bottom)));
     max-height:min(67%,calc(100% - var(--mv-viewport-inset,0px) - 12px));background:var(--mv-glass-strong)
+  }
+  .mv-root:has(.mv-chrome:not(.is-hidden) .mv-dock:not(.is-collapsed)) :is(.mv-hud,.mv-compass){
+    bottom:calc(var(--mv-viewport-inset,0px) + max(8px,env(safe-area-inset-bottom)) + var(--mv-chrome-height) + 6px)
   }
   .mv-root .mv-chrome .mv-right{max-height:none!important;min-height:0;width:100%!important}
   .mv-chrome .mv-top{flex:none}
@@ -6714,8 +6717,8 @@ var CSS = `
 .mv-surface-style label,.mv-surface-style details[open]{display:grid;gap:4px}
 .mv-surface-style .actions{display:flex;flex-wrap:wrap;gap:6px}
 .mv-surface-style .actions button,.mv-surface-style details button{padding:4px 8px}
-.mv-add-hint button{pointer-events:auto}
-.mv-add-hint{pointer-events:none;position:absolute;top:calc(100% + 8px);right:4px;box-sizing:border-box;z-index:4;display:flex;align-items:center;gap:6px;width:max-content;max-width:min(225px,calc(100vw - 32px));padding:6px 9px;border-radius:var(--mv-r-md);font-size:var(--mv-fs-xl)}
+.mv-top:has(.mv-add-hint){flex-wrap:wrap}
+.mv-top .mv-add-hint{box-sizing:border-box;flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 8px;border:0;border-top:.5px solid var(--mv-line);border-radius:0;background:var(--mv-glass-strong);box-shadow:none;font-size:var(--mv-fs-xl)}
 .mv-overlay.dim>.mv-empty>.mv-spinner{position:relative;box-sizing:border-box;flex:0 0 80px;width:80px!important;height:80px!important;min-width:80px;min-height:80px;max-width:80px;max-height:80px;aspect-ratio:1;overflow:hidden;isolation:isolate;border:0;border-radius:50%!important;corner-shape:round!important;clip-path:circle(50%);background:color-mix(in srgb,var(--mv-accent) 14%,var(--mv-glass-strong));box-shadow:none;animation:none}
 .mv-overlay.dim>.mv-empty>.mv-spinner::before,.mv-overlay.dim>.mv-empty>.mv-spinner::after{content:none}
 .mv-loading-globe{display:block;width:80px!important;height:80px!important;border:0;border-radius:50%!important;corner-shape:round!important;clip-path:circle(50%)}
@@ -8066,7 +8069,9 @@ function usePanelViewport(ref) {
     const panel = ref.current;
     const viewport = globalThis.visualViewport;
     if (!panel || !viewport) return;
+    const chrome = panel.querySelector(".mv-chrome");
     const fit = () => {
+      if (chrome) panel.style.setProperty("--mv-chrome-height", chrome.getBoundingClientRect().height + "px");
       const { bottom } = panel.getBoundingClientRect();
       panel.style.setProperty("--mv-viewport-inset", Math.max(0, bottom - viewport.offsetTop - viewport.height) + "px");
     };
@@ -8075,6 +8080,7 @@ function usePanelViewport(ref) {
     viewport.addEventListener("scroll", fit);
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
     observer?.observe(panel);
+    if (chrome) observer?.observe(chrome);
     return () => {
       observer?.disconnect();
       viewport.removeEventListener("resize", fit);
@@ -13628,8 +13634,7 @@ function dialogFocusables(dialog) {
   return [...dialog.querySelectorAll(FOCUSABLE)].filter(isReachable);
 }
 var topModal = () => modalStack[modalStack.length - 1] ?? null;
-function fallbackRestoreTarget(dialog) {
-  const root = typeof dialog?.closest === "function" ? dialog.closest(".mv-root") : null;
+function fallbackRestoreTarget(root) {
   if (!root || typeof root.querySelector !== "function") return null;
   return root.querySelector("[data-mv-modal-trigger]") ?? root.querySelector('[data-mv-menu="more"]') ?? root.querySelector(FOCUSABLE.split(",")[0]);
 }
@@ -13643,6 +13648,7 @@ function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {}) {
     if (!open) return void 0;
     if (typeof document === "undefined" || typeof document.addEventListener !== "function") return void 0;
     const previous = typeof document.activeElement !== "undefined" ? document.activeElement : null;
+    const root = dialogRef.current?.closest?.(".mv-root");
     const token = {};
     modalStack.push({ token, dialog: dialogRef.current });
     modalOpenCount += 1;
@@ -13734,7 +13740,7 @@ function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {}) {
       markModalOpen();
       if (!restoreRef.current) return;
       const node = dialogRef.current;
-      const target = previous && previous !== document.body && previous.isConnected !== false && previous !== node && previous !== dialogRef.current ? previous : fallbackRestoreTarget(node);
+      const target = previous && previous !== document.body && previous.isConnected !== false && previous !== node && previous !== dialogRef.current ? previous : fallbackRestoreTarget(root);
       if (!target) return;
       if (typeof target.focus === "function") {
         target.focus();
@@ -27901,12 +27907,6 @@ function TopBar({
       icon ? h24("span", { className: "mv-btn-icon", "aria-hidden": true }, icon) : null,
       h24("span", { className: "mv-btn-label" }, `${label} ▾`)
     ),
-    id === "data" && showAddHint && !openMenu ? h24(
-      "aside",
-      { className: "mv-add-hint mv-glass" },
-      t2("panel.empty.hint"),
-      h24("button", { type: "button", className: "mv-icon-btn", onClick: dismissAddHint, "aria-label": t2("panel.empty.dismiss") }, "✕")
-    ) : null,
     openMenu === id ? h24("div", { className: "mv-menu-panel mv-glass", role: "menu", "aria-label": label, ref: fitMenuPanel, onKeyDown: onMenuKeyDown }, items) : null
   );
   return h24(
@@ -27972,7 +27972,13 @@ function TopBar({
           } }, t2("btn.settings"))
         )
       ], h24("span", { "aria-hidden": true }, "•••"))
-    )
+    ),
+    showAddHint && !openMenu ? h24(
+      "aside",
+      { className: "mv-add-hint mv-glass" },
+      t2("panel.empty.hint"),
+      h24("button", { type: "button", className: "mv-icon-btn", onClick: dismissAddHint, "aria-label": t2("panel.empty.dismiss") }, "✕")
+    ) : null
   );
 }
 

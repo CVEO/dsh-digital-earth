@@ -6,7 +6,9 @@ export function usePanelViewport(ref) {
     const panel = ref.current
     const viewport = globalThis.visualViewport
     if (!panel || !viewport) return
+    const chrome = panel.querySelector('.mv-chrome')
     const fit = () => {
+      if (chrome) panel.style.setProperty('--mv-chrome-height', chrome.getBoundingClientRect().height + 'px')
       const { bottom } = panel.getBoundingClientRect()
       panel.style.setProperty('--mv-viewport-inset', Math.max(0, bottom - viewport.offsetTop - viewport.height) + 'px')
     }
@@ -15,6 +17,7 @@ export function usePanelViewport(ref) {
     viewport.addEventListener('scroll', fit)
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
     observer?.observe(panel)
+    if (chrome) observer?.observe(chrome)
     return () => {
       observer?.disconnect()
       viewport.removeEventListener('resize', fit)

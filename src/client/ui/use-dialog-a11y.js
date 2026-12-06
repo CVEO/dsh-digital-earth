@@ -73,8 +73,7 @@ const topModal = () => modalStack[modalStack.length - 1] ?? null
  * rebuilt, list re-rendered, card unmounted): the modal trigger, then the ⋯
  * menu of the panel that contains the dialog, then the panel itself.
  */
-function fallbackRestoreTarget(dialog) {
-  const root = typeof dialog?.closest === 'function' ? dialog.closest('.mv-root') : null
+function fallbackRestoreTarget(root) {
   if (!root || typeof root.querySelector !== 'function') return null
   return (
     root.querySelector('[data-mv-modal-trigger]') ??
@@ -99,6 +98,7 @@ export function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {
     if (!open) return undefined
     if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return undefined
     const previous = typeof document.activeElement !== 'undefined' ? document.activeElement : null
+    const root = dialogRef.current?.closest?.('.mv-root')
     const token = {}
     modalStack.push({ token, dialog: dialogRef.current })
     // B2: while a dialog is open the panel chrome must stop compositing — a
@@ -216,7 +216,7 @@ export function useDialogA11y({ open = true, onEscape, restoreFocus = true } = {
       const target =
         previous && previous !== document.body && previous.isConnected !== false && previous !== node && previous !== dialogRef.current
           ? previous
-          : fallbackRestoreTarget(node)
+          : fallbackRestoreTarget(root)
       if (!target) return
       if (typeof target.focus === 'function') {
         target.focus()

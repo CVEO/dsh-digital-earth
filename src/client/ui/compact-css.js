@@ -1,6 +1,6 @@
 /** The same compact layout works in a desktop sidebar and on a touch screen. */
 export const COMPACT_CSS = `
-.mv-root{container:earth / inline-size;--mv-viewport-inset:0px}
+.mv-root{container:earth / inline-size;--mv-viewport-inset:0px;--mv-chrome-height:67%}
 /* Give unclassified controls the same base treatment as the resource dialogs.
    Low specificity preserves toolbar icons, semantic colors and segmented controls. */
 :where(.mv-root) :where(button,input,select,textarea){font:inherit;color:inherit;box-sizing:border-box}
@@ -44,6 +44,9 @@ export const COMPACT_CSS = `
   .mv-root .mv-chrome:has(.mv-dock:not(.is-collapsed)){
     top:auto;bottom:calc(var(--mv-viewport-inset,0px) + max(8px,env(safe-area-inset-bottom)));
     max-height:min(67%,calc(100% - var(--mv-viewport-inset,0px) - 12px));background:var(--mv-glass-strong)
+  }
+  .mv-root:has(.mv-chrome:not(.is-hidden) .mv-dock:not(.is-collapsed)) :is(.mv-hud,.mv-compass){
+    bottom:calc(var(--mv-viewport-inset,0px) + max(8px,env(safe-area-inset-bottom)) + var(--mv-chrome-height) + 6px)
   }
   .mv-root .mv-chrome .mv-right{max-height:none!important;min-height:0;width:100%!important}
   .mv-chrome .mv-top{flex:none}

@@ -80,8 +80,8 @@ export const EXCEPTIONS = new Map([
   [
     'src/client/ui/css.js',
     {
-      bytes: 101310,
-      maxBytes: 101310,
+      bytes: 101309,
+      maxBytes: 101309,
       lines: 902,
       maxLines: 902,
       expires: '2027-06-30',

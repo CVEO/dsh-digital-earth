@@ -516,8 +516,8 @@ import { TASK_PROGRESS_CSS } from './task-progress-css.js'
 .mv-surface-style label,.mv-surface-style details[open]{display:grid;gap:4px}
 .mv-surface-style .actions{display:flex;flex-wrap:wrap;gap:6px}
 .mv-surface-style .actions button,.mv-surface-style details button{padding:4px 8px}
-.mv-add-hint button{pointer-events:auto}
-.mv-add-hint{pointer-events:none;position:absolute;top:calc(100% + 8px);right:4px;box-sizing:border-box;z-index:4;display:flex;align-items:center;gap:6px;width:max-content;max-width:min(225px,calc(100vw - 32px));padding:6px 9px;border-radius:var(--mv-r-md);font-size:var(--mv-fs-xl)}
+.mv-top:has(.mv-add-hint){flex-wrap:wrap}
+.mv-top .mv-add-hint{box-sizing:border-box;flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 8px;border:0;border-top:.5px solid var(--mv-line);border-radius:0;background:var(--mv-glass-strong);box-shadow:none;font-size:var(--mv-fs-xl)}
 .mv-overlay.dim>.mv-empty>.mv-spinner{position:relative;box-sizing:border-box;flex:0 0 80px;width:80px!important;height:80px!important;min-width:80px;min-height:80px;max-width:80px;max-height:80px;aspect-ratio:1;overflow:hidden;isolation:isolate;border:0;border-radius:50%!important;corner-shape:round!important;clip-path:circle(50%);background:color-mix(in srgb,var(--mv-accent) 14%,var(--mv-glass-strong));box-shadow:none;animation:none}
 .mv-overlay.dim>.mv-empty>.mv-spinner::before,.mv-overlay.dim>.mv-empty>.mv-spinner::after{content:none}
 .mv-loading-globe{display:block;width:80px!important;height:80px!important;border:0;border-radius:50%!important;corner-shape:round!important;clip-path:circle(50%)}
