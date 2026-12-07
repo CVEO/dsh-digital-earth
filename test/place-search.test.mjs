@@ -53,8 +53,9 @@ test('public geocoding endpoints are available interactively; agent aliases use 
   await assert.rejects(service.search({provider:'other-name', query:'Park'}), {code:'interactive_only'})
   assert.deepEqual(seen,[])
   await service.search({provider:'photon-lan', query:'Park'})
+  await call(service.handle, 'POST', {provider:'photon-lan', query:'Other park', enhanced:true})
   await call(service.handle, 'POST', {provider:'photon',query:'Park'})
-  assert.deepEqual(seen,['geo.lan','photon.komoot.io'])
+  assert.deepEqual(seen,['geo.lan','geo.lan','photon.komoot.io'])
 })
 
 test('place search fits every provider extent and skips invalid POIs', () => {

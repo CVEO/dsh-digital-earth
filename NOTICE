@@ -36,8 +36,11 @@ Service availability, data content and terms of use are the responsibility of
 each provider, not of this plugin or its developers; confirm and comply with the
 applicable provider terms before use.
 
-The plugin sends no telemetry. Place search sends the query to the selected
-provider. Optional point identification sends coordinates to enabled geocoders
+The plugin sends no telemetry. Place search sends the query to configured
+providers and may consult Wikidata (CC0, https://www.wikidata.org/wiki/Wikidata:Licensing)
+for names and coordinates. Saved aliases are resolved locally. The bundled
+Xinghu Laboratory Building point comes from OpenStreetMap way 505746697 (ODbL).
+Optional point identification sends coordinates to enabled geocoders
 and a bounding box to the user's configured read-only footprint service.
 AI extraction sends scene images or crops to the selected model. Sending a view
 to a DSH chat attaches the selected image to that conversation. External image

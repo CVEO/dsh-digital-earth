@@ -1,11 +1,17 @@
 export { amapResults } from './amap-scope.js'
+import { IncomingMessage } from 'node:http'
 import { amapResults, inAmapRegion, scopedAmapRequest } from './amap-scope.js'
-import { PANEL_HEADER } from './constants.js'
+import { PANEL_HEADER, PLACE_ALIAS_FILE } from './constants.js'
 import { sendJson } from './http.js'
 import { PROVIDER_PRESETS } from '../shared/provider-presets.js'
+import { placeQuery } from '../shared/place-text.js'
 import { templateResults, renderParams } from './provider-template.js'
 import { createProviderStore, entryNeedsKey, placeCapabilities, geocodes, fetchConnection } from './provider-store.js'
 import { createReverseGeocoder } from './reverse-geocode.js'
+import { enhancedPlaces, placeInfo } from './places-enhanced.js'
+import { osmAliases, providerAliases } from './place-aliases.js'
+import { relatedGlobalPlaces, searchGlobalPlaces } from './global-place-search.js'
+import { findSavedAliases, updateSavedAlias } from './saved-place-aliases.js'
 export { DEFAULT_ENABLED, PLACE_TYPES, normalizePlaceConfig, validateProviders, listMapConnections, resolveConnection, getMapCatalog, saveMapCatalog, fetchConnection } from './provider-store.js'
 
 const limit = 8
@@ -37,7 +43,8 @@ export function tiandituResults(data, pageSize = limit) {
   for (const a of [...list(data.area), ...list(data.pois)]) {
     const point = coords(label(a?.lonlat).split(','), [180, 90])
     if (!point || !label(a.name)) continue
-    rows.push({ name: label(a.name), detail: unique([a.province, a.city, a.county, a.address]), lon: point[0], lat: point[1], bbox: bounds(label(a.bound).split(',')) })
+    rows.push({ name: label(a.name), detail: unique([a.province, a.city, a.county, a.address]), lon: point[0], lat: point[1], bbox: bounds(label(a.bound).split(',')),
+      countryCode: 'CN', city: label(a.city), aliases: providerAliases(a.alias, a.short_name) })
   }
   if (!rows.length && Number(data.resultType) === 2) {
     const seen = new Set()
@@ -64,7 +71,8 @@ export function photonResults(data, pageSize = limit) {
     if (!point || !name) continue
     const [west, north, east, south] = Array.isArray(props.extent) ? props.extent : []
     const detail = unique([props.street, props.district, props.city, props.state, props.country].filter(part => label(part) !== name))
-    rows.push({ name, detail, lon: point[0], lat: point[1], bbox: bounds([west, south, east, north]) })
+    rows.push({ name, detail, lon: point[0], lat: point[1], bbox: bounds([west, south, east, north]),
+      countryCode: label(props.countrycode).toUpperCase(), city: label(props.city), typeLabel: label(props.type), aliases: osmAliases(props.extra) })
   }
   return rows.slice(0, pageSize)
 }
@@ -79,12 +87,18 @@ export function osmResults(data, pageSize = limit) {
     if (!point || !name) continue
     const [s, n, w, e] = Array.isArray(place.boundingbox) ? place.boundingbox : []
     const detail = display.startsWith(name + ',') ? display.slice(name.length + 1).trim() : display === name ? '' : display
-    rows.push({ name, detail, lon: point[0], lat: point[1], bbox: bounds([w, s, e, n]) })
+    rows.push({ name, detail, lon: point[0], lat: point[1], bbox: bounds([w, s, e, n]),
+      countryCode: label(place.address?.country_code).toUpperCase(), city: label(place.address?.city || place.address?.town),
+      typeLabel: label(place.type), aliases: osmAliases(place.namedetails) })
   }
   return rows.slice(0, pageSize)
 }
 
 const publicPlaceEndpoint = address => ['nominatim.openstreetmap.org', 'photon.komoot.io'].includes(new URL(address).hostname.toLowerCase().replace(/\.$/, ''))
+function standardPlaceProvider(entry) {
+  const builtInUrl = PROVIDER_PRESETS[entry.type].url
+  return !entry.template && builtInUrl && new URL(entry.url).origin === new URL(builtInUrl).origin
+}
 
 const resultParsers = { tianditu: tiandituResults, amap: amapResults, photon: photonResults, nominatim: osmResults }
 
@@ -100,17 +114,37 @@ async function readInput(req) {
   catch { throw fail(400, 'input') }
 }
 
+function placeRequestSignal(req, res) {
+  if (!(req instanceof IncomingMessage) || Object.hasOwn(req, 'signal')) return req.signal
+  // IncomingMessage.signal also aborts after normal request-body consumption.
+  const controller = new AbortController()
+  res.once('close', () => { if (!res.writableFinished) controller.abort() })
+  return controller.signal
+}
+
 // The public service sets one rate limit for the entire application. All
 // connections and protocols pointing to it must compete for the same slot.
 let publicNominatimAt = 0
 
 export function createPlaceService(options = {}) {
-  const { fetchImpl = fetch, now = Date.now } = options
+  const { fetchImpl = fetch, now = Date.now, aliasFile = PLACE_ALIAS_FILE } = options
+  let aliasesWrite = Promise.resolve()
   let cache = new Map()
   let configRevision = 0
   const mirrorRequests = new Map()
   const store = createProviderStore(options)
   const { describe, defaultProvider, keyOf } = store
+  const globalFetch = (url, init) => fetchConnection({ proxy: PROVIDER_PRESETS.photon.proxy }, url, init, fetchImpl)
+  const globalCache = new Map()
+  async function globalLookup(intent, signal) {
+    const key = JSON.stringify([intent.term, intent.language, intent.country?.code, intent.city?.id])
+    const hit = globalCache.get(key)
+    if (hit && hit.expires > now()) return hit.rows
+    const rows = await searchGlobalPlaces(globalFetch, intent, signal)
+    globalCache.set(key, { rows, expires: now() + (rows.length ? 3600000 : 60000) })
+    if (globalCache.size > 128) globalCache.delete(globalCache.keys().next().value)
+    return rows
+  }
   async function rateLimitNominatim(url) {
     if (url.hostname.toLowerCase().replace(/\.$/, '') === 'nominatim.openstreetmap.org') {
       if (now() < publicNominatimAt) throw fail(429, 'rate')
@@ -150,11 +184,15 @@ export function createPlaceService(options = {}) {
       }
     }
     if (entry.type === 'photon' && language === 'en') url.searchParams.set('lang', 'en')
+    if (!entry.template && entry.type === 'nominatim') {
+      url.searchParams.set('namedetails', '1')
+      url.searchParams.set('addressdetails', '1')
+    }
     const parse = entry.template ? templateResults(entry.template, pageSize) : data => resultParsers[entry.type](data, pageSize)
     return { url, request, parse }
   }
 
-  async function search(body, requestSignal, interactive = false) {
+  async function searchSingle(body, requestSignal, interactive, configOverride) {
     const startedAtRevision = configRevision
     const query = typeof body?.query === 'string' ? body.query.trim() : ''
     const poiId = body?.poiId
@@ -164,7 +202,7 @@ export function createPlaceService(options = {}) {
     if (!Number.isSafeInteger(page) || page < 1 || page > 10000 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 25) throw fail(400, 'input')
 
     const language = body.language === 'zh' ? 'zh' : 'en'
-    const config = await store.get()
+    const config = configOverride ?? await store.get()
     const wanted = body?.provider === undefined || body?.provider === '' ? '' : label(body.provider)
     if (wanted && !config.providers.some((entry) => entry.id === wanted)) throw fail(400, 'input')
     const resolved = wanted || defaultProvider(config)
@@ -190,7 +228,9 @@ export function createPlaceService(options = {}) {
     const cacheKey = JSON.stringify([entry.id, query, regionText, language, scope, page, pageSize])
     const queryCache = cache
     const hit = queryCache.get(cacheKey)
-    if (hit && hit.expires > now()) return hit.value
+    const format = value => body.enhanced === true ? { ...value,
+      results: value.results.map(row => placeInfo(row, { id: entry.id, type: entry.type, name: entry.name })) } : value
+    if (hit && hit.expires > now()) return format(hit.value)
     if (entry.type === 'nominatim' || url.hostname.toLowerCase().replace(/\.$/, '') === 'nominatim.openstreetmap.org') await rateLimitNominatim(url)
     const headers = { 'User-Agent': USER_AGENT, Accept: 'application/json' }
     if (request.method === 'POST' && entry.template.encoding !== 'form') headers['content-type'] = 'application/json'
@@ -198,6 +238,7 @@ export function createPlaceService(options = {}) {
     const signal = requestSignal ? AbortSignal.any([requestSignal, timeout]) : timeout
     const response = await fetchConnection(entry, url, { ...request, headers, redirect: 'error', signal }, fetchImpl)
     if (response.status === 429) throw fail(429, 'rate')
+    if (entry.type === 'tianditu' && response.status === 418) throw fail(418, 'tiandituBlocked')
     if (PROVIDER_PRESETS[entry.type].needsKey && [401, 403].includes(response.status)) throw fail(403, 'denied')
     if (PROVIDER_PRESETS[entry.type].needsKey && response.status === 400) throw fail(400, 'rejected')
     if (!response.ok) throw fail(502, 'provider')
@@ -225,7 +266,35 @@ export function createPlaceService(options = {}) {
       queryCache.set(cacheKey, { value, expires: now() + 86400000 })
       if (queryCache.size > 256) queryCache.delete(queryCache.keys().next().value)
     }
-    return value
+    return format(value)
+  }
+
+  async function search(body, signal, interactive = false) {
+    if (body?.enhanced !== true || !interactive) return searchSingle(body, signal, interactive)
+    if (typeof body?.query === 'string' && body.query.length <= 160 && !body.poiId && (!body.scope || body.scope.mode === 'tips')) {
+      body = { ...body, query: placeQuery(body.query) }
+    }
+    if (body?.singleProvider || body?.scope || body?.poiId || body?.region || (body?.page ?? 1) !== 1 ||
+      typeof body?.query !== 'string' || !body.query.trim() || body.query.length > 160 ||
+      (body.pageSize != null && (!Number.isSafeInteger(body.pageSize) || body.pageSize < 1 || body.pageSize > 25))) return searchSingle(body, signal, interactive)
+    const config = await store.get()
+    const primary = body.provider || defaultProvider(config)
+    const entry = config.providers.find(source => source.id === primary && source.enabled && geocodes(source))
+    if (!entry || !standardPlaceProvider(entry)) return searchSingle(body, signal, interactive, config)
+    const saved = await findSavedAliases(aliasFile, body.query, body.pageSize ?? limit)
+    if (saved.length) return { provider: primary, type: entry.type, results: saved, page: 1, pagination: 'limited' }
+    if (body.suggest === true) {
+      const lookup = placeCapabilities(entry).scopes?.includes('tips') && keyOf(entry)
+        ? (request, deadline) => searchSingle({ ...request, scope: { mode: 'tips' } }, deadline, interactive, config)
+        : () => null
+      return enhancedPlaces({ ...body, pageSize: 5 }, { primary, lookup, globalLookup, signal })
+    }
+    const available = config.providers.filter(source => source.id !== primary && source.enabled &&
+      ['photon', 'amap', 'tianditu'].includes(source.type) && standardPlaceProvider(source) &&
+      (!entryNeedsKey(source) || keyOf(source)))
+    const preference = entry.type === 'tianditu' ? 'amap' : 'photon'
+    const alternate = (available.find(source => source.type === preference) ?? available[0])?.id
+    return enhancedPlaces(body, { primary, alternate, lookup: (request, deadline) => searchSingle(request, deadline, interactive, config), globalLookup, signal })
   }
 
   async function places(req, res) {
@@ -233,6 +302,7 @@ export function createPlaceService(options = {}) {
     try {
       if (req.method === 'GET') return sendJson(res, 200, describe(await store.get()))
       if (!['POST', 'PUT'].includes(req.method)) throw fail(405, 'method')
+      const requestSignal = placeRequestSignal(req, res)
       const body = await readInput(req)
 
       if (req.method === 'PUT') {
@@ -244,8 +314,20 @@ export function createPlaceService(options = {}) {
       }
 
       if (body?.mode === 'reverse') {
-        const result = await reverse.lookup(body, req.signal, () => configRevision)
+        const result = await reverse.lookup(body, requestSignal, () => configRevision)
         return sendJson(res, 200, result)
+      }
+
+      if (body?.mode === 'related') {
+        if (!Array.isArray(body.ids)) throw fail(400, 'input')
+        return sendJson(res, 200, { results: await relatedGlobalPlaces(globalFetch, body.ids, body.language, requestSignal) })
+      }
+
+      if (body?.mode === 'saveAlias' || body?.mode === 'removeAlias') {
+        const update = aliasesWrite.then(() => updateSavedAlias(aliasFile, body.alias, body.place, body.mode === 'removeAlias'))
+        aliasesWrite = update.catch(() => {})
+        if (!await update) throw fail(400, 'input')
+        return sendJson(res, 200, { saved: body.mode === 'saveAlias' })
       }
 
       if (body?.probe === true) {
@@ -285,7 +367,7 @@ export function createPlaceService(options = {}) {
         return sendJson(res, 200, { connected: true })
       }
 
-      return sendJson(res, 200, await search(body, req.signal, true))
+      return sendJson(res, 200, await search(body, requestSignal, true))
     } catch (err) {
       return sendJson(res, err.status || 502, { error: err.status ? err.code : 'provider', ...(err.need && { provider: err.provider, need: err.need }) })
     }

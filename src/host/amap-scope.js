@@ -1,5 +1,6 @@
 import gcoord from 'gcoord'
 import { toWgs84 } from './provider-template.js'
+import { providerAliases } from './place-aliases.js'
 
 const invalid = () => Object.assign(new Error('input'), { status: 400, code: 'input' })
 
@@ -21,8 +22,11 @@ function amapRow(poi, allowMissingPoint = false) {
   const address = text(poi.address)
   const district = text(poi.district) || text(poi.adname)
   const detail = [...new Set([poi.pname, poi.cityname, district, address].map(text).filter(Boolean))].join(' · ')
+  const city = text(poi.cityname)
+  const aliases = providerAliases(poi.alias, poi.short_name)
   return {
-    name, detail,
+    name, detail, ...(/^\d{6}$/.test(text(poi.adcode)) && { countryCode: 'CN' }),
+    ...(city && { city }), ...(aliases.length && { aliases }),
     ...(point && { lon: point[0], lat: point[1] }),
     ...(poiIdPattern.test(text(poi.id)) && { poiId: poi.id }),
     ...(address && { address }), ...(district && { district }),

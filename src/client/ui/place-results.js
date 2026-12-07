@@ -1,6 +1,6 @@
 /** Keep provider order intact, including distinct POIs which happen to share a name. */
 export function placeKey(row) {
-  return row.poiId || JSON.stringify([row.name, row.region, row.adcode, row.lon, row.lat, row.address, row.detail])
+  return row.poiId ? `${row.source?.id ?? ''}:${row.poiId}` : JSON.stringify([row.name, row.region, row.adcode, row.lon, row.lat, row.address, row.detail])
 }
 
 export function mergePlacePage(previous, response, request, append) {
@@ -15,6 +15,8 @@ export function mergePlacePage(previous, response, request, append) {
     ? Math.ceil(available / response.pageSize) : null
   return {
     rows: [...items.values()], request, total, totalPages, maxResults, pageNumber: response.page ?? request.page ?? 1,
+    fallback: response.fallback ?? (append ? previous.fallback : undefined),
+    fallbackReason: response.fallbackReason ?? (append ? previous.fallbackReason : undefined),
     limited: response.pagination === 'limited', nextPage: response.nextPage > (request.page || 1) ? response.nextPage : null,
   }
 }

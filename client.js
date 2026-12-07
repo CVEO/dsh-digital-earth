@@ -3512,7 +3512,6 @@ var PLACE_MESSAGES = {
     "places.pickPoint": "在地图上选点",
     "places.pickArea": "在地图上框选",
     "places.suggestions": "输入建议",
-    "places.noSuggestions": "当前连接无输入建议权限，仍可搜索。",
     "places.results": "搜索结果",
     "places.within": "限于{name}",
     "places.clearRegion": "清除限定",
@@ -3574,6 +3573,29 @@ var PLACE_MESSAGES = {
     "connections.kind.terrain": "地形",
     "connections.kind.tiles3d": "三维模型",
     "places.title": "地名检索",
+    "places.primarySource": "优先服务商",
+    "places.fallbackSource": "{preferred}暂不可用，已用{source}补查。",
+    "places.tiandituDenied": "天地图拒绝了请求。请检查服务器端 Key 和地名搜索权限。",
+    "places.tiandituBlocked": "天地图安全网关拦截了请求（HTTP 418）。请在天地图控制台联系服务支持。",
+    "places.tiandituBlockedFallback": "天地图安全网关拦截了请求（418），已用{source}补查。",
+    "places.provider.wikidata": "Wikidata",
+    "places.match.alias": "俗称或别名匹配",
+    "places.match.fragment": "名称片段匹配",
+    "places.matchText": "匹配名称 {name}",
+    "places.match.possible": "可能是 · 名称相近",
+    "places.match.saved": "本机俗称",
+    "places.relation.city": "所在城市",
+    "places.relation.campus": "所属校区",
+    "places.relation.administration": "所属地区",
+    "places.pointBounds": "点位 BBox",
+    "places.bounds": "范围 BBox",
+    "places.addAlias": "添加俗称",
+    "places.removeAlias": "移除此俗称",
+    "places.aliasInput": "输入你习惯的叫法",
+    "places.saveAlias": "保存",
+    "places.aliasSaved": "俗称已保存",
+    "places.aliasRemoved": "俗称已移除",
+    "places.aliasError": "俗称更新失败，请重试",
     "settings.places.groupGeocode": "地名与地址服务",
     "settings.places.groupAssets": "三维与地图资产服务",
     "places.placeholder": "输入城市、地址或地标",
@@ -3643,7 +3665,6 @@ var PLACE_MESSAGES = {
     "places.pickPoint": "Pick a point on the map",
     "places.pickArea": "Draw a search area",
     "places.suggestions": "Suggestions",
-    "places.noSuggestions": "Suggestions are unavailable for this connection. Search is still available.",
     "places.results": "Search results",
     "places.within": "Within {name}",
     "places.clearRegion": "Clear filter",
@@ -3705,6 +3726,29 @@ var PLACE_MESSAGES = {
     "connections.kind.terrain": "Terrain",
     "connections.kind.tiles3d": "3D Tiles",
     "places.title": "Place search",
+    "places.primarySource": "Preferred provider",
+    "places.fallbackSource": "{preferred} is unavailable. Results supplemented by {source}.",
+    "places.tiandituDenied": "Tianditu declined the request. Check the server-side key and place-search permissions.",
+    "places.tiandituBlocked": "The Tianditu security gateway blocked the request (HTTP 418). Contact Tianditu support from its console.",
+    "places.tiandituBlockedFallback": "The Tianditu security gateway blocked the request (418). Results supplemented by {source}.",
+    "places.provider.wikidata": "Wikidata",
+    "places.match.alias": "Alias match",
+    "places.match.fragment": "Partial name match",
+    "places.matchText": "Matched name {name}",
+    "places.match.possible": "Possible match · similar name",
+    "places.match.saved": "Saved alias",
+    "places.relation.city": "City",
+    "places.relation.campus": "Campus",
+    "places.relation.administration": "Region",
+    "places.pointBounds": "Point bbox",
+    "places.bounds": "Area bbox",
+    "places.addAlias": "Add alias",
+    "places.removeAlias": "Remove this alias",
+    "places.aliasInput": "Name you use",
+    "places.saveAlias": "Save",
+    "places.aliasSaved": "Alias saved",
+    "places.aliasRemoved": "Alias removed",
+    "places.aliasError": "Could not update the alias. Try again.",
     "settings.places.groupGeocode": "Place and address services",
     "settings.places.groupAssets": "3D Tiles & map asset services",
     "places.placeholder": "City, address or landmark",
@@ -6653,6 +6697,20 @@ var TASK_PROGRESS_CSS = `
 @media (forced-colors:active){.mv-task-progress{border:1px solid CanvasText}.mv-task-progress-track{border:1px solid CanvasText}.mv-task-progress-bar{background:Highlight}}
 `;
 
+// src/client/ui/place-results-css.js
+var PLACE_RESULTS_CSS = `
+.mv-places ul{list-style:none;margin:0;padding:6px 0 0;border-top:.5px solid var(--mv-line);display:flex;flex-direction:column;gap:2px}
+.mv-places-row{gap:2px;width:100%;text-align:left;padding:7px 8px;color:inherit;background:none;border:0;border-radius:var(--mv-r-md);font:inherit;cursor:pointer;overflow-wrap:anywhere;transition:background-color var(--mv-dur-1) var(--mv-ease);--mv-place-match:light-dark(#1d4ed8,#9fd7ff)}
+.mv-places-row strong{font-size:var(--mv-fs-xl);font-weight:500;color:var(--mv-text)}
+.mv-places-row mark{background:none;color:var(--mv-place-match);font-weight:700}
+.mv-places-row:hover,.mv-places-row:focus-visible{background:var(--mv-lift)}
+.mv-places-row[aria-current="location"]{background:var(--mv-lift);box-shadow:inset 2px 0 var(--mv-accent)}
+.mv-place-related{display:flex;flex-wrap:wrap;gap:4px;padding:3px 8px 6px}
+.mv-place-related .mv-places-query{display:flex;flex:1;min-width:0}
+.mv-place-related .mv-place-related{padding:0}
+.mv-places-row span{font-size:var(--mv-fs-md);color:var(--mv-dim)}
+`;
+
 // src/client/ui/css.js
 var CSS = `
 .mv-root{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--mv-bg);color:var(--mv-text);font:12px/1.5 var(--mv-font-stack);--mv-console-top:10px;--mv-console-right:10px;--mv-console-gap:4px;--mv-console-width:max-content;--mv-bg:var(--dsw-alias-bg-base,#fff);--mv-text:var(--dsw-alias-label-primary,#0f1115);--mv-dim:var(--dsw-alias-label-secondary,#5b6068);--mv-line:var(--dsw-alias-border-l2,#0000001a);--mv-accent:var(--dsw-alias-state-business-primary,#4176e6);--mv-profile-line:#1d4ed8;--mv-profile-design:#c2610a;--mv-lift:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#fff);--mv-input:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-danger:var(--dsw-alias-state-error-primary,#d33b3b);--mv-fg:var(--mv-text);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#0f172a);--mv-line-strong:var(--dsw-alias-border-l1,#7dd3fc);--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(24,34,50,.28);
@@ -6720,11 +6778,7 @@ var CSS = `
 .mv-places-status:not(:empty){padding:7px 10px;border-radius:var(--mv-r-md);background:color-mix(in srgb,var(--mv-lift) 55%,transparent);line-height:1.5}
 .mv-places-status.is-error:not(:empty){border-left:2.5px solid var(--mv-danger);background:color-mix(in srgb,var(--mv-danger) 7%,transparent);color:color-mix(in srgb,var(--mv-danger) 72%,var(--mv-text))}
 .mv-places footer{display:flex;align-items:center;gap:10px;padding-top:6px;border-top:.5px solid var(--mv-line);font-size:var(--mv-fs-sm)}
-.mv-places ul{list-style:none;margin:0;padding:6px 0 0;border-top:.5px solid var(--mv-line);display:flex;flex-direction:column;gap:2px}
-.mv-places-row{gap:2px;width:100%;text-align:left;padding:7px 8px;color:inherit;background:none;border:0;border-radius:var(--mv-r-md);font:inherit;cursor:pointer;overflow-wrap:anywhere;transition:background-color var(--mv-dur-1) var(--mv-ease)}
-.mv-places-row strong{font-size:var(--mv-fs-xl);font-weight:500;color:var(--mv-text)}
-.mv-places-row:hover,.mv-places-row:focus-visible{background:var(--mv-lift)}
-.mv-places-row span{font-size:var(--mv-fs-md);color:var(--mv-dim)}
+${PLACE_RESULTS_CSS}
 /* Settings → 地名检索: one card per provider, same rhythm as the source rows. */
 .mv-providers{display:grid;gap:9px}
 .mv-src.mv-provider.on{border-color:color-mix(in srgb,var(--mv-accent) 46%,var(--mv-line))}
@@ -13489,6 +13543,53 @@ function flyToPlace3D(viewer, Cesium, place, duration = 1.2) {
     orientation: { heading: 0, pitch: pitchRad, roll: 0 },
     duration: motionDuration(Number.isFinite(duration) ? duration : 1.2)
   });
+  return true;
+}
+
+// src/client/scene/place-marker.js
+var markerId = "digital-earth-selected-place";
+function focusPlace(viewer, Cesium, place) {
+  if (!flyToPlace3D(viewer, Cesium, place)) return false;
+  const { lon, lat } = place;
+  if (![lon, lat].every(Number.isFinite)) {
+    viewer.entities.removeById(markerId);
+    return true;
+  }
+  const text2 = place.place_name || place.name;
+  const position = Cesium.Cartesian3.fromDegrees(lon, lat);
+  const marker = viewer.entities.getById(markerId);
+  if (marker) {
+    marker.position = position;
+    marker.name = text2;
+    marker.label.text = text2;
+  } else {
+    const size = 40;
+    const anchored = {
+      verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+      heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY
+    };
+    viewer.entities.add({
+      id: markerId,
+      name: text2,
+      position,
+      billboard: {
+        ...anchored,
+        image: new Cesium.PinBuilder().fromText("●", Cesium.Color.fromCssColorString("#c82d3e"), size)
+      },
+      label: {
+        ...anchored,
+        text: text2,
+        font: "600 13px system-ui, sans-serif",
+        fillColor: Cesium.Color.WHITE,
+        showBackground: true,
+        backgroundColor: Cesium.Color.fromCssColorString("#171d2b").withAlpha(0.94),
+        backgroundPadding: new Cesium.Cartesian2(9, 6),
+        pixelOffset: new Cesium.Cartesian2(0, -size - 4)
+      }
+    });
+  }
+  viewer.scene.requestRender();
   return true;
 }
 
@@ -26442,6 +26543,8 @@ async function placeRequest(url, method, body, signal) {
 }
 function placeErrorMessage(t2, code, entry2) {
   const name = providerLabel(t2, entry2);
+  if (code === "denied" && entry2?.type === "tianditu") return t2("places.tiandituDenied");
+  if (code === "tiandituBlocked") return t2("places.tiandituBlocked");
   const key = {
     key: "places.keyNeeded",
     denied: "places.denied",
@@ -26564,7 +26667,7 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
         setStatus({ kind: "ok", text: t2("connections.tileVerified", { kind: t2("connections.kind." + testKind) }) });
         return;
       }
-      const data = await placeRequest(url, "POST", { probe: !placeTypeMeta(entry2.type).kinds.includes("geocode"), provider: entry2.id, query: isChinese() ? "武汉" : "Paris", language });
+      const data = await placeRequest(url, "POST", { probe: !placeTypeMeta(entry2.type).kinds.includes("geocode"), provider: entry2.id, query: isChinese() ? "武汉" : "Paris", language, singleProvider: true });
       const ms = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - started);
       setStatus({ kind: "ok", text: data.catalogUnavailable ? t2("ion.listError") : data.connected ? t2("connections.connected", { ms }) : t2("settings.places.testOk", { n: data?.results?.length ?? 0, ms }) });
     } catch (err) {
@@ -31655,9 +31758,17 @@ function LayersPanel({
 // src/client/ui/place-search.js
 var import_react45 = __toESM(require("react"), 1);
 
+// src/shared/place-text.js
+function placeQuery(value) {
+  const cleanEnd = (text2) => text2.replace(/[\s,，、､;；:：。！？?…،؛؟]+$/u, "").replace(new RegExp("\\.{2,}$|(?<=\\p{Script=Han})[.!]+$", "u"), "").trimEnd();
+  const query = cleanEnd(value.trimStart());
+  const quoted = /^(?:"([^"]+)"|“([^”]+)”)$/u.exec(query);
+  return (quoted ? cleanEnd((quoted[1] ?? quoted[2]).trimStart()) : query).normalize("NFC");
+}
+
 // src/client/ui/place-results.js
 function placeKey(row2) {
-  return row2.poiId || JSON.stringify([row2.name, row2.region, row2.adcode, row2.lon, row2.lat, row2.address, row2.detail]);
+  return row2.poiId ? `${row2.source?.id ?? ""}:${row2.poiId}` : JSON.stringify([row2.name, row2.region, row2.adcode, row2.lon, row2.lat, row2.address, row2.detail]);
 }
 function mergePlacePage(previous, response, request, append) {
   const rows = Array.isArray(response.results) ? response.results : [];
@@ -31675,6 +31786,8 @@ function mergePlacePage(previous, response, request, append) {
     totalPages,
     maxResults,
     pageNumber: response.page ?? request.page ?? 1,
+    fallback: response.fallback ?? (append ? previous.fallback : void 0),
+    fallbackReason: response.fallbackReason ?? (append ? previous.fallbackReason : void 0),
     limited: response.pagination === "limited",
     nextPage: response.nextPage > (request.page || 1) ? response.nextPage : null
   };
@@ -31702,6 +31815,15 @@ function placeDetail(row2) {
 var h35 = import_react45.default.createElement;
 var pref = "dsh-digital-earth.place-provider";
 var permits = (entry2) => !(entry2.needsKey ?? placeTypeMeta(entry2.type).needsKey) || entry2.configured;
+function highlightPlace(text2, terms) {
+  for (const term of terms) {
+    if (!term) continue;
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const parts = text2.split(new RegExp(`(${escaped})`, "iu"));
+    if (parts.length > 1) return parts.map((part2, i) => i % 2 ? h35("mark", { key: i }, part2) : part2);
+  }
+  return text2;
+}
 function preferred() {
   try {
     return localStorage.getItem(pref) || "";
@@ -31722,13 +31844,18 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
   const [editing, setEditing] = import_react45.default.useState(false);
   const [composing, setComposing] = import_react45.default.useState(false);
   const [tips, setTips] = import_react45.default.useState([]);
-  const [tipsDenied, setTipsDenied] = import_react45.default.useState(false);
   const [focused, setFocused] = import_react45.default.useState(-1);
+  const [selected, setSelected] = import_react45.default.useState(null);
+  const [related, setRelated] = import_react45.default.useState([]);
+  const [alias, setAlias] = import_react45.default.useState(null);
+  const [aliasBusy, setAliasBusy] = import_react45.default.useState(false);
+  const [notice, setNotice] = import_react45.default.useState("");
   const [, selectionChanged] = import_react45.default.useState(0);
   const listId = import_react45.default.useId();
   const input = import_react45.default.useRef(null);
   const active = import_react45.default.useRef(null);
   const pendingTips = import_react45.default.useRef(null);
+  const relatedLookup = import_react45.default.useRef(null);
   const choiceSequence = import_react45.default.useRef(0);
   const pickCleanup = import_react45.default.useRef(null);
   import_react45.default.useEffect(() => {
@@ -31750,8 +31877,8 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
   const selectedMode = modes.includes(mode) ? mode : "text";
   const scope = placeScope(selectedMode, getSelection?.(selectedMode));
   const visibleTips = editing && !composing && tips.length > 0;
-  const hasTips = scopes.includes("tips") && selectedMode === "text" && !tipsDenied;
-  const ready = Boolean(usable && !needsSetup && scope !== null && query.trim());
+  const hasTips = Boolean(usable) && selectedMode === "text" && (!region || scopes.includes("tips"));
+  const ready = Boolean(usable && (selectedMode === "text" || !needsSetup) && scope !== null && query.trim());
   const language = isChinese() ? "zh" : "en";
   function hideTips() {
     pendingTips.current?.abort();
@@ -31761,12 +31888,20 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
   }
   function reset() {
     active.current?.abort();
+    relatedLookup.current?.abort();
     hideTips();
     setPage(null);
     setBusy(false);
     setError("");
+    setSelected(null);
+    setRelated([]);
+    setAlias(null);
+    setNotice("");
   }
-  import_react45.default.useEffect(() => () => active.current?.abort(), []);
+  import_react45.default.useEffect(() => () => {
+    active.current?.abort();
+    relatedLookup.current?.abort();
+  }, []);
   import_react45.default.useEffect(() => onSelectionChange?.((event) => {
     if (selectedMode !== "around" && selectedMode !== "polygon") return;
     selectionChanged((n) => n + 1);
@@ -31788,7 +31923,6 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       setConfig(data);
       setProvider(data.selected || data.provider || "");
       setAccess("");
-      setTipsDenied(false);
       setError("");
     }).catch(() => {
       if (!controller.signal.aborted) setError("provider");
@@ -31796,32 +31930,31 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     return () => controller.abort();
   }, [url, settingsOpen]);
   import_react45.default.useEffect(() => {
-    if (!visible || !editing || composing || !hasTips || needsSetup || settingsOpen || query.trim().length < 2) return;
+    const text2 = query.trim();
+    const minLength = new RegExp("\\p{Script=Han}", "u").test(text2) ? 2 : 3;
+    if (!visible || !editing || composing || !hasTips || settingsOpen || text2.length < minLength || region && needsSetup) return;
     const controller = new AbortController();
     pendingTips.current = controller;
     const timer = setTimeout(async () => {
       try {
-        const data = await placeRequest(url, "POST", { provider: usable, query: query.trim(), region: region?.code, scope: { mode: "tips" } }, controller.signal);
-        if (!controller.signal.aborted) setTips(Array.isArray(data.results) ? data.results : []);
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          if (err.message === "key") setAccess("key");
-          if (err.message === "denied") setTipsDenied(true);
-        }
+        const options = region ? { region: region.code, scope: { mode: "tips" } } : { suggest: true };
+        const data = await placeRequest(url, "POST", { provider: usable, query: text2, language, enhanced: true, ...options }, controller.signal);
+        if (!controller.signal.aborted) setTips(data.results);
+      } catch {
+        if (!controller.signal.aborted) setTips([]);
       }
-    }, 350);
+    }, 550);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [url, visible, editing, composing, hasTips, needsSetup, settingsOpen, query, usable, region]);
+  }, [url, visible, editing, composing, hasTips, needsSetup, settingsOpen, query, usable, region, language]);
   import_react45.default.useEffect(() => {
     if (visibleTips && focused >= 0) document.getElementById(listId + "-" + focused)?.scrollIntoView({ block: "nearest" });
   }, [focused, visibleTips, listId]);
   function chooseProvider(id) {
     reset();
     setProvider(id);
-    setTipsDenied(false);
     setMode("text");
     setRegion(null);
     setAccess("");
@@ -31845,7 +31978,44 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       setError("coordinates");
       return;
     }
-    setError(onFly?.(row2) ? "" : "camera");
+    if (!onFly?.(row2)) {
+      setError("camera");
+      return;
+    }
+    relatedLookup.current?.abort();
+    setSelected(row2);
+    setAlias(null);
+    setNotice("");
+    setError("");
+    setRelated(row2.related ?? []);
+    if (!row2.related?.length && row2.relatedIds?.length) {
+      const controller = new AbortController();
+      relatedLookup.current = controller;
+      placeRequest(url, "POST", { mode: "related", ids: row2.relatedIds, language }, controller.signal).then((data) => {
+        if (!controller.signal.aborted) setRelated(data.results);
+      }).catch(() => {
+      });
+    }
+  }
+  async function saveAlias(row2, remove = false) {
+    const value = remove ? row2.saved_alias : alias.trim();
+    if (!value || aliasBusy) return;
+    setAliasBusy(true);
+    try {
+      const { name, lon, lat, detail, coordinate_system, bounds, source } = row2;
+      await placeRequest(url, "POST", {
+        mode: remove ? "removeAlias" : "saveAlias",
+        alias: value,
+        place: { name, lon, lat, detail, coordinate_system, bounds, source }
+      });
+      setAlias(null);
+      setNotice(remove ? t2("places.aliasRemoved") : t2("places.aliasSaved"));
+      if (remove) setPage((current2) => current2 && { ...current2, rows: current2.rows.filter((item) => item !== row2) });
+    } catch {
+      setNotice(t2("places.aliasError"));
+    } finally {
+      setAliasBusy(false);
+    }
   }
   async function run(request, { append = false, exact = false } = {}) {
     active.current?.abort();
@@ -31856,7 +32026,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     setError("");
     if (!append && !exact) setPage(null);
     try {
-      const data = await placeRequest(url, "POST", request, controller.signal);
+      const data = await placeRequest(url, "POST", { ...request, enhanced: true }, controller.signal);
       if (controller.signal.aborted) return;
       if (exact) {
         const match = data.results?.find((row2) => row2.poiId === request.poiId);
@@ -31879,7 +32049,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     }
   }
   function search(text2 = query, code = region?.code) {
-    if (!usable || needsSetup || scope === null || !text2.trim()) return;
+    if (!usable || needsSetup && selectedMode !== "text" || scope === null || !text2.trim()) return;
     void run({ provider: usable, query: text2.trim(), language, scope, region: code, page: 1 });
   }
   function choose(row2, suggestion = false) {
@@ -31888,10 +32058,10 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     if (row2.region) {
       setRegion({ code: row2.region, name: row2.name });
       search(query, row2.region);
-    } else if (row2.poiId && entry2?.resolvePoi) {
+    } else if (row2.poiId && entry2?.resolvePoi && (!row2.source || row2.source.id === usable) && !canLocate(row2)) {
       void run({ provider: usable, query: row2.name, poiId: row2.poiId, language }, { exact: true });
     } else if (canLocate(row2)) {
-      if (suggestion) setPage(mergePlacePage(null, { results: [row2] }, {}, false));
+      if (suggestion) setPage(mergePlacePage(null, { results: [row2] }, { query }, false));
       locate(row2);
     } else if (suggestion) {
       if (row2.adcode) setRegion({ code: row2.adcode, name: row2.district || row2.adcode });
@@ -31923,9 +32093,34 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       choose(tips[focused], true);
     }
   }
-  const feedback = error === "coordinates" ? t2("places.noCoordinates") : error === "exact" ? t2("places.exactMissing") : error ? placeErrorMessage(t2, error, entry2) : busy ? t2("places.busy") : !config ? "" : !usable ? t2("places.noneEnabled") : needsSetup ? entry2.type === "amap" && access !== "denied" ? t2("places.amapKeyRequired") : placeErrorMessage(t2, access || "key", entry2) : scope === null ? t2(selectedMode === "around" ? "places.needPoint" : "places.needArea") : page && !page.rows.length ? t2(page.nextPage ? "places.pageEmpty" : "places.empty") : tipsDenied && editing && selectedMode === "text" ? t2("places.noSuggestions") : "";
+  const fallbackSource = page?.fallback && providerLabel(t2, page.fallback);
+  const fallbackNotice = !fallbackSource ? "" : page.fallbackReason === "tiandituBlocked" ? t2("places.tiandituBlockedFallback", { source: fallbackSource }) : t2("places.fallbackSource", { preferred: providerLabel(t2, entry2), source: fallbackSource });
+  const feedback = notice || (error === "coordinates" ? t2("places.noCoordinates") : error === "exact" ? t2("places.exactMissing") : error ? placeErrorMessage(t2, error, entry2) : busy ? t2("places.busy") : !config ? "" : !usable ? t2("places.noneEnabled") : needsSetup ? entry2.type === "amap" && access !== "denied" ? t2("places.amapKeyRequired") : placeErrorMessage(t2, access || "key", entry2) : scope === null ? t2(selectedMode === "around" ? "places.needPoint" : "places.needArea") : page && !page.rows.length ? t2(page.nextPage ? "places.pageEmpty" : "places.empty") : fallbackNotice);
   const rows = visibleTips ? tips : page?.rows;
-  const rowContent = (row2) => [h35("strong", { key: "name" }, row2.name), h35("span", { key: "detail" }, placeDetail(row2))];
+  const keyword = placeQuery(visibleTips ? query : page?.request.query ?? query);
+  const rowContent = (row2) => {
+    const tag = row2.saved_alias ? "saved" : row2.match_kind;
+    const source = row2.source?.id === "wikidata" ? "Wikidata" : row2.source && providerLabel(t2, row2.source);
+    const terms = [keyword, row2.match_term];
+    const title = highlightPlace(row2.name, terms);
+    const alias2 = row2.saved_alias || row2.match_text;
+    const boundsLabel = row2.bbox_kind === "point_extent" ? t2("places.pointBounds") : t2("places.bounds");
+    return [
+      h35("strong", { key: "name" }, title),
+      h35("span", { key: "detail" }, [
+        placeDetail(row2),
+        source,
+        ["fragment", "possible", "alias", "saved"].includes(tag) && t2(`places.match.${tag}`)
+      ].filter(Boolean).join(" · ")),
+      typeof title === "string" && alias2 && alias2 !== row2.name && h35(
+        "span",
+        { key: "match" },
+        highlightPlace(t2("places.matchText", { name: alias2 }), terms)
+      ),
+      row2.coordinates && h35("span", { key: "position" }, `${row2.coordinate_system} · ${row2.coordinates.map((n) => n.toFixed(6)).join(", ")}`),
+      row2.bounds && h35("span", { key: "bounds" }, `${boundsLabel} ${row2.bounds.map((n) => n.toFixed(6)).join(", ")}`)
+    ];
+  };
   return h35(
     "div",
     { className: "mv-places", "aria-label": t2("places.title") },
@@ -31969,7 +32164,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       usable ? h35(
         "label",
         { className: "mv-place-control" },
-        t2("places.source"),
+        selectedMode === "text" && !region ? t2("places.primarySource") : t2("places.source"),
         h35("select", { value: usable, onChange: (e) => chooseProvider(e.target.value) }, enabled.map((item) => h35("option", { key: item.id, value: item.id }, providerLabel(t2, item))))
       ) : null,
       modes.length > 1 ? h35(
@@ -32033,8 +32228,35 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
         type: "button",
         className: "mv-places-row",
         disabled: busy || !(canLocate(row2) || row2.region || row2.poiId && entry2?.resolvePoi),
+        "aria-current": row2 === selected ? "location" : void 0,
         onClick: () => choose(row2)
       }, rowContent(row2), row2.region && h35("small", null, t2("places.refine"))),
+      row2 === selected && h35(
+        "div",
+        { className: "mv-place-related" },
+        related.map((item) => h35("button", { key: item.query, type: "button", className: "mv-place-link", onClick: () => {
+          reset();
+          setMode("text");
+          setRegion(null);
+          setQuery(item.query);
+          void run({ provider: usable, query: item.query, language, page: 1 });
+        } }, `${t2(`places.relation.${item.relation}`)} · ${item.name}`)),
+        row2.coordinates && (alias === null ? h35(
+          "div",
+          { className: "mv-place-related" },
+          h35("button", { type: "button", className: "mv-place-link", onClick: () => setAlias("") }, t2("places.addAlias")),
+          row2.saved_alias && h35("button", { type: "button", className: "mv-place-link", disabled: aliasBusy, onClick: () => void saveAlias(row2, true) }, t2("places.removeAlias"))
+        ) : h35(
+          "form",
+          { className: "mv-places-query", onSubmit: (event) => {
+            event.preventDefault();
+            void saveAlias(row2);
+          } },
+          h35("input", { type: "text", "aria-label": t2("places.aliasInput"), placeholder: t2("places.aliasInput"), value: alias, maxLength: 80, onChange: (event) => setAlias(event.target.value) }),
+          h35("button", { type: "submit", className: "mv-places-submit", disabled: aliasBusy || !alias.trim() }, t2("places.saveAlias")),
+          h35("button", { type: "button", className: "mv-place-link", onClick: () => setAlias(null) }, t2("btn.cancel"))
+        ))
+      ),
       selectedMode === "district" && row2.adcode && h35(
         "button",
         { type: "button", className: "mv-place-link", onClick: () => within(row2) },
@@ -32058,7 +32280,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
         onClick: () => void run({ ...page.request, page: page.nextPage }, { append: true })
       }, t2("places.more"))
     ),
-    meta.osm && usable ? h35(
+    meta.osm && usable || rows?.some((row2) => ["photon", "nominatim", "osm"].includes(row2.source?.type)) ? h35(
       "footer",
       null,
       h35("a", { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" }, t2("places.attribution")),
@@ -46227,7 +46449,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
           onConfigure: (provider) => setSettingsOpen({ provider }),
           url: meta?.placesUrl,
           onFly: (place) => {
-            const started = flyToPlace3D(viewerRef.current, cesiumRef.current, place);
+            const started = focusPlace(viewerRef.current, cesiumRef.current, place);
             if (started) dismissAddHint();
             return started;
           }
