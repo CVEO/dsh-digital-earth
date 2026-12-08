@@ -42,3 +42,23 @@ test('terrain material replacement respects external ownership, capability and i
   applyTone(layer, normalizeTone({ brightness: 1.3, contrast: -2, saturation: 'bad' }))
   assert.deepEqual(layer, { brightness: 1.3, contrast: 1, saturation: 1 })
 })
+
+test('terrain ramp presets use pure-GLSL materials without sampler2D texture units', () => {
+  class FakeMaterial {
+    constructor({ fabric }) {
+      this.fabric = fabric
+      this.uniforms = { ...fabric.uniforms }
+    }
+    destroy() { this.destroyed = true }
+  }
+  const C = { Material: FakeMaterial, Color: { WHITE: { withAlpha: alpha => ({ alpha }) } } }
+  const globe = { material: undefined }
+  const viewer = { terrainProvider: { hasVertexNormals: true }, scene: { globe, requestRender() {} } }
+  const owner = { current: null }
+  for (const preset of ['elevation', 'slope', 'aspect', 'hillshade']) {
+    const extra = preset === 'elevation' ? { min_height: 100, max_height: 500 } : {}
+    terrainEffectCommand(C, viewer, owner, { surface: 'terrain', action: 'apply', preset, ...extra })
+    assert.equal('image' in globe.material.uniforms, false, `${preset} must not bind a texture image uniform`)
+    assert.doesNotMatch(globe.material.fabric.source, /sampler2D/)
+  }
+})

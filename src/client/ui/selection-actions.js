@@ -1,5 +1,5 @@
 import React from 'react'
-import { peekSelection, subscribeSelection } from '../scene/selection-tools.js'
+import { clearViewerSelection, peekSelection, subscribeSelection } from '../scene/selection-tools.js'
 import { formatArea } from '../format.js'
 
 export function selectionLabel(selection, t) {
@@ -27,8 +27,15 @@ export function SelectionActions({ viewer, t, onAdd, onDetails }) {
   const top = Math.max(...ring.map(point => point[1])) * 100
   const label = selectionLabel(selection, t)
   return React.createElement('div', { className: 'mv-selection-strip', role: 'group', 'aria-label': t('tools.select'),
-    style: { left: `clamp(6px, ${left}%, max(6px, 100% - 235px))`, top: `clamp(6px, calc(${top}% + 6px), 100% - 44px)` } },
+    style: { left: `clamp(6px, ${left}%, max(6px, 100% - 275px))`, top: `clamp(6px, calc(${top}% + 6px), 100% - 44px)` } },
     React.createElement('span', null, label),
     React.createElement('button', { type: 'button', className: 'mv-cta primary', onClick: () => onAdd(selection) }, t('draft.add')),
-    React.createElement('button', { type: 'button', className: 'mv-cta', onClick: onDetails }, t('draft.details')))
+    React.createElement('button', { type: 'button', className: 'mv-cta', onClick: onDetails }, t('draft.details')),
+    React.createElement('button', {
+      type: 'button',
+      className: 'mv-icon-btn',
+      title: t('selection.clear'),
+      'aria-label': t('selection.clear'),
+      onClick: () => { clearViewerSelection(viewer); setSelection(null) },
+    }, '✕'))
 }

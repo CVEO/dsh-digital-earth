@@ -6532,7 +6532,13 @@ var COMPACT_CSS = `
 @media(pointer:coarse){.mv-root :where(button:not([class]),select){min-height:40px}}
 .mv-root:fullscreen{height:100dvh}
 .mv-root .mv-modal{bottom:var(--mv-viewport-inset,0px)}
-.mv-settings>.body{flex:1 1 auto}
+.mv-dialog.mv-settings{height:min(640px,84%);min-height:min(420px,84%)}
+.mv-settings>.body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mv-dim) 36%,transparent) transparent}
+.mv-settings>.body::-webkit-scrollbar{width:8px;height:8px}
+.mv-settings>.body::-webkit-scrollbar-track{background:transparent;margin:6px 0}
+.mv-settings>.body::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mv-dim) 30%,transparent);border-radius:var(--mv-r-pill);border:2px solid transparent;background-clip:content-box}
+.mv-settings>.body::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--mv-dim) 54%,transparent);border:2px solid transparent;background-clip:content-box}
+.mv-settings>.body::-webkit-scrollbar-thumb:active{background:color-mix(in srgb,var(--mv-accent) 72%,transparent);border:2px solid transparent;background-clip:content-box}
 .mv-dialog .body{min-height:0;overscroll-behavior:contain}
 .mv-dialog>header,.mv-dialog>.footer,.mv-settings>.mv-tabs{flex:none}
 .mv-settings-advanced{border-top:.5px solid var(--mv-line);padding-top:6px}
@@ -7371,7 +7377,7 @@ ${PLACE_RESULTS_CSS}
 .mv-sel-anchor .c.bl{left:-26px;top:15px;border-right:0;border-top:0}
 .mv-sel-anchor .c.br{left:15px;top:15px;border-left:0;border-top:0}
 .mv-sel-anchor .leader{position:absolute;left:0;top:14px;width:1px;height:52px;background:linear-gradient(180deg,color-mix(in srgb,var(--mv-accent) 90%,transparent),color-mix(in srgb,var(--mv-accent) 2%,transparent))}
-.mv-sel-anchor .chip{position:absolute;left:8px;top:38px;padding:2px 6px;border-radius:var(--mv-r-xs);background:color-mix(in srgb,var(--mv-surface-hi) 92%,transparent);color:var(--mv-paper);font:inherit;font-size:var(--mv-fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap;border:.5px solid color-mix(in srgb,var(--mv-accent) 45%,transparent)}
+.mv-sel-anchor .chip{position:absolute;left:8px;top:38px;padding:2px 6px;border-radius:var(--mv-r-xs);background:var(--mv-glass-strong);color:var(--mv-text);font:inherit;font-size:var(--mv-fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap;border:.5px solid color-mix(in srgb,var(--mv-accent) 55%,transparent);box-shadow:var(--mv-shadow)}
 .mv-select{position:absolute;box-sizing:border-box;left:0;right:0;margin:0 auto;bottom:18px;z-index:var(--mv-z-panel);width:min(360px,calc(100% - 24px));max-height:calc(100% - 132px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:var(--mv-r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:9px;animation:mv-fade var(--mv-dur-2) var(--mv-ease-out)}
 .mv-scene-details{position:absolute;top:64px;right:12px;z-index:var(--mv-z-details);width:min(360px,calc(100% - 24px));max-height:calc(100% - 130px);overflow:auto;border-radius:var(--mv-r-lg);padding:10px 12px;display:flex;flex-direction:column;gap:8px;animation:mv-fade var(--mv-dur-2) var(--mv-ease-out)}
 .mv-scene-details>header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--mv-fs-xl);font-weight:600;color:var(--mv-text)}
@@ -9326,17 +9332,56 @@ function visibleRange(C, viewer) {
   }
   return heights.length ? [Math.floor(Math.min(...heights)) - 1, Math.ceil(Math.max(...heights)) + 1] : null;
 }
-function ramp(cyclic, opacity) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 1;
-  const ctx = canvas.getContext("2d");
-  const gradient = ctx.createLinearGradient(0, 0, 255, 0);
-  const colors = cyclic ? ["#3079ab", "#66c2a5", "#fcad60", "#965b98", "#3079ab"] : ["#204f81", "#50a995", "#efd375", "#ad6957"];
-  colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color + Math.round(opacity * 255).toString(16).padStart(2, "0")));
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 256, 1);
-  return canvas;
+var LINEAR_RAMP_GLSL = `vec3 rampColor(float t){
+  vec3 c0=vec3(0.125,0.310,0.506),c1=vec3(0.314,0.663,0.584),c2=vec3(0.937,0.827,0.459),c3=vec3(0.678,0.412,0.341);
+  float s=clamp(t,0.0,1.0)*3.0;
+  return s<1.0?mix(c0,c1,s):s<2.0?mix(c1,c2,s-1.0):mix(c2,c3,s-2.0);
+}`;
+var CYCLIC_RAMP_GLSL = `vec3 rampColor(float t){
+  vec3 c0=vec3(0.188,0.475,0.671),c1=vec3(0.400,0.761,0.647),c2=vec3(0.988,0.678,0.376),c3=vec3(0.588,0.357,0.596);
+  float s=fract(t)*4.0;
+  return s<1.0?mix(c0,c1,s):s<2.0?mix(c1,c2,s-1.0):s<3.0?mix(c2,c3,s-2.0):mix(c3,c0,s-3.0);
+}`;
+function createRampMaterial(C, preset, opacity, bounds) {
+  if (preset === "elevation") {
+    const [minimumHeight, maximumHeight] = bounds;
+    return new C.Material({
+      fabric: {
+        type: "EarthTerrainElevation",
+        uniforms: { minimumHeight, maximumHeight, opacity },
+        source: `${LINEAR_RAMP_GLSL}
+          czm_material czm_getMaterial(czm_materialInput materialInput){
+            czm_material m=czm_getDefaultMaterial(materialInput);
+            float t=(materialInput.height-minimumHeight)/max(1.0,maximumHeight-minimumHeight);
+            m.diffuse=rampColor(t); m.alpha=opacity; return m;
+          }`
+      }
+    });
+  }
+  if (preset === "slope") {
+    return new C.Material({
+      fabric: {
+        type: "EarthTerrainSlope",
+        uniforms: { opacity },
+        source: `${LINEAR_RAMP_GLSL}
+          czm_material czm_getMaterial(czm_materialInput materialInput){
+            czm_material m=czm_getDefaultMaterial(materialInput);
+            m.diffuse=rampColor(materialInput.slope/1.5707963); m.alpha=opacity; return m;
+          }`
+      }
+    });
+  }
+  return new C.Material({
+    fabric: {
+      type: "EarthTerrainAspect",
+      uniforms: { opacity },
+      source: `${CYCLIC_RAMP_GLSL}
+        czm_material czm_getMaterial(czm_materialInput materialInput){
+          czm_material m=czm_getDefaultMaterial(materialInput);
+          m.diffuse=rampColor(materialInput.aspect/6.2831853); m.alpha=opacity; return m;
+        }`
+    }
+  });
 }
 function terrainEffectSupported(C, provider, preset) {
   if (!provider || C?.EllipsoidTerrainProvider && provider instanceof C.EllipsoidTerrainProvider) return false;
@@ -9359,24 +9404,18 @@ function terrainEffectCommand(C, viewer, owner, raw, onRefit) {
   } else {
     if (!terrainEffectSupported(C, viewer.terrainProvider, args.preset)) throw Error("Terrain vertex normals required");
     const opacity = args.opacity ?? 0.65;
-    const types2 = { elevation: "ElevationRamp", slope: "SlopeRamp", aspect: "AspectRamp", contour: "ElevationContour" };
     let material;
     if (args.preset === "hillshade") {
       material = new C.Material({ fabric: { type: "EarthTerrainHillshade", uniforms: { opacity }, source: `czm_material czm_getMaterial(czm_materialInput materialInput){
         czm_material m=czm_getDefaultMaterial(materialInput);
         float light=cos(materialInput.slope)*0.65+sin(materialInput.slope)*cos(materialInput.aspect-5.50)*0.76;
         m.diffuse=vec3(clamp(light,0.12,1.0)); m.alpha=opacity; return m; }` } });
+    } else if (args.preset === "contour") {
+      material = C.Material.fromType("ElevationContour");
+      Object.assign(material.uniforms, { spacing: args.interval ?? 20, width: 1.3, color: C.Color.WHITE.withAlpha(opacity) });
     } else {
-      material = C.Material.fromType(types2[args.preset]);
-      if (args.preset === "contour") {
-        Object.assign(material.uniforms, { spacing: args.interval ?? 20, width: 1.3, color: C.Color.WHITE.withAlpha(opacity) });
-      } else {
-        material.uniforms.image = ramp(args.preset === "aspect", opacity);
-        if (args.preset === "elevation") {
-          const [low, high] = args.min_height === void 0 ? visibleRange(C, viewer) ?? [-500, 4500] : [args.min_height, args.max_height];
-          Object.assign(material.uniforms, { minimumHeight: low, maximumHeight: high });
-        }
-      }
+      const bounds = args.preset === "elevation" ? args.min_height === void 0 ? visibleRange(C, viewer) ?? [-500, 4500] : [args.min_height, args.max_height] : null;
+      material = createRampMaterial(C, args.preset, opacity, bounds);
     }
     const original = previous && globe.material === previous.material ? previous.original : globe.material;
     globe.material = material;
@@ -17883,6 +17922,9 @@ var SELECTION_COLOR = "#22d3ee";
 var MIN_DRAG_PX = 4;
 function cancelSelection(viewer) {
   if (viewer) sessions3.get(viewer)?.cancel();
+}
+function clearViewerSelection(viewer) {
+  if (viewer) sessions3.get(viewer)?.clear();
 }
 function disposeSelection(viewer) {
   if (viewer) sessions3.get(viewer)?.dispose();
@@ -40049,11 +40091,21 @@ function SelectionActions({ viewer, t: t2, onAdd, onDetails }) {
       className: "mv-selection-strip",
       role: "group",
       "aria-label": t2("tools.select"),
-      style: { left: `clamp(6px, ${left}%, max(6px, 100% - 235px))`, top: `clamp(6px, calc(${top}% + 6px), 100% - 44px)` }
+      style: { left: `clamp(6px, ${left}%, max(6px, 100% - 275px))`, top: `clamp(6px, calc(${top}% + 6px), 100% - 44px)` }
     },
     import_react65.default.createElement("span", null, label),
     import_react65.default.createElement("button", { type: "button", className: "mv-cta primary", onClick: () => onAdd(selection) }, t2("draft.add")),
-    import_react65.default.createElement("button", { type: "button", className: "mv-cta", onClick: onDetails }, t2("draft.details"))
+    import_react65.default.createElement("button", { type: "button", className: "mv-cta", onClick: onDetails }, t2("draft.details")),
+    import_react65.default.createElement("button", {
+      type: "button",
+      className: "mv-icon-btn",
+      title: t2("selection.clear"),
+      "aria-label": t2("selection.clear"),
+      onClick: () => {
+        clearViewerSelection(viewer);
+        setSelection(null);
+      }
+    }, "✕")
   );
 }
 

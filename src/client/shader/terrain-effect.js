@@ -14,17 +14,61 @@ function visibleRange(C, viewer) {
   return heights.length ? [Math.floor(Math.min(...heights)) - 1, Math.ceil(Math.max(...heights)) + 1] : null
 }
 
-function ramp(cyclic, opacity) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 1
-  const ctx = canvas.getContext('2d')
-  const gradient = ctx.createLinearGradient(0, 0, 255, 0)
-  const colors = cyclic ? ['#3079ab', '#66c2a5', '#fcad60', '#965b98', '#3079ab'] : ['#204f81', '#50a995', '#efd375', '#ad6957']
-  colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color + Math.round(opacity * 255).toString(16).padStart(2, '0')))
-  ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, 256, 1)
-  return canvas
+// Pure-GLSL color ramps avoid binding an extra sampler2D on GlobeFS, preventing
+// MAX_TEXTURE_IMAGE_UNITS(16) link failures on Windows WebGL when shadows or
+// multiple imagery layers are active alongside a terrain material.
+const LINEAR_RAMP_GLSL = `vec3 rampColor(float t){
+  vec3 c0=vec3(0.125,0.310,0.506),c1=vec3(0.314,0.663,0.584),c2=vec3(0.937,0.827,0.459),c3=vec3(0.678,0.412,0.341);
+  float s=clamp(t,0.0,1.0)*3.0;
+  return s<1.0?mix(c0,c1,s):s<2.0?mix(c1,c2,s-1.0):mix(c2,c3,s-2.0);
+}`
+
+const CYCLIC_RAMP_GLSL = `vec3 rampColor(float t){
+  vec3 c0=vec3(0.188,0.475,0.671),c1=vec3(0.400,0.761,0.647),c2=vec3(0.988,0.678,0.376),c3=vec3(0.588,0.357,0.596);
+  float s=fract(t)*4.0;
+  return s<1.0?mix(c0,c1,s):s<2.0?mix(c1,c2,s-1.0):s<3.0?mix(c2,c3,s-2.0):mix(c3,c0,s-3.0);
+}`
+
+function createRampMaterial(C, preset, opacity, bounds) {
+  if (preset === 'elevation') {
+    const [minimumHeight, maximumHeight] = bounds
+    return new C.Material({
+      fabric: {
+        type: 'EarthTerrainElevation',
+        uniforms: { minimumHeight, maximumHeight, opacity },
+        source: `${LINEAR_RAMP_GLSL}
+          czm_material czm_getMaterial(czm_materialInput materialInput){
+            czm_material m=czm_getDefaultMaterial(materialInput);
+            float t=(materialInput.height-minimumHeight)/max(1.0,maximumHeight-minimumHeight);
+            m.diffuse=rampColor(t); m.alpha=opacity; return m;
+          }`,
+      },
+    })
+  }
+  if (preset === 'slope') {
+    return new C.Material({
+      fabric: {
+        type: 'EarthTerrainSlope',
+        uniforms: { opacity },
+        source: `${LINEAR_RAMP_GLSL}
+          czm_material czm_getMaterial(czm_materialInput materialInput){
+            czm_material m=czm_getDefaultMaterial(materialInput);
+            m.diffuse=rampColor(materialInput.slope/1.5707963); m.alpha=opacity; return m;
+          }`,
+      },
+    })
+  }
+  return new C.Material({
+    fabric: {
+      type: 'EarthTerrainAspect',
+      uniforms: { opacity },
+      source: `${CYCLIC_RAMP_GLSL}
+        czm_material czm_getMaterial(czm_materialInput materialInput){
+          czm_material m=czm_getDefaultMaterial(materialInput);
+          m.diffuse=rampColor(materialInput.aspect/6.2831853); m.alpha=opacity; return m;
+        }`,
+    },
+  })
 }
 
 export function terrainEffectSupported(C, provider, preset) {
@@ -45,24 +89,20 @@ export function terrainEffectCommand(C, viewer, owner, raw, onRefit) {
   } else {
     if (!terrainEffectSupported(C, viewer.terrainProvider, args.preset)) throw Error('Terrain vertex normals required')
     const opacity = args.opacity ?? 0.65
-    const types = { elevation: 'ElevationRamp', slope: 'SlopeRamp', aspect: 'AspectRamp', contour: 'ElevationContour' }
     let material
     if (args.preset === 'hillshade') {
       material = new C.Material({ fabric: { type: 'EarthTerrainHillshade', uniforms: { opacity }, source: `czm_material czm_getMaterial(czm_materialInput materialInput){
         czm_material m=czm_getDefaultMaterial(materialInput);
         float light=cos(materialInput.slope)*0.65+sin(materialInput.slope)*cos(materialInput.aspect-5.50)*0.76;
         m.diffuse=vec3(clamp(light,0.12,1.0)); m.alpha=opacity; return m; }` } })
+    } else if (args.preset === 'contour') {
+      material = C.Material.fromType('ElevationContour')
+      Object.assign(material.uniforms, { spacing: args.interval ?? 20, width: 1.3, color: C.Color.WHITE.withAlpha(opacity) })
     } else {
-      material = C.Material.fromType(types[args.preset])
-      if (args.preset === 'contour') {
-        Object.assign(material.uniforms, { spacing: args.interval ?? 20, width: 1.3, color: C.Color.WHITE.withAlpha(opacity) })
-      } else {
-        material.uniforms.image = ramp(args.preset === 'aspect', opacity)
-        if (args.preset === 'elevation') {
-          const [low, high] = args.min_height === undefined ? visibleRange(C, viewer) ?? [-500, 4500] : [args.min_height, args.max_height]
-          Object.assign(material.uniforms, { minimumHeight: low, maximumHeight: high })
-        }
-      }
+      const bounds = args.preset === 'elevation'
+        ? (args.min_height === undefined ? visibleRange(C, viewer) ?? [-500, 4500] : [args.min_height, args.max_height])
+        : null
+      material = createRampMaterial(C, args.preset, opacity, bounds)
     }
     const original = previous && globe.material === previous.material ? previous.original : globe.material
     globe.material = material

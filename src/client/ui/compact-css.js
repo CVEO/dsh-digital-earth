@@ -16,7 +16,13 @@ export const COMPACT_CSS = `
 @media(pointer:coarse){.mv-root :where(button:not([class]),select){min-height:40px}}
 .mv-root:fullscreen{height:100dvh}
 .mv-root .mv-modal{bottom:var(--mv-viewport-inset,0px)}
-.mv-settings>.body{flex:1 1 auto}
+.mv-dialog.mv-settings{height:min(640px,84%);min-height:min(420px,84%)}
+.mv-settings>.body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--mv-dim) 36%,transparent) transparent}
+.mv-settings>.body::-webkit-scrollbar{width:8px;height:8px}
+.mv-settings>.body::-webkit-scrollbar-track{background:transparent;margin:6px 0}
+.mv-settings>.body::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mv-dim) 30%,transparent);border-radius:var(--mv-r-pill);border:2px solid transparent;background-clip:content-box}
+.mv-settings>.body::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--mv-dim) 54%,transparent);border:2px solid transparent;background-clip:content-box}
+.mv-settings>.body::-webkit-scrollbar-thumb:active{background:color-mix(in srgb,var(--mv-accent) 72%,transparent);border:2px solid transparent;background-clip:content-box}
 .mv-dialog .body{min-height:0;overscroll-behavior:contain}
 .mv-dialog>header,.mv-dialog>.footer,.mv-settings>.mv-tabs{flex:none}
 .mv-settings-advanced{border-top:.5px solid var(--mv-line);padding-top:6px}
