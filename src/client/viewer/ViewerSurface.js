@@ -32,7 +32,8 @@ import { OFFLINE_ID } from '../../shared/map-sources.js'
 import { createLayerKindProbe } from '../scene/layer-kind.js'
 import { flyToBookmark } from '../scene/bookmarks.js'
 import { flyToCartographic, frameAllLayers, frameLoadedTileset } from '../scene/frame.js'
-import { flyToCoordinates, flyToPlace3D, parseLonLat } from '../scene/fly-target.js'
+import { flyToCoordinates, parseLonLat } from '../scene/fly-target.js'
+import { focusPlace } from '../scene/place-marker.js'
 import { isGlobalTilesetLayer, syncGlobeVisibilityForGlobalTilesets } from '../scene/global-tileset.js'
 import { buildBuildingAskSelection, downloadBuildingGeoJson } from '../scene/building-export.js'
 import { tilesetGeorefIssue } from '../scene/georef-check.js'
@@ -2508,7 +2509,7 @@ const TOOL_WINDOW_OF_MODE = {
             onConfigure: (provider) => setSettingsOpen({ provider }),
             url: meta?.placesUrl,
             onFly: (place) => {
-              const started = flyToPlace3D(viewerRef.current, cesiumRef.current, place)
+              const started = focusPlace(viewerRef.current, cesiumRef.current, place)
               if (started) dismissAddHint()
               return started
             },

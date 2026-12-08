@@ -63,6 +63,7 @@ export const MAX_SCAN_DEPTH = 4
 const STATE_DIR = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'digital-earth')
 export const PROVIDERS_FILE = join(STATE_DIR, 'providers.json')
 export const PLACE_KEY_FILE = join(STATE_DIR, 'place-search.json')
+export const PLACE_ALIAS_FILE = join(STATE_DIR, 'place-aliases.json')
 export const SOURCES_FILE = join(STATE_DIR, 'sources.json')
 export const VISION_CONFIG_FILE = join(STATE_DIR, 'vision.json')
 export const VISION_CONFIG_ROUTE = `${API}/vision-config`

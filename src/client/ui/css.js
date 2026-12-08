@@ -16,6 +16,7 @@ import { COMPACT_CSS } from './compact-css.js'
 import { SPATIAL_CSS } from './spatial-css.js'
 import { A11Y_CSS } from './a11y-css.js'
 import { TASK_PROGRESS_CSS } from './task-progress-css.js'
+import { PLACE_RESULTS_CSS } from './place-results-css.js'
 
     const CSS = `
 .mv-root{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--mv-bg);color:var(--mv-text);font:12px/1.5 var(--mv-font-stack);--mv-console-top:10px;--mv-console-right:10px;--mv-console-gap:4px;--mv-console-width:max-content;--mv-bg:var(--dsw-alias-bg-base,#fff);--mv-text:var(--dsw-alias-label-primary,#0f1115);--mv-dim:var(--dsw-alias-label-secondary,#5b6068);--mv-line:var(--dsw-alias-border-l2,#0000001a);--mv-accent:var(--dsw-alias-state-business-primary,#4176e6);--mv-profile-line:#1d4ed8;--mv-profile-design:#c2610a;--mv-lift:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#fff);--mv-input:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-danger:var(--dsw-alias-state-error-primary,#d33b3b);--mv-fg:var(--mv-text);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#0f172a);--mv-line-strong:var(--dsw-alias-border-l1,#7dd3fc);--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(24,34,50,.28);
@@ -83,11 +84,7 @@ import { TASK_PROGRESS_CSS } from './task-progress-css.js'
 .mv-places-status:not(:empty){padding:7px 10px;border-radius:var(--mv-r-md);background:color-mix(in srgb,var(--mv-lift) 55%,transparent);line-height:1.5}
 .mv-places-status.is-error:not(:empty){border-left:2.5px solid var(--mv-danger);background:color-mix(in srgb,var(--mv-danger) 7%,transparent);color:color-mix(in srgb,var(--mv-danger) 72%,var(--mv-text))}
 .mv-places footer{display:flex;align-items:center;gap:10px;padding-top:6px;border-top:.5px solid var(--mv-line);font-size:var(--mv-fs-sm)}
-.mv-places ul{list-style:none;margin:0;padding:6px 0 0;border-top:.5px solid var(--mv-line);display:flex;flex-direction:column;gap:2px}
-.mv-places-row{gap:2px;width:100%;text-align:left;padding:7px 8px;color:inherit;background:none;border:0;border-radius:var(--mv-r-md);font:inherit;cursor:pointer;overflow-wrap:anywhere;transition:background-color var(--mv-dur-1) var(--mv-ease)}
-.mv-places-row strong{font-size:var(--mv-fs-xl);font-weight:500;color:var(--mv-text)}
-.mv-places-row:hover,.mv-places-row:focus-visible{background:var(--mv-lift)}
-.mv-places-row span{font-size:var(--mv-fs-md);color:var(--mv-dim)}
+${PLACE_RESULTS_CSS}
 /* Settings → 地名检索: one card per provider, same rhythm as the source rows. */
 .mv-providers{display:grid;gap:9px}
 .mv-src.mv-provider.on{border-color:color-mix(in srgb,var(--mv-accent) 46%,var(--mv-line))}

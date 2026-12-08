@@ -139,6 +139,9 @@ export function createSelectTool({ bridge, allowedDirs, searchPlaces, listPlaces
         try { found = await searchPlaces({ query: request.name, provider, language: /\p{Script=Han}/u.test(request.name) ? 'zh' : 'en' }, exec.signal) }
         catch (cause) {
           exec.signal?.throwIfAborted()
+          if (cause?.code === 'tiandituBlocked') {
+            throw error('place_tianditu_blocked', 'The Tianditu security gateway blocked the request (HTTP 418).', 'Check the connection with Tianditu support or use another place provider.')
+          }
           const reason = ['input', 'disabled', 'key', 'rate', 'denied', 'rejected'].includes(cause?.code) ? cause.code : 'provider'
           throw error('place_' + reason, 'Configured place lookup failed.', 'Check the provider alias, availability and credentials in Place Search settings.')
         }

@@ -32,6 +32,8 @@ const clientDir = join(root, 'src/client')
 // Templates are `t(`family.${expr}`)` in scene/vector-renderer.js and
 // `t(`family.${card?.identity?.kind ?? 'scene'}`)` in ui/selection-overlay.js.
 const DYNAMIC_KEY_TABLES = {
+  'places.match.': ['alias', 'fragment', 'possible', 'saved'],
+  'places.relation.': ['city', 'campus', 'administration'],
   // ui/selection-overlay.js:295 — identity.kind of the picked object.
   'selection.hitKind.': ['map_location', 'tile_feature', 'tileset', 'entity', 'scene'],
   // scene/vector-renderer.js:271 — geometry.type with 'Multi' stripped.

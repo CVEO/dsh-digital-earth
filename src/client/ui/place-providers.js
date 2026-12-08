@@ -43,6 +43,8 @@ export async function placeRequest(url, method, body, signal) {
 /** Turn a host error code into one sentence that names the provider. */
 export function placeErrorMessage(t, code, entry) {
   const name = providerLabel(t, entry)
+  if (code === 'denied' && entry?.type === 'tianditu') return t('places.tiandituDenied')
+  if (code === 'tiandituBlocked') return t('places.tiandituBlocked')
   const key = {
     key: 'places.keyNeeded',
     denied: 'places.denied',
@@ -168,7 +170,7 @@ export function PlaceProvidersPanel({ t, url, askConfirm, initialProvider }) {
         setStatus({ kind: 'ok', text: t('connections.tileVerified', { kind: t('connections.kind.' + testKind) }) })
         return
       }
-      const data = await placeRequest(url, 'POST', { probe: !placeTypeMeta(entry.type).kinds.includes('geocode'), provider: entry.id, query: isChinese() ? '武汉' : 'Paris', language })
+      const data = await placeRequest(url, 'POST', { probe: !placeTypeMeta(entry.type).kinds.includes('geocode'), provider: entry.id, query: isChinese() ? '武汉' : 'Paris', language, singleProvider: true })
       const ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - started)
       setStatus({ kind: 'ok', text: data.catalogUnavailable ? t('ion.listError') : data.connected ? t('connections.connected', { ms }) : t('settings.places.testOk', { n: data?.results?.length ?? 0, ms }) })
     } catch (err) {
