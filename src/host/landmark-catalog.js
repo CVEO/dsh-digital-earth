@@ -8,9 +8,9 @@ const landmarks = [
     ['白宮', '美国白宫', 'The White House', 'Maison-Blanche', '백악관', 'ホワイトハウス', 'البيت الأبيض']],
   ['Q844124', '莫斯科白宫', 'White House (Moscow)', 'RU', '莫斯科', 'Q649', 37.5729681, 55.754675, 37,
     ['白宫', '白宮', '俄罗斯白宫', 'White House', 'Russian White House', 'Белый дом']],
-  ['Q9202', '自由女神像', 'Statue of Liberty', 'US', '纽约', 'Q60', -74.0444253, 40.6892092, 0,
+  ['Q9202', '自由女神像', 'Statue of Liberty', 'US', '纽约', 'Q60', -74.0444253, 40.6892092, 151,
     ['自由女神像（纽约）', '自由女神', 'Lady Liberty', 'Statue de la Liberté', 'Estatua de la Libertad']],
-  ['Q12495', '哈利法塔', 'Burj Khalifa', 'AE', '迪拜', 'Q612', 55.2741667, 25.1972222, 0,
+  ['Q12495', '哈利法塔', 'Burj Khalifa', 'AE', '迪拜', 'Q612', 55.2741667, 25.1972222, 139,
     ['迪拜塔', '杜拜塔', '哈里发塔', 'Burj Dubai', 'Khalifa Tower', 'برج خليفة']],
   ['Q243', '埃菲尔铁塔', 'Eiffel Tower', 'FR', '巴黎', 'Q90', 2.294479, 48.858296, 178,
     ['艾菲尔铁塔', '巴黎铁塔', '艾菲爾鐵塔', 'Tour Eiffel']],
@@ -94,7 +94,7 @@ const landmarks = [
 
 export function findLandmarks(intent, language) {
   if (!intent) return []
-  const terms = [intent.term, intent.city && `${intent.city.name}${intent.term}`].filter(Boolean).map(canonical)
+  const terms = [intent.term, intent.full].map(canonical)
   const regions = new Intl.DisplayNames(language, { type: 'region' })
   return landmarks.flatMap(([wikidata_id, zh, en, countryCode, city, cityId, lon, lat, prominence, aliases]) => {
     if (intent.country && intent.country.code !== countryCode || intent.city && intent.city.id !== cityId) return []
@@ -103,7 +103,7 @@ export function findLandmarks(intent, language) {
     if (!exact && !names.some(name => isPlaceFragment(terms[0], canonical(name)))) return []
     const name = language === 'en' ? en : zh
     const country = regions.of(countryCode)
-    return [{ wikidata_id, name, detail: [name === en ? zh : en, city, country].join(' · '), countryCode, city, lon, lat, prominence,
+    return [{ wikidata_id, name, detail: [name === en ? zh : en, city, country].join(' · '), regionLabel: [city, country].join(' · '), countryCode, city, lon, lat, prominence,
       aliases: names, catalog: true, match_kind: exact ? 'alias' : 'fragment', related: [{ name: city, query: city, relation: 'city' }] }]
   })
 }

@@ -31,7 +31,7 @@ function prefixed(input, options) {
     (han.test(name) || contextSeparator.test(input.slice(name.length))))
 }
 
-const metroNames = metros.flatMap(([id, code, city, ...names]) => [city, ...names].map(name => ({ id, code, city, name })))
+const metroNames = metros.flatMap(([id, code, city, ...names]) => [city, ...names].map(name => ({ id, code, city, name, names })))
   .sort((a, b) => b.name.length - a.name.length)
 
 function queryLanguage(text) {
@@ -74,13 +74,14 @@ export function globalPlaceIntent(query) {
     if (country) remainder = remainder.slice(0, suffix.index).trimEnd()
   }
   const metro = prefixed(remainder, metroNames)
-  const city = after(remainder, metro).length >= 2 && (!country || metro?.code === country.code) ? metro : undefined
+  const cityTerm = after(remainder, metro)
+  const city = cityTerm.length >= 2 && /\p{L}/u.test(cityTerm) && (!country || metro?.code === country.code) ? metro : undefined
   const term = after(remainder, city)
-  return { term, country, city, language: queryLanguage(term) }
+  return { term, full: input, country, city, language: queryLanguage(term) }
 }
 
-async function api(fetchImpl, params, signal) {
-  const url = new URL(endpoint)
+async function api(fetchImpl, params, signal, address = endpoint) {
+  const url = new URL(address)
   url.search = new URLSearchParams({ format: 'json', ...params })
   for (let attempt = 0; ; attempt += 1) {
     const deadline = AbortSignal.timeout(4400)
@@ -106,6 +107,23 @@ async function candidates(fetchImpl, term, language, signal) {
   return (Array.isArray(payload.search) ? payload.search : []).filter(hit => /^Q[1-9]\d*$/u.test(hit.id))
 }
 
+async function wikipediaCandidates(fetchImpl, terms, language, signal) {
+  const result = await api(fetchImpl, {
+    action: 'query', formatversion: 2, prop: 'pageprops', redirects: 1, converttitles: 1, titles: terms.join('|'),
+  }, signal, `https://${language}.wikipedia.org/w/api.php`)
+  const query = result.query ?? {}
+  return terms.flatMap(term => {
+    let title = term
+    for (const table of [query.normalized, query.converted, query.redirects]) {
+      title = table?.find(entry => entry.from === title)?.to ?? title
+    }
+    const page = query.pages?.find(entry => entry.title === title)
+    const id = page?.pageprops?.wikibase_item
+    return /^Q[1-9]\d*$/u.test(id) && page.pageprops.disambiguation === undefined
+      ? [{ id, label: page.title, match: { text: term } }] : []
+  })
+}
+
 function claims(entity, property) {
   return (entity?.claims?.[property] ?? [])
     .filter(claim => claim.rank !== 'deprecated' && claim.mainsnak?.datavalue)
@@ -113,45 +131,74 @@ function claims(entity, property) {
     .map(claim => claim.mainsnak.datavalue.value)
 }
 
+const entityIds = (entity, property) => claims(entity, property).map(value => value?.id).filter(id => /^Q[1-9]\d*$/u.test(id))
+const labelsFor = (entity, languages) => languages.split('|').map(language => entity?.labels?.[language]?.value).find(Boolean)
+const cachedMetro = id => metros.find(([metroId]) => metroId === id)
+
+async function loadEntities(fetchImpl, ids, props, languages, signal) {
+  const unique = [...new Set(ids)].slice(0, 50)
+  if (!unique.length) return {}
+  const { entities = {} } = await api(fetchImpl, { action: 'wbgetentities', ids: unique.join('|'), props, languages }, signal)
+  return entities
+}
+
 export async function searchGlobalPlaces(fetchImpl, intent, signal) {
-  const [places, regions] = await Promise.all([
-    candidates(fetchImpl, intent.term, intent.language, signal),
+  const terms = [...new Set([intent.term, intent.full])]
+  const [regions, ...hits] = await Promise.all([
     intent.country ? candidates(fetchImpl, intent.country.english, 'en', signal) : [],
+    ...terms.map(term => candidates(fetchImpl, term, queryLanguage(term), signal).catch(() => [])),
+    (intent.city || intent.country) ? wikipediaCandidates(fetchImpl, terms, intent.language, signal).catch(() => []) : [],
   ])
+  const places = [...new Map(hits.flat().map(hit => [hit.id, hit])).values()]
   if (!places.length) return []
-  const ids = [...new Set([...places, ...regions].map(hit => hit.id))].join('|')
   const languages = [...new Set(['zh-hans', 'zh-hant', 'zh', 'en', intent.language])].join('|')
-  const { entities = {} } = await api(fetchImpl, { action: 'wbgetentities', ids, props: 'labels|aliases|claims|sitelinks', languages }, signal)
+  const load = (ids, props) => loadEntities(fetchImpl, ids, props, languages, signal)
+  const entities = await load([...places, ...regions].map(hit => hit.id), 'labels|aliases|claims|sitelinks')
   const country = intent.country && regions.find(({ id }) => claims(entities[id], 'P297').includes(intent.country.code))?.id
   if (intent.country && !country) return []
 
-  const term = canonical(intent.term)
-  return places.flatMap(hit => {
+  const termsFolded = terms.map(canonical)
+  const points = places.flatMap(hit => {
     const entity = entities[hit.id]
-    const labels = entity?.labels ?? {}
-    const names = Object.values(labels).map(label => label.value)
-    const aliases = Object.values(entity?.aliases ?? {}).flatMap(entries => entries.map(alias => alias.value))
-    const direct = names.some(name => typeof name === 'string' && canonical(name) === term)
-    const terms = [hit.match?.text, ...names, ...aliases].filter(name => typeof name === 'string')
-    const exact = terms.some(name => canonical(name) === term)
-    if (!exact && !terms.some(name => isPlaceFragment(term, canonical(name)))) return []
-    if (country && hit.id !== country && !claims(entity, 'P17').some(value => value?.id === country)) return []
-    const parentIds = claims(entity, 'P131').map(value => value?.id).filter(Boolean)
-    if (intent.city && hit.id !== intent.city.id && !parentIds.includes(intent.city.id) &&
-      !metros.find(([id, code, city, ...names]) => id === intent.city.id && [city, ...names].some(name =>
-        [hit.description, ...namesOf(labels), ...aliases].some(text => text?.toLowerCase().includes(name.toLowerCase()))))) return []
     const geographic = earthCoordinates(entity)
     if (!geographic) return []
+    const labels = entity?.labels ?? {}
+    const names = namesOf(labels)
+    const aliases = Object.values(entity?.aliases ?? {}).flatMap(entries => entries.map(alias => alias.value))
+    const direct = names.some(name => termsFolded.includes(canonical(name)))
+    const namesAndAliases = [...names, ...aliases, hit.match?.text].filter(name => typeof name === 'string')
+    const exact = namesAndAliases.some(name => termsFolded.includes(canonical(name)))
+    if (!exact && !namesAndAliases.some(name => termsFolded.some(term => isPlaceFragment(term, canonical(name))))) return []
+    const countries = entityIds(entity, 'P17')
+    if (country && hit.id !== country && !countries.includes(country)) return []
     const chinese = [labels['zh-hans'], labels.zh, labels['zh-hant']].find(label => label && han.test(label.value))?.value
     const name = chinese || labels[intent.language]?.value || hit.label
     if (!name) return []
-    const placeCity = intent.city ?? metros.map(([id, code, city]) => ({ id, code, city })).find(item => parentIds.includes(item.id))
-    return [{ name, detail: [labels.en?.value, placeCity?.city, intent.country?.name ?? (placeCity && countriesByCode.of(placeCity.code)), hit.description]
+    return [{ hit, entity, name, geographic, countries, parentIds: entityIds(entity, 'P131').slice(0, 3),
+      terms: namesAndAliases, match: direct ? 'exact' : exact ? 'alias' : 'fragment' }]
+  })
+  if (!points.length) return []
+  const parents = await load(points.flatMap(point => [...point.parentIds, ...point.countries]), 'labels|claims').catch(() => ({}))
+  const knownParents = { ...entities, ...parents }
+  const upperIds = point => point.parentIds.flatMap(id => entityIds(knownParents[id], 'P131')).slice(0, 4)
+  const upper = await load(points.flatMap(upperIds).filter(id => !knownParents[id] && !cachedMetro(id)), 'labels').catch(() => ({}))
+  return points.flatMap(({ hit, entity, name, geographic, countries, parentIds, terms, match }) => {
+    const ancestry = [...new Set([...parentIds, ...upperIds({ parentIds })])]
+    if (intent.city && hit.id !== intent.city.id && !ancestry.includes(intent.city.id)) return []
+    const metro = ancestry.map(cachedMetro).find(Boolean)
+    const actualCode = countries.flatMap(id => claims(knownParents[id], 'P297')).find(code => /^[A-Z]{2}$/u.test(code))
+    const countryCode = actualCode ?? metro?.[1] ?? intent.country?.code
+    const city = intent.city?.city ?? metro?.[2]
+    const regionNames = [...new Set(ancestry.map(id => cachedMetro(id)?.[2] ?? labelsFor(knownParents[id] ?? upper[id], languages)).filter(Boolean))]
+    const regionLabel = [...new Set([city, ...regionNames].filter(Boolean))].filter(value => value !== name).slice(0, 3).join(' · ')
+    const countryLabel = intent.country?.name ?? (countryCode && countriesByCode.of(countryCode))
+    return [{ name, regionNames, regionLabel, city, countryCode,
+      detail: [entity.labels?.en?.value, regionLabel, countryLabel, !regionLabel && hit.description]
       .filter((value, index, all) => value && value !== name && all.indexOf(value) === index).join(' · '),
-      lon: geographic.longitude, lat: geographic.latitude, wikidata_id: hit.id, match_kind: direct ? 'exact' : exact ? 'alias' : 'fragment',
+      lon: geographic.longitude, lat: geographic.latitude, wikidata_id: hit.id, match_kind: match,
       aliases: [...new Set(terms)].slice(0, 32),
       prominence: Object.keys(entity.sitelinks ?? {}).filter(site => site.endsWith('wiki') && site !== 'commonswiki').length,
-      related: placeCity ? [{ name: placeCity.city, query: placeCity.city, relation: 'city' }] : [], relatedIds: parentIds.slice(0, 3),
+      related: city ? [{ name: city, query: city, relation: 'city' }] : [], relatedIds: parentIds,
     }]
   })
 }

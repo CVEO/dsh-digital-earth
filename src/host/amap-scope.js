@@ -23,10 +23,11 @@ function amapRow(poi, allowMissingPoint = false) {
   const district = text(poi.district) || text(poi.adname)
   const detail = [...new Set([poi.pname, poi.cityname, district, address].map(text).filter(Boolean))].join(' · ')
   const city = text(poi.cityname)
+  const regionLabel = [...new Set([text(poi.pname), city, district].filter(Boolean))].join(' · ')
   const aliases = providerAliases(poi.alias, poi.short_name)
   return {
     name, detail, ...(/^\d{6}$/.test(text(poi.adcode)) && { countryCode: 'CN' }),
-    ...(city && { city }), ...(aliases.length && { aliases }),
+    ...(city && { city }), ...(regionLabel && { regionLabel }), ...(aliases.length && { aliases }),
     ...(point && { lon: point[0], lat: point[1] }),
     ...(poiIdPattern.test(text(poi.id)) && { poiId: poi.id }),
     ...(address && { address }), ...(district && { district }),

@@ -44,7 +44,8 @@ export function tiandituResults(data, pageSize = limit) {
     const point = coords(label(a?.lonlat).split(','), [180, 90])
     if (!point || !label(a.name)) continue
     rows.push({ name: label(a.name), detail: unique([a.province, a.city, a.county, a.address]), lon: point[0], lat: point[1], bbox: bounds(label(a.bound).split(',')),
-      countryCode: 'CN', city: label(a.city), aliases: providerAliases(a.alias, a.short_name) })
+      countryCode: 'CN', city: label(a.city), regionLabel: unique([a.province, a.city, a.county]),
+      aliases: providerAliases(a.alias, a.short_name) })
   }
   if (!rows.length && Number(data.resultType) === 2) {
     const seen = new Set()
@@ -72,7 +73,8 @@ export function photonResults(data, pageSize = limit) {
     const [west, north, east, south] = Array.isArray(props.extent) ? props.extent : []
     const detail = unique([props.street, props.district, props.city, props.state, props.country].filter(part => label(part) !== name))
     rows.push({ name, detail, lon: point[0], lat: point[1], bbox: bounds([west, south, east, north]),
-      countryCode: label(props.countrycode).toUpperCase(), city: label(props.city), typeLabel: label(props.type), aliases: osmAliases(props.extra) })
+      countryCode: label(props.countrycode).toUpperCase(), city: label(props.city), regionLabel: unique([props.state, props.city, props.district, props.country]),
+      typeLabel: label(props.type), aliases: osmAliases(props.extra) })
   }
   return rows.slice(0, pageSize)
 }
@@ -87,8 +89,11 @@ export function osmResults(data, pageSize = limit) {
     if (!point || !name) continue
     const [s, n, w, e] = Array.isArray(place.boundingbox) ? place.boundingbox : []
     const detail = display.startsWith(name + ',') ? display.slice(name.length + 1).trim() : display === name ? '' : display
+    const address = place.address
+    const city = label(address?.city || address?.town || address?.municipality)
     rows.push({ name, detail, lon: point[0], lat: point[1], bbox: bounds([w, s, e, n]),
-      countryCode: label(place.address?.country_code).toUpperCase(), city: label(place.address?.city || place.address?.town),
+      countryCode: label(address?.country_code).toUpperCase(), city,
+      regionLabel: unique([address?.state, city, address?.county || address?.city_district, address?.country]),
       typeLabel: label(place.type), aliases: osmAliases(place.namedetails) })
   }
   return rows.slice(0, pageSize)
@@ -137,7 +142,7 @@ export function createPlaceService(options = {}) {
   const globalFetch = (url, init) => fetchConnection({ proxy: PROVIDER_PRESETS.photon.proxy }, url, init, fetchImpl)
   const globalCache = new Map()
   async function globalLookup(intent, signal) {
-    const key = JSON.stringify([intent.term, intent.language, intent.country?.code, intent.city?.id])
+    const key = JSON.stringify([intent.term, intent.full, intent.language, intent.country?.code, intent.city?.id])
     const hit = globalCache.get(key)
     if (hit && hit.expires > now()) return hit.rows
     const rows = await searchGlobalPlaces(globalFetch, intent, signal)

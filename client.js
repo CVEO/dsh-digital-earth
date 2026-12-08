@@ -3520,13 +3520,17 @@ var PLACE_MESSAGES = {
     "places.resultTotal": "已显示 {n} / {total} 条",
     "places.resultCount": "已显示 {n} 条",
     "places.resultLimited": "本次返回 {n} 条 · 服务未提供分页",
-    "places.more": "查看更多",
+    "places.enhanced": "增强检索",
+    "places.filterSource": "按来源筛选",
+    "places.allSources": "全部",
+    "places.pages": "搜索结果分页",
+    "places.previousPage": "上一页",
+    "places.nextPage": "下一页",
+    "places.pageNumber": "第 {page} 页",
     "places.pageProgress": "第 {page}/{pages} 页",
     "places.pageEmpty": "本页没有匹配的地点，可继续查看更多。",
     "places.resultCap": "最多可查 {n} 条",
     "places.mode.text": "地名",
-    "places.mode.around": "选点周边 1 公里",
-    "places.mode.polygon": "当前选区",
     "places.mode.district": "行政区",
     "places.needPoint": "请先用选择工具选一个点。",
     "places.needArea": "请先在地图上框选或绘制范围。",
@@ -3673,13 +3677,17 @@ var PLACE_MESSAGES = {
     "places.resultTotal": "Showing {n} of {total}",
     "places.resultCount": "Showing {n} results",
     "places.resultLimited": "{n} results · This source does not offer paging",
-    "places.more": "Show more",
+    "places.enhanced": "Enhanced search",
+    "places.filterSource": "Filter by source",
+    "places.allSources": "All",
+    "places.pages": "Search result pages",
+    "places.previousPage": "Previous",
+    "places.nextPage": "Next",
+    "places.pageNumber": "Page {page}",
     "places.pageProgress": "Page {page} of {pages}",
     "places.pageEmpty": "No matches on this page. More pages are available.",
     "places.resultCap": "Up to {n} available",
     "places.mode.text": "Place name",
-    "places.mode.around": "Within 1 km of selected point",
-    "places.mode.polygon": "Selected area",
     "places.mode.district": "Administrative district",
     "places.needPoint": "Select a map point first.",
     "places.needArea": "Select a map area first.",
@@ -6700,7 +6708,7 @@ var TASK_PROGRESS_CSS = `
 // src/client/ui/place-results-css.js
 var PLACE_RESULTS_CSS = `
 .mv-places ul{list-style:none;margin:0;padding:6px 0 0;border-top:.5px solid var(--mv-line);display:flex;flex-direction:column;gap:2px}
-.mv-places-row{gap:2px;width:100%;text-align:left;padding:7px 8px;color:inherit;background:none;border:0;border-radius:var(--mv-r-md);font:inherit;cursor:pointer;overflow-wrap:anywhere;transition:background-color var(--mv-dur-1) var(--mv-ease);--mv-place-match:light-dark(#1d4ed8,#9fd7ff)}
+.mv-places-row{gap:2px;width:100%;min-height:var(--mv-h-touch);text-align:left;padding:7px 8px;color:inherit;background:none;border:0;border-radius:var(--mv-r-md);font:inherit;cursor:pointer;overflow-wrap:anywhere;transition:background-color var(--mv-dur-1) var(--mv-ease);--mv-place-match:light-dark(#1d4ed8,#9fd7ff)}
 .mv-places-row strong{font-size:var(--mv-fs-xl);font-weight:500;color:var(--mv-text)}
 .mv-places-row mark{background:none;color:var(--mv-place-match);font-weight:700}
 .mv-places-row:hover,.mv-places-row:focus-visible{background:var(--mv-lift)}
@@ -6709,6 +6717,15 @@ var PLACE_RESULTS_CSS = `
 .mv-place-related .mv-places-query{display:flex;flex:1;min-width:0}
 .mv-place-related .mv-place-related{padding:0}
 .mv-places-row span{font-size:var(--mv-fs-md);color:var(--mv-dim)}
+.mv-places-row .mv-place-summary{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-place-details{display:grid;flex-basis:100%;gap:3px;color:var(--mv-dim);font-size:var(--mv-fs-md);overflow-wrap:anywhere}
+.mv-place-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.mv-place-chip{display:inline-flex;align-items:center;gap:4px;min-height:var(--mv-h-md);padding:2px 7px;border:1px solid var(--mv-line);border-radius:var(--mv-r-pill);background:var(--mv-glass-strong);color:var(--mv-text);font:inherit;cursor:pointer}
+.mv-place-chip[aria-pressed="true"]{border-color:var(--mv-accent);background:var(--mv-lift)}
+.mv-place-chip:disabled{opacity:.45;cursor:default}
+.mv-place-enhanced{display:flex;align-items:center;gap:5px;width:max-content;color:var(--mv-dim);cursor:pointer}
+.mv-place-enhanced input{accent-color:var(--mv-accent)}
+@media(pointer:coarse){.mv-place-chip,.mv-place-enhanced{min-height:var(--mv-h-touch)}}
 `;
 
 // src/client/ui/css.js
@@ -31770,26 +31787,47 @@ function placeQuery(value) {
 function placeKey(row2) {
   return row2.poiId ? `${row2.source?.id ?? ""}:${row2.poiId}` : JSON.stringify([row2.name, row2.region, row2.adcode, row2.lon, row2.lat, row2.address, row2.detail]);
 }
-function mergePlacePage(previous, response, request, append) {
+function placePage(response, request) {
   const rows = Array.isArray(response.results) ? response.results : [];
-  if (append && !rows.length && !response.nextPage) return { ...previous, nextPage: null };
-  const items = new Map((append ? previous.rows : []).map((row2) => [placeKey(row2), row2]));
-  for (const row2 of rows) if (row2?.name) items.set(placeKey(row2), row2);
+  const named = (list) => [...new Map(list.filter((row2) => row2?.name).map((row2) => [placeKey(row2), row2])).values()];
   const total = Number.isSafeInteger(response.total) && response.total >= 0 ? response.total : null;
   const maxResults = Number.isSafeInteger(response.maxResults) && response.maxResults > 0 ? response.maxResults : null;
   const available = Math.min(total ?? 0, maxResults ?? Infinity);
   const totalPages = response.pagination === "pages" && total > 0 && Number.isInteger(response.pageSize) && response.pageSize > 0 ? Math.ceil(available / response.pageSize) : null;
   return {
-    rows: [...items.values()],
+    rows: named(rows),
     request,
     total,
     totalPages,
     maxResults,
     pageNumber: response.page ?? request.page ?? 1,
-    fallback: response.fallback ?? (append ? previous.fallback : void 0),
-    fallbackReason: response.fallbackReason ?? (append ? previous.fallbackReason : void 0),
+    fallback: response.fallback,
+    fallbackReason: response.fallbackReason,
+    ...Array.isArray(response.candidates) && { candidates: named(response.candidates), pageSize: response.pageSize ?? 8 },
     limited: response.pagination === "limited",
     nextPage: response.nextPage > (request.page || 1) ? response.nextPage : null
+  };
+}
+function placePageRows(page, source, localPage) {
+  if (!page) return { rows: [], number: 1, pages: null };
+  const filtered = (page.candidates ?? page.rows).filter((row2) => !source || (row2.source?.id ?? page.request.provider) === source);
+  if (!page.candidates) return {
+    rows: filtered,
+    number: page.pageNumber,
+    pages: page.totalPages,
+    total: page.total,
+    prev: page.pageNumber > 1 ? page.pageNumber - 1 : null,
+    next: page.nextPage
+  };
+  const pages = Math.max(1, Math.ceil(filtered.length / page.pageSize));
+  const number = Math.max(1, Math.min(localPage, pages));
+  return {
+    rows: filtered.slice((number - 1) * page.pageSize, number * page.pageSize),
+    number,
+    pages,
+    total: filtered.length,
+    prev: number > 1 ? number - 1 : null,
+    next: number < pages ? number + 1 : null
   };
 }
 function placeScope(mode, selection) {
@@ -31807,13 +31845,13 @@ function canLocate(row2) {
   return [row2?.lon, row2?.lat].every(Number.isFinite) || Boolean(box && [box.west, box.south, box.east, box.north].every(Number.isFinite));
 }
 function placeDetail(row2) {
-  const location2 = row2.detail || [row2.district, row2.address].filter(Boolean).join(" · ");
-  return [...new Set([row2.typeLabel || row2.level, location2].filter(Boolean))].join(" · ") || (Number.isFinite(row2.lon) && Number.isFinite(row2.lat) ? [row2.lon, row2.lat].map((n) => n.toFixed(4)).join(", ") : "");
+  return row2.regionLabel || row2.city || row2.district || row2.detail || row2.address || "";
 }
 
 // src/client/ui/place-search.js
 var h35 = import_react45.default.createElement;
 var pref = "dsh-digital-earth.place-provider";
+var enhancedPref = "dsh-digital-earth.place-enhanced";
 var permits = (entry2) => !(entry2.needsKey ?? placeTypeMeta(entry2.type).needsKey) || entry2.configured;
 function highlightPlace(text2, terms) {
   for (const term of terms) {
@@ -31831,13 +31869,34 @@ function preferred() {
     return "";
   }
 }
+function placeDetails(t2, row2) {
+  const coordinates = row2.coordinates ?? ([row2.lon, row2.lat].every(Number.isFinite) ? [row2.lon, row2.lat] : null);
+  const box = row2.bbox;
+  const bounds = row2.bounds ?? (box ? [box.west, box.south, box.east, box.north] : coordinates && [...coordinates, ...coordinates]);
+  return h35(
+    "div",
+    { className: "mv-place-details" },
+    row2.detail && row2.detail !== placeDetail(row2) && h35("span", null, row2.detail),
+    coordinates && h35("span", null, `${row2.coordinate_system ?? "WGS84"} · ${coordinates.map((n) => n.toFixed(6)).join(", ")}`),
+    bounds && h35("span", null, `${box ? t2("places.bounds") : t2("places.pointBounds")} ${bounds.map((n) => n.toFixed(6)).join(", ")}`)
+  );
+}
 function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPickScope, onSelectionChange, placeFocus, settingsOpen, visible = true }) {
   const [config, setConfig] = import_react45.default.useState(null);
   const [provider, setProvider] = import_react45.default.useState(preferred);
+  const [enhanced, setEnhanced] = import_react45.default.useState(() => {
+    try {
+      return localStorage.getItem(enhancedPref) !== "off";
+    } catch {
+      return true;
+    }
+  });
   const [query, setQuery] = import_react45.default.useState("");
   const [mode, setMode] = import_react45.default.useState("text");
   const [region, setRegion] = import_react45.default.useState(null);
   const [page, setPage] = import_react45.default.useState(null);
+  const [localPage, setLocalPage] = import_react45.default.useState(1);
+  const [sourceFilter, setSourceFilter] = import_react45.default.useState("");
   const [busy, setBusy] = import_react45.default.useState(false);
   const [error, setError] = import_react45.default.useState("");
   const [access, setAccess] = import_react45.default.useState("");
@@ -31877,7 +31936,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
   const selectedMode = modes.includes(mode) ? mode : "text";
   const scope = placeScope(selectedMode, getSelection?.(selectedMode));
   const visibleTips = editing && !composing && tips.length > 0;
-  const hasTips = Boolean(usable) && selectedMode === "text" && (!region || scopes.includes("tips"));
+  const hasTips = Boolean(usable) && selectedMode === "text" && (scopes.includes("tips") || enhanced && !region);
   const ready = Boolean(usable && (selectedMode === "text" || !needsSetup) && scope !== null && query.trim());
   const language = isChinese() ? "zh" : "en";
   function hideTips() {
@@ -31891,6 +31950,8 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     relatedLookup.current?.abort();
     hideTips();
     setPage(null);
+    setLocalPage(1);
+    setSourceFilter("");
     setBusy(false);
     setError("");
     setSelected(null);
@@ -31910,7 +31971,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
   import_react45.default.useEffect(() => () => {
     pickCleanup.current?.();
     pickCleanup.current = null;
-  }, [usable, selectedMode, settingsOpen, visible]);
+  }, [usable, settingsOpen, visible]);
   import_react45.default.useEffect(() => {
     if (settingsOpen) {
       reset();
@@ -31937,8 +31998,8 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     pendingTips.current = controller;
     const timer = setTimeout(async () => {
       try {
-        const options = region ? { region: region.code, scope: { mode: "tips" } } : { suggest: true };
-        const data = await placeRequest(url, "POST", { provider: usable, query: text2, language, enhanced: true, ...options }, controller.signal);
+        const options = region || !enhanced ? { region: region?.code, scope: { mode: "tips" } } : { suggest: true };
+        const data = await placeRequest(url, "POST", { provider: usable, query: text2, language, enhanced, ...options }, controller.signal);
         if (!controller.signal.aborted) setTips(data.results);
       } catch {
         if (!controller.signal.aborted) setTips([]);
@@ -31948,7 +32009,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       clearTimeout(timer);
       controller.abort();
     };
-  }, [url, visible, editing, composing, hasTips, needsSetup, settingsOpen, query, usable, region, language]);
+  }, [url, visible, editing, composing, hasTips, needsSetup, settingsOpen, query, usable, region, language, enhanced]);
   import_react45.default.useEffect(() => {
     if (visibleTips && focused >= 0) document.getElementById(listId + "-" + focused)?.scrollIntoView({ block: "nearest" });
   }, [focused, visibleTips, listId]);
@@ -31972,6 +32033,29 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     reset();
     setQuery(value);
     setEditing(true);
+  }
+  function changeEnhanced(event) {
+    const checked = event.target.checked;
+    reset();
+    setAccess("");
+    setEnhanced(checked);
+    try {
+      localStorage.setItem(enhancedPref, checked ? "on" : "off");
+    } catch {
+    }
+  }
+  function chooseMode(next) {
+    pickCleanup.current?.();
+    pickCleanup.current = null;
+    reset();
+    setMode(next);
+    setRegion(null);
+    if (access === "denied") setAccess("");
+    if ((next === "around" || next === "polygon") && onPickScope && !needsSetup) {
+      const cancel = onPickScope(next);
+      if (!cancel) setError("camera");
+      pickCleanup.current = typeof cancel === "function" ? cancel : null;
+    } else input.current?.focus();
   }
   function locate(row2) {
     if (!canLocate(row2)) {
@@ -32010,23 +32094,35 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       });
       setAlias(null);
       setNotice(remove ? t2("places.aliasRemoved") : t2("places.aliasSaved"));
-      if (remove) setPage((current2) => current2 && { ...current2, rows: current2.rows.filter((item) => item !== row2) });
+      if (remove) setPage((current2) => current2 && {
+        ...current2,
+        rows: current2.rows.filter((item) => item !== row2),
+        candidates: current2.candidates?.filter((item) => item !== row2)
+      });
     } catch {
       setNotice(t2("places.aliasError"));
     } finally {
       setAliasBusy(false);
     }
   }
-  async function run(request, { append = false, exact = false } = {}) {
+  async function run(request, { exact = false, paging = false } = {}) {
     active.current?.abort();
     hideTips();
     const controller = new AbortController();
     active.current = controller;
     setBusy(true);
     setError("");
-    if (!append && !exact) setPage(null);
+    setSelected(null);
+    setAlias(null);
+    setRelated([]);
+    setNotice("");
+    if (!paging && !exact) setPage(null);
+    if (!paging) {
+      setSourceFilter("");
+      setLocalPage(1);
+    }
     try {
-      const data = await placeRequest(url, "POST", { ...request, enhanced: true }, controller.signal);
+      const data = await placeRequest(url, "POST", { ...request, enhanced, candidatePool: enhanced }, controller.signal);
       if (controller.signal.aborted) return;
       if (exact) {
         const match = data.results?.find((row2) => row2.poiId === request.poiId);
@@ -32034,10 +32130,10 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
           setError("exact");
           return;
         }
-        setPage(mergePlacePage(null, { results: [match] }, request, false));
+        setPage(placePage({ results: [match] }, request));
         locate(match);
       } else {
-        setPage((previous) => mergePlacePage(previous, data, request, append));
+        setPage(placePage(data, request));
       }
     } catch (err) {
       if (!controller.signal.aborted) {
@@ -32061,7 +32157,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     } else if (row2.poiId && entry2?.resolvePoi && (!row2.source || row2.source.id === usable) && !canLocate(row2)) {
       void run({ provider: usable, query: row2.name, poiId: row2.poiId, language }, { exact: true });
     } else if (canLocate(row2)) {
-      if (suggestion) setPage(mergePlacePage(null, { results: [row2] }, { query }, false));
+      if (suggestion) setPage(placePage({ results: [row2] }, { query, provider: usable }));
       locate(row2);
     } else if (suggestion) {
       if (row2.adcode) setRegion({ code: row2.adcode, name: row2.district || row2.adcode });
@@ -32074,6 +32170,12 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     setQuery("");
     setRegion({ code: row2.adcode, name: row2.name });
     input.current?.focus();
+  }
+  function pageTo(number) {
+    if (page.candidates) {
+      setSelected(null);
+      setLocalPage(number);
+    } else void run({ ...page.request, page: number }, { paging: true });
   }
   function inputKey(event) {
     if (event.nativeEvent?.isComposing || composing || event.keyCode === 229) {
@@ -32096,31 +32198,33 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
   const fallbackSource = page?.fallback && providerLabel(t2, page.fallback);
   const fallbackNotice = !fallbackSource ? "" : page.fallbackReason === "tiandituBlocked" ? t2("places.tiandituBlockedFallback", { source: fallbackSource }) : t2("places.fallbackSource", { preferred: providerLabel(t2, entry2), source: fallbackSource });
   const feedback = notice || (error === "coordinates" ? t2("places.noCoordinates") : error === "exact" ? t2("places.exactMissing") : error ? placeErrorMessage(t2, error, entry2) : busy ? t2("places.busy") : !config ? "" : !usable ? t2("places.noneEnabled") : needsSetup ? entry2.type === "amap" && access !== "denied" ? t2("places.amapKeyRequired") : placeErrorMessage(t2, access || "key", entry2) : scope === null ? t2(selectedMode === "around" ? "places.needPoint" : "places.needArea") : page && !page.rows.length ? t2(page.nextPage ? "places.pageEmpty" : "places.empty") : fallbackNotice);
-  const rows = visibleTips ? tips : page?.rows;
+  const resultPage = placePageRows(page, sourceFilter, localPage);
+  const rows = visibleTips ? tips : resultPage.rows;
+  const sourceOf = (row2) => row2.source || entry2;
+  const sourceLabel = (source) => source.id === "wikidata" ? t2("places.provider.wikidata") : providerLabel(t2, source);
+  const sources = [...new Map((page?.candidates ?? page?.rows ?? []).map(sourceOf).filter(Boolean).map((source) => [source.id, sourceLabel(source)])).entries()];
   const keyword = placeQuery(visibleTips ? query : page?.request.query ?? query);
   const rowContent = (row2) => {
     const tag = row2.saved_alias ? "saved" : row2.match_kind;
-    const source = row2.source?.id === "wikidata" ? "Wikidata" : row2.source && providerLabel(t2, row2.source);
+    const source = sourceOf(row2) && sourceLabel(sourceOf(row2));
     const terms = [keyword, row2.match_term];
     const title = highlightPlace(row2.name, terms);
     const alias2 = row2.saved_alias || row2.match_text;
-    const boundsLabel = row2.bbox_kind === "point_extent" ? t2("places.pointBounds") : t2("places.bounds");
-    return [
-      h35("strong", { key: "name" }, title),
-      h35("span", { key: "detail" }, [
-        placeDetail(row2),
-        source,
-        ["fragment", "possible", "alias", "saved"].includes(tag) && t2(`places.match.${tag}`)
-      ].filter(Boolean).join(" · ")),
-      typeof title === "string" && alias2 && alias2 !== row2.name && h35(
-        "span",
-        { key: "match" },
-        highlightPlace(t2("places.matchText", { name: alias2 }), terms)
-      ),
-      row2.coordinates && h35("span", { key: "position" }, `${row2.coordinate_system} · ${row2.coordinates.map((n) => n.toFixed(6)).join(", ")}`),
-      row2.bounds && h35("span", { key: "bounds" }, `${boundsLabel} ${row2.bounds.map((n) => n.toFixed(6)).join(", ")}`)
-    ];
+    const match = typeof title === "string" && alias2 && alias2 !== row2.name ? highlightPlace(t2("places.matchText", { name: alias2 }), terms) : ["fragment", "possible", "alias", "saved"].includes(tag) && t2(`places.match.${tag}`);
+    return [h35("strong", { key: "name" }, title), h35(
+      "span",
+      { key: "detail", className: "mv-place-summary" },
+      [placeDetail(row2), source, match].filter(Boolean).flatMap((value, i) => i ? [" · ", value] : [value])
+    )];
   };
+  const modeLabels2 = {
+    text: t2("places.mode.text"),
+    address: t2("places.mode.address"),
+    around: t2("places.pickPoint"),
+    polygon: t2("places.pickArea"),
+    district: t2("places.mode.district")
+  };
+  const modeIcons = { text: "search", address: "folder", around: "view", polygon: "frame", district: "scene" };
   return h35(
     "div",
     { className: "mv-places", "aria-label": t2("places.title") },
@@ -32164,24 +32268,31 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       usable ? h35(
         "label",
         { className: "mv-place-control" },
-        selectedMode === "text" && !region ? t2("places.primarySource") : t2("places.source"),
+        enhanced && selectedMode === "text" && !region ? t2("places.primarySource") : t2("places.source"),
         h35("select", { value: usable, onChange: (e) => chooseProvider(e.target.value) }, enabled.map((item) => h35("option", { key: item.id, value: item.id }, providerLabel(t2, item))))
       ) : null,
-      modes.length > 1 ? h35(
+      usable && h35(
         "label",
-        { className: "mv-place-control" },
-        t2("places.scope"),
-        h35(
-          "select",
-          { value: selectedMode, onChange: (e) => {
-            reset();
-            setMode(e.target.value);
-            setRegion(null);
-            if (access === "denied") setAccess("");
-          } },
-          modes.map((id) => h35("option", { key: id, value: id }, t2(`places.mode.${id}`)))
-        )
-      ) : null,
+        { className: "mv-place-enhanced" },
+        h35("input", { type: "checkbox", checked: enhanced, onChange: changeEnhanced }),
+        t2("places.enhanced")
+      ),
+      modes.length > 1 && h35(
+        "div",
+        { className: "mv-place-actions", role: "group", "aria-label": t2("places.scope") },
+        modes.map((id) => h35(
+          "button",
+          {
+            key: id,
+            type: "button",
+            className: "mv-place-chip",
+            "aria-pressed": selectedMode === id,
+            onClick: () => chooseMode(id)
+          },
+          h35(GlyphIcon, { name: modeIcons[id], size: 12 }),
+          modeLabels2[id]
+        ))
+      ),
       region && h35(
         "div",
         { className: "mv-region-filter" },
@@ -32204,11 +32315,21 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       )
     ) : null,
     !usable && config && h35("button", { type: "button", className: "mv-place-link", onClick: () => onConfigure?.("") }, t2("settings.tab.places")),
-    !needsSetup && scope === null && onPickScope && h35("button", { type: "button", className: "mv-cta", onClick: () => {
-      const cancel = onPickScope(selectedMode);
-      if (!cancel) setError("camera");
-      pickCleanup.current = typeof cancel === "function" ? cancel : null;
-    } }, t2(selectedMode === "around" ? "places.pickPoint" : "places.pickArea")),
+    page && !visibleTips && sources.length > 1 && h35(
+      "div",
+      { className: "mv-place-actions", role: "group", "aria-label": t2("places.filterSource") },
+      [["", t2("places.allSources")], ...sources].map(([id, name]) => h35("button", {
+        key: id,
+        type: "button",
+        className: "mv-place-chip",
+        "aria-pressed": sourceFilter === id,
+        onClick: () => {
+          setSourceFilter(id);
+          setLocalPage(1);
+          setSelected(null);
+        }
+      }, name))
+    ),
     rows?.length > 0 && h35("ul", {
       role: visibleTips ? "listbox" : "list",
       id: listId,
@@ -32229,11 +32350,14 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
         className: "mv-places-row",
         disabled: busy || !(canLocate(row2) || row2.region || row2.poiId && entry2?.resolvePoi),
         "aria-current": row2 === selected ? "location" : void 0,
+        "aria-expanded": canLocate(row2) ? row2 === selected : void 0,
+        title: row2.region ? t2("places.refine") : void 0,
         onClick: () => choose(row2)
-      }, rowContent(row2), row2.region && h35("small", null, t2("places.refine"))),
+      }, rowContent(row2)),
       row2 === selected && h35(
         "div",
         { className: "mv-place-related" },
+        placeDetails(t2, row2),
         related.map((item) => h35("button", { key: item.query, type: "button", className: "mv-place-link", onClick: () => {
           reset();
           setMode("text");
@@ -32269,16 +32393,26 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       h35(
         "span",
         null,
-        page.totalPages ? t2("places.pageProgress", { page: page.pageNumber, pages: page.totalPages }) + " · " : "",
-        page.total !== null ? t2("places.resultTotal", { n: page.rows.length, total: page.total }) : page.limited ? t2("places.resultLimited", { n: page.rows.length }) : t2("places.resultCount", { n: page.rows.length }),
+        resultPage.total !== null ? t2("places.resultTotal", { n: rows.length, total: resultPage.total }) : page.limited ? t2("places.resultLimited", { n: rows.length }) : t2("places.resultCount", { n: rows.length }),
         page.maxResults && page.total > page.maxResults ? " · " + t2("places.resultCap", { n: page.maxResults }) : ""
       ),
-      page.nextPage && h35("button", {
-        type: "button",
-        className: "mv-place-link",
-        disabled: busy,
-        onClick: () => void run({ ...page.request, page: page.nextPage }, { append: true })
-      }, t2("places.more"))
+      (resultPage.prev || resultPage.next) && h35(
+        "div",
+        { className: "mv-place-actions", role: "group", "aria-label": t2("places.pages") },
+        h35("button", {
+          type: "button",
+          className: "mv-place-chip",
+          disabled: busy || !resultPage.prev,
+          onClick: () => pageTo(resultPage.prev)
+        }, t2("places.previousPage")),
+        h35("span", null, resultPage.pages ? t2("places.pageProgress", { page: resultPage.number, pages: resultPage.pages }) : t2("places.pageNumber", { page: resultPage.number })),
+        h35("button", {
+          type: "button",
+          className: "mv-place-chip",
+          disabled: busy || !resultPage.next,
+          onClick: () => pageTo(resultPage.next)
+        }, t2("places.nextPage"))
+      )
     ),
     meta.osm && usable || rows?.some((row2) => ["photon", "nominatim", "osm"].includes(row2.source?.type)) ? h35(
       "footer",

@@ -1,27 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { placeScope, canLocate, mergePlacePage } from '../src/client/ui/place-results.js'
+import { placeScope, canLocate, placePage, placePageRows } from '../src/client/ui/place-results.js'
 import { flyToPlace3D } from '../src/client/scene/fly-target.js'
 
-test('pagination preserves homonyms and removes repeated POI IDs between pages', () => {
-  const a = { name: '人民公园', poiId: 'A' }, b = { name: '人民公园', poiId: 'B' }, c = { name: '图书馆', poiId: 'C' }
-  const first = mergePlacePage(null, { results: [a, b], nextPage: 2, total: null }, { page: 1 }, false)
-  const second = mergePlacePage(first, { results: [b, c], nextPage: 3, total: null }, { page: 2 }, true)
-  const exhausted = mergePlacePage(second, { results: [] }, { page: 3 }, true)
-  assert.deepEqual(exhausted.rows, [a, b, c])
-  assert.equal(exhausted.nextPage, null)
-  assert.equal(exhausted.total, null)
-  assert.equal(exhausted.totalPages, null)
-  const known = mergePlacePage(null, { results: [a], total: 35, page: 2, pageSize: 10, pagination: 'pages' }, {}, false)
-  assert.equal(known.totalPages, 4)
-  assert.equal(known.pageNumber, 2)
-  const capped = mergePlacePage(null, { results: [a], total: 2500, maxResults: 200, pageSize: 8, pagination: 'pages' }, {}, false)
+test('provider pages replace results and enhanced pages filter by source before slicing', () => {
+  const a = { name: '人民公园', poiId: 'A', source: { id: 'amap' } }
+  const b = { name: '人民公园', poiId: 'B', source: { id: 'wikidata' } }
+  const c = { name: '图书馆', poiId: 'C', source: { id: 'amap' } }
+  const native = placePage({ results: [b, c], page: 2, nextPage: 3, total: 35, pageSize: 10, pagination: 'pages' }, { page: 2 })
+  assert.deepEqual(placePageRows(native, '', 1), { rows: [b, c], number: 2, pages: 4, total: 35, prev: 1, next: 3 })
+  const capped = placePage({ results: [a], total: 2500, maxResults: 200, pageSize: 8, pagination: 'pages' }, {})
   assert.equal(capped.totalPages, 25)
-  const filtered = mergePlacePage(second, { results: [], page: 3, nextPage: 4 }, { page: 3 }, true)
-  assert.deepEqual(filtered.rows, second.rows)
-  assert.equal(filtered.nextPage, 4)
-  assert.equal(mergePlacePage(null, { results: [a], total: 35, pageSize: 10, pagination: 'limited' }, {}, false).totalPages, null)
-  assert.equal(mergePlacePage(null, { results: [a], pagination: 'limited' }, {}, false).limited, true)
+  const mixed = placePage({ results: [a], candidates: [a, b, c, a], pageSize: 1 }, {})
+  assert.deepEqual(placePageRows(mixed, '', 2), { rows: [b], number: 2, pages: 3, total: 3, prev: 1, next: 3 })
+  assert.deepEqual(placePageRows(mixed, 'amap', 2), { rows: [c], number: 2, pages: 2, total: 2, prev: 1, next: null })
+  assert.deepEqual(placePageRows(mixed, 'wikidata', 4).rows, [b])
+  assert.equal(placePage({ results: [a], pagination: 'limited' }, {}).limited, true)
 })
 
 test('search scopes require ground geometry and do not accept a screen/object selection', () => {
