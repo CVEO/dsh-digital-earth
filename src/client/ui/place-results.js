@@ -3,22 +3,31 @@ export function placeKey(row) {
   return row.poiId ? `${row.source?.id ?? ''}:${row.poiId}` : JSON.stringify([row.name, row.region, row.adcode, row.lon, row.lat, row.address, row.detail])
 }
 
-export function mergePlacePage(previous, response, request, append) {
+export function placePage(response, request) {
   const rows = Array.isArray(response.results) ? response.results : []
-  if (append && !rows.length && !response.nextPage) return { ...previous, nextPage: null }
-  const items = new Map((append ? previous.rows : []).map(row => [placeKey(row), row]))
-  for (const row of rows) if (row?.name) items.set(placeKey(row), row)
+  const named = list => [...new Map(list.filter(row => row?.name).map(row => [placeKey(row), row])).values()]
   const total = Number.isSafeInteger(response.total) && response.total >= 0 ? response.total : null
   const maxResults = Number.isSafeInteger(response.maxResults) && response.maxResults > 0 ? response.maxResults : null
   const available = Math.min(total ?? 0, maxResults ?? Infinity)
   const totalPages = response.pagination === 'pages' && total > 0 && Number.isInteger(response.pageSize) && response.pageSize > 0
     ? Math.ceil(available / response.pageSize) : null
   return {
-    rows: [...items.values()], request, total, totalPages, maxResults, pageNumber: response.page ?? request.page ?? 1,
-    fallback: response.fallback ?? (append ? previous.fallback : undefined),
-    fallbackReason: response.fallbackReason ?? (append ? previous.fallbackReason : undefined),
+    rows: named(rows), request, total, totalPages, maxResults, pageNumber: response.page ?? request.page ?? 1,
+    fallback: response.fallback, fallbackReason: response.fallbackReason,
+    ...(Array.isArray(response.candidates) && { candidates: named(response.candidates), pageSize: response.pageSize ?? 8 }),
     limited: response.pagination === 'limited', nextPage: response.nextPage > (request.page || 1) ? response.nextPage : null,
   }
+}
+
+export function placePageRows(page, source, localPage) {
+  if (!page) return { rows: [], number: 1, pages: null }
+  const filtered = (page.candidates ?? page.rows).filter(row => !source || (row.source?.id ?? page.request.provider) === source)
+  if (!page.candidates) return { rows: filtered, number: page.pageNumber, pages: page.totalPages, total: page.total,
+    prev: page.pageNumber > 1 ? page.pageNumber - 1 : null, next: page.nextPage }
+  const pages = Math.max(1, Math.ceil(filtered.length / page.pageSize))
+  const number = Math.max(1, Math.min(localPage, pages))
+  return { rows: filtered.slice((number - 1) * page.pageSize, number * page.pageSize), number, pages, total: filtered.length,
+    prev: number > 1 ? number - 1 : null, next: number < pages ? number + 1 : null }
 }
 
 export function placeScope(mode, selection) {
@@ -42,7 +51,5 @@ export function canLocate(row) {
 }
 
 export function placeDetail(row) {
-  const location = row.detail || [row.district, row.address].filter(Boolean).join(' · ')
-  return [...new Set([row.typeLabel || row.level, location].filter(Boolean))].join(' · ')
-    || (Number.isFinite(row.lon) && Number.isFinite(row.lat) ? [row.lon, row.lat].map(n => n.toFixed(4)).join(', ') : '')
+  return row.regionLabel || row.city || row.district || row.detail || row.address || ''
 }

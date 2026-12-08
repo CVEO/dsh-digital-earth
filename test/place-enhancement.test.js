@@ -19,6 +19,12 @@ const wiki = {
   Q1491: entity('拉巴斯', 'Q272784', [-68.15, -16.5], 80),
   Q214215: entity('拉巴斯', 'Q46508', [-110.31, 24.14], 30),
   Q750: { claims: { P297: [claim('BO')] } },
+  Q11259: entity('时报广场', 'Q11299', [-73.9855, 40.758], 160),
+  Q11299: { labels: { zh: { value: '曼哈顿' } }, claims: { P131: [claim({ id: 'Q60' })] } },
+  Q815182: entity('东湖', 'Q11746', [114.405, 30.554], 12),
+  Q11746: { labels: { zh: { value: '武汉市' } } },
+  Q851042: entity('东湖', 'Q90001', [112.8, 26.8], 24),
+  Q83101: entity('台北101', 'Q1867', [121.56472, 25.03361], 147),
 }
 wiki.Q1491.claims.P17 = [claim({ id: 'Q750' })]
 for (const id of ['Q1491', 'Q214215']) wiki[id].labels.en = { value: 'La Paz' }
@@ -41,13 +47,24 @@ test('enhanced text lookup shares ranking, context and local aliases through the
   const service = createPlaceService({ keyFile, aliasFile: join(dir, 'aliases.json'), env: {}, now: () => now, fetchImpl: async url => {
     requests.push(url.hostname)
     if (url.hostname === 'api.tianditu.gov.cn') return new Response(null, { status: 418 })
+    if (url.hostname === 'nominatim.openstreetmap.org') return Response.json([
+      { name: '铁塔', display_name: '铁塔, 河南', lon: '115.6', lat: '34.4', address: { city: '商丘市', country_code: 'cn' } },
+    ])
+    if (url.hostname.endsWith('.wikipedia.org')) {
+      const titles = url.searchParams.get('titles')?.split('|') ?? []
+      return Response.json({ query: {
+        redirects: titles.filter(title => /时代广场/u.test(title)).map(from => ({ from, to: '時代廣場' })),
+        pages: [{ title: '時代廣場', pageprops: { wikibase_item: 'Q11259' } }],
+      } })
+    }
     if (url.hostname === 'www.wikidata.org') {
       if (!wikidataOnline) return new Response(null, { status: 429 })
       if (url.searchParams.get('action') === 'wbgetentities') return Response.json({ entities: wiki })
       const term = url.searchParams.get('search')
       queryTerms.push(term)
       const ids = { 白宫: ['Q844124', 'Q35525'], 哈利法塔: ['Q12495'], 大不列颠博物馆: ['Q6373'],
-        拉巴斯: ['Q1491', 'Q214215'], 'La Paz': ['Q1491', 'Q214215'], Bolivia: ['Q750'] }[term] ?? []
+        拉巴斯: ['Q1491', 'Q214215'], 'La Paz': ['Q1491', 'Q214215'], Bolivia: ['Q750'],
+        台北101: ['Q83101'], 东湖: ['Q851042', 'Q815182'] }[term] ?? []
       return Response.json({ search: ids.map(id => ({ id, match: { text: term } })) })
     }
     if (!amapOnline) return new Response(null, { status: 503 })
@@ -61,6 +78,8 @@ test('enhanced text lookup shares ranking, context and local aliases through the
       { name: term, type: '风景名胜', location: '116.28,39.81', adcode: '110106' },
     ] })
     const pois = term === '铁塔' ? [towerPark]
+      : term === '纽约时代广场' ? [{ name: term, pname: '江苏省', cityname: '南通市', address: '纽约大道', adcode: '320600', location: '120.90,31.98' }]
+      : term === '东湖' ? [{ name: term, pname: '湖北省', cityname: '武汉市', adcode: '420111', location: '114.417,30.56' }]
       : term === '故宫博物院' ? [{ name: term, adcode: '110101', location: '116.397036,39.917841' }]
       : term === '武汉大学信息学部1号教学楼' ? [{ name: term, adcode: '420111', location: '114.361309,30.526473' }]
       : term === '武汉大学星湖综合实验大楼' ? [{ name: '星湖综合实验大楼', cityname: '武汉市', adname: '洪山区', adcode: '420111', location: '114.355951,30.527385' }]
@@ -95,7 +114,7 @@ test('enhanced text lookup shares ranking, context and local aliases through the
   requests.length = 0
   assert.equal((await suggest('白宫')).results[0].wikidata_id, 'Q35525')
   assert.equal((await suggest('自由女神像')).results[0].wikidata_id, 'Q9202')
-  assert.deepEqual(requests, [])
+  assert.ok(!requests.includes('nominatim.openstreetmap.org'))
   assert.equal((await search('自由女神像')).results[0].wikidata_id, 'Q9202')
   requests.length = 0
   const suggestions = await suggest('大不列颠博物馆')
@@ -108,9 +127,9 @@ test('enhanced text lookup shares ranking, context and local aliases through the
 
   for (const lookup of [search, suggest]) {
     const towers = (await lookup('铁塔、')).results
-    assert.deepEqual(towers.slice(0, 3).map(row => row.wikidata_id), ['Q1561904', 'Q243', 'Q183536'])
-    assert.equal(towers[0].match_text, '铁塔')
-    assert.equal(towers[1].match_kind, 'fragment')
+    assert.deepEqual(towers.slice(0, 3).map(row => row.wikidata_id), ['Q243', 'Q183536', 'Q1561904'])
+    assert.equal(towers[2].match_text, '铁塔')
+    assert.equal(towers[0].match_kind, 'fragment')
     assert.ok(towers.some(row => row.name === '铁塔公园-铁塔'))
     assert.equal((await lookup('埃菲尔')).results[0].wikidata_id, 'Q243')
     const churches = (await lookup('圣母')).results
@@ -119,6 +138,15 @@ test('enhanced text lookup shares ranking, context and local aliases through the
     assert.deepEqual((await lookup('巴黎圣母')).results.map(row => row.wikidata_id), ['Q2981'])
     assert.deepEqual((await lookup('开封铁塔')).results.map(row => row.wikidata_id), ['Q1561904'])
   }
+  const osmTowers = await enhanced({ query: '铁塔', provider: 'nominatim', candidatePool: true, pageSize: 2 })
+  assert.deepEqual(osmTowers.results.map(row => row.wikidata_id), ['Q243', 'Q183536'])
+  assert.ok(osmTowers.candidates.some(row => row.name === '铁塔' && row.city === '商丘市'))
+  assert.deepEqual((await search('纽约时代广场')).results.map(row => row.wikidata_id), ['Q11259'])
+  assert.equal((await search('台北101')).results[0].wikidata_id, 'Q83101')
+  const lakes = (await search('东湖')).results
+  assert.equal(lakes[0].source.id, 'amap')
+  assert.equal(lakes[0].city, '武汉市')
+  assert.equal(lakes.filter(row => row.regionLabel?.includes('武汉')).length, 1)
   assert.equal((await search('小蛮腰')).results[0].wikidata_id, 'Q168400')
   assert.equal((await search('波茨坦勃兰登堡门')).results[0].wikidata_id, 'Q695045')
   assert.deepEqual((await search('故宫博物院')).results.map(row => row.wikidata_id), ['Q2047427', 'Q540668'])

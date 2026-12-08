@@ -2,10 +2,12 @@ import React from 'react'
 import { isChinese } from '../i18n.js'
 import { placeQuery } from '../../shared/place-text.js'
 import { placeErrorMessage, placeProvider, placeRequest, placeTypeMeta, providerLabel } from './place-providers.js'
-import { canLocate, mergePlacePage, placeDetail, placeKey, placeScope } from './place-results.js'
+import { canLocate, placePage, placePageRows, placeDetail, placeKey, placeScope } from './place-results.js'
+import { GlyphIcon } from './icons.js'
 
 const h = React.createElement
 const pref = 'dsh-digital-earth.place-provider'
+const enhancedPref = 'dsh-digital-earth.place-enhanced'
 const permits = entry => !(entry.needsKey ?? placeTypeMeta(entry.type).needsKey) || entry.configured
 
 function highlightPlace(text, terms) {
@@ -22,13 +24,28 @@ function preferred() {
   try { return localStorage.getItem(pref) || '' } catch { return '' }
 }
 
+function placeDetails(t, row) {
+  const coordinates = row.coordinates ?? ([row.lon, row.lat].every(Number.isFinite) ? [row.lon, row.lat] : null)
+  const box = row.bbox
+  const bounds = row.bounds ?? (box ? [box.west, box.south, box.east, box.north] : coordinates && [...coordinates, ...coordinates])
+  return h('div', { className: 'mv-place-details' },
+    row.detail && row.detail !== placeDetail(row) && h('span', null, row.detail),
+    coordinates && h('span', null, `${row.coordinate_system ?? 'WGS84'} · ${coordinates.map(n => n.toFixed(6)).join(', ')}`),
+    bounds && h('span', null, `${box ? t('places.bounds') : t('places.pointBounds')} ${bounds.map(n => n.toFixed(6)).join(', ')}`))
+}
+
 export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onPickScope, onSelectionChange, placeFocus, settingsOpen, visible = true }) {
   const [config, setConfig] = React.useState(null)
   const [provider, setProvider] = React.useState(preferred)
+  const [enhanced, setEnhanced] = React.useState(() => {
+    try { return localStorage.getItem(enhancedPref) !== 'off' } catch { return true }
+  })
   const [query, setQuery] = React.useState('')
   const [mode, setMode] = React.useState('text')
   const [region, setRegion] = React.useState(null)
   const [page, setPage] = React.useState(null)
+  const [localPage, setLocalPage] = React.useState(1)
+  const [sourceFilter, setSourceFilter] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState('')
   const [access, setAccess] = React.useState('')
@@ -68,7 +85,7 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
   const selectedMode = modes.includes(mode) ? mode : 'text'
   const scope = placeScope(selectedMode, getSelection?.(selectedMode))
   const visibleTips = editing && !composing && tips.length > 0
-  const hasTips = Boolean(usable) && selectedMode === 'text' && (!region || scopes.includes('tips'))
+  const hasTips = Boolean(usable) && selectedMode === 'text' && (scopes.includes('tips') || enhanced && !region)
   const ready = Boolean(usable && (selectedMode === 'text' || !needsSetup) && scope !== null && query.trim())
   const language = isChinese() ? 'zh' : 'en'
 
@@ -83,6 +100,8 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
     relatedLookup.current?.abort()
     hideTips()
     setPage(null)
+    setLocalPage(1)
+    setSourceFilter('')
     setBusy(false)
     setError('')
     setSelected(null)
@@ -100,7 +119,7 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
   React.useEffect(() => () => {
     pickCleanup.current?.()
     pickCleanup.current = null
-  }, [usable, selectedMode, settingsOpen, visible])
+  }, [usable, settingsOpen, visible])
   React.useEffect(() => {
     if (settingsOpen) { reset(); return }
     const controller = new AbortController()
@@ -123,13 +142,13 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
     pendingTips.current = controller
     const timer = setTimeout(async () => {
       try {
-        const options = region ? { region: region.code, scope: { mode: 'tips' } } : { suggest: true }
-        const data = await placeRequest(url, 'POST', { provider: usable, query: text, language, enhanced: true, ...options }, controller.signal)
+        const options = region || !enhanced ? { region: region?.code, scope: { mode: 'tips' } } : { suggest: true }
+        const data = await placeRequest(url, 'POST', { provider: usable, query: text, language, enhanced, ...options }, controller.signal)
         if (!controller.signal.aborted) setTips(data.results)
       } catch { if (!controller.signal.aborted) setTips([]) }
     }, 550)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [url, visible, editing, composing, hasTips, needsSetup, settingsOpen, query, usable, region, language])
+  }, [url, visible, editing, composing, hasTips, needsSetup, settingsOpen, query, usable, region, language, enhanced])
 
   React.useEffect(() => {
     if (visibleTips && focused >= 0) document.getElementById(listId + '-' + focused)?.scrollIntoView({ block: 'nearest' })
@@ -152,6 +171,28 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
     reset()
     setQuery(value)
     setEditing(true)
+  }
+
+  function changeEnhanced(event) {
+    const checked = event.target.checked
+    reset()
+    setAccess('')
+    setEnhanced(checked)
+    try { localStorage.setItem(enhancedPref, checked ? 'on' : 'off') } catch { /* private mode */ }
+  }
+
+  function chooseMode(next) {
+    pickCleanup.current?.()
+    pickCleanup.current = null
+    reset()
+    setMode(next)
+    setRegion(null)
+    if (access === 'denied') setAccess('')
+    if ((next === 'around' || next === 'polygon') && onPickScope && !needsSetup) {
+      const cancel = onPickScope(next)
+      if (!cancel) setError('camera')
+      pickCleanup.current = typeof cancel === 'function' ? cancel : null
+    } else input.current?.focus()
   }
 
   function locate(row) {
@@ -181,29 +222,35 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
         place: { name, lon, lat, detail, coordinate_system, bounds, source } })
       setAlias(null)
       setNotice(remove ? t('places.aliasRemoved') : t('places.aliasSaved'))
-      if (remove) setPage(current => current && { ...current, rows: current.rows.filter(item => item !== row) })
+      if (remove) setPage(current => current && { ...current, rows: current.rows.filter(item => item !== row),
+        candidates: current.candidates?.filter(item => item !== row) })
     } catch { setNotice(t('places.aliasError')) }
     finally { setAliasBusy(false) }
   }
 
-  async function run(request, { append = false, exact = false } = {}) {
+  async function run(request, { exact = false, paging = false } = {}) {
     active.current?.abort()
     hideTips()
     const controller = new AbortController()
     active.current = controller
     setBusy(true)
     setError('')
-    if (!append && !exact) setPage(null)
+    setSelected(null)
+    setAlias(null)
+    setRelated([])
+    setNotice('')
+    if (!paging && !exact) setPage(null)
+    if (!paging) { setSourceFilter(''); setLocalPage(1) }
     try {
-      const data = await placeRequest(url, 'POST', { ...request, enhanced: true }, controller.signal)
+      const data = await placeRequest(url, 'POST', { ...request, enhanced, candidatePool: enhanced }, controller.signal)
       if (controller.signal.aborted) return
       if (exact) {
         const match = data.results?.find(row => row.poiId === request.poiId)
         if (!match) { setError('exact'); return }
-        setPage(mergePlacePage(null, { results: [match] }, request, false))
+        setPage(placePage({ results: [match] }, request))
         locate(match)
       } else {
-        setPage(previous => mergePlacePage(previous, data, request, append))
+        setPage(placePage(data, request))
       }
     } catch (err) {
       if (!controller.signal.aborted) {
@@ -229,7 +276,7 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
     } else if (row.poiId && entry?.resolvePoi && (!row.source || row.source.id === usable) && !canLocate(row)) {
       void run({ provider: usable, query: row.name, poiId: row.poiId, language }, { exact: true })
     } else if (canLocate(row)) {
-      if (suggestion) setPage(mergePlacePage(null, { results: [row] }, { query }, false))
+      if (suggestion) setPage(placePage({ results: [row] }, { query, provider: usable }))
       locate(row)
     } else if (suggestion) {
       if (row.adcode) setRegion({ code: row.adcode, name: row.district || row.adcode })
@@ -243,6 +290,13 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
     setQuery('')
     setRegion({ code: row.adcode, name: row.name })
     input.current?.focus()
+  }
+
+  function pageTo(number) {
+    if (page.candidates) {
+      setSelected(null)
+      setLocalPage(number)
+    } else void run({ ...page.request, page: number }, { paging: true })
   }
 
   function inputKey(event) {
@@ -274,22 +328,31 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
     : scope === null ? t(selectedMode === 'around' ? 'places.needPoint' : 'places.needArea')
     : page && !page.rows.length ? t(page.nextPage ? 'places.pageEmpty' : 'places.empty')
     : fallbackNotice)
-  const rows = visibleTips ? tips : page?.rows
+  const resultPage = placePageRows(page, sourceFilter, localPage)
+  const rows = visibleTips ? tips : resultPage.rows
+  const sourceOf = row => row.source || entry
+  const sourceLabel = source => source.id === 'wikidata' ? t('places.provider.wikidata') : providerLabel(t, source)
+  const sources = [...new Map((page?.candidates ?? page?.rows ?? []).map(sourceOf).filter(Boolean)
+    .map(source => [source.id, sourceLabel(source)])).entries()]
   const keyword = placeQuery(visibleTips ? query : page?.request.query ?? query)
   const rowContent = row => {
     const tag = row.saved_alias ? 'saved' : row.match_kind
-    const source = row.source?.id === 'wikidata' ? 'Wikidata' : row.source && providerLabel(t, row.source)
+    const source = sourceOf(row) && sourceLabel(sourceOf(row))
     const terms = [keyword, row.match_term]
     const title = highlightPlace(row.name, terms)
     const alias = row.saved_alias || row.match_text
-    const boundsLabel = row.bbox_kind === 'point_extent' ? t('places.pointBounds') : t('places.bounds')
-    return [h('strong', { key: 'name' }, title), h('span', { key: 'detail' }, [placeDetail(row), source,
-      ['fragment', 'possible', 'alias', 'saved'].includes(tag) && t(`places.match.${tag}`)].filter(Boolean).join(' · ')),
-      typeof title === 'string' && alias && alias !== row.name && h('span', { key: 'match' },
-        highlightPlace(t('places.matchText', { name: alias }), terms)),
-      row.coordinates && h('span', { key: 'position' }, `${row.coordinate_system} · ${row.coordinates.map(n => n.toFixed(6)).join(', ')}`),
-      row.bounds && h('span', { key: 'bounds' }, `${boundsLabel} ${row.bounds.map(n => n.toFixed(6)).join(', ')}`)]
+    const match = typeof title === 'string' && alias && alias !== row.name
+      ? highlightPlace(t('places.matchText', { name: alias }), terms)
+      : ['fragment', 'possible', 'alias', 'saved'].includes(tag) && t(`places.match.${tag}`)
+    return [h('strong', { key: 'name' }, title), h('span', { key: 'detail', className: 'mv-place-summary' },
+      [placeDetail(row), source, match].filter(Boolean).flatMap((value, i) => i ? [' · ', value] : [value]))]
   }
+
+  const modeLabels = {
+    text: t('places.mode.text'), address: t('places.mode.address'),
+    around: t('places.pickPoint'), polygon: t('places.pickArea'), district: t('places.mode.district'),
+  }
+  const modeIcons = { text: 'search', address: 'folder', around: 'view', polygon: 'frame', district: 'scene' }
   return h('div', { className: 'mv-places', 'aria-label': t('places.title') },
     h('form', { onSubmit: event => { event.preventDefault(); if (ready && !busy && !composing) search() } },
       h('div', { className: 'mv-places-query' },
@@ -302,12 +365,15 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
           onCompositionEnd: event => { setComposing(false); type(event.currentTarget.value) },
           onKeyDown: inputKey, onBlur: hideTips, onChange: event => type(event.target.value) }),
         h('button', { type: 'submit', className: 'mv-places-submit', disabled: busy || !ready || composing }, t('places.search'))),
-      usable ? h('label', { className: 'mv-place-control' }, selectedMode === 'text' && !region ? t('places.primarySource') : t('places.source'),
+      usable ? h('label', { className: 'mv-place-control' }, enhanced && selectedMode === 'text' && !region ? t('places.primarySource') : t('places.source'),
         h('select', { value: usable, onChange: e => chooseProvider(e.target.value) }, enabled.map(item =>
           h('option', { key: item.id, value: item.id }, providerLabel(t, item))))) : null,
-      modes.length > 1 ? h('label', { className: 'mv-place-control' }, t('places.scope'),
-        h('select', { value: selectedMode, onChange: e => { reset(); setMode(e.target.value); setRegion(null); if (access === 'denied') setAccess('') } },
-          modes.map(id => h('option', { key: id, value: id }, t(`places.mode.${id}`))))) : null,
+      usable && h('label', { className: 'mv-place-enhanced' },
+        h('input', { type: 'checkbox', checked: enhanced, onChange: changeEnhanced }), t('places.enhanced')),
+      modes.length > 1 && h('div', { className: 'mv-place-actions', role: 'group', 'aria-label': t('places.scope') },
+        modes.map(id => h('button', { key: id, type: 'button', className: 'mv-place-chip',
+          'aria-pressed': selectedMode === id, onClick: () => chooseMode(id) },
+          h(GlyphIcon, { name: modeIcons[id], size: 12 }), modeLabels[id]))),
       region && h('div', { className: 'mv-region-filter' }, t('places.within', { name: region.name }),
         h('button', { type: 'button', className: 'mv-place-link', onClick: () => { reset(); setRegion(null) } }, t('places.clearRegion')))),
     h('div', { role: 'status', 'aria-live': 'polite', className: 'mv-places-status' }, feedback),
@@ -316,19 +382,23 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
       other && h('button', { type: 'button', className: 'mv-place-link', onClick: () => chooseProvider(other.id) },
         t('places.switchSource', { name: providerLabel(t, other) }))) : null,
     !usable && config && h('button', { type: 'button', className: 'mv-place-link', onClick: () => onConfigure?.('') }, t('settings.tab.places')),
-    !needsSetup && scope === null && onPickScope && h('button', { type: 'button', className: 'mv-cta', onClick: () => {
-      const cancel = onPickScope(selectedMode)
-      if (!cancel) setError('camera')
-      pickCleanup.current = typeof cancel === 'function' ? cancel : null
-    } }, t(selectedMode === 'around' ? 'places.pickPoint' : 'places.pickArea')),
+    page && !visibleTips && sources.length > 1 && h('div', { className: 'mv-place-actions', role: 'group', 'aria-label': t('places.filterSource') },
+      [['', t('places.allSources')], ...sources].map(([id, name]) => h('button', { key: id, type: 'button',
+        className: 'mv-place-chip', 'aria-pressed': sourceFilter === id, onClick: () => {
+          setSourceFilter(id)
+          setLocalPage(1)
+          setSelected(null)
+        } }, name))),
     rows?.length > 0 && h('ul', { role: visibleTips ? 'listbox' : 'list', id: listId,
       'aria-label': t(visibleTips ? 'places.suggestions' : 'places.results') }, rows.map((row, i) =>
       visibleTips ? h('li', { key: placeKey(row), id: listId + '-' + i, role: 'option', 'aria-selected': focused === i,
         className: 'mv-places-row', onPointerDown: e => e.preventDefault(), onClick: () => choose(row, true) }, rowContent(row))
         : h('li', { key: placeKey(row) },
           h('button', { type: 'button', className: 'mv-places-row', disabled: busy || !(canLocate(row) || row.region || (row.poiId && entry?.resolvePoi)),
-            'aria-current': row === selected ? 'location' : undefined, onClick: () => choose(row) }, rowContent(row), row.region && h('small', null, t('places.refine'))),
+            'aria-current': row === selected ? 'location' : undefined, 'aria-expanded': canLocate(row) ? row === selected : undefined,
+            title: row.region ? t('places.refine') : undefined, onClick: () => choose(row) }, rowContent(row)),
           row === selected && h('div', { className: 'mv-place-related' },
+            placeDetails(t, row),
             related.map(item => h('button', { key: item.query, type: 'button', className: 'mv-place-link', onClick: () => {
               reset(); setMode('text'); setRegion(null); setQuery(item.query)
               void run({ provider: usable, query: item.query, language, page: 1 })
@@ -343,12 +413,16 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
           selectedMode === 'district' && row.adcode && h('button', { type: 'button', className: 'mv-place-link', onClick: () => within(row) },
             t('places.searchDistrict'))))),
     page && (page.rows.length > 0 || page.nextPage) && !visibleTips && h('div', { className: 'mv-place-pagination' },
-      h('span', null, page.totalPages ? t('places.pageProgress', { page: page.pageNumber, pages: page.totalPages }) + ' · ' : '',
-        page.total !== null ? t('places.resultTotal', { n: page.rows.length, total: page.total }) :
-        page.limited ? t('places.resultLimited', { n: page.rows.length }) : t('places.resultCount', { n: page.rows.length }),
+      h('span', null, resultPage.total !== null ? t('places.resultTotal', { n: rows.length, total: resultPage.total }) :
+        page.limited ? t('places.resultLimited', { n: rows.length }) : t('places.resultCount', { n: rows.length }),
         page.maxResults && page.total > page.maxResults ? ' · ' + t('places.resultCap', { n: page.maxResults }) : ''),
-      page.nextPage && h('button', { type: 'button', className: 'mv-place-link', disabled: busy,
-        onClick: () => void run({ ...page.request, page: page.nextPage }, { append: true }) }, t('places.more'))),
+      (resultPage.prev || resultPage.next) && h('div', { className: 'mv-place-actions', role: 'group', 'aria-label': t('places.pages') },
+        h('button', { type: 'button', className: 'mv-place-chip', disabled: busy || !resultPage.prev,
+          onClick: () => pageTo(resultPage.prev) }, t('places.previousPage')),
+        h('span', null, resultPage.pages ? t('places.pageProgress', { page: resultPage.number, pages: resultPage.pages })
+          : t('places.pageNumber', { page: resultPage.number })),
+        h('button', { type: 'button', className: 'mv-place-chip', disabled: busy || !resultPage.next,
+          onClick: () => pageTo(resultPage.next) }, t('places.nextPage')))),
     (meta.osm && usable || rows?.some(row => ['photon', 'nominatim', 'osm'].includes(row.source?.type))) ? h('footer', null,
       h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noreferrer' }, t('places.attribution')),
       meta.policy && h('a', { href: meta.policy, target: '_blank', rel: 'noreferrer' }, t('places.policy'))) : null)

@@ -55,17 +55,31 @@ function plan(query) {
   return { global, known, building, term: fold(term), full: fold(query), variants, expanded: fold(expanded), raw: query }
 }
 
-function score(row, intent) {
+const largePlace = /[湖山](?:\s|$)|大学|学院|宫殿|故宫|景区|borough|mountain|volcano|lake|university|palace|park/iu
+const adminName = value => fold(value).replace(/(?:city|市)$/u, '')
+const shortQuery = value => value.length <= (/\p{Script=Han}/u.test(value) ? 4 : 8)
+const geographyName = (value, city) => {
+  const stem = fold(value).replace(/(?:风景名胜区|风景区|景区|旅游区)$/u, '')
+  const locality = adminName(city)
+  return locality && stem.startsWith(locality) && stem.length >= locality.length + 2 ? stem.slice(locality.length) : stem
+}
+
+function score(row, intent, primary) {
   const name = fold(row.name)
   const { global, full, term, known, building, expanded, raw } = intent
   const expectedCountry = global?.country?.code ?? global?.city?.code
-  const inContext = row.wikidata_id || (global?.city && [row.city, row.detail].some(value => fold(value).includes(fold(global.city.name))))
-  if (expectedCountry && (row.countryCode && row.countryCode !== expectedCountry || !inContext && row.countryCode !== expectedCountry)) return null
+  const city = global?.city
+  const admin = [row.city, ...row.regionNames ?? []].map(adminName).filter(Boolean)
+  const inCity = city && [city.city, city.name, ...city.names ?? []].some(value => admin.includes(adminName(value)))
+  if (expectedCountry && (row.countryCode ? row.countryCode !== expectedCountry : !inCity)) return null
+  if (city && !inCity && (admin.length || name !== full)) return null
   const local = matchesKnownBuilding(known, row)
-  const named = name === full || name === term && (!expectedCountry || inContext || row.countryCode === expectedCountry)
+  const named = name === full || name === term
+  const geographicMatch = row.source?.id === primary && largePlace.test(`${row.typeLabel ?? ''} ${row.name}`) &&
+    [full, term].some(value => geographyName(row.name, row.city) === geographyName(value, row.city))
   const aliases = row.aliases ?? []
   const matchingAlias = aliases.find(text => fold(text) === term || fold(text) === full)
-  const alias = matchingAlias || (expanded !== full && name === expanded) || matchesBuildingAbbreviation(building, row)
+  const alias = matchingAlias || geographicMatch || (expanded !== full && name === expanded) || matchesBuildingAbbreviation(building, row)
   const fragmentAlias = aliases.find(text => isPlaceFragment(term, fold(text)))
   const fragment = isPlaceFragment(term, name) || fragmentAlias
   const short = name.length >= 2 && term.length >= 2 && (name.startsWith(term) || term.startsWith(name))
@@ -73,35 +87,57 @@ function score(row, intent) {
   let match = local ? 'alias' : named ? 'exact' : alias ? 'alias' : fragment ? 'fragment'
     : short || oneEdit(term, name) || fuzzy >= 0.32 ? 'possible' : null
   if (row.region) return { row, score: -20 }
-  if (!match || match === 'fragment' && global?.city && !inContext) return null
+  if (!match) return null
   const category = `${row.typeLabel ?? ''} ${row.name}`
   const nearbyFacility = transport.test(category) && !transport.test(raw)
   const business = smallBusiness.test(category) && !smallBusiness.test(raw)
-  const weight = local ? 135 : named ? 110 : alias ? 104 : fragment ? 71 : 45 + 25 * fuzzy
-  const popularity = Math.min(match === 'fragment' ? 24 : 36, Math.log2(1 + (row.prominence ?? 0)) * (match === 'fragment' ? 3 : 5))
+  const weight = local ? 135 : named ? 110 : alias ? 104 : fragment ? 75 : 45 + 25 * fuzzy
+  const prominentFragment = match === 'fragment' && shortQuery(term)
+  const popularity = Math.min(prominentFragment ? 55 : 24, Math.log2(1 + (row.prominence ?? 0)) * (prominentFragment ? 8 : 4))
+  const hasAddress = Boolean(row.regionLabel || admin.length)
+  const addressedPrimary = shortQuery(term) && !largePlace.test(category) ? 8 : 16
+  const sourceWeight = row.source?.id === primary && hasAddress ? addressedPrimary : row.wikidata_id && !hasAddress ? -16 : 0
+  const administrativeMismatch = !named && /[湖山塔河路桥]$/u.test(term) && /[区市县镇]$/u.test(name)
   if (nearbyFacility) match = 'possible'
   const related = local ? [{ name: '武汉大学信息学部', query: '武汉大学信息学部', relation: 'campus' }]
     : row.related?.length ? row.related : row.city && fold(row.city) !== name ? [{ name: row.city, query: row.city, relation: 'city' }] : []
   const matchText = matchingAlias || fragmentAlias
   const matchTerm = global?.term !== raw ? global?.term : undefined
-  return { row: { ...row, match_kind: match, match_text: matchText, match_term: matchTerm, related }, score: weight + popularity + (row.catalog ? 14 : 0) +
-    (inContext && expectedCountry ? 18 : 0) - (nearbyFacility ? 58 : business && !local ? 22 : 0) }
+  return { row: { ...row, match_kind: match, match_text: matchText, match_term: matchTerm, related }, score: weight + popularity + sourceWeight +
+    (inCity || global?.country ? 18 : 0) - (administrativeMismatch ? 12 : 0) - (nearbyFacility ? 58 : business && !local ? 22 : 0) }
+}
+
+function pointInBox(point, box) {
+  return box && point.lon >= box.west && point.lon <= box.east && point.lat >= box.south && point.lat <= box.north
 }
 
 function samePlace(row, other) {
   if (row.region) return row.region === other.region
   if (row.wikidata_id && row.wikidata_id === other.wikidata_id) return true
-  const sameName = fold(row.name) === fold(other.name)
-  const margin = sameName && (row.catalog || other.catalog) ? 0.001 : 0.0006
-  return Number.isFinite(row.lon) && Number.isFinite(other.lon) && Math.abs(row.lon - other.lon) < margin && Math.abs(row.lat - other.lat) < margin &&
-    (sameName || [other.name, ...other.aliases ?? []].some(name => [row.name, ...row.aliases ?? []].some(alias => fold(alias) === fold(name))))
+  if (row.countryCode && other.countryCode && row.countryCode !== other.countryCode) return false
+  const sameGeography = largePlace.test([row.name, other.name, row.typeLabel, other.typeLabel].join(' ')) &&
+    geographyName(row.name, row.city || other.city) === geographyName(other.name, other.city || row.city)
+  const names = place => [place.name, ...place.aliases ?? []].map(fold)
+  const aliases = names(other)
+  if (!sameGeography && !names(row).some(name => name && aliases.includes(name))) return false
+  if (row.bbox && pointInBox(other, row.bbox) || other.bbox && pointInBox(row, other.bbox)) return true
+  if (![row.lon, row.lat, other.lon, other.lat].every(Number.isFinite)) return false
+  const sameRegion = [row.city, ...row.regionNames ?? []].map(adminName).filter(Boolean)
+    .some(region => [other.city, ...other.regionNames ?? []].map(adminName).includes(region))
+  const radius = sameGeography ? (sameRegion ? 4 : 3.2) : 0.11
+  const dLon = (row.lon - other.lon) * Math.cos((row.lat + other.lat) * Math.PI / 360)
+  return 111 * Math.hypot(dLon, row.lat - other.lat) < radius
 }
 
-function combine(records, intent) {
-  const candidates = records.map(row => score(row, intent)).filter(Boolean).sort((a, b) => b.score - a.score)
+function combine(records, intent, primary) {
+  const candidates = records.map(row => score(row, intent, primary)).filter(Boolean).sort((a, b) => b.score - a.score)
   const results = []
   for (const { row } of candidates) {
-    if (!results.some(other => samePlace(row, other))) results.push(row)
+    const index = results.findIndex(other => samePlace(row, other))
+    if (index < 0) results.push(row)
+    else if (!results[index].bbox && row.bbox) {
+      results[index] = { ...results[index], bbox: row.bbox, bounds: row.bounds, bbox_kind: row.bbox_kind }
+    }
   }
   return results
 }
@@ -118,9 +154,6 @@ export async function enhancedPlaces(body, { primary, alternate, lookup, globalL
   const knownPoint = intent.known?.mapPoint
   const wiki = row => placeInfo(row, { id: 'wikidata', type: 'wikidata' })
   const campus = knownPoint && placeInfo({ name: intent.known.names[0], detail: intent.known.detail, ...knownPoint }, { id: 'osm', type: 'osm', name: 'OpenStreetMap' })
-  if (suggesting && (campus || landmarks.length && landmarks.every(row => row.match_kind !== 'fragment'))) {
-    return { results: combine(campus ? [campus] : landmarks.map(wiki), intent).slice(0, body.pageSize) }
-  }
   const landmarkTimeout = AbortSignal.any([bounded, AbortSignal.timeout(suggesting ? 1600 : 4200)])
   const globalTimeout = landmarks.length ? landmarkTimeout : suggesting ? bounded : AbortSignal.any([bounded, AbortSignal.timeout(8500)])
   const nativeTimeout = landmarks.length || knownPoint ? landmarkTimeout : bounded
@@ -133,13 +166,13 @@ export async function enhancedPlaces(body, { primary, alternate, lookup, globalL
   const online = global.status === 'fulfilled' ? global.value : []
   const mapped = [...landmarks, ...online.filter(row => !landmarks.some(landmark => landmark.wikidata_id === row.wikidata_id))]
     .map(wiki)
-  let records = [...native?.results ?? [], ...mapped]
-  let rows = combine(records, intent)
+  let records = [...native?.results ?? [], ...mapped, ...(suggesting && campus ? [campus] : [])]
+  let rows = combine(records, intent, primary)
   if (suggesting) return { results: rows.filter(row => (row.coordinates || row.poiId || row.region) &&
       (!completePlace.test(intent.raw) || row.match_kind !== 'possible')).slice(0, body.pageSize) }
   if (campus && !rows.some(row => matchesKnownBuilding(intent.known, row))) {
     records.push(campus)
-    rows = combine(records, intent)
+    rows = combine(records, intent, primary)
   }
   const effective = () => rows[0] && ['exact', 'alias'].includes(rows[0].match_kind) &&
     (!intent.known || matchesKnownBuilding(intent.known, rows[0]))
@@ -153,7 +186,7 @@ export async function enhancedPlaces(body, { primary, alternate, lookup, globalL
     ].filter(Boolean)
     const alternatives = await Promise.allSettled(requests.map(request => lookup(request, bounded)))
     records = records.concat(alternatives.flatMap(result => result.status === 'fulfilled' ? result.value.results : []))
-    rows = combine(records, intent)
+    rows = combine(records, intent, primary)
   }
   signal?.throwIfAborted()
   if (!rows.length && !native && first.status === 'rejected') throw first.reason
@@ -161,6 +194,9 @@ export async function enhancedPlaces(body, { primary, alternate, lookup, globalL
   const paging = native && !qualified ? { ...native, total: rows.every(row => row.source.id === native.provider) ? native.total : null }
     : { page: 1, pageSize: size, total: null, hasMore: false, nextPage: null, pagination: 'limited' }
   const fallback = !native && rows[0]?.source.id !== primary ? rows[0]?.source : undefined
+  const mixed = rows.some(row => row.source.id !== primary)
+  const candidates = body.candidatePool && (mixed || !paging.hasMore) ? rows : undefined
   return { ...paging, provider: native?.provider ?? primary, type: native?.type ?? rows[0]?.source.type, results: rows.slice(0, size),
+    ...(candidates && { candidates }),
     ...(fallback && { fallback, fallbackReason: first.status === 'rejected' ? first.reason.code : undefined }) }
 }
