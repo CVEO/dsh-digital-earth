@@ -4715,112 +4715,6 @@ var service = (key) => {
 // src/client/scene/extension-bridge.js
 var import_react5 = __toESM(require("react"), 1);
 
-// src/client/scene/extension-registry.js
-var import_react = __toESM(require("react"), 1);
-var EMPTY = Object.freeze([]);
-var KINDS = {
-  overlays: { duplicate: "duplicate_overlay", invalid: "invalid_overlay" },
-  toolsSections: { duplicate: "duplicate_tools_section", invalid: "invalid_tools_section" }
-};
-var assertEntry = (kind, entry2) => {
-  const tag = KINDS[kind].invalid;
-  if (typeof entry2.id !== "string" || entry2.id === "") {
-    throw new Error(`[${tag}] id must be a non-empty string`);
-  }
-  if (typeof entry2.component !== "function") {
-    throw new Error(`[${tag}] component must be a function`);
-  }
-  if (typeof entry2.order !== "number" || !Number.isFinite(entry2.order)) {
-    throw new Error(`[${tag}] order must be a finite number`);
-  }
-  if (kind === "toolsSections" && entry2.title !== void 0 && entry2.title !== null && typeof entry2.title !== "string") {
-    throw new Error(`[${tag}] title must be a string`);
-  }
-};
-var rowOf = (kind, entry2, seq) => {
-  const row2 = kind === "overlays" ? { id: entry2.id, order: entry2.order, component: entry2.component } : { id: entry2.id, order: entry2.order, title: entry2.title, component: entry2.component };
-  Object.defineProperty(row2, "seq", { value: seq });
-  return Object.freeze(row2);
-};
-function createExtensionRegistry() {
-  const maps = { overlays: /* @__PURE__ */ new Map(), toolsSections: /* @__PURE__ */ new Map() };
-  const listeners2 = { overlays: /* @__PURE__ */ new Set(), toolsSections: /* @__PURE__ */ new Set() };
-  const snapshots = { overlays: EMPTY, toolsSections: EMPTY };
-  const counters = { overlays: 0, toolsSections: 0 };
-  const rebuild = (kind) => {
-    snapshots[kind] = Object.freeze(
-      [...maps[kind].values()].sort((left, right) => left.order - right.order || left.seq - right.seq)
-    );
-  };
-  const notify = (kind) => {
-    for (const listener of [...listeners2[kind]]) {
-      try {
-        listener();
-      } catch {
-      }
-    }
-  };
-  const register = (kind, input) => {
-    const value = { ...input ?? {} };
-    value.order = value.order === void 0 ? 0 : value.order;
-    assertEntry(kind, value);
-    if (maps[kind].has(value.id)) throw new Error(`[${KINDS[kind].duplicate}] ${value.id}`);
-    const row2 = rowOf(kind, value, ++counters[kind]);
-    maps[kind].set(row2.id, row2);
-    rebuild(kind);
-    notify(kind);
-    let disposed = false;
-    return () => {
-      if (disposed) return;
-      disposed = true;
-      if (maps[kind].get(row2.id) !== row2) return;
-      maps[kind].delete(row2.id);
-      rebuild(kind);
-      notify(kind);
-    };
-  };
-  const subscribe = (kind, listener) => {
-    listeners2[kind].add(listener);
-    return () => {
-      listeners2[kind].delete(listener);
-    };
-  };
-  const reset = () => {
-    for (const kind of Object.keys(maps)) {
-      maps[kind].clear();
-      rebuild(kind);
-      notify(kind);
-    }
-  };
-  return {
-    registerOverlay: (entry2) => register("overlays", entry2),
-    registerToolsSection: (entry2) => register("toolsSections", entry2),
-    getOverlaysSnapshot: () => snapshots.overlays,
-    subscribeOverlays: (listener) => subscribe("overlays", listener),
-    getToolsSectionsSnapshot: () => snapshots.toolsSections,
-    subscribeToolsSections: (listener) => subscribe("toolsSections", listener),
-    reset
-  };
-}
-var defaultExtensionRegistry = createExtensionRegistry();
-function useRegisteredOverlays() {
-  return import_react.default.useSyncExternalStore(
-    defaultExtensionRegistry.subscribeOverlays,
-    defaultExtensionRegistry.getOverlaysSnapshot,
-    defaultExtensionRegistry.getOverlaysSnapshot
-  ) ?? EMPTY;
-}
-function useRegisteredToolsSections() {
-  return import_react.default.useSyncExternalStore(
-    defaultExtensionRegistry.subscribeToolsSections,
-    defaultExtensionRegistry.getToolsSectionsSnapshot,
-    defaultExtensionRegistry.getToolsSectionsSnapshot
-  ) ?? EMPTY;
-}
-
-// src/client/ui/tool-row.js
-var import_react4 = __toESM(require("react"), 1);
-
 // src/client/scene/terrain-source.js
 var terrainSources = /* @__PURE__ */ new WeakMap();
 function rememberTerrainSource(provider, source) {
@@ -4868,7 +4762,7 @@ function localXyzUrl(path) {
 }
 
 // src/client/i18n.js
-var import_react2 = __toESM(require("react"), 1);
+var import_react = __toESM(require("react"), 1);
 var localeId = () => {
   const active = service("locale")?.getSnapshot?.()?.active;
   if (typeof active === "string" && active !== "") return active;
@@ -4884,8 +4778,8 @@ var t = (key, params) => {
   return text2;
 };
 function useTranslation() {
-  import_react2.default.useSyncExternalStore(
-    import_react2.default.useCallback((callback) => service("locale")?.subscribe?.(callback) ?? (() => {
+  import_react.default.useSyncExternalStore(
+    import_react.default.useCallback((callback) => service("locale")?.subscribe?.(callback) ?? (() => {
     }), []),
     localeId
   );
@@ -5438,6 +5332,20 @@ async function imageryProvider(Cesium, source) {
 }
 async function createImageryProvider(Cesium, source) {
   const options = {};
+  if (source.type === "wmts") {
+    const { layer, style = "default", format = "image/jpeg", tileMatrixSetID, tileMatrixLabels, maximumLevel } = source;
+    const tilingScheme = source.tilingScheme === "geographic" ? new Cesium.GeographicTilingScheme() : void 0;
+    return new Cesium.WebMapTileServiceImageryProvider({
+      url: await sourceResource(Cesium, source, source.url),
+      layer,
+      style,
+      format,
+      tileMatrixSetID,
+      tileMatrixLabels,
+      maximumLevel,
+      tilingScheme
+    });
+  }
   if (source.type === "offline") {
     const meta = await loadMeta();
     return Cesium.TileMapServiceImageryProvider.fromUrl(meta.cesiumBase + "Assets/Textures/NaturalEarthII/", { maximumLevel: 2, credit: "Natural Earth" });
@@ -5498,6 +5406,408 @@ async function terrainProvider(Cesium, source) {
   const provider = await pending;
   return rememberMapCredit(Cesium, rememberTerrainSource(provider, source), source);
 }
+
+// src/client/scene/raster-coverage.js
+async function checkRasterCoverage(provider, view, C, signal) {
+  if (!view) throw Error("no_view");
+  const position = C.Cartographic.fromDegrees(view.lon, view.lat);
+  if (!C.Rectangle.contains(provider.rectangle, position)) throw Error("no_coverage");
+  const level = Math.max(provider.minimumLevel ?? 0, Math.min(provider.maximumLevel ?? 23, view.zoom));
+  const scheme = provider.tilingScheme;
+  const tile = scheme.positionToTileXY(position, level);
+  if (!tile) throw Error("no_coverage");
+  signal?.throwIfAborted();
+  const image = await provider.requestImage(tile.x, tile.y, level);
+  signal?.throwIfAborted();
+  if (!image) throw Error("tile_busy");
+  if (provider.tileDiscardPolicy?.isReady() && provider.tileDiscardPolicy.shouldDiscardImage(image)) throw Error("no_coverage");
+  const rect = scheme.tileXYToNativeRectangle(tile.x, tile.y, level);
+  const point = scheme instanceof C.GeographicTilingScheme ? { x: view.lon, y: view.lat } : scheme.projection.project(position);
+  const pixel = (fraction, size) => Math.min(size - 1, Math.max(0, Math.floor(fraction * size)));
+  const x = pixel((point.x - rect.west) / (rect.east - rect.west), image.width);
+  const y = pixel((rect.north - point.y) / (rect.north - rect.south), image.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.drawImage(image, x, y, 1, 1, 0, 0, 1, 1);
+  if (!context.getImageData(0, 0, 1, 1).data[3]) throw Error("no_coverage");
+}
+function makeCoverageBackdrop(C) {
+  return new C.GridImageryProvider({
+    cells: 4,
+    color: C.Color.fromCssColorString("#616977"),
+    backgroundColor: C.Color.fromCssColorString("#4f5660"),
+    glowWidth: 0
+  });
+}
+function waitForRasterFrame(viewer, C, staged, signal) {
+  const { scene, camera, canvas, imageryLayers } = viewer;
+  const center = new C.Cartesian2();
+  const wanted = new Set(staged.flatMap(({ layer, backdrop }) => backdrop ? [layer, backdrop] : [layer]));
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const off = scene.postRender.addEventListener(() => {
+      if (!scene.globe.tilesLoaded) {
+        const drawn = scene.globe._surface?._tilesToRender;
+        if (!drawn?.length || !drawn.every((tile) => tile.data?.imagery?.length && tile.data.imagery.every((part2) => !wanted.has(part2.loadingImagery?.imageryLayer)))) return;
+      }
+      center.x = canvas.clientWidth / 2;
+      center.y = canvas.clientHeight / 2;
+      const ray = camera.getPickRay(center);
+      const ready = ray && imageryLayers.pickImageryLayers(ray, scene);
+      if (!ready || ![...wanted].every((layer) => ready.includes(layer))) return;
+      cleanup();
+      resolve();
+    });
+    const abort = () => {
+      cleanup();
+      reject(signal.reason);
+    };
+    function cleanup() {
+      off();
+      signal.removeEventListener("abort", abort);
+    }
+    signal.addEventListener("abort", abort, { once: true });
+    scene.requestRender();
+  });
+}
+
+// src/client/scene/raster-usage.js
+var restrictions = /* @__PURE__ */ new WeakMap();
+function rememberRasterUsage(layer, usage) {
+  if (usage) restrictions.set(layer, { ...usage });
+}
+function allowsRasterOutput(viewer, use) {
+  const layers2 = viewer?.imageryLayers;
+  if (viewer?.scene?.globe?.show === false || !layers2?.get) return true;
+  for (let i = 0; i < layers2.length; i++) {
+    const layer = layers2.get(i);
+    if (layer.show === false || layer.alpha === 0) continue;
+    const usage = restrictions.get(layer);
+    if (usage?.[use] === false) return false;
+  }
+  return true;
+}
+function requireRasterOutput(viewer, use) {
+  if (!allowsRasterOutput(viewer, use)) {
+    throw Object.assign(Error("restricted_source"), { code: "restricted_source" });
+  }
+}
+
+// src/client/scene/raster-session.js
+var splits = /* @__PURE__ */ new WeakMap();
+var hasRasterSplit = (viewer) => splits.has(viewer);
+function viewport({ camera, canvas, scene }, C) {
+  const ellipsoid = scene.globe.ellipsoid;
+  const rect = camera.computeViewRectangle(ellipsoid);
+  if (!rect || !canvas.clientWidth) return null;
+  const point = camera.pickEllipsoid(new C.Cartesian2(canvas.clientWidth / 2, canvas.clientHeight / 2), ellipsoid);
+  if (!point) return null;
+  const center = ellipsoid.cartesianToCartographic(point);
+  const width = C.Rectangle.computeWidth(rect);
+  const zoom = Math.round(Math.log2(2 * Math.PI * canvas.clientWidth / (width * 256)));
+  return {
+    lon: C.Math.toDegrees(center.longitude),
+    lat: C.Math.toDegrees(center.latitude),
+    bounds: [rect.west, rect.south, rect.east, rect.north].map((x) => C.Math.toDegrees(x)),
+    zoom: Math.max(0, Math.min(23, zoom))
+  };
+}
+function createRasterSession(record, makeProvider) {
+  const { viewer, Cesium } = record?.rasterContext?.() ?? {};
+  if (!viewer?.scene || !Cesium || viewer.isDestroyed?.()) return null;
+  const layers2 = viewer.imageryLayers;
+  const slots = /* @__PURE__ */ new Map();
+  const backdrops = /* @__PURE__ */ new Map();
+  const pending = /* @__PURE__ */ new Map();
+  const listeners2 = /* @__PURE__ */ new Set();
+  let closed = false;
+  let split = null;
+  const alive = () => !closed && !viewer.isDestroyed?.();
+  const render = () => viewer.scene.requestRender();
+  const getViewport = () => alive() ? viewport(viewer, Cesium) : null;
+  function setSide(id, side) {
+    slots.get(id).splitDirection = side;
+    if (backdrops.has(id)) backdrops.get(id).splitDirection = side;
+  }
+  function stopCompare() {
+    if (!split) return;
+    if (alive()) {
+      for (const id of split.ids) setSide(id, Cesium.SplitDirection.NONE);
+      viewer.scene.splitPosition = split.previous;
+      render();
+    }
+    splits.delete(viewer);
+    split = null;
+  }
+  function compare(left, right = null, ratio = 0.5) {
+    if (!alive() || !slots.has(left) || right !== null && (!slots.has(right) || left === right) || !Number.isFinite(ratio)) throw new Error("invalid_comparison");
+    if (!split && (splits.has(viewer) || record.rasterContext().comparing)) throw new Error("comparison_in_use");
+    const position = Math.min(1, Math.max(0, ratio));
+    if (split?.ids[0] === left && (split.ids[1] ?? null) === right) {
+      if (viewer.scene.splitPosition !== position) {
+        viewer.scene.splitPosition = position;
+        render();
+      }
+      return;
+    }
+    stopCompare();
+    splits.set(viewer, true);
+    split = { ids: right === null ? [left] : [left, right], previous: viewer.scene.splitPosition };
+    setSide(left, Cesium.SplitDirection.LEFT);
+    if (right !== null) setSide(right, Cesium.SplitDirection.RIGHT);
+    viewer.scene.splitPosition = position;
+    render();
+  }
+  async function change(entries, { coverage = false, signal } = {}, ratio = null) {
+    if (!alive()) throw Error("surface_closed");
+    for (const { id, source, alpha } of entries) {
+      const local = source?.type === "xyz" && localXyzPath(source.url);
+      if (!id || typeof id !== "string" || !Number.isFinite(alpha) || !["xyz", "wmts", "wms", "arcgis"].includes(source?.type) || !local && !/^https?:\/\//i.test(source.url)) throw Error("invalid_raster");
+    }
+    const ticket = new AbortController();
+    for (const { id } of entries) {
+      pending.get(id)?.abort();
+      pending.set(id, ticket);
+    }
+    const deadline = setTimeout(() => ticket.abort(Error("raster_timeout")), 25e3);
+    const active = signal ? AbortSignal.any([signal, ticket.signal]) : ticket.signal;
+    const current2 = () => alive() && entries.every(({ id }) => pending.get(id) === ticket);
+    const staged = [];
+    let committed = false;
+    let onAbort, offCamera;
+    try {
+      active.throwIfAborted();
+      const cancelled = new Promise((_, reject) => {
+        onAbort = () => reject(active.reason);
+        active.addEventListener("abort", onAbort, { once: true });
+      });
+      const view = coverage ? getViewport() : null;
+      const checkView = () => {
+        const now = getViewport();
+        if (!now || !view || now.zoom !== view.zoom || Math.abs(now.lon - view.lon) > 1e-7 || Math.abs(now.lat - view.lat) > 1e-7) {
+          ticket.abort(Error("raster_view_changed"));
+        }
+      };
+      if (coverage) offCamera = viewer.camera.moveEnd.addEventListener(checkView);
+      const prepared = await Promise.race([cancelled, Promise.all(entries.map(async ({ source }) => {
+        const provider = await makeProvider(Cesium, source);
+        active.throwIfAborted();
+        if (coverage) await checkRasterCoverage(provider, view, Cesium, active);
+        return provider;
+      }))]);
+      active.throwIfAborted();
+      entries.forEach(({ id, source, alpha }, index) => {
+        const old = slots.get(id);
+        const layer = layers2.addImageryProvider(prepared[index], old ? layers2.indexOf(old) : void 0);
+        const next = { id, old, layer, alpha: Math.max(0, Math.min(1, alpha)) };
+        staged.push(next);
+        layer.alpha = coverage ? 0 : next.alpha;
+        layer.splitDirection = old?.splitDirection ?? Cesium.SplitDirection.NONE;
+        rememberRasterUsage(layer, source.usage);
+        if (coverage && !backdrops.has(id)) {
+          next.backdrop = layers2.addImageryProvider(makeCoverageBackdrop(Cesium), layers2.indexOf(layer));
+          next.backdrop.alpha = 0;
+          next.backdrop.splitDirection = layer.splitDirection;
+        }
+      });
+      if (coverage) {
+        await waitForRasterFrame(viewer, Cesium, staged, active);
+        checkView();
+      }
+      active.throwIfAborted();
+      if (ratio !== null && !split && (splits.has(viewer) || record.rasterContext().comparing)) throw Error("comparison_in_use");
+      for (const { id, old, layer, backdrop, alpha } of staged) {
+        layer.alpha = alpha;
+        if (old) layers2.remove(old);
+        if (backdrop) {
+          backdrop.alpha = 1;
+          backdrops.set(id, backdrop);
+        }
+        if (!coverage && backdrops.has(id)) {
+          layers2.remove(backdrops.get(id));
+          backdrops.delete(id);
+        }
+        slots.set(id, layer);
+      }
+      committed = true;
+      if (ratio !== null) compare(entries[0].id, entries[1].id, ratio);
+      render();
+      return true;
+    } catch (error) {
+      if (!current2()) return false;
+      throw error;
+    } finally {
+      if (!committed && !viewer.isDestroyed?.()) {
+        for (const { layer, backdrop } of staged) {
+          if (backdrop) layers2.remove(backdrop);
+          layers2.remove(layer);
+        }
+        if (staged.length) render();
+      }
+      clearTimeout(deadline);
+      offCamera?.();
+      active.removeEventListener("abort", onAbort);
+      for (const { id } of entries) if (pending.get(id) === ticket) pending.delete(id);
+    }
+  }
+  const set = (id, source, alpha = 1, options) => change([{ id, source, alpha }], options);
+  function setPair(left, leftSource, right, rightSource, ratio = 0.5, options) {
+    if (left === right || !Number.isFinite(ratio)) throw Error("invalid_comparison");
+    return change([{ id: left, source: leftSource, alpha: 1 }, { id: right, source: rightSource, alpha: 1 }], options, ratio);
+  }
+  function remove(id) {
+    pending.get(id)?.abort();
+    pending.delete(id);
+    if (split?.ids.includes(id)) stopCompare();
+    if (alive() && slots.has(id)) {
+      layers2.remove(slots.get(id));
+      if (backdrops.has(id)) layers2.remove(backdrops.get(id));
+      render();
+    }
+    backdrops.delete(id);
+    slots.delete(id);
+  }
+  function onViewSettled(callback) {
+    if (!alive()) return () => {
+    };
+    const off = viewer.camera.moveEnd.addEventListener(() => callback(getViewport()));
+    listeners2.add(off);
+    return () => {
+      if (listeners2.delete(off)) off();
+    };
+  }
+  function dispose() {
+    if (closed) return;
+    for (const off of listeners2) off();
+    listeners2.clear();
+    for (const id of slots.keys()) remove(id);
+    for (const ticket of pending.values()) ticket.abort();
+    pending.clear();
+    closed = true;
+    record.rasters.delete(api);
+  }
+  const api = Object.freeze({ getViewport, onViewSettled, set, setPair, remove, compare, stopCompare, dispose });
+  record.rasters ??= /* @__PURE__ */ new Set();
+  record.rasters.add(api);
+  return api;
+}
+
+// src/client/scene/extension-registry.js
+var import_react2 = __toESM(require("react"), 1);
+var EMPTY = Object.freeze([]);
+var KINDS = {
+  surfaceActions: { duplicate: "duplicate_surface_action", invalid: "invalid_surface_action" },
+  overlays: { duplicate: "duplicate_overlay", invalid: "invalid_overlay" },
+  toolsSections: { duplicate: "duplicate_tools_section", invalid: "invalid_tools_section" }
+};
+var assertEntry = (kind, entry2) => {
+  const tag = KINDS[kind].invalid;
+  if (typeof entry2.id !== "string" || entry2.id === "") {
+    throw new Error(`[${tag}] id must be a non-empty string`);
+  }
+  if (typeof entry2.component !== "function") {
+    throw new Error(`[${tag}] component must be a function`);
+  }
+  if (typeof entry2.order !== "number" || !Number.isFinite(entry2.order)) {
+    throw new Error(`[${tag}] order must be a finite number`);
+  }
+  if (kind === "toolsSections" && entry2.title !== void 0 && entry2.title !== null && typeof entry2.title !== "string") {
+    throw new Error(`[${tag}] title must be a string`);
+  }
+};
+var rowOf = (kind, entry2, seq) => {
+  const row2 = kind === "overlays" ? { id: entry2.id, order: entry2.order, component: entry2.component } : { id: entry2.id, order: entry2.order, title: entry2.title, component: entry2.component };
+  if (kind === "surfaceActions" && typeof entry2.run === "function") row2.run = entry2.run;
+  Object.defineProperty(row2, "seq", { value: seq });
+  return Object.freeze(row2);
+};
+function createExtensionRegistry() {
+  const maps = { surfaceActions: /* @__PURE__ */ new Map(), overlays: /* @__PURE__ */ new Map(), toolsSections: /* @__PURE__ */ new Map() };
+  const listeners2 = { surfaceActions: /* @__PURE__ */ new Set(), overlays: /* @__PURE__ */ new Set(), toolsSections: /* @__PURE__ */ new Set() };
+  const snapshots = { surfaceActions: EMPTY, overlays: EMPTY, toolsSections: EMPTY };
+  const counters = { surfaceActions: 0, overlays: 0, toolsSections: 0 };
+  const rebuild = (kind) => {
+    snapshots[kind] = Object.freeze(
+      [...maps[kind].values()].sort((left, right) => left.order - right.order || left.seq - right.seq)
+    );
+  };
+  const notify = (kind) => {
+    for (const listener of [...listeners2[kind]]) {
+      try {
+        listener();
+      } catch {
+      }
+    }
+  };
+  const register = (kind, input) => {
+    const value = { ...input ?? {} };
+    value.order = value.order === void 0 ? 0 : value.order;
+    assertEntry(kind, value);
+    if (maps[kind].has(value.id)) throw new Error(`[${KINDS[kind].duplicate}] ${value.id}`);
+    const row2 = rowOf(kind, value, ++counters[kind]);
+    maps[kind].set(row2.id, row2);
+    rebuild(kind);
+    notify(kind);
+    let disposed = false;
+    return () => {
+      if (disposed) return;
+      disposed = true;
+      if (maps[kind].get(row2.id) !== row2) return;
+      maps[kind].delete(row2.id);
+      rebuild(kind);
+      notify(kind);
+    };
+  };
+  const subscribe = (kind, listener) => {
+    listeners2[kind].add(listener);
+    return () => {
+      listeners2[kind].delete(listener);
+    };
+  };
+  const reset = () => {
+    for (const kind of Object.keys(maps)) {
+      maps[kind].clear();
+      rebuild(kind);
+      notify(kind);
+    }
+  };
+  return {
+    registerSurfaceAction: (entry2) => register("surfaceActions", entry2),
+    getSurfaceActions: () => snapshots.surfaceActions,
+    subscribeSurfaceActions: (listener) => subscribe("surfaceActions", listener),
+    registerOverlay: (entry2) => register("overlays", entry2),
+    registerToolsSection: (entry2) => register("toolsSections", entry2),
+    getOverlaysSnapshot: () => snapshots.overlays,
+    subscribeOverlays: (listener) => subscribe("overlays", listener),
+    getToolsSectionsSnapshot: () => snapshots.toolsSections,
+    subscribeToolsSections: (listener) => subscribe("toolsSections", listener),
+    reset
+  };
+}
+var defaultExtensionRegistry = createExtensionRegistry();
+function runSurfaceAction(surfaceId, { id, command }, context) {
+  const entry2 = defaultExtensionRegistry.getSurfaceActions().find((row2) => row2.id === id);
+  if (!entry2?.run) throw new Error("Extension action unavailable");
+  return entry2.run(surfaceId, command, context);
+}
+function useRegisteredOverlays() {
+  return import_react2.default.useSyncExternalStore(
+    defaultExtensionRegistry.subscribeOverlays,
+    defaultExtensionRegistry.getOverlaysSnapshot,
+    defaultExtensionRegistry.getOverlaysSnapshot
+  ) ?? EMPTY;
+}
+function useRegisteredToolsSections() {
+  return import_react2.default.useSyncExternalStore(
+    defaultExtensionRegistry.subscribeToolsSections,
+    defaultExtensionRegistry.getToolsSectionsSnapshot,
+    defaultExtensionRegistry.getToolsSectionsSnapshot
+  ) ?? EMPTY;
+}
+
+// src/client/ui/tool-row.js
+var import_react4 = __toESM(require("react"), 1);
 
 // src/client/preferences.js
 var AUTO_OPEN_KEY = "dsh.digital-earth.autoOpenPanel";
@@ -8040,6 +8350,12 @@ var posesEqual = (current2, applied) => {
   }
   return true;
 };
+var openPanel = () => {
+  try {
+    openEarthPanel();
+  } catch {
+  }
+};
 function createExtensionBridge(options = {}) {
   const registry2 = options.registry ?? defaultExtensionRegistry;
   const raf = options.raf ?? defaultRaf;
@@ -8398,6 +8714,7 @@ function createExtensionBridge(options = {}) {
       if (disposed) return;
       disposed = true;
       record.disposed = true;
+      for (const session of record.rasters ?? []) session.dispose();
       if (surfaces.get(surfaceId) === record) surfaces.delete(surfaceId);
       const cameraTokens = parkCameraSubs(record);
       const pollTokens = parkPollSubs(record);
@@ -8409,14 +8726,10 @@ function createExtensionBridge(options = {}) {
       rehomeParked([...cameraTokens, ...pollTokens]);
     };
   };
-  const openPanel = () => {
-    try {
-      openEarthPanel();
-    } catch {
-    }
-  };
   return {
-    version: "1.0",
+    version: "1.1",
+    registerSurfaceAction: (entry2) => registry2.registerSurfaceAction(entry2),
+    openRasterSession: (token) => createRasterSession(resolveSurface(token), imageryProvider),
     registerOverlay: (entry2) => registry2.registerOverlay(entry2),
     registerToolsSection: (entry2) => registry2.registerToolsSection(entry2),
     registerSurface,
@@ -8435,7 +8748,9 @@ function createExtensionBridge(options = {}) {
 }
 var defaultExtensionBridge = createExtensionBridge();
 var digitalEarthClientApi = Object.freeze({
-  version: "1.0",
+  version: "1.1",
+  registerSurfaceAction: defaultExtensionBridge.registerSurfaceAction,
+  openRasterSession: defaultExtensionBridge.openRasterSession,
   registerOverlay: defaultExtensionBridge.registerOverlay,
   registerToolsSection: defaultExtensionBridge.registerToolsSection,
   getCameraPose: defaultExtensionBridge.getCameraPose,
@@ -8462,6 +8777,7 @@ function useSurfaceExtensionBinding(deps = {}) {
       surfaceId: surfaceIdRef.current,
       sessionId,
       docked: current2().docked === true,
+      rasterContext: () => current2().rasterContext?.(),
       readPose: (anchorWgs84) => current2().readPose?.(anchorWgs84) ?? null,
       applyPose: (anchorWgs84, pose) => current2().applyPose?.(anchorWgs84, pose),
       getSelection: () => current2().getSelection?.() ?? null,
@@ -8574,24 +8890,24 @@ var import_react6 = __toESM(require("react"), 1);
 function usePanelViewport(ref) {
   import_react6.default.useEffect(() => {
     const panel = ref.current;
-    const viewport = globalThis.visualViewport;
-    if (!panel || !viewport) return;
+    const viewport2 = globalThis.visualViewport;
+    if (!panel || !viewport2) return;
     const chrome = panel.querySelector(".mv-chrome");
     const fit = () => {
       if (chrome) panel.style.setProperty("--mv-chrome-height", chrome.getBoundingClientRect().height + "px");
       const { bottom } = panel.getBoundingClientRect();
-      panel.style.setProperty("--mv-viewport-inset", Math.max(0, bottom - viewport.offsetTop - viewport.height) + "px");
+      panel.style.setProperty("--mv-viewport-inset", Math.max(0, bottom - viewport2.offsetTop - viewport2.height) + "px");
     };
     fit();
-    viewport.addEventListener("resize", fit);
-    viewport.addEventListener("scroll", fit);
+    viewport2.addEventListener("resize", fit);
+    viewport2.addEventListener("scroll", fit);
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
     observer?.observe(panel);
     if (chrome) observer?.observe(chrome);
     return () => {
       observer?.disconnect();
-      viewport.removeEventListener("resize", fit);
-      viewport.removeEventListener("scroll", fit);
+      viewport2.removeEventListener("resize", fit);
+      viewport2.removeEventListener("scroll", fit);
     };
   }, [ref]);
 }
@@ -13268,6 +13584,7 @@ function formatBookmarkMeta(view) {
 function captureBookmarkThumbnail(viewer, { width = 160, height = 96, quality = 0.62 } = {}) {
   try {
     if (typeof document === "undefined" || !viewer?.canvas || viewer.isDestroyed?.()) return "";
+    if (!allowsRasterOutput(viewer, "capture")) return "";
     const source = viewer.canvas;
     if (!(source.width > 0) || !(source.height > 0)) return "";
     viewer.render?.();
@@ -14641,6 +14958,7 @@ function paintFrameCredits(viewer, context, width, height) {
 
 // src/client/scene/selection-frame.js
 function captureSelectionFrame(viewer, screenRing = []) {
+  if (!allowsRasterOutput(viewer, "analysis") || !allowsRasterOutput(viewer, "capture")) return null;
   const canvas = viewer?.canvas ?? viewer?.scene?.canvas;
   if (typeof document === "undefined" || !canvas?.clientWidth || !canvas?.clientHeight) return null;
   try {
@@ -15268,6 +15586,9 @@ function createCaptureService({ getViewer, getRoot, getSettings, getMeta, getSes
         target.width = targetWidth;
         target.height = targetHeight;
         const context = target.getContext("2d");
+        requireRasterOutput(viewer, "capture");
+        if (options.forAgent) requireRasterOutput(viewer, "analysis");
+        if (options.report) requireRasterOutput(viewer, "report");
         context.drawImage(canvas, 0, 0, targetWidth, targetHeight);
         if (attempt === 0 && isBlankCanvasFrame(context, targetWidth, targetHeight)) {
           throw new Error(
@@ -15309,7 +15630,7 @@ function createCaptureService({ getViewer, getRoot, getSettings, getMeta, getSes
     const meta = getMeta();
     if (!meta?.captureUrl) throw new Error(t2("agent.notReady"));
     const captureSession = session ?? getSession() ?? "";
-    const shot = await renderSnapshot(options, captureSession);
+    const shot = await renderSnapshot({ ...options, forAgent: true }, captureSession);
     const metadata = captureMetadata({
       viewer: getViewer(),
       Cesium: typeof getCesium === "function" ? getCesium() : null,
@@ -19843,6 +20164,7 @@ async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEF
     try {
       if (wasVisible) entities.show = false;
       viewer.render();
+      requireRasterOutput(viewer, "analysis");
       context.drawImage(canvas, 0, 0);
     } finally {
       if (wasVisible) entities.show = true;
@@ -21439,7 +21761,7 @@ function createCommandBridge(deps) {
   const getSelection = deps.getSelection;
   const setRasterFrame = deps.setRasterFrame;
   let agentExtractActive = false;
-  async function runCommand(action, args = {}, session = null) {
+  async function runCommand(action, args = {}, session = null, signal) {
     const Cesium = cesiumRef.current;
     const viewer = viewerRef.current;
     const config = sourcesRef.current ?? { imagery: [], terrain: [], settings: {} };
@@ -21451,6 +21773,7 @@ function createCommandBridge(deps) {
       if (!layer) throw new Error(t2("agent.unknownLayer", { name: token, list: layerList() }));
       return layer;
     };
+    if (action === "extension_command") return deps.runExtension(args, { signal, sessionId: session });
     if (action === "authorize") {
       const request = normalizeAccessRequest(args);
       if (!request.directory) throw new Error(`access_denied: ${t2("access.badPath")}`);
@@ -22257,6 +22580,7 @@ function buildSurfaceDeps(handles = {}) {
   return {
     sessionId,
     docked,
+    rasterContext: () => ({ viewer: getViewer(), Cesium: getCesium(), comparing: handles.isComparing?.() }),
     readPose: (anchor) => readCameraPose(getCesium(), getViewer(), anchor),
     applyPose: (anchor, pose) => applyCameraPose(getCesium(), getViewer(), anchor, pose),
     getSelection: () => getSelection() ?? null,
@@ -22413,7 +22737,7 @@ function createSceneReport(deps) {
     let capture = null;
     if (args.include_capture !== false) {
       try {
-        const saved = await captureScene({}, sessionRef.current);
+        const saved = await captureScene({ report: true }, sessionRef.current);
         capture = {
           path: typeof saved.path === "string" ? saved.path : "",
           width: saved.width,
@@ -28627,10 +28951,10 @@ function fitMenuPanel(el) {
   if (!rect.height) return;
   const root = typeof el.closest === "function" ? el.closest(".mv-root") : null;
   const bound = root && typeof root.getBoundingClientRect === "function" ? root.getBoundingClientRect() : null;
-  const viewport = globalThis.visualViewport;
+  const viewport2 = globalThis.visualViewport;
   const limit = Math.min(
     bound?.height ? bound.bottom : globalThis.innerHeight || 0,
-    viewport ? viewport.offsetTop + viewport.height : Infinity
+    viewport2 ? viewport2.offsetTop + viewport2.height : Infinity
   );
   if (!limit) return;
   if (bound && Number.isFinite(rect.left) && Number.isFinite(bound.left)) {
@@ -28639,7 +28963,7 @@ function fitMenuPanel(el) {
   }
   const below = Math.floor(limit - rect.top - 12);
   const trigger = el.parentElement?.querySelector("[aria-haspopup]");
-  const above = trigger ? Math.floor(trigger.getBoundingClientRect().top - Math.max(bound?.top ?? 0, viewport?.offsetTop ?? 0) - 12) : 0;
+  const above = trigger ? Math.floor(trigger.getBoundingClientRect().top - Math.max(bound?.top ?? 0, viewport2?.offsetTop ?? 0) - 12) : 0;
   const flip = below < 180 && above > below;
   if (flip) {
     el.style.top = "auto";
@@ -31020,6 +31344,10 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
 }
 
 // src/client/ui/layers-surface.js
+function SurfaceActions(props) {
+  const rows = import_react43.default.useSyncExternalStore(defaultExtensionRegistry.subscribeSurfaceActions, defaultExtensionRegistry.getSurfaceActions, defaultExtensionRegistry.getSurfaceActions);
+  return rows?.map((row2) => h33(row2.component, { ...props, key: row2.id })) ?? null;
+}
 var h33 = import_react43.default.createElement;
 var OVERLAY_KIND_LABEL = { wms: "WMS", xyz: "XYZ", arcgis: "ArcGIS" };
 var SWITCH_PENDING_MS = 8e3;
@@ -31064,7 +31392,17 @@ function choiceRow(key, label, active, onClick, busy = false) {
     busy ? h33("span", { className: "mv-btn-dot is-busy", "aria-hidden": true }) : null
   );
 }
+function surfaceLists(config, importedOverlays) {
+  const overlays = Array.isArray(config?.rasterOverlays) ? config.rasterOverlays : [];
+  const imports = Array.isArray(importedOverlays) ? importedOverlays : [];
+  const imagerySources = Array.isArray(config?.imagery) ? config.imagery : [];
+  const terrainSources2 = Array.isArray(config?.terrain) ? config.terrain : [];
+  return { overlays, imports, imagerySources, terrainSources: terrainSources2 };
+}
 function LayersSurface({
+  surfaceId,
+  sessionId,
+  docked,
   t: t2,
   config,
   settings,
@@ -31106,10 +31444,7 @@ function LayersSurface({
   const [openRaster, toggleRaster] = useGroupOpen("raster");
   const [openImagery, toggleImagery] = useGroupOpen("imagery", false);
   const [openTerrain, toggleTerrain] = useGroupOpen("terrain");
-  const overlays = Array.isArray(config?.rasterOverlays) ? config.rasterOverlays : [];
-  const imports = Array.isArray(importedOverlays) ? importedOverlays : [];
-  const imagerySources = Array.isArray(config?.imagery) ? config.imagery : [];
-  const terrainSources2 = Array.isArray(config?.terrain) ? config.terrain : [];
+  const { overlays, imports, imagerySources, terrainSources: terrainSources2 } = surfaceLists(config, importedOverlays);
   const activeImagerySource = settings?.imagery != null ? imagerySources.find((source) => source.id === settings.imagery) ?? null : null;
   const imagerySummary = settings?.imagery == null ? t2("layers.imageryNone") : activeImagerySource?.name ?? String(settings.imagery);
   const activeTerrainSource = terrainActive == null ? null : terrainSources2.find((source) => source.id === terrainActive) ?? null;
@@ -31476,6 +31811,7 @@ function LayersSurface({
       frameIndex: rasterFrames?.[activeImagerySource.id] ?? 0,
       onSelectFrame: onSelectRasterFrame
     }) : null,
+    h33(SurfaceActions, { surfaceId, sessionId, docked, t: t2 }),
     h33(
       LayerGroup,
       {
@@ -31525,6 +31861,9 @@ var h34 = import_react44.default.createElement;
 var nextTabsId = 0;
 var TAB_KEY = "layers.tab.surface";
 function LayersPanel({
+  surfaceId,
+  sessionId,
+  docked,
   t: t2,
   config,
   settings,
@@ -31733,6 +32072,9 @@ function LayersPanel({
         onClearAnnotations,
         onClearMeasurements
       }) : h34(LayersSurface, {
+        surfaceId,
+        sessionId,
+        docked,
         t: t2,
         config,
         settings,
@@ -39556,7 +39898,7 @@ function RightStack({
   if (showLayers) {
     panels.push({
       id: "layers",
-      node: h50(LayersPanel, { key: "layers", t: t2, ...layersPanel ?? {}, embedded: true })
+      node: h50(LayersPanel, { key: "layers", t: t2, surfaceId, sessionId, docked, ...layersPanel ?? {}, embedded: true })
     });
   }
   if (showTools || activeToolId) {
@@ -41536,6 +41878,7 @@ function createSwipeSession({ getCesium, getViewer, getLayers, getOverlayLayers 
   function startSplit(layerId, { ratio = 0.5, side = "left" } = {}) {
     const Cesium = getCesium?.();
     const viewer = getViewer?.();
+    if (hasRasterSplit(viewer)) return { ok: false, reason: "comparison_in_use" };
     const layers2 = getLayers?.() ?? [];
     const layer = layers2.find((item) => item.id === layerId);
     if (!viewer?.scene || !layer || layer.visible === false || !layer.tileset) {
@@ -41553,6 +41896,7 @@ function createSwipeSession({ getCesium, getViewer, getLayers, getOverlayLayers 
   function startPair(leftLayerId, rightLayerId, { ratio = 0.5 } = {}) {
     const Cesium = getCesium?.();
     const viewer = getViewer?.();
+    if (hasRasterSplit(viewer)) return { ok: false, reason: "comparison_in_use" };
     const layers2 = getLayers?.() ?? [];
     const leftLayer = layers2.find((item) => item.id === leftLayerId);
     const rightLayer = layers2.find((item) => item.id === rightLayerId);
@@ -41607,6 +41951,7 @@ function createSwipeSession({ getCesium, getViewer, getLayers, getOverlayLayers 
   function startRaster(overlayId, { ratio = 0.5 } = {}) {
     const Cesium = getCesium?.();
     const viewer = getViewer?.();
+    if (hasRasterSplit(viewer)) return { ok: false, reason: "comparison_in_use" };
     const overlayLayers = getOverlayLayers?.();
     const list = overlayLayers?.list?.() ?? [];
     const meta = list.find((item) => item.id === overlayId);
@@ -45779,6 +46124,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     viewerRef,
     cesiumRef,
     layersRef,
+    isComparing: () => !!swipe.state,
     getSelection: peekLiveSelection,
     flyToLayer,
     flyToView: (view) => flyToBookmark(viewerRef.current, cesiumRef.current, view),
@@ -45787,6 +46133,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     subscribeViewerReady: (callback) => onViewerReady(viewerRef, callback)
   });
   const commandBridge = createCommandBridge({
+    runExtension: (args, context) => runSurfaceAction(surfaceId, args, context),
     getPointEvidence: selectionController.getPointEvidence,
     updateNote: annotations.updateNote,
     getSession: () => sessionRef.current,
@@ -45827,7 +46174,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     buildSceneReport,
     setRasterFrame: rasterFrameController.commandFrame
   });
-  const runCommand = (action, args = {}, session = null) => commandBridge.runCommand(action, args, session);
+  const runCommand = (action, args = {}, session = null, signal) => commandBridge.runCommand(action, args, session, signal);
   commandRef.current = runCommand;
   import_react73.default.useEffect(() => {
     if (!sessionId || !meta?.bridgeUrl) return void 0;
@@ -45858,6 +46205,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       setBridgeOn(true);
     };
     const cancelledIds = /* @__PURE__ */ new Set();
+    let disconnected = false;
     let activeCancel = null;
     const onCancel = (event) => {
       try {
@@ -45876,19 +46224,24 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         return;
       }
       if (!payload?.id) return;
-      const commandBudgets = { capture: 4e4, report: 45e3, load: 4e4, extract: 24e4 };
+      const commandBudgets = { capture: 4e4, report: 45e3, load: 4e4, extract: 24e4, extension_command: 45e3 };
       commandChainRef.current = commandChainRef.current.then(async () => {
-        if (cancelledIds.has(payload.id)) return;
         let watchdog = null;
         try {
+          if (disconnected || cancelledIds.has(payload.id)) return;
           if (payload.action !== "authorize") await waitForPanelReady();
-          if (cancelledIds.has(payload.id)) return;
+          if (disconnected || cancelledIds.has(payload.id)) return;
           const budgetMs = commandBudgets[payload.action] ?? 15e3;
-          const command = commandRef.current(payload.action, payload.args ?? {}, bridgeSession);
+          const controller = new AbortController();
+          const command = commandRef.current(payload.action, payload.args ?? {}, bridgeSession, controller.signal);
           const budget = new Promise((_, reject) => {
-            activeCancel = { id: payload.id, reject };
+            const cancel = (error2) => {
+              controller.abort(error2);
+              reject(error2);
+            };
+            activeCancel = { id: payload.id, reject: cancel };
             watchdog = setTimeout(
-              () => reject(new Error(t2("agent.commandTimeout", { seconds: Math.round(budgetMs / 1e3) }))),
+              () => cancel(new Error(t2("agent.commandTimeout", { seconds: Math.round(budgetMs / 1e3) }))),
               budgetMs
             );
           });
@@ -45897,6 +46250,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         } catch (error2) {
           if (!cancelledIds.has(payload.id)) await ack({ session: bridgeSession, id: payload.id, ok: false, error: message(error2) });
         } finally {
+          cancelledIds.delete(payload.id);
           activeCancel = null;
           if (watchdog !== null) clearTimeout(watchdog);
         }
@@ -45927,6 +46281,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     source.addEventListener("error", onError);
     setBridgeOn(false);
     return () => {
+      disconnected = true;
+      activeCancel?.reject(new Error("surface_closed"));
       if (retryTimer !== null) clearTimeout(retryTimer);
       source.removeEventListener("hello", onHello);
       source.removeEventListener("command", onCommand);

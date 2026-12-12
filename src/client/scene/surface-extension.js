@@ -94,6 +94,7 @@ export function buildSurfaceDeps(handles = {}) {
   return {
     sessionId,
     docked,
+    rasterContext: () => ({ viewer: getViewer(), Cesium: getCesium(), comparing: handles.isComparing?.() }),
     readPose: (anchor) => readCameraPose(getCesium(), getViewer(), anchor),
     applyPose: (anchor, pose) => applyCameraPose(getCesium(), getViewer(), anchor, pose),
     getSelection: () => getSelection() ?? null,

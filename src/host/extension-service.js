@@ -13,7 +13,7 @@ import { LOAD_TIMEOUT_MS, SCENE_TIMEOUT_MS } from './constants.js'
 /** Actions an extension may proxy; everything else (e.g. `authorize`) is private. */
 export const ALLOWED_ACTIONS = new Set([
   'status', 'list', 'load', 'remove', 'visible',
-  'fly', 'reset', 'pick', 'inspect', 'draw', 'get_selection',
+  'fly', 'reset', 'pick', 'inspect', 'draw', 'get_selection', 'extension_command',
 ])
 
 /** Default deadline of a selection read when the caller passes none. */

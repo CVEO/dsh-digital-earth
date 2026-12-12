@@ -106,7 +106,7 @@ export function createSceneReport(deps) {
         let capture = null
         if (args.include_capture !== false) {
           try {
-            const saved = await captureScene({}, sessionRef.current)
+            const saved = await captureScene({ report: true }, sessionRef.current)
             capture = {
               path: typeof saved.path === 'string' ? saved.path : '',
               width: saved.width,

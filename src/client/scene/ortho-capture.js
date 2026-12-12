@@ -1,3 +1,4 @@
+import { requireRasterOutput } from './raster-usage.js'
 /**
  * scene/ortho-capture.js — nadir screenshot source for 2D instance extraction.
  *
@@ -530,6 +531,7 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
     try {
       if (wasVisible) entities.show = false
       viewer.render()
+      requireRasterOutput(viewer, 'analysis')
       context.drawImage(canvas, 0, 0)
     } finally {
       if (wasVisible) entities.show = true

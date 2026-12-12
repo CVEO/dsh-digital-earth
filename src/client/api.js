@@ -186,6 +186,14 @@ import { cloneDefaults } from '../shared/map-sources.js'
 
     async function createImageryProvider(Cesium, source) {
       const options = {}
+      if (source.type === 'wmts') {
+        const { layer, style = 'default', format = 'image/jpeg', tileMatrixSetID, tileMatrixLabels, maximumLevel } = source
+        const tilingScheme = source.tilingScheme === 'geographic' ? new Cesium.GeographicTilingScheme() : undefined
+        return new Cesium.WebMapTileServiceImageryProvider({
+          url: await sourceResource(Cesium, source, source.url), layer, style, format,
+          tileMatrixSetID, tileMatrixLabels, maximumLevel, tilingScheme,
+        })
+      }
       if (source.type === 'offline') {
         const meta = await loadMeta()
         return Cesium.TileMapServiceImageryProvider.fromUrl(meta.cesiumBase + 'Assets/Textures/NaturalEarthII/', { maximumLevel: 2, credit: 'Natural Earth' })

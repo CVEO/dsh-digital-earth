@@ -477,7 +477,7 @@ test('P2 buildSceneReport 选择 html/markdown，include_capture 控制 captureS
   assert.ok(buildReportSource.includes("args.title.trim() !== '' ? args.title.trim().slice(0, 120) : L.title"))
   // 截图是可选的：include_capture === false 时不做 captureScene。
   assert.ok(buildReportSource.includes('if (args.include_capture !== false) {'))
-  assert.ok(buildReportSource.includes('const saved = await captureScene({}, sessionRef.current)'))
+  assert.ok(buildReportSource.includes('const saved = await captureScene({ report: true }, sessionRef.current)'))
   // html 报告把截图读成 blob 再 base64 内嵌，离线也能看。
   assert.ok(buildReportSource.includes("mime: 'image/jpeg'"))
   assert.ok(buildReportSource.includes("fetch(saved.url, { credentials: 'same-origin' })"))

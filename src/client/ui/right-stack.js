@@ -164,7 +164,7 @@ export function RightStack({
   if (showLayers) {
     panels.push({
       id: 'layers',
-      node: h(LayersPanel, { key: 'layers', t, ...(layersPanel ?? {}), embedded: true }),
+      node: h(LayersPanel, { key: 'layers', t, surfaceId, sessionId, docked, ...(layersPanel ?? {}), embedded: true }),
     })
   }
   if (showTools || activeToolId) {

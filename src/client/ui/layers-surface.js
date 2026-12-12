@@ -14,6 +14,12 @@
  * (ui/add-layer-dialog.js), so the list never jumps while a form is open.
  */
 import React from 'react'
+import { defaultExtensionRegistry as registry } from '../scene/extension-registry.js'
+
+function SurfaceActions(props) {
+  const rows = React.useSyncExternalStore(registry.subscribeSurfaceActions, registry.getSurfaceActions, registry.getSurfaceActions)
+  return rows?.map(row => h(row.component, { ...props, key: row.id })) ?? null
+}
 
 import { hasRasterTimeline } from '../scene/raster-time.js'
 import { VECTOR_COLORS } from '../scene/vector-style.js'
@@ -80,7 +86,16 @@ function choiceRow(key, label, active, onClick, busy = false) {
   )
 }
 
+function surfaceLists(config, importedOverlays) {
+  const overlays = Array.isArray(config?.rasterOverlays) ? config.rasterOverlays : []
+  const imports = Array.isArray(importedOverlays) ? importedOverlays : []
+  const imagerySources = Array.isArray(config?.imagery) ? config.imagery : []
+  const terrainSources = Array.isArray(config?.terrain) ? config.terrain : []
+  return { overlays, imports, imagerySources, terrainSources }
+}
+
 export function LayersSurface({
+  surfaceId, sessionId, docked,
   t,
   config,
   settings,
@@ -120,10 +135,7 @@ export function LayersSurface({
   const [openRaster, toggleRaster] = useGroupOpen('raster')
   const [openImagery, toggleImagery] = useGroupOpen('imagery', false)
   const [openTerrain, toggleTerrain] = useGroupOpen('terrain')
-  const overlays = Array.isArray(config?.rasterOverlays) ? config.rasterOverlays : []
-  const imports = Array.isArray(importedOverlays) ? importedOverlays : []
-  const imagerySources = Array.isArray(config?.imagery) ? config.imagery : []
-  const terrainSources = Array.isArray(config?.terrain) ? config.terrain : []
+  const { overlays, imports, imagerySources, terrainSources } = surfaceLists(config, importedOverlays)
   const activeImagerySource =
     settings?.imagery != null ? imagerySources.find((source) => source.id === settings.imagery) ?? null : null
   const imagerySummary =
@@ -539,6 +551,7 @@ export function LayersSurface({
           onSelectFrame: onSelectRasterFrame,
         })
       : null,
+    h(SurfaceActions, { surfaceId, sessionId, docked, t }),
     h(
       LayerGroup,
       {

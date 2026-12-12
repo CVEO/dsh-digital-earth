@@ -202,7 +202,7 @@ export function createBridge(allowedDirs, options = {}) {
     // Only the newest attachment executes: an older tab that still has the
     // panel open must stay idle instead of running the command a second time.
     const newest = [...connections].pop()
-    abortListener = () => {
+    const sendCancel = () => {
       if (newest) {
         try {
           writeFrame(newest, `event: cancel\ndata: ${JSON.stringify({ id, action })}\n\n`)
@@ -210,12 +210,18 @@ export function createBridge(allowedDirs, options = {}) {
           /* ignore closed socket on cancel */
         }
       }
+    }
+    abortListener = () => {
+      sendCancel()
       job.finish(bridgeFailure('cancelled', `The "${action}" command was cancelled.`))
     }
     signal?.addEventListener?.('abort', abortListener, { once: true })
     pending.set(id, job)
     const timerMessage = timeoutMessage(action, timeoutMs) + (connections.size > 1 ? MULTI_TAB_HINT : '')
-    job.timer = setTimeout(() => job.finish(bridgeFailure('timeout', timerMessage)), timeoutMs)
+    job.timer = setTimeout(() => {
+      if (action === 'extension_command') sendCancel()
+      job.finish(bridgeFailure('timeout', timerMessage))
+    }, timeoutMs)
     job.timer.unref?.()
     const frame = `event: command\ndata: ${JSON.stringify({ id, action, args })}\n\n`
     if (!newest || !writeFrame(newest, frame)) job.finish(bridgeFailure('closed', PANEL_CLOSED_MESSAGE))

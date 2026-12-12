@@ -1,3 +1,4 @@
+import { requireRasterOutput } from './raster-usage.js'
 import { paintFrameCredits } from './capture-credits.js'
 /**
  * scene/capture.js — scene snapshots (canvas → data URL) for screenshots and the
@@ -145,6 +146,9 @@ export function createCaptureService({ getViewer, getRoot, getSettings, getMeta,
         target.width = targetWidth
         target.height = targetHeight
         const context = target.getContext('2d')
+        requireRasterOutput(viewer, 'capture')
+        if (options.forAgent) requireRasterOutput(viewer, 'analysis')
+        if (options.report) requireRasterOutput(viewer, 'report')
         context.drawImage(canvas, 0, 0, targetWidth, targetHeight)
         if (attempt === 0 && isBlankCanvasFrame(context, targetWidth, targetHeight)) {
           throw new Error(
@@ -191,7 +195,7 @@ export function createCaptureService({ getViewer, getRoot, getSettings, getMeta,
     const meta = getMeta()
     if (!meta?.captureUrl) throw new Error(t('agent.notReady'))
     const captureSession = session ?? getSession() ?? ''
-    const shot = await renderSnapshot(options, captureSession)
+    const shot = await renderSnapshot({ ...options, forAgent: true }, captureSession)
     const metadata = captureMetadata({
       viewer: getViewer(),
       Cesium: typeof getCesium === 'function' ? getCesium() : null,

@@ -441,7 +441,7 @@ test('earth_scene 契约：13 个 action（含 report/frame），模型面不出
 
 test('client analyze 桥分支：先于就绪守卫，失败强制带 next:，clear 返回被清类型', () => {
   // runCommand 内才有一处“未就绪”守卫；文件里还有别的同名守卫，必须定位到本函数。
-  const runCommandStart = client.indexOf('async function runCommand(action, args = {}, session = null) {')
+  const runCommandStart = client.indexOf('async function runCommand(action,')
   assert.ok(runCommandStart > 0, '找不到 runCommand 派发器')
   const analyzeIndex = client.indexOf("if (action === 'analyze') {", runCommandStart)
   const readyGuard = client.indexOf(

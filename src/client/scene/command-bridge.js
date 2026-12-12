@@ -54,7 +54,7 @@ export function createCommandBridge(deps) {
   // same overlay and the same viewport capture.
   let agentExtractActive = false
 
-      async function runCommand(action, args = {}, session = null) {
+      async function runCommand(action, args = {}, session = null, signal) {
         const Cesium = cesiumRef.current
         const viewer = viewerRef.current
         const config = sourcesRef.current ?? { imagery: [], terrain: [], settings: {} }
@@ -67,10 +67,10 @@ export function createCommandBridge(deps) {
           return layer
         }
 
-        // Internal bridge action (not part of the earth_scene tool schema): the Host
+        if (action === 'extension_command') return deps.runExtension(args, { signal, sessionId: session })
+        // The Host
         // resolved a local path but the whitelist rejected it, so ask the user in
-        // the panel. Allow only after /scan registered the folder; the Host then
-        // re-validates and sends the real `load` with the resolved target path.
+        // the panel, then revalidate the path before loading.
         if (action === 'authorize') {
           const request = normalizeAccessRequest(args)
           if (!request.directory) throw new Error(`access_denied: ${t('access.badPath')}`)

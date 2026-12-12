@@ -111,6 +111,7 @@ test('apply() 注册 digitalEarth：version、成员、冻结与 disposer 注销
 test('ALLOWED_ACTIONS 与规范白名单完全一致', () => {
   assert.deepEqual([...ALLOWED_ACTIONS].sort(), [
     'draw',
+    'extension_command',
     'fly',
     'get_selection',
     'inspect',

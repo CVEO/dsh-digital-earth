@@ -105,6 +105,7 @@ import { createAnnotationTool } from '../scene/annotation-tool.js'
 import { createParseOverlaySync } from '../scene/parse-overlay.js'
 import { createAnnotationEditor } from '../scene/annotation-editor.js'
 import { createVectorExport } from '../scene/vector-export-service.js'
+import { runSurfaceAction } from '../scene/extension-registry.js'
 import { createNetwork } from '../scene/network.js'
 import { createProfileEdit } from '../scene/profile-edit.js'
 const h = React.createElement
@@ -1612,7 +1613,7 @@ const TOOL_WINDOW_OF_MODE = {
       const peekLiveSelection = () => peekSelection(viewerRef.current)
       const surfaceId = useViewerSurfaceExtension({
         sessionId, docked,
-        viewerRef, cesiumRef, layersRef,
+        viewerRef, cesiumRef, layersRef, isComparing: () => !!swipe.state,
         getSelection: peekLiveSelection,
         flyToLayer, flyToView: (view) => flyToBookmark(viewerRef.current, cesiumRef.current, view),
         setLayerVisible, loadTileset,
@@ -1624,6 +1625,7 @@ const TOOL_WINDOW_OF_MODE = {
        * makes sense) the panel UI. Every failure throws a model-readable error.
        */
       const commandBridge = createCommandBridge({
+        runExtension: (args, context) => runSurfaceAction(surfaceId, args, context),
         getPointEvidence: selectionController.getPointEvidence,
         updateNote: annotations.updateNote,
         getSession: () => sessionRef.current,
@@ -1664,7 +1666,7 @@ const TOOL_WINDOW_OF_MODE = {
         buildSceneReport,
         setRasterFrame: rasterFrameController.commandFrame,
       })
-      const runCommand = (action, args = {}, session = null) => commandBridge.runCommand(action, args, session)
+      const runCommand = (action, args = {}, session = null, signal) => commandBridge.runCommand(action, args, session, signal)
       commandRef.current = runCommand
 
       // The bridge connects only inside a Session (the right sidebar tab), never in
@@ -1704,6 +1706,7 @@ const TOOL_WINDOW_OF_MODE = {
           setBridgeOn(true)
         }
         const cancelledIds = new Set()
+        let disconnected = false
         let activeCancel = null
         const onCancel = (event) => {
           try {
@@ -1718,20 +1721,25 @@ const TOOL_WINDOW_OF_MODE = {
           try { payload = JSON.parse(event.data) } catch { return }
           if (!payload?.id) return
           // Per-command watchdogs: a command that never settles must not wedge later commands.
-          const commandBudgets = { capture: 40000, report: 45000, load: 40000, extract: 240000 }
+          const commandBudgets = { capture: 40000, report: 45000, load: 40000, extract: 240000, extension_command: 45000 }
           commandChainRef.current = commandChainRef.current
             .then(async () => {
-              if (cancelledIds.has(payload.id)) return
               let watchdog = null
               try {
+                if (disconnected || cancelledIds.has(payload.id)) return
                 if (payload.action !== 'authorize') await waitForPanelReady()
-                if (cancelledIds.has(payload.id)) return
+                if (disconnected || cancelledIds.has(payload.id)) return
                 const budgetMs = commandBudgets[payload.action] ?? 15000
-                const command = commandRef.current(payload.action, payload.args ?? {}, bridgeSession)
+                const controller = new AbortController()
+                const command = commandRef.current(payload.action, payload.args ?? {}, bridgeSession, controller.signal)
                 const budget = new Promise((_, reject) => {
-                  activeCancel = { id: payload.id, reject }
+                  const cancel = error => {
+                    controller.abort(error)
+                    reject(error)
+                  }
+                  activeCancel = { id: payload.id, reject: cancel }
                   watchdog = setTimeout(
-                    () => reject(new Error(t('agent.commandTimeout', { seconds: Math.round(budgetMs / 1000) }))),
+                    () => cancel(new Error(t('agent.commandTimeout', { seconds: Math.round(budgetMs / 1000) }))),
                     budgetMs,
                   )
                 })
@@ -1740,6 +1748,7 @@ const TOOL_WINDOW_OF_MODE = {
               } catch (error) {
                 if (!cancelledIds.has(payload.id)) await ack({ session: bridgeSession, id: payload.id, ok: false, error: message(error) })
               } finally {
+                cancelledIds.delete(payload.id)
                 activeCancel = null
                 if (watchdog !== null) clearTimeout(watchdog)
               }
@@ -1776,6 +1785,8 @@ const TOOL_WINDOW_OF_MODE = {
         source.addEventListener('error', onError)
         setBridgeOn(false)
         return () => {
+          disconnected = true
+          activeCancel?.reject(new Error('surface_closed'))
           if (retryTimer !== null) clearTimeout(retryTimer)
           source.removeEventListener('hello', onHello)
           source.removeEventListener('command', onCommand)

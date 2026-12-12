@@ -16,6 +16,8 @@
  * that token. An already-cancelled subscription is discarded, never revived.
  */
 import React from 'react'
+import { imageryProvider } from '../api.js'
+import { createRasterSession } from './raster-session.js'
 import { defaultExtensionRegistry } from './extension-registry.js'
 import { openEarthPanel } from '../ui/tool-row.js'
 
@@ -97,6 +99,10 @@ const posesEqual = (current, applied) => {
     }
   }
   return true
+}
+
+const openPanel = () => {
+  try { openEarthPanel() } catch { /* no mounted sidebar/layout service */ }
 }
 
 export function createExtensionBridge(options = {}) {
@@ -496,6 +502,7 @@ export function createExtensionBridge(options = {}) {
       if (disposed) return
       disposed = true
       record.disposed = true
+      for (const session of record.rasters ?? []) session.dispose()
       // Unhook first: the pending drops below must not claim the subscriptions
       // parked for a future registration of this token.
       if (surfaces.get(surfaceId) === record) surfaces.delete(surfaceId)
@@ -510,12 +517,10 @@ export function createExtensionBridge(options = {}) {
     }
   }
 
-  const openPanel = () => {
-    try { openEarthPanel() } catch { /* no mounted sidebar/layout service */ }
-  }
-
   return {
-    version: '1.0',
+    version: '1.1',
+    registerSurfaceAction: (entry) => registry.registerSurfaceAction(entry),
+    openRasterSession: token => createRasterSession(resolveSurface(token), imageryProvider),
     registerOverlay: (entry) => registry.registerOverlay(entry),
     registerToolsSection: (entry) => registry.registerToolsSection(entry),
     registerSurface,
@@ -538,7 +543,9 @@ export const defaultExtensionBridge = createExtensionBridge()
 
 /** Public service object: no `reset` / `registerSurface` — those are internal. */
 export const digitalEarthClientApi = Object.freeze({
-  version: '1.0',
+  version: '1.1',
+  registerSurfaceAction: defaultExtensionBridge.registerSurfaceAction,
+  openRasterSession: defaultExtensionBridge.openRasterSession,
   registerOverlay: defaultExtensionBridge.registerOverlay,
   registerToolsSection: defaultExtensionBridge.registerToolsSection,
   getCameraPose: defaultExtensionBridge.getCameraPose,
@@ -570,6 +577,7 @@ export function useSurfaceExtensionBinding(deps = {}) {
       surfaceId: surfaceIdRef.current,
       sessionId,
       docked: current().docked === true,
+      rasterContext: () => current().rasterContext?.(),
       readPose: (anchorWgs84) => current().readPose?.(anchorWgs84) ?? null,
       applyPose: (anchorWgs84, pose) => current().applyPose?.(anchorWgs84, pose),
       getSelection: () => current().getSelection?.() ?? null,
