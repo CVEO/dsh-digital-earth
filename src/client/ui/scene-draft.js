@@ -71,7 +71,7 @@ export function SceneDraft({ draft, policyUrl, t, onClose, onSent }) {
         checkImageSharing: () => imageSharingAllowed(policyUrl) })
       onSent()
     } catch (error) {
-      if (error.message === 'parse.sharingDisabled') {
+      if (error.message === 'share.imageDisabled') {
         setAllowed(false)
         setIncludeImage(false)
         return
@@ -93,7 +93,7 @@ export function SceneDraft({ draft, policyUrl, t, onClose, onSent }) {
           !rows.some(row => row.id === target) && target && target !== '__new__' && h('option', { value: target }, t('draft.current')),
           rows.map(row => h('option', { key: row.id, value: row.id }, row.displayTitle || row.id)),
           sessions?.create && h('option', { value: '__new__' }, t('draft.new')))),
-    allowed === false && h('p', { className: 'mv-note' }, t('parse.sharingDisabled')),
+    allowed === false && h('p', { className: 'mv-note' }, t('share.imageDisabled')),
     draft.image ? h(React.Fragment, null,
       h('label', { className: 'mv-note' }, h('input', { type: 'checkbox', checked: includeImage, disabled: busy || !allowed, onChange: e => setIncludeImage(e.target.checked) }), ' ', t('draft.image')),
       includeImage && h('img', { alt: t('draft.image'), src: draft.image, style: { display: 'block', width: '100%', maxHeight: '28dvh', objectFit: 'contain' } }))

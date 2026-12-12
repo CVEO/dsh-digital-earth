@@ -11,7 +11,7 @@ export async function sendSceneDraft({ sessions, target, draft, question, includ
 
   async function submit(binding) {
     if (!binding?.session?.prompt) throw new Error('draft.unsupported')
-    if (includeImage && !await checkImageSharing?.()) throw new Error('parse.sharingDisabled')
+    if (includeImage && !await checkImageSharing?.()) throw new Error('share.imageDisabled')
     const result = await binding.session.prompt(content, 'queue', undefined, requestId)
     if (!result?.ok || result.value?.accepted !== true) throw new Error('draft.rejected')
   }

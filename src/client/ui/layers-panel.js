@@ -31,7 +31,7 @@ const TAB_KEY = 'layers.tab.surface'
 export { normalizeOverlayDraft }
 
 export function LayersPanel({
-  surfaceId, sessionId, docked,
+  surfaceId, sessionId, docked, openTool,
   t,
   config,
   settings,
@@ -248,7 +248,7 @@ export function LayersPanel({
             onClearMeasurements,
           })
         : h(LayersSurface, {
-            surfaceId, sessionId, docked,
+            surfaceId, sessionId, docked, openTool,
             t,
             config,
             settings,

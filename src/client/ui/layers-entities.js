@@ -249,7 +249,7 @@ export function LayersEntities({
                     ? h(
                         'span',
                         { className: 'mv-overlay-feature-meta' },
-                        `≈${Math.round(feat.heightM)}m${feat.estFloors != null ? `/${t('parse.floors', { n: feat.estFloors })}` : ''}`,
+                        `≈${Math.round(feat.heightM)}m${feat.estFloors != null ? `/${t('annotation.floorCount', { n: feat.estFloors })}` : ''}`,
                       )
                     : null,
                   h('span', { className: 'mv-overlay-feature-tag' }, feat.geometryType),

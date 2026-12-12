@@ -29,7 +29,7 @@ test('disabled image sharing still admits a text-only chat prompt', async () => 
   const posted = []
   const sessions = { binding: () => ({ session: { prompt(content) { posted.push(content); return {ok:true,value:{accepted:true}} } } }) }
   const opts = {sessions, target:'a', draft, checkImageSharing:async () => false}
-  await assert.rejects(sendSceneDraft({...opts,includeImage:true}), /sharingDisabled/)
+  await assert.rejects(sendSceneDraft({...opts,includeImage:true}), /imageDisabled/)
   assert.equal(posted.length,0)
   await sendSceneDraft({...opts,includeImage:false})
   assert.deepEqual(posted,[[{type:'text',text:'Scene A'}]])

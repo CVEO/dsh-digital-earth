@@ -6,6 +6,7 @@
  * and export GeoJSON. Scene work lives in scene/selection-tools.js.
  */
 import React from 'react'
+import { ContextActions } from './tool-extensions.js'
 
 import { formatArea, formatDistance, formatHeight } from '../format.js'
 import { mergeDrawGeoJSON, resolveOverlayRows } from '../scene/agent-overlays.js'
@@ -31,7 +32,7 @@ function summaryText(t, selection) {
   return `${t('selection.area')}: ${area}; ${t('selection.perimeter')}: ${perimeter}; ${t('selection.vertices')}: ${verts}`
 }
 
-export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, onParseSelection }) {
+export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, surfaceId, sessionId, openTool }) {
   const [selection, setSelection] = React.useState(null)
   const [activeMode, setActiveMode] = React.useState(null)
   const toolRef = React.useRef(null)
@@ -275,9 +276,7 @@ export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis,
               : h(
                   'div',
                   { className: 'mv-selection-actions' },
-                  typeof onParseSelection === 'function'
-                    ? h('button', { type: 'button', className: 'mv-cta', title: t('selection.parseAoiHint'), onClick: () => onParseSelection(selection) }, t('selection.parseAoi'))
-                    : null,
+                  h(ContextActions, { location: 'selection', surfaceId, sessionId, selection, openTool, t }),
                   h('button', { type: 'button', className: 'mv-cta', title: t('selection.floodBounds'), onClick: () => void flood() }, t('selection.flood')),
                   h('button', { type: 'button', className: 'mv-cta', onClick: exportGeoJSON }, t('selection.export')),
                 ),

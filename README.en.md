@@ -21,7 +21,7 @@ Built by the CVEO Research Group, Wuhan University — a 3D component for 3D cit
 
 After opening Digital Earth in DSH, the 3D scene panel appears beside the conversation. Load local or online 3D Tiles / 3DGS data, then browse, measure and run spatial analysis while continuing the conversation; the Agent can also read and write the scene, add annotations, capture images and export reports.
 
-The 3D engine and UI assets ship with the plugin, so no additional GIS server is required; local layers need not be uploaded, while online imagery and terrain use the selected sources. When you run AI extraction, the current orthophoto is sent to the configured model.
+The 3D engine and UI assets ship with the plugin, so no additional GIS server is required; local layers need not be uploaded, while online imagery and terrain use the selected sources.
 
 ## Quick start
 
@@ -65,7 +65,6 @@ No tool names or coordinates are required. After loading the sample data, say an
 | "Generate a Markdown report of the current scene." | Collects layers, camera, measurements, analyses and captures | A report path with a ready-to-share Markdown / HTML file |
 | Click a building or the ground. | Default identification reads the hit layer, coordinates, surface/geometric height and attributes | An identify card and object attributes; "Select around this point" creates a 15 m approximate AOI |
 | Tools → Rectangle selection → drag → ask "What buildings and vegetation are in this area?" | Saves the selection image and coordinates, then sends them to the current conversation | A chat answer; the selection can be measured, exported or used for flood analysis |
-| Tools → AI extraction → Start extraction | Takes a nadir view, then runs tiled instance segmentation and returns 2D GeoJSON | Requires a DSH vision model that accepts images; dense building areas need manual review |
 
 > For a README screenshot, start with the first row: the elevation-ramp effect is visually obvious and shows both chat and the plugin at work.
 
@@ -75,7 +74,7 @@ No tool names or coordinates are required. After loading the sample data, say an
 - **Measurement and identification**: distance, area and height, plus drag-box ground selection that reports area/perimeter/boundary height and exports GeoJSON; the coordinate HUD samples at 5–6 Hz and the identify card reports surface height and an estimated geometric height.
 - **Spatial analysis**: 3D profile, flood, sunlight, clip and skyline — one active analysis at a time, drawn in the scene with the height source (3D Tiles surface or terrain) stated in the result.
 - **Deliverables**: Clean snapshots (Manual and Agent snapshots keep only the 3D view by default), HTML / Markdown scene reports, evidence packs and per-session scene restore; the snapshot folder keeps the last 50 files, suitable for reports, presentations and archives. Snapshots are canvas-only bitmaps by contract (v1.6.2): DOM overlays and toolbars never enter the image. They also report camera longitude/latitude, height, heading, pitch, time and visible layers, and write a JSON sidecar next to the image.
-- **Agent integration**: Seven built-in tools (`earth_scene`, `earth_capture`, `earth_draw`, `earth_measure`, `earth_analyze`, `earth_shader`, `earth_extract`) let the conversation read and write the scene; visual effects are white-listed presets (no custom GLSL), applied per layer with an original-look comparison.
+- **Agent integration**: Six built-in tools (`earth_scene`, `earth_capture`, `earth_draw`, `earth_measure`, `earth_analyze`, `earth_shader`) let the conversation read and write the scene; visual effects are white-listed presets (no custom GLSL), applied per layer with an original-look comparison.
 - **Data access**: recursive local folder scan, an absolute local path and `http(s)` URLs; a local path is authorised once and never read outside the granted folders. Vector data can be imported as GeoJSON or Shapefile (`.shp`, optionally with its `.dbf` table; up to 500 features / 20k coordinates), or dropped straight onto the globe, sharing the Agent overlay rendering and clear path.
 
 ## Interface and interaction
@@ -153,16 +152,15 @@ Place search is provided by third-party map and geocoding services. Service avai
 
 Public sample data: <a href="https://3d.craig.fr/datasets/Clermont/3dtiles/tileset.json">Clermont-Ferrand 3D Tiles</a> (France, published by CRAIG, dataset centre about 45.7944°N, 3.1676°E) — paste the address into the panel to open it.
 
-## AI 2D instance segmentation
-Extraction settings let you turn off sending scene images to external models and DSH chats while keeping loopback model endpoints available. AI extraction locates the selected classes in a nadir image, then asks the vision model to trace individual objects in enlarged crops. A review sheet holds up to four crops. Suspected detection boxes can receive a second trace in a rotated view. The catalog covers buildings, water, vegetation, roads, vehicles, sports fields, farmland and other features, with support for custom classes.
+## Optional extension
 
-Under AI extraction settings, follow the current conversation, choose a DSH model, or enter an OpenAI-compatible API URL, model and optional key. Apply the selection to save it for this local plugin. Switch between general features and sports facilities or add custom classes. Multi-scale search adds overlapping detail windows within the same call limit. Localization can use joint IDs, class names, or a separate search per class. Identical requests can reuse a completed answer in the same session for 15 minutes. Disable reuse to rerun inference.
+For feature extraction, install a compatible @cveo/dsh-earth-ai extension in the same DSH profile. Open Tools → AI interpretation to select the area and classes, or start from a selection or identification card. The extension provides the earth_extract tool and model settings. Check the imagery permissions before sending views or crops to the selected model.
 
-Click a candidate class name to preview its outline. Adopted features use class colors and show their name on hover or selection. Export writes 2D WGS84 GeoJSON. Each workbench run allows up to 80 model calls and reports unfinished tasks. A completed task can still miss objects.
+Saved vector results remain available after removing the extension. Existing image sharing restrictions still apply. Remove the screenshot before sending a text-only question about a view.
 
 ## Agent tools
 
-Seven tools are registered by the Host; their names and parameters are a stable contract, and the panel and the conversation share the same operations:
+The Host registers six tools. The panel and the conversation share the same operations.
 
 | Tool | Purpose |
 | --- | --- |
@@ -172,7 +170,6 @@ Seven tools are registered by the Host; their names and parameters are a stable 
 | `earth_measure` | Measure geodesic distance, polygon area and height difference, with values and labels |
 | `earth_analyze` | Spatial analysis: `profile` (3D profile) / `flood` / `sunlight` / `clip` / `skyline` / `clear`; one height source (3D surface or terrain) per run |
 | `earth_shader` | Apply / reset / list white-listed visual-effect presets; 1–3 presets can be composed |
-| `earth_extract` | Nadir AI instance segmentation: given an extent/classes, returns 2D WGS84 GeoJSON and renders it on the globe; ground features only, no heights or 3D outputs |
 
 To pick points from a screenshot, pass the latest `earth_capture` ID as `capture_id` to `earth_scene(action="pick")`, with normalized `u/v` (0/0 at top left) or up to 16 `points`. A changed view returns `stale_capture`. Sampling uses the current surface in the validated view, so streamed terrain or 3D Tiles detail can change. `picked/type` describe object hits. `lon/lat/height` and `hit_source` separately describe WGS84 surface coordinates and their source.
 

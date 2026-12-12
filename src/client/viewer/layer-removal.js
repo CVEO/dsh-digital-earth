@@ -50,7 +50,7 @@ export function createLayerRemoval(deps) {
     const removed = removeLayer(id)
     if (!removed) return null
     removedLayerRef.current = { layer: removed, index }
-    showToast(t('toast.overlayRemoved'), { key: 'layer-removed', action: { label: t('parse.undo'), run: restoreRemovedLayer } })
+    showToast(t('toast.overlayRemoved'), { key: 'layer-removed', action: { label: t('common.undo'), run: restoreRemovedLayer } })
     return removed
   }
 

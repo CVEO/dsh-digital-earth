@@ -1,3 +1,4 @@
+import { imagePolicy } from './image-policy.js'
 /**
  * Host-side Cordis service `digitalEarth`: the public extension seam other
  * plugins use to drive an attached panel through the existing command bridge.
@@ -52,6 +53,6 @@ export function mountExtensionService(ctx, { bridge }) {
     return res?.selection ?? null
   }
 
-  const api = Object.freeze({ version: '1.0', isAttached, runCommand, getSelection })
+  const api = Object.freeze({ version: '1.0', externalTools: true, imagePolicy, isAttached, runCommand, getSelection })
   ctx.effect(() => ctx.provide('digitalEarth', api), 'digital-earth: host extension service')
 }

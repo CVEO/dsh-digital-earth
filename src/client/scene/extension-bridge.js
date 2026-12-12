@@ -16,10 +16,15 @@
  * that token. An already-cancelled subscription is discarded, never revived.
  */
 import React from 'react'
+import { registerTool, registerContextAction } from '../ui/tool-extensions.js'
+import { registerCommand, openMapWorkspace } from './map-workspace.js'
+import { GlyphIcon } from '../ui/icons.js'
+import { formatArea } from '../format.js'
+import { t, isChinese } from '../i18n.js'
 import { imageryProvider } from '../api.js'
 import { createRasterSession } from './raster-session.js'
 import { defaultExtensionRegistry } from './extension-registry.js'
-import { openEarthPanel } from '../ui/tool-row.js'
+import { EarthToolRow, openEarthPanel } from '../ui/tool-row.js'
 
 const noop = () => {}
 const defaultRaf = (callback) =>
@@ -519,6 +524,7 @@ export function createExtensionBridge(options = {}) {
 
   return {
     version: '1.1',
+    registerTool, registerContextAction, registerCommand, openMapWorkspace, GlyphIcon, formatArea, isChinese, t, EarthToolRow,
     registerSurfaceAction: (entry) => registry.registerSurfaceAction(entry),
     openRasterSession: token => createRasterSession(resolveSurface(token), imageryProvider),
     registerOverlay: (entry) => registry.registerOverlay(entry),
@@ -544,6 +550,15 @@ export const defaultExtensionBridge = createExtensionBridge()
 /** Public service object: no `reset` / `registerSurface` — those are internal. */
 export const digitalEarthClientApi = Object.freeze({
   version: '1.1',
+  registerTool: defaultExtensionBridge.registerTool,
+  registerContextAction: defaultExtensionBridge.registerContextAction,
+  registerCommand: defaultExtensionBridge.registerCommand,
+  openMapWorkspace: defaultExtensionBridge.openMapWorkspace,
+  GlyphIcon: defaultExtensionBridge.GlyphIcon,
+  formatArea: defaultExtensionBridge.formatArea,
+  isChinese: defaultExtensionBridge.isChinese,
+  t: defaultExtensionBridge.t,
+  EarthToolRow: defaultExtensionBridge.EarthToolRow,
   registerSurfaceAction: defaultExtensionBridge.registerSurfaceAction,
   openRasterSession: defaultExtensionBridge.openRasterSession,
   registerOverlay: defaultExtensionBridge.registerOverlay,

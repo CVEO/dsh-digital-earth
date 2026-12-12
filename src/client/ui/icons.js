@@ -207,7 +207,7 @@ const h = React.createElement
           h('path', { key: 'frame', d: 'M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M4 15v3.5A1.5 1.5 0 0 0 5.5 20H9', ...stroke }),
           h('path', { key: 'cursor', d: 'M11.5 11.5l8 3-3.4 1.4-1.4 3.4z', ...stroke }),
         ]
-      } else if (kind === 'parse') {
+      } else if (kind === 'scan') {
         shapes = [
           h('path', { key: 'frame', d: 'M4 8V4h5M20 8V4h-5M4 16v4h5M20 16v4h-5', ...stroke }),
           h('path', { key: 'sparkle', d: 'M12 8.5l1.4 3.1 3.1 1.4-3.1 1.4L12 17.5l-1.4-3.1L7.5 13l3.1-1.4z', fill: 'currentColor', stroke: 'none' }),

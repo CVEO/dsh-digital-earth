@@ -102,10 +102,9 @@ import { createVectorRenderer } from '../scene/vector-renderer.js'
 import { createAnnotationActions } from '../scene/annotation-actions.js'
 import { sampleAnnotationTerrain } from '../scene/annotation-terrain.js'
 import { createAnnotationTool } from '../scene/annotation-tool.js'
-import { createParseOverlaySync } from '../scene/parse-overlay.js'
+import { useMapWorkspace, commandBudget, dispatchExtension } from '../scene/map-workspace.js'
 import { createAnnotationEditor } from '../scene/annotation-editor.js'
 import { createVectorExport } from '../scene/vector-export-service.js'
-import { runSurfaceAction } from '../scene/extension-registry.js'
 import { createNetwork } from '../scene/network.js'
 import { createProfileEdit } from '../scene/profile-edit.js'
 const h = React.createElement
@@ -886,12 +885,6 @@ const TOOL_WINDOW_OF_MODE = {
         vectorRenderer.drawAgentOverlay(Cesium, viewer, geojson, style, caption, origin)
       const measureAgentOverlay = (Cesium, viewer, args) =>
         vectorRenderer.measureAgentOverlay(Cesium, viewer, args)
-      const parseOverlayRef = React.useRef(null), parseOverlay = (parseOverlayRef.current ??= createParseOverlaySync({
-        getState: () => agentOverlayRef.current, getViewer: () => viewerRef.current,
-        draw: (geojson, style, caption, origin) => drawAgentOverlay(cesiumRef.current, viewerRef.current, geojson, style, caption, origin),
-        onChanged: () => { syncAgentOverlayCount(); markSceneDirty(); saveSceneSnapshot(true) }, t,
-      }))
-
       //#region analysis engine ---------------------------------------------------
       // The engine (profile / flood / sunlight, entity lifecycle, shadow restore) is
       // its own module now; this component only wires it to the live scene refs and
@@ -1109,6 +1102,7 @@ const TOOL_WINDOW_OF_MODE = {
               // flag belongs to the restored one, so copy it across.
               const restored = agentOverlayRef.current.drawCommands[before]
               if (restored && command.hidden === true) restored.hidden = true
+              if (restored && typeof command.extensionOwner === 'string') restored.extensionOwner = command.extensionOwner
             } catch {
               // A stale annotation is not worth failing the restore.
             }
@@ -1624,8 +1618,13 @@ const TOOL_WINDOW_OF_MODE = {
        * The single command dispatcher shared by the Agent bridge and (where it
        * makes sense) the panel UI. Every failure throws a model-readable error.
        */
+      useMapWorkspace(surfaceId, {
+        viewerRef, cesiumRef, sessionId, state: agentOverlayRef, drawAgentOverlay, t, showToast,
+        onActivate: () => { setToolMode(null); selectionApiRef.current?.cancel?.() },
+        onChanged: () => { syncAgentOverlayCount(); markSceneDirty(); saveSceneSnapshot(true) },
+      })
       const commandBridge = createCommandBridge({
-        runExtension: (args, context) => runSurfaceAction(surfaceId, args, context),
+        runExtension: (args, context) => dispatchExtension(surfaceId, args, context),
         getPointEvidence: selectionController.getPointEvidence,
         updateNote: annotations.updateNote,
         getSession: () => sessionRef.current,
@@ -1721,7 +1720,7 @@ const TOOL_WINDOW_OF_MODE = {
           try { payload = JSON.parse(event.data) } catch { return }
           if (!payload?.id) return
           // Per-command watchdogs: a command that never settles must not wedge later commands.
-          const commandBudgets = { capture: 40000, report: 45000, load: 40000, extract: 240000, extension_command: 45000 }
+          const commandBudgets = { capture: 40000, report: 45000, load: 40000, extension_command: commandBudget(payload.args?.id) }
           commandChainRef.current = commandChainRef.current
             .then(async () => {
               let watchdog = null
@@ -2595,7 +2594,6 @@ const TOOL_WINDOW_OF_MODE = {
             onClearMeasure: clearAllMeasurements,
             onStartProfile: (options) => profileTool.start(options),
             onStartAnnotation: annotationTool.start,
-            onSyncParse: parseOverlay.sync,
             onClearAnalysis: () => clearAnalysis(),
             onOpenEffect: () => setShaderOpen(true),
             onOpenShader: () => setShaderOpen(true),
@@ -2632,8 +2630,8 @@ const TOOL_WINDOW_OF_MODE = {
             },
             onAskSelection: (selection) => askAgentService.askSelection(selection),
             getSceneLayers: getSceneLayerNames,
-            onParseSelection: () => {
-              requestToolWindow('parse', { aoiSeq: (toolRequest?.aoiSeq ?? 0) + 1 })
+            openTool: (id, extra) => {
+              requestToolWindow(id, extra)
               requestDock('tools', 'activate')
             },
           },
@@ -2685,7 +2683,7 @@ const TOOL_WINDOW_OF_MODE = {
         // bar never mounted. Identify is the mode that shows a picked object's actions.
         !chromeHidden && tool === 'identify' && h(SelectionActions, { viewer: viewerRef.current, t,
           onAdd: askAgentService.askSelection, onDetails: () => requestToolWindow('select') }),
-        h(SelectionOverlay, {
+        h(SelectionOverlay, { surfaceId, sessionId,
           key: 'selection',
           active: tool === 'identify',
           apiRef: selectionApiRef,
@@ -2694,7 +2692,7 @@ const TOOL_WINDOW_OF_MODE = {
           t,
           showToast,
           onMeasure: measureFromSelection, onConfigure:()=>setSettingsOpen({provider:'amap'}), onPlaces: point => {setPlaceFocus({...point});requestDock('places','activate')},
-          onEditOutline: ring => annotations.add({type:'Feature',properties:{source:'ai'},geometry:{type:'Polygon',coordinates:[ring]}}),
+          onEditOutline: (ring, source) => annotations.add({type:'Feature',properties:{source},geometry:{type:'Polygon',coordinates:[ring]}}),
           onProfile: path => { requestToolWindow('profile',{path}); requestDock('tools','activate') },
           onArea: (card,ring) => getSelectionTool(viewerRef.current,{getCesium:()=>cesiumRef.current,t,showToast,onActivate:()=>{setToolMode(null);selectionApiRef.current?.cancel?.()}})
             .selectAreaAround({...card.point,ring,height:card.point.surface_height_m}),
@@ -2751,7 +2749,7 @@ const TOOL_WINDOW_OF_MODE = {
         // stop) live in viewer/toast-queue.js.
         h(ToastStack, { key: 'toasts', toasts, t, dismissToast, stopToastTimer }),
         sceneDraft && sceneDraft.session === sessionId && h(SceneDraft, {
-          draft: sceneDraft, policyUrl: meta?.visionConfigUrl, t, onClose: () => setSceneDraft(null), onSent: () => {
+          draft: sceneDraft, policyUrl: meta?.imagePolicyUrl, t, onClose: () => setSceneDraft(null), onSent: () => {
             setSceneDraft(null)
             showToast(t('draft.sent'))
           },

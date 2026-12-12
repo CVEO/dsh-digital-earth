@@ -142,7 +142,7 @@ test('B1 工具索引按域分组，目录顺序保持既有契约', () => {
   assert.ok(catalog.includes('export const TOOL_GROUPS'))
   assert.ok(catalog.includes('export function toolGroups'))
   const ids = [...catalog.matchAll(/id: '([a-z]+)'/g)].map((match) => match[1])
-  assert.deepEqual(ids, ['measure', 'select', 'annotation', 'parse', 'profile', 'sunlight', 'flood', 'clip', 'skyline', 'earthwork', 'compare', 'effects', 'view'])
+  assert.deepEqual(ids, ['measure', 'select', 'annotation', 'profile', 'sunlight', 'flood', 'clip', 'skyline', 'earthwork', 'compare', 'effects', 'view'])
   const panel = readRepoFile('src/client/ui/tools-panel.js')
   assert.ok(panel.includes('toolGroups()'))
   assert.ok(panel.includes('mv-tool-group-title'))

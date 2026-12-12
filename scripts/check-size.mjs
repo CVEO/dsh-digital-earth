@@ -69,10 +69,10 @@ export const EXCEPTIONS = new Map([
   [
     'src/client/viewer/ViewerSurface.js',
     {
-      bytes: 135253,
-      maxBytes: 135253,
-      lines: 2842,
-      maxLines: 2842,
+      bytes: 134903,
+      maxBytes: 134903,
+      lines: 2822,
+      maxLines: 2822,
       expires: '2027-06-30',
       note: 'M3 scene-runtime extraction is still in progress (audit §六). The v1.8.0 audit slices landed in viewer/toast-queue.js, viewer/measure-session.js, viewer/layer-removal.js and viewer/viewport-keys.js; next slice: recent-directories menu wiring. Every landed slice lowers these caps.',
     },
@@ -80,23 +80,12 @@ export const EXCEPTIONS = new Map([
   [
     'src/client/ui/css.js',
     {
-      bytes: 101309,
-      maxBytes: 101309,
-      lines: 902,
-      maxLines: 902,
+      bytes: 100590,
+      maxBytes: 100590,
+      lines: 895,
+      maxLines: 895,
       expires: '2027-06-30',
       note: 'Single base stylesheet: one rule per line with no helper abstraction (audit §六). The scheduled slice is the scene-chrome block (compass/attribution/credits, ~40 lines in css.js:41-48) into ui/scene-css.js, and the analysis-card block into ui/analysis-css.js; both are blocked on the token audit so a rule does not land in two sheets.',
-    },
-  ],
-  [
-    'src/client/ui/parse-controller.js',
-    {
-      bytes: 39803,
-      maxBytes: 39803,
-      lines: 976,
-      maxLines: 976,
-      expires: '2027-06-30',
-      note: 'Nine block factories already extracted (createParseState … createActionsBlock); the remaining debt is the queue/actions tail merged with the panel wiring. The scheduled slice is createSnapshotBlock + the vision queue into ui/parse-snapshot.js once the vision CSS split lands.',
     },
   ],
 ])
@@ -115,21 +104,20 @@ export const EXCEPTIONS = new Map([
 const FUNCTION_EXCEPTION_EXPIRES = '2027-06-30'
 
 export const FUNCTION_EXCEPTIONS = new Map([
-  ['src/client/viewer/ViewerSurface.js#ViewerSurface', 2720],
+  ['src/client/viewer/ViewerSurface.js#ViewerSurface', 2696],
   ['src/client/scene/selection-tools.js#createSelectionSession', 598],
   ['src/client/analysis/engine.js#analyzeProfile', 577],
   ['src/client/ui/compare-panel.js#ComparePanel', 553],
-  ['src/client/ui/selection-overlay.js#SelectionOverlay', 503],
-  ['src/client/ui/layers-surface.js#LayersSurface', 500],
+  ['src/client/ui/selection-overlay.js#SelectionOverlay', 478],
+  ['src/client/ui/layers-surface.js#LayersSurface', 499],
   ['src/client/ui/vector-card.js#VectorCard', 495],
-  ['src/client/scene/instance-segment.js#segmentInstances', 472],
   ['src/client/scene/annotation-editor.js#createAnnotationEditor', 441],
   ['src/client/ui/cards.js#ShaderWorkbench', 438],
   ['src/client/scene/vector-renderer.js#createVectorRenderer', 438],
-  ['src/client/scene/command-bridge.js#createCommandBridge', 434],
+  ['src/client/scene/command-bridge.js#createCommandBridge', 406],
   ['src/client/scene/extension-bridge.js#createExtensionBridge', 434],
   ['src/client/ui/add-layer-dialog.js#AddLayerDialog', 425],
-  ['src/client/ui/dialogs.js#SourcesDialog', 425],
+  ['src/client/ui/dialogs.js#SourcesDialog', 424],
   ['src/client/scene/profile-edit.js#createProfileEdit', 420],
 ].map(([key, lines]) => [key, { lines, maxLines: lines, expires: FUNCTION_EXCEPTION_EXPIRES }]))
 

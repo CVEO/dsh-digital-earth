@@ -55,6 +55,7 @@ const MAX_FUNCTION_COLORS = 57
 // reason: the allowlist is meant to shrink, so a new token must be used or
 // consciously reserved here instead of silently rotting.
 const UNUSED_ALLOW = new Set([
+  '--mv-dur-4', // public motion token consumed by extension progress bars
   '--mv-profile-line', // reserved for the elevation profile's alignment line (drawn by JS canvas)
   '--mv-profile-design', // reserved for the profile's design-height overlay
   '--mv-shadow-soft', // small-surface shadow tier, kept for the next card variant

@@ -167,7 +167,6 @@ const h = React.createElement
       earth_measure: 'tool.action.measure',
       earth_analyze: 'tool.action.analyze',
       earth_shader: 'tool.action.shader',
-      earth_extract: 'tool.action.extract',
     }
 
     /**
@@ -182,7 +181,7 @@ const h = React.createElement
      * offers a way back into the panel, and is the client's auto-open trigger: a
      * live call opens the docked tab so the Host tool call finds a panel to drive.
      */
-    function EarthToolRow({ toolName, phase, block, callId }) {
+    function EarthToolRow({ toolName, phase, block, callId, summaryLabel }) {
       const t = useTranslation()
       const action = toolName === 'earth_scene' ? toolArg(block, 'action') : ''
       const openedRef = React.useRef(false)
@@ -244,7 +243,7 @@ const h = React.createElement
       const summaryKey = toolName === 'earth_scene'
         ? SCENE_ACTION_KEYS[action] ?? 'tool.action.generic'
         : TOOL_SUMMARY_KEYS[toolName] ?? 'tool.action.generic'
-      const summary = failure !== '' ? failure : t(summaryKey)
+      const summary = failure !== '' ? failure : summaryLabel ?? t(summaryKey)
       return h(
         'div',
         { className: 'mv-toolrow', 'data-state': state, 'data-tool': toolName },

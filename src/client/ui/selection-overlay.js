@@ -11,7 +11,8 @@
  * DOM writes, so following the camera costs no React re-render.
  */
 import React from 'react'
-import { resolvePointContext, identifyType, geometryReading, inferBuilding, boundingRing } from '../scene/identify-place.js'
+import { ContextActions } from './tool-extensions.js'
+import { resolvePointContext, identifyType, geometryReading, boundingRing } from '../scene/identify-place.js'
 import { coordinateText, groundSourceLabelKey, pointEvidence, selectionMetric, shownProperties } from '../scene/selection.js'
 import { motionDuration } from '../scene/motion.js'
 
@@ -69,7 +70,7 @@ function copyCoordinates(lonLat, t, showToast) {
   showToast(t('selection.copyFailed'))
 }
 
-export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t, showToast, onMeasure, onPlaces, onProfile, onArea, onConfigure, onEditOutline, onExportGeoJson, onAskAgent }) {
+export function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, renderSnapshot, t, showToast, onMeasure, onPlaces, onProfile, onArea, onConfigure, onEditOutline, onExportGeoJson, onAskAgent }) {
   const [card, setCard] = React.useState(null)
   const [busy, setBusy] = React.useState(false)
   const [errorLine, setErrorLine] = React.useState('')
@@ -77,34 +78,16 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
   const [showAllProps, setShowAllProps] = React.useState(false)
   const [showMore, setShowMore] = React.useState(false)
   const [prefs,setPrefs] = React.useState(() => {
-    const defaults = {names:false, onlineOutlines:false, footprints:true, ai:'manual'}
+    const defaults = {names:false, onlineOutlines:false, footprints:true}
     try { return {...defaults,...JSON.parse(localStorage.getItem('earth.identify') || '{}')} } catch { return defaults }
   })
-  const preferenceRef = React.useRef(prefs)
+  const [unresolved, setUnresolved] = React.useState(false)
   const lastPosition = React.useRef(null)
-  const aiRequest = React.useRef(null)
-  const [ai,setAi] = React.useState(null)
   function preference(key,value) {
     const next = {...prefs,[key]:value}
-    preferenceRef.current = next
     setPrefs(next)
     try { localStorage.setItem('earth.identify',JSON.stringify(next)) } catch {}
-    if (key==='ai' && value==='off' && ai?.status==='use') void identify(lastPosition.current,false,true)
-    if (key==='ai' && value!=='auto') { aiRequest.current?.abort(); setAi(null) }
-    if (key!=='ai' && !value) { reverseRef.current?.abort(); setReverseState(s=>({...s,loading:false})) }
-  }
-  async function analyze(point) {
-    aiRequest.current?.abort()
-    const request=new AbortController()
-    aiRequest.current=request
-    setAi({status:'pending'})
-    try {
-      const ring=await inferBuilding(controller,point,request.signal)
-      if (!request.signal.aborted) {
-        if(ring) controller.previewOutline?.(ring)
-        setAi({status:ring?'use':'empty',ring})
-      }
-    } catch (e) { if(!request.signal.aborted) {setAi(null);showToast(e.message)} }
+    if (!value) { reverseRef.current?.abort(); setReverseState(s=>({...s,loading:false})) }
   }
   const [reverseState, setReverseState] = React.useState({ loading: false, place: null })
   const anchorRef = React.useRef(null)
@@ -115,7 +98,7 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
   const validityRef = React.useRef(null)
 
   const dismiss = React.useCallback(() => {
-    aiRequest.current?.abort(); setAi(null)
+    setUnresolved(false)
     requestRef.current?.abort()
     requestRef.current = null
     reverseRef.current?.abort()
@@ -133,11 +116,11 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
   }, [controller])
 
   const identify = React.useCallback(
-    async (position, manual = false, skipAI = false) => {
+    async (position, manual = false, skipActions = false) => {
       lastPosition.current = position
       if (!controller) return
-      aiRequest.current?.abort(); setAi(null)
-    requestRef.current?.abort()
+      setUnresolved(false)
+      requestRef.current?.abort()
       reverseRef.current?.abort()
       reverseRef.current = null
       controller?.clearHighlight?.()
@@ -176,11 +159,13 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
               setCard(updated)
             },
           }).then(({outlined,place}) => {
-            if (!rev.signal.aborted && !outlined && preferenceRef.current.ai === 'auto' && !skipAI && identifyType(nextCard,place) === 'point') {
-              void analyze(nextCard.point)
+            if (current() && !rev.signal.aborted && !skipActions) {
+              setUnresolved(!outlined && identifyType(nextCard, place) === 'point')
             }
           })
-        } else if(nextCard?.point && preferenceRef.current.ai === 'auto' && !skipAI) void analyze(nextCard.point)
+        } else if (nextCard?.point && !skipActions) {
+          setUnresolved(identifyType(nextCard, null) === 'point')
+        }
       } catch (error) {
         if (!current()) return
         const reason = error instanceof Error ? error.message : String(error)
@@ -213,7 +198,6 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
   }, [active, dismiss])
 
   React.useEffect(() => () => {
-    aiRequest.current?.abort()
     requestRef.current?.abort()
     reverseRef.current?.abort()
     controller?.clearHighlight?.()
@@ -389,9 +373,7 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
 
   const preferences = h('details',{className:'mv-sel-details'},h('summary',null,t('identify.prefs')),
             h('div',{className:'mv-sel-details-body'},[['names',t('identify.names')], ['footprints',t('identify.footprints')], ['onlineOutlines',t('identify.onlineOutlines')]].map(([key,label])=>h('label',{key,style:{display:'block'}},
-              h('input',{type:'checkbox',checked:prefs[key],onChange:e=>preference(key,e.target.checked)}),label)),
-              h('select',{'aria-label':t('identify.ai'),value:prefs.ai,onChange:e=>preference('ai',e.target.value)},
-                ['off','manual','auto'].map(key=>h('option',{key,value:key},t('identify.'+key))))))
+              h('input',{type:'checkbox',checked:prefs[key],onChange:e=>preference(key,e.target.checked)}),label))))
   return h(
     React.Fragment,
     null,
@@ -517,7 +499,23 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
           h(
             'div',
             { className: 'mv-sel-actions' },
-            ai?.status === 'empty' && h('p', { className: 'mv-sel-ai-status', role: 'status' }, t('identify.empty')),
+            card.point && h(ContextActions, {
+              key: card.id, location: 'identify', t, surfaceId, sessionId, point: card.point,
+              signal: requestRef.current?.signal, expanded: showMore, unresolved, showToast,
+              previewOutline: ring => controller.previewOutline?.(ring),
+              editOutline: onEditOutline,
+              resetOutline: () => identify(lastPosition.current, false, true),
+              async applyOutline(footprintRing, footprintSource, signal) {
+                const request = requestRef.current
+                if (!request || request.signal.aborted || signal.aborted) return false
+                const info = await controller.applyFootprintAt({ card, anchor: anchorRef.current, footprintRing, signal })
+                if (!info || request.signal.aborted || signal.aborted) return false
+                const updated = { ...card, ...info, footprintSource }
+                controller.updatePointCard?.(updated)
+                setCard(updated)
+                return true
+              },
+            }),
             h('div', { className: 'mv-sel-action-bar' },
               h('button', {
                 className: 'mv-sel-more', type: 'button', 'aria-expanded': showMore,
@@ -525,12 +523,6 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
               }, t('layers.more')),
               h('div', { className: 'mv-sel-actions-main' },
                 contextAction && h('button', { type: 'button', className: 'mv-cta', onClick: contextAction.run }, t(contextAction.label)),
-                ai?.ring && h('button',{type:'button',className:'mv-cta',onClick:async()=>{
-                  const req=requestRef.current
-                  if(ai.status==='undo'){await identify(lastPosition.current,false,true);return}
-                  const info=await controller.applyFootprintAt({card,anchor:anchorRef.current,footprintRing:ai.ring,signal:req.signal})
-                  if(info && !req.signal.aborted){const updated={...card,...info,footprintSource:'ai'}; controller.updatePointCard?.(updated);setCard(updated);setAi({...ai,status:'undo'})}
-                }},t('identify.'+ai.status)),
                 typeof onAskAgent === 'function'
                   ? h('button', { type: 'button', className: 'mv-cta mv-sel-primary', title: t('selection.askAgentHint'), onClick: sendToChat }, t('selection.askAgent'))
                   : null,
@@ -539,12 +531,9 @@ export function SelectionOverlay({ active, apiRef, controller, renderSnapshot, t
             showMore && h('div', { className: 'mv-sel-more-items' },
               h('div', { className: 'mv-sel-action-grid' },
                 h('button', { type: 'button', onClick: () => identify(lastPosition.current, true) }, t('identify.retry')),
-                prefs.ai !== 'off' && h('button', { type: 'button', disabled: ai?.status === 'pending', onClick: () => analyze(card.point) },
-                  t(ai?.status === 'pending' ? 'identify.pending' : 'identify.ai')),
                 contextAction?.run !== flyNear && h('button', { type: 'button', onClick: flyNear, title: t('selection.flyHint') }, t('selection.fly')),
                 onMeasure && !locationOnly && contextAction?.run !== measure &&
                   h('button', { type: 'button', onClick: measure, title: t('selection.measureHint') }, t('selection.measure')),
-                ai?.ring && onEditOutline && h('button', { type: 'button', onClick: () => onEditOutline(ai.ring) }, t('identify.edit')),
                 !place && onConfigure && h('button', { type: 'button', onClick: onConfigure }, t('identify.connections')),
               ),
               h('div', { className: 'mv-sel-action-grid mv-sel-export' },

@@ -69,19 +69,16 @@ export function createRasterFrameController({
     const frames = resolveSourceFrames(target.source)
     if (frames.length === 0) return { ok: false, reason: 'not_temporal' }
     const clamped = clampFrameIndex(nextIndex, frames)
-    updateFrameState(id, clamped)
-
-    if (target.kind === 'raster_overlay') {
-      const outcome = await getOverlayLayers?.()?.setFrame?.(id, clamped)
-      if (outcome && !outcome.ok && !outcome.stale) {
-        return { ok: false, error: outcome.error || outcome.reason || 'frame switch failed' }
-      }
-    } else {
-      const outcome = await applyImagery?.(id, false, clamped)
-      if (outcome && !outcome.ok && !outcome.stale) {
-        return { ok: false, error: outcome.error || 'imagery frame switch failed' }
-      }
+    const outcome = target.kind === 'raster_overlay'
+      ? await getOverlayLayers?.()?.setFrame?.(id, clamped)
+      : await applyImagery?.(id, false, clamped)
+    if (outcome?.stale) return { ok: false, stale: true }
+    if (!outcome?.ok) {
+      return { ok: false, error: outcome?.error || outcome?.reason || 'frame switch failed' }
     }
+    // Commit the date only after the provider switch. A rejected or superseded
+    // request must never become the selected frame in the UI or the snapshot.
+    updateFrameState(id, clamped)
     if (persist) {
       markSceneDirty?.()
       saveSceneSnapshot?.(true)

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Digital Earth",
-    "description": "3D Tiles / 3DGS beside the chat; seven Agent tools drive the scene, annotate, measure, run spatial analyses and visual effects, and extract 2D instances from nadir imagery; place search via Tianditu, Amap, Photon or OpenStreetMap, plus /earth commands, Ask Agent, reports and bilingual UI."
+    "description": "Explore 3D Tiles and 3DGS alongside chat. Six Agent tools manage scenes, capture views, draw annotations, measure, run spatial analyses and apply visual effects. Includes place search, /earth commands, Ask Agent, reports and bilingual UI."
   }
 }

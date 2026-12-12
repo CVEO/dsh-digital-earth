@@ -65,12 +65,7 @@ export const PROVIDERS_FILE = join(STATE_DIR, 'providers.json')
 export const PLACE_KEY_FILE = join(STATE_DIR, 'place-search.json')
 export const PLACE_ALIAS_FILE = join(STATE_DIR, 'place-aliases.json')
 export const SOURCES_FILE = join(STATE_DIR, 'sources.json')
-export const VISION_CONFIG_FILE = join(STATE_DIR, 'vision.json')
-export const VISION_CONFIG_ROUTE = `${API}/vision-config`
-export const VISION_MODELS_ROUTE = `${API}/vision-models`
-export const MODELS_DIR = resolve(STATE_DIR, 'models')
-export const MODELS_ROUTE = `${API}/models`
-export const MAX_VISION_CONFIG_BODY = 32 * 1024
+export const IMAGE_POLICY_FILE = join(STATE_DIR, 'image-policy.json')
 // Folders the user opened in the panel, remembered across DSH restarts so the
 // agent may load the same data again without another panel gesture.
 export const DIRECTORIES_FILE = join(STATE_DIR, 'directories.json')

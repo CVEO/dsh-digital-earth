@@ -26,9 +26,17 @@ const TOOL_KEYS = [
   'earth_measure',
   'earth_analyze',
   'earth_shader',
-  'earth_extract',
 ]
 const SERVICE_METHODS = [
+  'registerTool',
+  'registerContextAction',
+  'registerCommand',
+  'openMapWorkspace',
+  'GlyphIcon',
+  'formatArea',
+  'isChinese',
+  't',
+  'EarthToolRow',
   'registerSurfaceAction',
   'openRasterSession',
   'registerOverlay',
@@ -106,9 +114,9 @@ test('apply：末尾用 ctx.effect 提供 digitalEarthClient，版本与 12 方�
   assert.deepEqual(
     SERVICE_METHODS.filter((method) => typeof value[method] === 'function'),
     SERVICE_METHODS,
-    '14 个服务方法必须齐全',
+    '23 个服务方法必须齐全',
   )
-  assert.equal(Object.keys(value).length, SERVICE_METHODS.length + 1, '只允许 version + 14 个方法')
+  assert.equal(Object.keys(value).length, SERVICE_METHODS.length + 1, '只允许 version + 23 个方法')
 
   // The effect label is what a host prints when the registration throws.
   const effect = harness.effects.find((entry) => entry.label === SERVICE_LABEL)
@@ -117,7 +125,7 @@ test('apply：末尾用 ctx.effect 提供 digitalEarthClient，版本与 12 方�
 
   // Registered after the seven Agent tool rows, and none of them moved.
   const provideAt = harness.sequence.indexOf(`provide:${SERVICE}`)
-  const lastToolAt = harness.sequence.lastIndexOf('slot:tool.call.toolview:earth_extract')
+  const lastToolAt = harness.sequence.lastIndexOf('slot:tool.call.toolview:earth_shader')
   assert.ok(lastToolAt >= 0, '七个 toolview 行必须仍被注册')
   assert.ok(provideAt > lastToolAt, 'provide 必须位于 7 个 toolview 注册之后')
   assert.equal(

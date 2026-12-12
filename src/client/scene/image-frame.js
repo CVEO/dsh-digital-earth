@@ -1,11 +1,4 @@
-/**
- * scene/extraction-frame.js — visual preview & active-scan framing on the globe.
- *
- * Shows the user *which* ground block will be extracted before they click Run
- * (keeping the current heading in viewport mode instead of spinning north-up),
- * and keeps the exact extraction boundary + active scanning window visible
- * while tiled VLM / ONNX calls run.
- */
+// Ground extent and active window guides for image workspaces.
 const EARTH_RADIUS_M = 6378137
 const METERS_PER_DEGREE = (Math.PI / 180) * EARTH_RADIUS_M
 const DEFAULT_FOV = Math.PI / 3
@@ -70,25 +63,13 @@ function rotatedRectRing(centerLon, centerLat, halfW, halfH, heading) {
   return [corner(-1, 1), corner(1, 1), corner(1, -1), corner(-1, -1)]
 }
 
-/** Four ground [lon, lat] corners of a device-pixel rect in a captured frame. */
-export function rectCornersLonLat(source, rect) {
-  if (!source || typeof source.lonLat !== 'function' || !rect) return null
-  const left = Number(rect.left)
-  const top = Number(rect.top)
-  const right = left + Math.max(1, Number(rect.width)) - 1
-  const bottom = top + Math.max(1, Number(rect.height)) - 1
-  const pts = [[left, top], [right, top], [right, bottom], [left, bottom]].map(([x, y]) => source.lonLat(x, y))
-  if (pts.some((p) => !p || !isNumber(p.lon) || !isNumber(p.lat))) return null
-  return pts.map((p) => [p.lon, p.lat])
-}
-
-export function bboxToRing(bbox) {
+function bboxToRing(bbox) {
   if (!bbox || ![bbox.west, bbox.south, bbox.east, bbox.north].every(isNumber)) return null
   return [[bbox.west, bbox.north], [bbox.east, bbox.north], [bbox.east, bbox.south], [bbox.west, bbox.south]]
 }
 
 /** Estimate the ground ring + size that `captureOrtho` will frame right now. */
-export function estimateExtractionPreview(viewer, Cesium, { scope = 'view', aoi = null, narrowFov = false } = {}) {
+function estimateImagePreview(viewer, Cesium, { scope = 'view', aoi = null, narrowFov = false } = {}) {
   if (!viewer || !Cesium || viewer.isDestroyed?.()) return null
   if (scope === 'aoi') {
     const ring = Array.isArray(aoi?.ring) && aoi.ring.length >= 3 ? aoi.ring : bboxToRing(aoi?.bbox)
@@ -136,7 +117,7 @@ export function estimateExtractionPreview(viewer, Cesium, { scope = 'view', aoi 
 
 function ensureDataSource(viewer, Cesium) {
   if (!viewer?.dataSources?.add || typeof Cesium?.CustomDataSource !== 'function') return null
-  const ds = new Cesium.CustomDataSource('mv-extraction-frame')
+  const ds = new Cesium.CustomDataSource('mv-image-frame')
   try {
     const added = viewer.dataSources.add(ds)
     return added && typeof added.then === 'function' ? ds : (added || ds)
@@ -169,7 +150,7 @@ function addFrameEntity(targetEntities, Cesium, ring, { cssColor, fillAlpha, wid
   })
 }
 
-export function createExtractionFrame() {
+export function createImageFrame() {
   let owner = null
   let source = null
   function clear() {
@@ -185,7 +166,7 @@ export function createExtractionFrame() {
   }
   function showPreview(viewer, Cesium, options) {
     clear()
-    const est = estimateExtractionPreview(viewer, Cesium, options)
+    const est = estimateImagePreview(viewer, Cesium, options)
     if (!est) return null
     const ds = ensureDataSource(viewer, Cesium)
     if (ds?.entities) {

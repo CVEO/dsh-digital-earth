@@ -6,13 +6,11 @@
  * model-readable value or throwing an actionable error. Handlers and refs are
  * injected so the module holds no React state and cannot pin a stale viewer.
  */
-import { clearExtractionOverlay, runAgentExtraction } from './agent-extract.js'
 import { pickFromCaptureView } from './capture-view.js'
 import { canvasCssSize } from './screen-coords.js'
 import { motionDuration } from './motion.js'
 import { pickViewportPoints } from './screen-pick.js'
 import { selectSceneLayer } from './select-layer.js'
-import { mountTaskProgress, progressPatch } from '../ui/task-progress.js'
 
 export function createCommandBridge(deps) {
   const cesiumRef = { get current() { return deps.getCesium() } }
@@ -50,9 +48,6 @@ export function createCommandBridge(deps) {
   const buildSceneReport = deps.buildSceneReport
   const getSelection = deps.getSelection
   const setRasterFrame = deps.setRasterFrame
-  // One Agent extraction per panel: a second concurrent run would fight over the
-  // same overlay and the same viewport capture.
-  let agentExtractActive = false
 
       async function runCommand(action, args = {}, session = null, signal) {
         const Cesium = cesiumRef.current
@@ -329,31 +324,6 @@ export function createCommandBridge(deps) {
           await delay(1400)
           return { view: (await collectSceneStatus()).view }
         }
-        if (action === 'extract') {
-          // Agent tool earth_extract: orthophoto + tiled instance segmentation.
-          // Runs for minutes, so it owns a visible progress overlay and a real
-          // cancel button (audit P0-5); the result is drawn as one agent overlay.
-          if (agentExtractActive) {
-            throw new Error(`[busy] ${t('parse.err.busy')} next: 等当前提取结束，或在进度浮层上按「停止」后再试。`)
-          }
-          agentExtractActive = true
-          try {
-            return await runAgentExtractCommand({
-              viewer,
-              Cesium,
-              meta: metaRef.current,
-              args,
-              sessionId: deps.getSession?.(),
-              t,
-              message,
-              drawAgentOverlay,
-              agentOverlayState: agentOverlayRef.current,
-              extract: deps.runAgentExtraction,
-            })
-          } finally {
-            agentExtractActive = false
-          }
-        }
         if (action === 'pick') {
           if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
             throw new Error(
@@ -446,104 +416,6 @@ export function createCommandBridge(deps) {
       }
 
   return { runCommand }
-}
-
-// ---------------------------------------------------------------------------
-// Agent extraction command (`earth_extract`)
-//
-// Audit 2026-12-06 P0-5: one run can take minutes, and the old code waited on a
-// single blind 230 s abort while the panel showed nothing, so a wedged run looked
-// exactly like a frozen app and was impossible to stop. Now every segmentation
-// window feeds a visible overlay (coalesced to <=8 repaints/s by
-// ui/task-progress.js), the stop button aborts the same AbortSignal the pipeline
-// watches, and the deadline is staged: a long silence is stopped early, the total
-// ceiling stays below the caller's 240 s command watchdog so the user always gets
-// the actionable timeout message instead of a bare abandon.
-// ---------------------------------------------------------------------------
-
-const AGENT_EXTRACT_IDLE_MS = 90000
-const AGENT_EXTRACT_CEILING_MS = 200000
-
-async function runAgentExtractCommand(options) {
-  const { viewer, Cesium, meta, args, sessionId, t, message, drawAgentOverlay, agentOverlayState } = options
-  const extract = typeof options.extract === 'function' ? options.extract : runAgentExtraction
-  const abort = new AbortController()
-  let cancelledByUser = false
-  let stalled = false
-  let expired = false
-  const progress = mountTaskProgress({
-    t,
-    titleKey: 'tool.action.extract',
-    onCancel: () => {
-      if (cancelledByUser) return
-      cancelledByUser = true
-      abort.abort()
-    },
-  })
-  const idle = () => {
-    stalled = true
-    abort.abort()
-  }
-  let idleTimer = setTimeout(idle, AGENT_EXTRACT_IDLE_MS)
-  const ceilingTimer = setTimeout(() => { expired = true; abort.abort() }, AGENT_EXTRACT_CEILING_MS)
-  const touch = () => {
-    clearTimeout(idleTimer)
-    idleTimer = setTimeout(idle, AGENT_EXTRACT_IDLE_MS)
-  }
-  const onProgress = (event) => {
-    touch()
-    const patch = progressPatch(event)
-    if (progress && Object.keys(patch).length > 0) progress.update(patch)
-  }
-  try {
-    const result = await extract({
-      viewer,
-      Cesium,
-      meta,
-      bbox: args.bbox ?? null,
-      classes: args.classes ?? null,
-      sessionId,
-      separateClasses: args.separate_classes === true,
-      reuse: args.reuse !== false,
-      namedLabels: args.named_labels === true,
-      multiScale: args.multi_scale === true,
-      maxFeatures: args.max_features,
-      maxCalls: args.max_calls,
-      label: typeof args.label === 'string' ? args.label : undefined,
-      clear: args.clear === true,
-      clearAgent: () => clearExtractionOverlay({ state: agentOverlayState, viewer }),
-      signal: abort.signal,
-      onProgress,
-      draw: drawAgentOverlay,
-    })
-    if (cancelledByUser) return { ...result, cancelled: true, stopped: true, message: t('parse.cancelled') }
-    if (stalled) {
-      throw Object.assign(
-        new Error(`[timeout] ${t('parse.err.timeout')} next: 面板可能被切到后台或视觉模型长时间无响应；重试，或先缩小画面范围。`),
-        { code: 'timeout' },
-      )
-    }
-    if (expired) {
-      throw Object.assign(
-        new Error(`[timeout] ${t('agent.commandTimeout', { seconds: Math.round(AGENT_EXTRACT_CEILING_MS / 1000) })}`),
-        { code: 'timeout' },
-      )
-    }
-    progress?.finish({ found: result?.count })
-    return result
-  } catch (error) {
-    if (cancelledByUser) return { cancelled: true, stopped: true, count: 0, message: t('parse.cancelled') }
-    if (error?.code === 'timeout') throw error
-    if (error?.code === 'restricted_source') {
-      throw Object.assign(new Error('[restricted_source] ' + t('selection.restricted')), { code: error.code })
-    }
-    const text = message(error)
-    throw new Error(text.includes('next:') ? text : `${text} next: 检查面板是否已打开、视觉模型是否可用，或缩小范围后重试。`)
-  } finally {
-    clearTimeout(idleTimer)
-    clearTimeout(ceilingTimer)
-    progress?.dispose()
-  }
 }
 
 // ---------------------------------------------------------------------------

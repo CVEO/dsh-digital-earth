@@ -20,6 +20,8 @@ import { cleanTimeString, isValidTimeString, normalizeTemporalImagery } from '..
 import { normalizeSceneRequest } from '../src/host/tools/scene.js'
 import { createOverlayLayers, normalizeOverlayDraft } from '../src/client/scene/overlay-layers.js'
 import { createRasterFrameController } from '../src/client/scene/raster-frame-controller.js'
+import { allowsRasterOutput } from '../src/client/scene/raster-usage.js'
+import { mapSourceChanged } from '../src/client/scene/catalog-state.js'
 import {
   describeRasterFrames,
   findFrameIndex,
@@ -94,6 +96,53 @@ function fakeViewer() {
     },
   }
 }
+
+test('catalog restrictions survive normalization, loading and switching a temporal overlay', async () => {
+  const input = { id: 'restricted', type: 'xyz', url: 'https://example.org/{time}/{z}/{x}/{y}', times: ['2024', '2025'],
+    usage: { analysis: false, report: false, capture: true, ignored: false } }
+  const config = normalizeConfig({ imagery: [input], rasterOverlays: [input] })
+  const overlay = config.rasterOverlays[0]
+  const base = config.imagery.find(row => row.id === input.id)
+  assert.deepEqual(base.usage, { analysis: false, report: false })
+  assert.deepEqual(overlay.usage, base.usage)
+  assert.ok(mapSourceChanged(base, { ...base, usage: undefined }))
+  const viewer = fakeViewer()
+  viewer.imageryLayers = viewer.scene.imageryLayers
+  const stack = createOverlayLayers({ viewer, providerFactory: async () => ({}) })
+  await stack.add(overlay)
+  assert.equal(allowsRasterOutput(viewer, 'analysis'), false)
+  assert.ok((await stack.setFrame(overlay.id, 1)).ok)
+  assert.equal(allowsRasterOutput(viewer, 'analysis'), false)
+  assert.equal(allowsRasterOutput(viewer, 'report'), false)
+  await stack.setVisible(overlay.id, false)
+  assert.equal(allowsRasterOutput(viewer, 'analysis'), true)
+})
+
+test('failed and superseded switches never commit a date to the UI or snapshot', async () => {
+  const source = { id: 'a', type: 'xyz', url: 'https://test/{time}/{z}/{x}/{y}', times: ['2024', '2025', '2026'] }
+  for (const overlay of [true, false]) {
+    let frames = { a: 0 }, saves = 0
+    const pending = Promise.withResolvers()
+    const change = index => index === 1 ? pending.promise : { ok: index === 2, error: 'offline' }
+    const controller = createRasterFrameController({
+      getSources: () => overlay ? { rasterOverlays: [source] } : { imagery: [source], settings: { imagery: 'a' } },
+      getOverlayLayers: () => ({ setFrame: (_, index) => change(index) }),
+      applyImagery: (_, notify, index) => change(index),
+      getFrameMap: () => frames,
+      setFrameMap: next => { frames = next },
+      saveSceneSnapshot: () => { saves++ },
+    })
+    const first = controller.selectFrame('a', 1)
+    assert.equal(frames.a, 0)
+    assert.equal((await controller.selectFrame('a', 2)).ok, true)
+    pending.resolve({ ok: false, stale: true })
+    assert.deepEqual(await first, { ok: false, stale: true })
+    assert.deepEqual(await controller.selectFrame('a', 0), { ok: false, error: 'offline' })
+    assert.equal(frames.a, 2)
+    assert.equal(controller.snapshotFrames().a.time, '2026')
+    assert.equal(saves, 1)
+  }
+})
 
 const FLOOD_FRAMES_OVERLAY = {
   id: 'flood-6',

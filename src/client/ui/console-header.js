@@ -7,7 +7,7 @@
  * derivation pure avoids growing ViewerSurface just to compute three strings.
  */
 import { PANEL_TAB_LABELS } from './panel-state.js'
-import { toolEntry } from './tool-catalog.js'
+import { toolEntry, toolText } from './tool-catalog.js'
 
 /** Ids of the open tool windows, oldest first; accepts strings or `{id}`. */
 export function openToolIds(windows) {
@@ -26,7 +26,7 @@ export function consoleHeader({ t, activeTab = null, windows = [], toolIndexShow
   const ids = openToolIds(windows)
   const toolId = ids.length > 0 ? ids[ids.length - 1] : null
   const entry = toolId ? toolEntry(toolId) : null
-  const panelDetail = tab === 'tools' && entry && !toolIndexShown ? t(entry.labelKey) : null
+  const panelDetail = tab === 'tools' && entry && !toolIndexShown ? toolText(entry, 'label', t) : null
   return { tab, panelLabel: labelKey ? t(labelKey) : t('dock.title'), panelDetail, toolId }
 }
 

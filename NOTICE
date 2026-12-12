@@ -43,9 +43,9 @@ Saved aliases are resolved locally. The bundled
 Xinghu Laboratory Building point comes from OpenStreetMap way 505746697 (ODbL).
 Optional point identification sends coordinates to enabled geocoders
 and a bounding box to the user's configured read-only footprint service.
-AI extraction sends scene images or crops to the selected model. Sending a view
-to a DSH chat attaches the selected image to that conversation. External image
-sharing can be disabled in extraction settings.
+Sending a view to a DSH chat attaches the selected image to that conversation.
+Existing image sharing restrictions remain in effect when an extension is
+removed. Feature extraction and model settings require a separate extension.
 
 Geocoder coordinate conversion uses gcoord 1.0.7, copyright (c) 2018-present,
 Jiulong Hu. HTTP proxy transport uses undici, copyright (c) Matteo Collina

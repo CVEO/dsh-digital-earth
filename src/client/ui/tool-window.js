@@ -8,6 +8,7 @@
  */
 import React from 'react'
 
+import { toolText } from './tool-catalog.js'
 import { ToolEntryIcon } from './icons.js'
 import { ResizeHandle, resizeHandleProps, usePanelResize } from './resizable.js'
 import { mergeRefs, useFloatingWindow } from './floating.js'
@@ -45,7 +46,7 @@ export function ToolWindow({
     minHeight: 150,
     maxHeight: 560,
   })
-  const label = entry ? t(entry.labelKey) : ''
+  const label = entry ? toolText(entry, 'label', t) : ''
   const floating = useFloatingWindow({
     storageKey: entry ? `toolwin.${entry.id}` : 'toolwin.none',
     title: label,

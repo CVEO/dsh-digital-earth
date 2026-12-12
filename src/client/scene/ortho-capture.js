@@ -1,8 +1,8 @@
 import { requireRasterOutput } from './raster-usage.js'
 /**
- * scene/ortho-capture.js — nadir screenshot source for 2D instance extraction.
+ * scene/ortho-capture.js — georeferenced nadir screenshot source.
  *
- * The instance pipeline (scene/instance-segment.js) needs a top-down frame plus a
+ * A map workspace needs a top-down frame plus a
  * pixel → lon/lat mapping that stays valid while the model requests are in flight.
  * This module is that capture:
  *
@@ -22,7 +22,7 @@ import { requireRasterOutput } from './raster-usage.js'
  * the target near the centre but never removes the projection difference.
  */
 import { lockViewerInput } from './viewer-input-lock.js'
-import { visionError } from './vision-geometry.js'
+const captureError = (code, extra) => Object.assign(new Error(code), { code }, extra)
 
 const MIN_CANVAS_EDGE = 32
 const MAX_READ_EDGE = 1024
@@ -160,16 +160,16 @@ function aoiGroundElevation(viewer, Cesium, lon, lat, cssWidth, cssHeight) {
 
 function validateBbox(bbox) {
   if (bbox == null) return null
-  if (typeof bbox !== 'object') throw visionError('invalid_request', { stage: 'ortho_capture', detail: 'bbox must be an object.' })
+  if (typeof bbox !== 'object') throw captureError('invalid_request', { stage: 'ortho_capture', detail: 'bbox must be an object.' })
   const { west, south, east, north } = bbox
   if (![west, south, east, north].every(isNumber)) {
-    throw visionError('invalid_request', { stage: 'ortho_capture', detail: 'bbox corners must be finite numbers.' })
+    throw captureError('invalid_request', { stage: 'ortho_capture', detail: 'bbox corners must be finite numbers.' })
   }
   if (!(west < east) || !(south < north)) {
-    throw visionError('invalid_request', { stage: 'ortho_capture', detail: 'bbox must satisfy west < east and south < north.' })
+    throw captureError('invalid_request', { stage: 'ortho_capture', detail: 'bbox must satisfy west < east and south < north.' })
   }
   if (west < -180 || east > 180 || south < -90 || north > 90) {
-    throw visionError('invalid_request', { stage: 'ortho_capture', detail: 'bbox must be inside WGS84 degrees (antimeridian AOIs are not supported).' })
+    throw captureError('invalid_request', { stage: 'ortho_capture', detail: 'bbox must be inside WGS84 degrees (antimeridian AOIs are not supported).' })
   }
   return { west, south, east, north }
 }
@@ -258,21 +258,21 @@ async function settleFrames(viewer, frames = 2) {
 
 function normalizeDeviceRect(rect, width, height) {
   if (!rect || typeof rect !== 'object') {
-    throw visionError('invalid_request', { stage: 'ortho_read', detail: 'read(rect) requires pixel rect.' })
+    throw captureError('invalid_request', { stage: 'ortho_read', detail: 'read(rect) requires pixel rect.' })
   }
   const left = Math.round(Number(rect.left))
   const top = Math.round(Number(rect.top))
   const rectWidth = Math.round(Number(rect.width))
   const rectHeight = Math.round(Number(rect.height))
   if (![left, top, rectWidth, rectHeight].every(isNumber) || rectWidth < 1 || rectHeight < 1) {
-    throw visionError('invalid_request', { stage: 'ortho_read', detail: 'read(rect) requires positive integer bounds.' })
+    throw captureError('invalid_request', { stage: 'ortho_read', detail: 'read(rect) requires positive integer bounds.' })
   }
   const safeLeft = clamp(left, 0, width - 1)
   const safeTop = clamp(top, 0, height - 1)
   const safeWidth = Math.min(rectWidth, width - safeLeft)
   const safeHeight = Math.min(rectHeight, height - safeTop)
   if (!(safeWidth > 0) || !(safeHeight > 0)) {
-    throw visionError('invalid_request', { stage: 'ortho_read', detail: 'read(rect) lies outside the captured canvas.' })
+    throw captureError('invalid_request', { stage: 'ortho_read', detail: 'read(rect) lies outside the captured canvas.' })
   }
   return { left: safeLeft, top: safeTop, width: safeWidth, height: safeHeight }
 }
@@ -377,6 +377,19 @@ function framingBboxFromPoints(points) {
   }
 }
 
+// A swipe is useful for display, but the two sides cannot identify one source.
+// Check again at copy time because the view can change while tiles load.
+function requireAnalysisView(viewer) {
+  requireRasterOutput(viewer, 'analysis')
+  const layers = viewer.imageryLayers
+  for (let i = 0; i < layers?.length; i++) {
+    const layer = layers.get(i)
+    if (layer.show !== false && layer.alpha !== 0 && layer.splitDirection) {
+      throw captureError('split_view')
+    }
+  }
+}
+
 /**
  * Capture a nadir frame and return its pixel source plus a release hook.
  *
@@ -406,21 +419,22 @@ const NARROW_ORTHO_FOV = (26 * Math.PI) / 180
 export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScale = DEFAULT_RESOLUTION_SCALE, narrowFov = false, signal } = {}) {
   const scene = viewer?.scene
   const canvas = viewer?.canvas
-  if (!viewer || !scene || !canvas || viewer.isDestroyed?.()) throw visionError('not_ready', { stage: 'ortho_capture' })
-  if (typeof document === 'undefined' || typeof document.createElement !== 'function') throw visionError('not_ready', { stage: 'ortho_capture' })
-  if (document.visibilityState === 'hidden') throw visionError('not_ready', { stage: 'ortho_capture', detail: 'Page is hidden; pixels would be stale.' })
+  if (!viewer || !scene || !canvas || viewer.isDestroyed?.()) throw captureError('not_ready', { stage: 'ortho_capture' })
+  requireAnalysisView(viewer)
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') throw captureError('not_ready', { stage: 'ortho_capture' })
+  if (document.visibilityState === 'hidden') throw captureError('not_ready', { stage: 'ortho_capture', detail: 'Page is hidden; pixels would be stale.' })
   if (!Cesium || typeof Cesium.Cartesian2 !== 'function' || typeof Cesium.Cartographic?.fromCartesian !== 'function') {
-    throw visionError('not_ready', { stage: 'ortho_capture', detail: 'Cesium namespace is incomplete.' })
+    throw captureError('not_ready', { stage: 'ortho_capture', detail: 'Cesium namespace is incomplete.' })
   }
   if (typeof Cesium.Cartesian3?.fromDegrees !== 'function' || typeof Cesium.Math?.toDegrees !== 'function') {
-    throw visionError('not_ready', { stage: 'ortho_capture', detail: 'Cesium projection helpers are missing.' })
+    throw captureError('not_ready', { stage: 'ortho_capture', detail: 'Cesium projection helpers are missing.' })
   }
   const camera = viewer.camera
-  if (!camera || typeof viewer.render !== 'function') throw visionError('not_ready', { stage: 'ortho_capture' })
+  if (!camera || typeof viewer.render !== 'function') throw captureError('not_ready', { stage: 'ortho_capture' })
   const cssWidth = Math.max(1, canvas.clientWidth || 0)
   const cssHeight = Math.max(1, canvas.clientHeight || 0)
   if (canvas.clientWidth > 0 && canvas.clientHeight > 0 && (canvas.clientWidth < MIN_CANVAS_EDGE || canvas.clientHeight < MIN_CANVAS_EDGE)) {
-    throw visionError('not_ready', { stage: 'ortho_capture', detail: 'Viewport is too small for a capture.' })
+    throw captureError('not_ready', { stage: 'ortho_capture', detail: 'Viewport is too small for a capture.' })
   }
   const requestedBbox = validateBbox(bbox)
 
@@ -462,7 +476,7 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
       }
     } else {
       const centre = currentNadirTarget(viewer, Cesium, canvas)
-      if (!centre) throw visionError('not_ready', { stage: 'ortho_capture', detail: 'Camera centre cannot be resolved on the globe.' })
+      if (!centre) throw captureError('not_ready', { stage: 'ortho_capture', detail: 'Camera centre cannot be resolved on the globe.' })
       groundHeight = aoiGroundElevation(viewer, Cesium, centre.lon, centre.lat, cssWidth, cssHeight)
       // Keep the altitude the user framed with; only the orientation changes.
       cameraHeight = isNumber(centre.altitude) && centre.altitude > 0 ? centre.altitude : MIN_CAMERA_HEIGHT
@@ -503,14 +517,14 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
     const viewMoved = Boolean(requestedBbox) || narrowFov === true || !isNumber(savedView.pitch) || savedView.pitch > (-78 * Math.PI) / 180
     const tilesetDeadline = Date.now() + (viewMoved ? 6000 : 500)
     while (scene.globe?.tilesLoaded === false || (!tilesetsLoaded(scene) && Date.now() < tilesetDeadline)) {
-      if (signal?.aborted) throw visionError('cancelled')
+      if (signal?.aborted) throw captureError('cancelled')
       if (Date.now() >= deadline || document.visibilityState === 'hidden') {
-        throw visionError('not_ready', { stage: 'ortho_capture', detail: 'Imagery has not finished loading.' })
+        throw captureError('not_ready', { stage: 'ortho_capture', detail: 'Imagery has not finished loading.' })
       }
       await settleFrames(viewer, 1)
     }
     if (!(canvas.width >= MIN_CANVAS_EDGE) || !(canvas.height >= MIN_CANVAS_EDGE)) {
-      throw visionError('not_ready', { stage: 'ortho_capture', detail: 'Drawing buffer is too small after render.' })
+      throw captureError('not_ready', { stage: 'ortho_capture', detail: 'Drawing buffer is too small after render.' })
     }
     width = canvas.width
     height = canvas.height
@@ -522,7 +536,7 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
     offscreen.height = height
     const context = offscreen.getContext('2d')
     if (!context || typeof context.drawImage !== 'function') {
-      throw visionError('not_ready', { stage: 'ortho_capture', detail: '2D canvas context is unavailable.' })
+      throw captureError('not_ready', { stage: 'ortho_capture', detail: '2D canvas context is unavailable.' })
     }
     // Copy in the SAME synchronous task as the last render: Cesium clears the
     // drawing buffer between frames (preserveDrawingBuffer=false by default).
@@ -531,7 +545,7 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
     try {
       if (wasVisible) entities.show = false
       viewer.render()
-      requireRasterOutput(viewer, 'analysis')
+      requireAnalysisView(viewer)
       context.drawImage(canvas, 0, 0)
     } finally {
       if (wasVisible) entities.show = true
@@ -562,11 +576,11 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
        */
       read(rect, minLongEdge = 0, maxLongEdge = 0) {
         if (restored) {
-          throw visionError('not_ready', { stage: 'ortho_read', detail: 'Capture was restored; read() is no longer valid.' })
+          throw captureError('not_ready', { stage: 'ortho_read', detail: 'Capture was restored; read() is no longer valid.' })
         }
         const crop = normalizeDeviceRect(rect, width, height)
         if (crop.width > MAX_READ_EDGE || crop.height > MAX_READ_EDGE) {
-          throw visionError('too_large', {
+          throw captureError('too_large', {
             stage: 'ortho_read',
             detail: `Crop ${crop.width}x${crop.height} exceeds the ${MAX_READ_EDGE}px instance limit.`,
           })
@@ -580,7 +594,7 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
         panel.height = Math.max(1, Math.round(crop.height * scale))
         const panelContext = panel.getContext('2d')
         if (!panelContext || typeof panelContext.drawImage !== 'function') {
-          throw visionError('not_ready', { stage: 'ortho_read', detail: '2D canvas context is unavailable.' })
+          throw captureError('not_ready', { stage: 'ortho_read', detail: '2D canvas context is unavailable.' })
         }
         panelContext.drawImage(offscreen, crop.left, crop.top, crop.width, crop.height, 0, 0, panel.width, panel.height)
         let dataUrl = null
@@ -589,13 +603,13 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
         } catch {
           // A tainted (cross-origin) canvas or an exhausted browser canvas
           // budget cannot be encoded; report it instead of sending garbage.
-          throw visionError('not_ready', { stage: 'ortho_read', detail: 'Canvas could not be encoded (tainted or too large).' })
+          throw captureError('not_ready', { stage: 'ortho_read', detail: 'Canvas could not be encoded (tainted or too large).' })
         }
         if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/jpeg')) {
-          throw visionError('not_ready', { stage: 'ortho_read', detail: 'Canvas could not encode a JPEG.' })
+          throw captureError('not_ready', { stage: 'ortho_read', detail: 'Canvas could not encode a JPEG.' })
         }
         if (dataUrl.length > MAX_DATA_URL_CHARS) {
-          throw visionError('too_large', { stage: 'ortho_read', detail: 'JPEG data URL is larger than 2 MB.' })
+          throw captureError('too_large', { stage: 'ortho_read', detail: 'JPEG data URL is larger than 2 MB.' })
         }
         return dataUrl
       },

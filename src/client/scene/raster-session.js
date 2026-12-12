@@ -1,3 +1,4 @@
+import { registerImage } from './image-sources.js'
 import { localXyzPath } from '../../shared/local-xyz.js'
 import { checkRasterCoverage, makeCoverageBackdrop, waitForRasterFrame } from './raster-coverage.js'
 import { rememberRasterUsage } from './raster-usage.js'
@@ -122,7 +123,7 @@ export function createRasterSession(record, makeProvider) {
       entries.forEach(({ id, source, alpha }, index) => {
         const old = slots.get(id)
         const layer = layers.addImageryProvider(prepared[index], old ? layers.indexOf(old) : undefined)
-        const next = { id, old, layer, alpha: Math.max(0, Math.min(1, alpha)) }
+        const next = { id, old, layer, source, alpha: Math.max(0, Math.min(1, alpha)) }
         staged.push(next)
         // A shown layer with zero opacity still loads and uploads its textures.
         layer.alpha = coverage ? 0 : next.alpha
@@ -140,7 +141,8 @@ export function createRasterSession(record, makeProvider) {
       }
       active.throwIfAborted()
       if (ratio !== null && !split && (splits.has(viewer) || record.rasterContext().comparing)) throw Error('comparison_in_use')
-      for (const { id, old, layer, backdrop, alpha } of staged) {
+      for (const { id, old, layer, backdrop, alpha, source } of staged) {
+        registerImage(layer, source, 'history')
         layer.alpha = alpha
         if (old) layers.remove(old)
         if (backdrop) {

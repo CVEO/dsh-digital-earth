@@ -11,7 +11,7 @@
 import React from 'react'
 
 import { focusFloatingWindow } from './floating.js'
-import { selectToolWindow, toolEntry } from './tool-catalog.js'
+import { selectToolWindow, toolEntry, toolExtensions } from './tool-catalog.js'
 import { readPanelState, writePanelState } from './panel-state.js'
 
 /** Storage slot for the open window list (panel-only preference, never host data). */
@@ -129,6 +129,10 @@ export function useToolWorkspace(openRequest, storage = globalThis.localStorage)
     return saved === null ? migrateLegacyOpenTool(storage) : saved
   })
   const lastSeqRef = React.useRef(0)
+  const extensions = React.useSyncExternalStore(toolExtensions.subscribe, toolExtensions.snapshot, toolExtensions.snapshot)
+  React.useEffect(() => {
+    if (windows.some(item => !toolEntry(item.id))) setWindows(prev => normalizeWindows(prev))
+  }, [extensions, windows])
 
   // Persist every change, restore on the next mount: reopening the page used to
   // forget which tool was open (A1).

@@ -68,7 +68,7 @@ function imageryHint(config, settings) {
 }
 
 test('工具目录：空间分析独立入口，顺序稳定、字段齐全、未知 id 不伪造', () => {
-  assert.deepEqual(catalog.TOOL_IDS, ['measure', 'select', 'annotation', 'parse', 'profile', 'sunlight', 'flood', 'clip', 'skyline', 'earthwork', 'compare', 'effects', 'view'])
+  assert.deepEqual(catalog.TOOL_IDS, ['measure', 'select', 'annotation', 'profile', 'sunlight', 'flood', 'clip', 'skyline', 'earthwork', 'compare', 'effects', 'view'])
   assert.equal(new Set(catalog.TOOL_IDS).size, catalog.TOOL_IDS.length)
   assert.deepEqual(catalog.TOOL_ENTRIES.map((entry) => entry.id), catalog.TOOL_IDS)
   for (const entry of catalog.TOOL_ENTRIES) {

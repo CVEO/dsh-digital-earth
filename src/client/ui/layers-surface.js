@@ -95,7 +95,7 @@ function surfaceLists(config, importedOverlays) {
 }
 
 export function LayersSurface({
-  surfaceId, sessionId, docked,
+  surfaceId, sessionId, docked, openTool,
   t,
   config,
   settings,
@@ -551,7 +551,7 @@ export function LayersSurface({
           onSelectFrame: onSelectRasterFrame,
         })
       : null,
-    h(SurfaceActions, { surfaceId, sessionId, docked, t }),
+    h(SurfaceActions, { surfaceId, sessionId, docked, t, openTool }),
     h(
       LayerGroup,
       {

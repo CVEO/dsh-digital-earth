@@ -27,8 +27,19 @@ function mapMetadata(raw) {
   const approvalNumber = cleanText(raw.approvalNumber, 80)
   const creditUrl = cleanUrl(raw.creditUrl)
   const coordinateReference = ['WGS84','CGCS2000','GCJ02','BD09'].includes(raw.coordinateReference) && raw.coordinateReference
+  // A user-editable catalog may restrict output. It cannot grant analysis rights.
+  const denied = ['analysis', 'capture', 'report'].filter(key => raw.usage?.[key] === false)
   return { ...(credit && { credit }), ...(approvalNumber && { approvalNumber }), ...(creditUrl && { creditUrl }),
+    ...(denied.length && { usage: Object.fromEntries(denied.map(key => [key, false])) }),
     ...(coordinateReference && { coordinateReference }) }
+}
+
+function approvedImagery(source) {
+  if (source.type !== 'xyz' || source.usage?.analysis === false || source.connectionId) return false
+  try {
+    const urls = JSON.parse(process.env.DSH_EARTH_ANALYSIS_XYZ || '[]')
+    return Array.isArray(urls) && (source.frames ?? [source]).every(frame => urls.includes(frame.url) && !frame.connectionId)
+  } catch { return false }
 }
 
 function normalizeSource(kind, raw, index) {
@@ -79,6 +90,7 @@ function normalizeSource(kind, raw, index) {
     if (layers !== '') source.layers = layers
     if (temporal.frames) source.frames = temporal.frames
     if (temporal.times) source.times = temporal.times
+    if (approvedImagery(source)) source.usage = { ...source.usage, analysis:true }
   } else {
     if (raw.requestVertexNormals === true) source.requestVertexNormals = true
     if (raw.requestWaterMask === true) source.requestWaterMask = true

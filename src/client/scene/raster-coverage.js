@@ -1,3 +1,5 @@
+import { drawRasterTile } from './raster-pixels.js'
+
 // Probe the clicked/view-centre pixel before committing a new raster edition.
 // This confirms coverage at one location. A neutral underlay handles holes elsewhere.
 export async function checkRasterCoverage(provider, view, C, signal) {
@@ -22,7 +24,7 @@ export async function checkRasterCoverage(provider, view, C, signal) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 1
   const context = canvas.getContext('2d', { willReadFrequently: true })
-  context.drawImage(image, x, y, 1, 1, 0, 0, 1, 1)
+  drawRasterTile(context, image, -x, -y)
   if (!context.getImageData(0, 0, 1, 1).data[3]) throw Error('no_coverage')
 }
 

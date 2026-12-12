@@ -6,7 +6,6 @@
  */
 
 import { VECTOR_CSS } from './vector-css.js'
-import { PARSE_CSS } from './parse-css.js'
 import { RASTER_TIMELINE_CSS } from './raster-timeline-css.js'
 import { COMPARE_CSS } from './compare-css.js'
 import { LAYERS_CSS } from './layers-css.js'
@@ -15,7 +14,6 @@ import { SELECTION_CSS } from './selection-css.js'
 import { COMPACT_CSS } from './compact-css.js'
 import { SPATIAL_CSS } from './spatial-css.js'
 import { A11Y_CSS } from './a11y-css.js'
-import { TASK_PROGRESS_CSS } from './task-progress-css.js'
 import { PLACE_RESULTS_CSS } from './place-results-css.js'
 
     const CSS = `
@@ -837,7 +835,6 @@ ${PLACE_RESULTS_CSS}
 .mv-swipe-title{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
 .mv-selection-strip{position:absolute;z-index:var(--mv-z-scene);display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:var(--mv-r-sm);background:var(--mv-glass);color:var(--mv-text);border:1px solid var(--mv-line);box-shadow:var(--mv-shadow);font-size:var(--mv-fs-xl)}
 ${VECTOR_CSS}
-${PARSE_CSS}
 ${RASTER_TIMELINE_CSS}
 ${COMPARE_CSS}
 ${LAYERS_CSS}
@@ -861,7 +858,7 @@ ${SPATIAL_CSS}
   .mv-root :is(select,input,textarea){font-size:16px}
   .mv-root .mv-compare-sse-input{width:64px}
 }
-@media(prefers-reduced-motion:reduce){.mv-root *,.mv-root *::before,.mv-root *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.mv-root .mv-parse-progress-bar.is-indet{width:100%}}
+@media(prefers-reduced-motion:reduce){.mv-root *,.mv-root *::before,.mv-root *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 ${COMPACT_CSS}
 .mv-ext-overlay{position:absolute;inset:0;z-index:8;pointer-events:none}
 .mv-ext-overlay>*{pointer-events:auto}
@@ -874,7 +871,6 @@ ${COMPACT_CSS}
 .mv-root .mv-btn-dot.is-busy{animation:mv-busy-pulse .9s var(--mv-ease) infinite}
 @keyframes mv-busy-pulse{0%,100%{opacity:.25}50%{opacity:1}}
 ${A11Y_CSS}
-${TASK_PROGRESS_CSS}
 `
     /**
      * The panel's own stylesheet only exists inside an `mv-root`, but the tool

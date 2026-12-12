@@ -16,7 +16,9 @@
  * capabilities), and two rapid settings saves must not interleave inserts/removes.
  */
 
+import { registerImage } from './image-sources.js'
 import { mapSourceChanged } from './catalog-state.js'
+import { rememberRasterUsage } from './raster-usage.js'
 import { redactSourceUrl } from '../../shared/source-url.js'
 import {
   clampFrameIndex,
@@ -127,6 +129,7 @@ export function createOverlayLayers({ Cesium, viewer, providerFactory, onError =
 
   function applyStyle(entry) {
     if (!entry.layer) return
+    rememberRasterUsage(entry.layer, entry.source.usage)
     entry.layer.alpha = entry.source.opacity
     entry.layer.show = entry.source.visible !== false
   }
@@ -153,6 +156,7 @@ export function createOverlayLayers({ Cesium, viewer, providerFactory, onError =
       frameIndex,
       layer,
     }
+    registerImage(layer, effectiveSource, 'overlay', frames[frameIndex])
     entries.set(source.id, entry)
     applyStyle(entry)
     return entry
@@ -234,6 +238,7 @@ export function createOverlayLayers({ Cesium, viewer, providerFactory, onError =
         if (oldLayer && oldLayer.splitDirection !== undefined) {
           nextLayer.splitDirection = oldLayer.splitDirection
         }
+        registerImage(nextLayer, effectiveSource, 'overlay', entry.frames[targetIndex])
         entry.layer = nextLayer
         entry.frameIndex = targetIndex
         applyStyle(entry)

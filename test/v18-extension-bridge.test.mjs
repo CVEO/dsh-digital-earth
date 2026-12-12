@@ -632,6 +632,15 @@ test('bridge 委托 registry 注册，digitalEarthClientApi 冻结且不暴露�
 // The frozen service object is a hand-written 14-entry binding table; a swapped
 // entry (e.g. getCameraPose → setCameraPose) must fail here, not downstream.
 const PUBLIC_SERVICE_METHODS = [
+  'registerTool',
+  'registerContextAction',
+  'registerCommand',
+  'openMapWorkspace',
+  'GlyphIcon',
+  'formatArea',
+  'isChinese',
+  't',
+  'EarthToolRow',
   'registerSurfaceAction',
   'openRasterSession',
   'registerOverlay',
@@ -662,12 +671,12 @@ test('公开服务 digitalEarthClientApi：14 项绑定逐一委托 defaultExten
   assert.deepEqual(
     Object.keys(digitalEarthClientApi).filter((key) => key !== 'version'),
     PUBLIC_SERVICE_METHODS,
-    '公开服务只能暴露这 14 个方法，多一项或少一项都必须失败',
+    '公开服务只能暴露这 23 个方法，多一项或少一项都必须失败',
   )
   assert.deepEqual(
     Object.keys(digitalEarthClientApi),
     ['version', ...PUBLIC_SERVICE_METHODS],
-    '公开服务的完整键集必须是 version + 14 个方法',
+    '公开服务的完整键集必须是 version + 23 个方法',
   )
   for (const name of PUBLIC_SERVICE_METHODS) {
     assert.equal(typeof defaultExtensionBridge[name], 'function', `单例缺少方法 ${name}`)

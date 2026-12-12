@@ -135,7 +135,6 @@ const h = React.createElement
           yield ctx.slots.register({ name: 'tool.call.toolview', key: 'earth_measure', locale: NS }, EarthToolRow)
           yield ctx.slots.register({ name: 'tool.call.toolview', key: 'earth_analyze', locale: NS }, EarthToolRow)
           yield ctx.slots.register({ name: 'tool.call.toolview', key: 'earth_shader', locale: NS }, EarthToolRow)
-          yield ctx.slots.register({ name: 'tool.call.toolview', key: 'earth_extract', locale: NS }, EarthToolRow)
         })
         if (typeof ctx.provide === 'function') { // render-smoke's fake ctx has no `provide`
           ctx.effect(() => ctx.provide('digitalEarthClient', digitalEarthClientApi), 'digital-earth: client extension service')

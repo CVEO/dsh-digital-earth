@@ -9,15 +9,14 @@ import { Readable, pipeline } from 'node:stream'
 import { createPlaceService, fetchConnection, resolveConnection } from './place-search.js'
 import { createProviderResourceHandler, PROVIDER_RESOURCES } from './provider-resources.js'
 import { ABOUT } from './about.js'
-import { API, BRIDGE_ROUTE, CAPTURE_ROUTE, CESIUM_DIR, CESIUM_ROUTE, DIRECTORIES_ROUTE, EXPORT_ROUTE, EXPORT_VECTOR_CHAT_ROUTE, EXPORT_VECTOR_ROUTE, FILES_ROUTE, INJECT_ROUTE, INSPECT_ROUTE, MAX_REMOTE_QUERY, MODELS_DIR, MODELS_ROUTE, PANEL_HEADER, REMOTE_PROXY_MAX_BYTES, REMOTE_PROXY_TIMEOUT_MS, REMOTE_ROUTE, REPORT_ROUTE, SCENE_ROUTE, SOURCES_ROUTE, TILES_ROUTE, TOKEN, VISION_CONFIG_ROUTE, VISION_MODELS_ROUTE } from './constants.js'
+import { API, BRIDGE_ROUTE, CAPTURE_ROUTE, CESIUM_DIR, CESIUM_ROUTE, DIRECTORIES_ROUTE, EXPORT_ROUTE, EXPORT_VECTOR_CHAT_ROUTE, EXPORT_VECTOR_ROUTE, FILES_ROUTE, INJECT_ROUTE, INSPECT_ROUTE, MAX_REMOTE_QUERY, PANEL_HEADER, REMOTE_PROXY_MAX_BYTES, REMOTE_PROXY_TIMEOUT_MS, REMOTE_ROUTE, REPORT_ROUTE, SCENE_ROUTE, SOURCES_ROUTE, TILES_ROUTE, TOKEN } from './constants.js'
 import { blockedHost, decodeSegment, fromB64, isFilesystemRoot, isSafeOpenedDirectory, isUncPath, realPathOr, segments, toB64 } from './paths.js'
 import { bridgeHandler } from './bridge.js'
 import { captureHandler, capturesHandler, reportHandler } from './storage.js'
 import { evidenceExportHandler, vectorChatHandler, vectorExportHandler } from './export.js'
 import { directoriesHandler } from './directories.js'
 import { injectHandler } from './inject.js'
-import { createVisionBatchHandler, createVisionConfigHandler, createVisionHandler, createVisionInstancesHandler } from './vision.js'
-import { createModelCacheManager, createVisionModelsHandler } from './vision/model-cache.js'
+import { imagePolicyHandler } from './image-policy.js'
 import { inspectHandler } from './inspect/handler.js'
 import { requestPath, requestQuery, sendJson, sendText, serveFile, subPath } from './http.js'
 import { saveSourcesHandler, sourcesHandler } from './sources.js'
@@ -66,16 +65,7 @@ function metaHandler(req, res) {
     sceneUrl: `${SCENE_ROUTE}/${TOKEN}`,
     // "Ask Agent" pushes a bounded scene summary into the live conversation.
     injectUrl: `${INJECT_ROUTE}/${TOKEN}`,
-    visionUrl: `${API}/vision/${TOKEN}`,
-    // F6: page-only batch parse of one screenshot into object outlines.
-    visionBatchUrl: `${API}/vision-batch/${TOKEN}`,
-    // Orthophoto instance segmentation: page-only polygon instances per class.
-    visionGroundedInstances: true,
-    visionInstancesUrl: `${API}/vision-instances/${TOKEN}`,
-    // Page-only standalone vision backend configuration (decoupled from sources.json).
-    visionConfigUrl: `${VISION_CONFIG_ROUTE}/${TOKEN}`,
-    visionModelsUrl: `${VISION_MODELS_ROUTE}/${TOKEN}`,
-    modelsBase: `${MODELS_ROUTE}/${TOKEN}/`,
+    imagePolicyUrl: API + '/image-policy/' + TOKEN,
     providerResourceBase: PROVIDER_RESOURCES,
     placesUrl: `${API}/places/${TOKEN}`,
     // Scene reports are written by the host under DSH_HOME/exports.
@@ -104,20 +94,6 @@ function cesiumHandler(req, res) {
   const relPath = decodeSegment(raw)
   if (relPath === null) return sendText(res, 400, 'bad path')
   serveFile(req, res, resolve(CESIUM_DIR), relPath, 'public, max-age=86400')
-}
-
-function modelsHandler(req, res) {
-  const raw = subPath(requestPath(req), MODELS_ROUTE)
-  if (raw === null) return sendText(res, 403, 'forbidden')
-  const parts = segments(raw)
-  if (parts[0] !== TOKEN || parts.length < 2) return sendText(res, 403, 'forbidden')
-  const relParts = []
-  for (const part of parts.slice(1)) {
-    const decoded = decodeSegment(part)
-    if (decoded === null || decoded.includes('\0') || decoded === '..') return sendText(res, 403, 'forbidden')
-    relParts.push(decoded)
-  }
-  serveFile(req, res, resolve(MODELS_DIR), relParts.join(sep), 'public, max-age=3600')
 }
 
 export async function tilesHandler(req, res, allowedDirs, directoriesReady) {
@@ -331,7 +307,7 @@ export function streamRemoteBody(source, req, res, options = {}) {
  * that only provide `connection.requestRejection(req)` remain supported, and
  * anything doubtful fails closed.
  */
-export function registerRoutes(ctx, { allowedDirs, bridge, directories, directoriesReady, getService, placeService = createPlaceService(), onSourcesSaved }) {
+export function registerRoutes(ctx, { allowedDirs, bridge, directories, directoriesReady, placeService = createPlaceService(), onSourcesSaved }) {
   const rejection = (req, peer) => {
     const headers = req.headers ?? {}
     const site = headers['sec-fetch-site']
@@ -406,12 +382,10 @@ export function registerRoutes(ctx, { allowedDirs, bridge, directories, director
       },
     })
 
-  const modelCache = createModelCacheManager()
   ctx.effect(() => {
     const disposers = [
       register('exact', `${API}/meta`, metaHandler),
       register('prefix', CESIUM_ROUTE, cesiumHandler),
-      register('prefix', MODELS_ROUTE, modelsHandler),
       register('prefix', TILES_ROUTE, (req, res) => tilesHandler(req, res, allowedDirs, directoriesReady)),
       register('prefix', REMOTE_ROUTE, remoteHandler),
       register('prefix', PROVIDER_RESOURCES, createProviderResourceHandler({ lookup: resolveConnection, streamRemoteBody, fetchConnection })),
@@ -424,11 +398,7 @@ export function registerRoutes(ctx, { allowedDirs, bridge, directories, director
       ),
       register('exact', `${SCENE_ROUTE}/${TOKEN}`, sceneSnapshotHandler),
       register('exact', `${INJECT_ROUTE}/${TOKEN}`, (req, res) => injectHandler(ctx, req, res)),
-      register('exact', `${API}/vision/${TOKEN}`, createVisionHandler(ctx, { getService })),
-      register('exact', `${API}/vision-batch/${TOKEN}`, createVisionBatchHandler(ctx, { getService })),
-      register('exact', `${API}/vision-instances/${TOKEN}`, createVisionInstancesHandler(ctx, { getService })),
-      register('exact', `${VISION_CONFIG_ROUTE}/${TOKEN}`, createVisionConfigHandler(ctx, { getService })),
-      register('exact', `${VISION_MODELS_ROUTE}/${TOKEN}`, createVisionModelsHandler(modelCache)),
+      register('exact', API + '/image-policy/' + TOKEN, imagePolicyHandler),
       register('exact', `${API}/places/${TOKEN}`, placeService.handle),
       register('exact', `${REPORT_ROUTE}/${TOKEN}`, reportHandler),
       register('exact', `${EXPORT_ROUTE}/${TOKEN}`, evidenceExportHandler),
