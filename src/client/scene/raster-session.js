@@ -77,9 +77,14 @@ export function createRasterSession(record, makeProvider) {
     if (!alive()) throw Error('surface_closed')
     for (const { id, source, alpha } of entries) {
       const local = source?.type === 'xyz' && localXyzPath(source.url)
+      // An extension may serve its own same-origin tiles in Web and Desktop.
+      const localTiles = source?.type === 'wmts' && !source.connectionId &&
+        /^\/api\/[a-z0-9-]+\/tiles\?[a-zA-Z0-9_={}&.-]+$/.test(source.url)
       if (!id || typeof id !== 'string' || !Number.isFinite(alpha) ||
-          !['xyz', 'wmts', 'wms', 'arcgis'].includes(source?.type) ||
-          (!local && !/^https?:\/\//i.test(source.url))) throw Error('invalid_raster')
+          !['xyz', 'wmts', 'wms', 'arcgis', 'single'].includes(source?.type) ||
+          (source.type === 'single' && (!Array.isArray(source.bounds) || source.bounds.length !== 4 ||
+            !source.bounds.every(Number.isFinite))) ||
+          (!local && !localTiles && !/^https?:\/\//i.test(source.url))) throw Error('invalid_raster')
     }
     const ticket = new AbortController()
     for (const { id } of entries) {

@@ -28,6 +28,26 @@ function setup() {
 }
 const xyz = result => ({ type: 'xyz', url: 'https://example.org/{z}/{x}/{y}', result })
 
+test('a single georeferenced image requires a rectangle', async () => {
+  const session = setup().open()
+  const image = { type: 'single', url: 'https://example.org/image', result: 1 }
+  await assert.rejects(session.set('bad', image), /invalid_raster/)
+  await session.set('photo', { ...image, bounds: [112, 37, 113, 38] })
+  session.dispose()
+})
+
+test('local WMTS requires a same-origin tile route without a connection', async () => {
+  const session = setup().open()
+  const url = '/api/test-map/tiles?z={TileMatrix}&x={TileCol}&y={TileRow}'
+  const source = { type: 'wmts', url, result: 1 }
+  await session.set('local', source)
+  for (const patch of [{ connectionId: 'private' }, { url: '/' + url },
+    { url: '/api/test-map/catalog' }, { url: url + '&url=https://other.example/' }]) {
+    await assert.rejects(session.set('bad', { ...source, ...patch }), /invalid_raster/)
+  }
+  session.dispose()
+})
+
 test('temporary raster pair keeps order, rejects competing splits and restores on cleanup', async () => {
   const { open, viewer, list, events, record } = setup()
   const a = open(), b = open()

@@ -186,11 +186,18 @@ import { cloneDefaults } from '../shared/map-sources.js'
 
     async function createImageryProvider(Cesium, source) {
       const options = {}
+      if (source.type === 'single') {
+        return Cesium.SingleTileImageryProvider.fromUrl(await sourceResource(Cesium, source, source.url), {
+          rectangle: Cesium.Rectangle.fromDegrees(...source.bounds),
+        })
+      }
       if (source.type === 'wmts') {
         const { layer, style = 'default', format = 'image/jpeg', tileMatrixSetID, tileMatrixLabels, maximumLevel } = source
         const tilingScheme = source.tilingScheme === 'geographic' ? new Cesium.GeographicTilingScheme() : undefined
         return new Cesium.WebMapTileServiceImageryProvider({
           url: await sourceResource(Cesium, source, source.url), layer, style, format,
+          rectangle: source.bounds ? Cesium.Rectangle.fromDegrees(...source.bounds) : undefined,
+          minimumLevel: source.minimumLevel,
           tileMatrixSetID, tileMatrixLabels, maximumLevel, tilingScheme,
         })
       }
