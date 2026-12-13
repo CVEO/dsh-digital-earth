@@ -68,7 +68,7 @@ export function createOverlayActions({ t, confirm, showToast, getState, clear, r
     onClearAnnotations: () =>
       clearScope({
         scope: 'annotations',
-        predicate: (row) => row.kind === 'draw' && row.origin !== 'import',
+        predicate: (row) => row.kind === 'draw' && !row.publication && row.origin !== 'import',
         run: () => {
           clear('draw', { origin: 'agent' })
           clear('draw', { origin: 'user' })
@@ -85,20 +85,23 @@ export function createOverlayActions({ t, confirm, showToast, getState, clear, r
     onClearImports: () =>
       clearScope({
         scope: 'imports',
-        predicate: (row) => row.kind === 'draw' && row.origin === 'import',
+        predicate: (row) => row.kind === 'draw' && !row.publication && row.origin === 'import',
         run: () => clear('draw', { origin: 'import' }),
       }),
     onRemoveAgentOverlay: async (kind, index) => {
+      const target = () => kind === 'draw' ? getState().drawCommands[index] : getState().measureCommands?.[index]
+      const command = target()
+      const edition = command?.publication
       const features = featureCount(kind, index)
-      if (features > 0) {
+      if (features > 0 || edition) {
         const ok = await confirm({
-          title: t('confirm.removeOverlayTitle'),
-          message: t('confirm.removeOverlayMessage', { features }),
+          title: edition ? t('layers.removeFromScene') : t('confirm.removeOverlayTitle'),
+          message: edition ? t('layers.editionDetach') : t('confirm.removeOverlayMessage', { features }),
           confirmLabel: t('confirm.remove'),
           cancelLabel: t('btn.cancel'),
           danger: true,
         })
-        if (!ok) return
+        if (!ok || command !== target()) return
       }
       if (!remove(kind, index)) return
       onChanged()

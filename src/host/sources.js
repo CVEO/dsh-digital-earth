@@ -34,10 +34,20 @@ function mapMetadata(raw) {
     ...(coordinateReference && { coordinateReference }) }
 }
 
+// Host presets do not include signed URLs. Session grants stay on the mounted layer.
+function approvedMeshes(){
+  try{
+    const specs=JSON.parse(process.env.DSH_EARTH_ANALYSIS_3DTILES||'[]')
+    return specs.filter(s=>s&&typeof s.url==='string'&&/^https?:\/\/[^@?#]+$/i.test(s.url)&&
+      typeof s.id==='string'&&s.id&&typeof s.revision==='string'&&s.revision&&
+      Number.isFinite(s.resolution)&&s.resolution>0).map(({url,id,revision,resolution})=>({url,id,revision,resolution}))
+  }catch{return []}
+}
+
 function approvedImagery(source) {
-  if (source.type !== 'xyz' || source.usage?.analysis === false || source.connectionId) return false
+  if (!['xyz','wmts'].includes(source.type) || source.usage?.analysis === false || source.connectionId) return false
   try {
-    const urls = JSON.parse(process.env.DSH_EARTH_ANALYSIS_XYZ || '[]')
+    const urls = JSON.parse((source.type==='xyz'?process.env.DSH_EARTH_ANALYSIS_XYZ:process.env.DSH_EARTH_ANALYSIS_WMTS) || '[]')
     return Array.isArray(urls) && (source.frames ?? [source]).every(frame => urls.includes(frame.url) && !frame.connectionId)
   } catch { return false }
 }
@@ -234,6 +244,7 @@ export function normalizeConfig(raw) {
   const selection = (value, list, fallback) =>
     value === undefined ? cleanSelection(fallback, list) : cleanSelection(value, list)
   return {
+    ...(process.env.DSH_EARTH_ANALYSIS_3DTILES?{analysisMeshes:approvedMeshes()}:{}),
     imagery: orderMapSources('imagery', imagery, input.settings?.region),
     terrain: orderMapSources('terrain', terrain, input.settings?.region),
     rasterOverlays: normalizeRasterOverlays(input.rasterOverlays),

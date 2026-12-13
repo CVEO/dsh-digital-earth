@@ -17,7 +17,8 @@ import { terrainEffectCommand, terrainEffectSupported } from '../shader/terrain-
 import React from 'react'
 import { createAnalysisEngine } from '../analysis/engine.js'
 import { createOverlayActions } from '../scene/overlay-actions.js'
-import { earthworkSites, applyOverlayHidden, buildAgentOverlayDetails, buildAgentOverlayExtrusions, buildAgentOverlayList, clearAgentOverlays as clearAgentOverlaysInState, flyToAgentOverlay, flyToBbox, flyToOverlayFeature, manualMeasurementRow, overlayOriginOf, overlayRowsWithEntities, overlayStats, removeAgentOverlay, removeAgentOverlayRows, setAgentOverlayHidden } from '../scene/agent-overlays.js'
+import { earthworkSites, applyOverlayHidden, buildAgentOverlayDetails, buildAgentOverlayExtrusions, buildAgentOverlayList, clearAgentOverlays as clearAgentOverlaysInState, flyToAgentOverlay, flyToBbox, flyToOverlayFeature, manualMeasurementRow, overlayRowsWithEntities, overlayStats, removeAgentOverlay, removeAgentOverlayRows, setAgentOverlayHidden } from '../scene/agent-overlays.js'
+import { restoreDrawCommands } from '../scene/publications.js'
 import { ACCESS_TIMEOUT_MS, tilesetResource, imageryProvider, loadCesium, loadCesiumStyle, loadMeta, loadSources, persistSources, prefetchTerrainProvider, scanLocalDirectory, terrainProvider } from '../api.js'
 import { sampleCursor } from '../cursor.js'
 import { applyToolCursor } from '../scene/cursor.js'
@@ -244,7 +245,8 @@ const TOOL_WINDOW_OF_MODE = {
         if (!prev.some((item) => item.id === owner)) return
         setToolMode(null)
       }, [tool, workspace.windows])
-      const [, setOverlayRev] = React.useState(0)
+      const [overlayRev, setOverlayRev] = React.useState(0)
+      const [restoredSession, setRestoredSession] = React.useState()
       const [shaderActive, setShaderActive] = React.useState([])
       const [shaderForm, setShaderForm] = React.useState({
         layerId: '',
@@ -1092,21 +1094,8 @@ const TOOL_WINDOW_OF_MODE = {
             setBusy('')
             showToast(t('toast.restoreTimeout'))
           }
-          for (const command of snapshot.annotations.draw) {
-            try {
-              // Restored commands keep the origin they were saved with, so the
-              // Agent/user/import split still holds after a reload.
-              const before = agentOverlayRef.current.drawCommands.length
-              drawAgentOverlay(Cesium, viewer, command.geojson, command.style, command.caption, overlayOriginOf(command))
-              // drawAgentOverlay builds a fresh command object; the saved hidden
-              // flag belongs to the restored one, so copy it across.
-              const restored = agentOverlayRef.current.drawCommands[before]
-              if (restored && command.hidden === true) restored.hidden = true
-              if (restored && typeof command.extensionOwner === 'string') restored.extensionOwner = command.extensionOwner
-            } catch {
-              // A stale annotation is not worth failing the restore.
-            }
-          }
+          restoreDrawCommands(agentOverlayRef.current, viewer, snapshot.annotations.draw,
+            (...args) => drawAgentOverlay(Cesium, viewer, ...args))
           for (const command of snapshot.annotations.measure) {
             try {
               const before = agentOverlayRef.current.measureCommands.length
@@ -1596,10 +1585,7 @@ const TOOL_WINDOW_OF_MODE = {
         redactUrl,
         normalizeQuality,
       })
-      // Hoisted on purpose: askAgent/report wirings are created earlier in render
-      // and pass this function by reference. A `const` here would throw
-      // "Cannot access 'collectSceneStatus' before initialization" and blank the
-      // whole panel (v1.6 regression, caught by test/v16-wiring-order).
+      // Keep this hoisted for the earlier askAgent/report wiring (v1.6).
       function collectSceneStatus() {
         return sceneStatus.collectSceneStatus()
       }
@@ -1614,15 +1600,19 @@ const TOOL_WINDOW_OF_MODE = {
         subscribeViewerReady: (callback) => onViewerReady(viewerRef, callback),
       })
 
-      /**
-       * The single command dispatcher shared by the Agent bridge and (where it
-       * makes sense) the panel UI. Every failure throws a model-readable error.
-       */
+      const openTool = (id, extra) => {
+        requestToolWindow(id, extra)
+        requestDock('tools', 'activate')
+      }
       useMapWorkspace(surfaceId, {
+        layersRef, sourcesRef, overlayRev, publicationsReady: phase === 'ready' && restoredSession === sessionId,
+        openTool,
+        subscribeViewerReady: (callback) => onViewerReady(viewerRef, callback),
         viewerRef, cesiumRef, sessionId, state: agentOverlayRef, drawAgentOverlay, t, showToast,
         onActivate: () => { setToolMode(null); selectionApiRef.current?.cancel?.() },
         onChanged: () => { syncAgentOverlayCount(); markSceneDirty(); saveSceneSnapshot(true) },
       })
+      // Shared Agent and panel dispatcher. Failures throw model-readable errors.
       const commandBridge = createCommandBridge({
         runExtension: (args, context) => dispatchExtension(surfaceId, args, context),
         getPointEvidence: selectionController.getPointEvidence,
@@ -1935,8 +1925,10 @@ const TOOL_WINDOW_OF_MODE = {
             settleReadyWaiters()
             setPhase('ready')
             if (savedScene !== null && !cancelled) {
-              void restoreSceneSnapshot(savedScene).catch(() => {})
-            }
+              void restoreSceneSnapshot(savedScene).catch(() => {}).finally(() => {
+                if (!cancelled) setRestoredSession(bootSession)
+              })
+            } else if (!cancelled) setRestoredSession(bootSession)
           } catch (error) {
             if (!cancelled) {
               settleReadyWaiters(error instanceof Error ? error : new Error(String(error)))
@@ -2017,7 +2009,11 @@ const TOOL_WINDOW_OF_MODE = {
       // viewer is ready and the id arrives (the normal path restores inside the
       // init effect and leaves this no-op).
       React.useEffect(() => {
-        if (phase !== 'ready' || sceneRestoredRef.current) return undefined
+        if (phase !== 'ready') return undefined
+        if (sceneRestoredRef.current) {
+          if (restoredSession === null && sessionId) setRestoredSession(sessionId)
+          return undefined
+        }
         if (typeof sessionId !== 'string' || sessionId === '') return undefined
         sceneRestoredRef.current = true
         let cancelled = false
@@ -2044,7 +2040,7 @@ const TOOL_WINDOW_OF_MODE = {
             if (lateScene?.view) snapshot.view = null
             await restoreSceneSnapshot(snapshot)
           }
-        })().catch(() => {})
+        })().catch(() => {}).finally(() => { if (!cancelled) setRestoredSession(sessionId) })
         return () => {
           cancelled = true
         }
@@ -2343,7 +2339,9 @@ const TOOL_WINDOW_OF_MODE = {
       const flyOverlay = (kind, index) =>
         flyToAgentOverlay(agentOverlayRef.current, viewerRef.current, cesiumRef.current, kind, index)
       const toggleOverlayVisible = (kind, index, visible) => {
-        setAgentOverlayHidden(agentOverlayRef.current, kind, index, !visible)
+        if (!setAgentOverlayHidden(agentOverlayRef.current, kind, index, !visible)) return
+        syncAgentOverlayCount()
+        viewerRef.current?.scene?.requestRender?.()
         markSceneDirty()
         saveSceneSnapshot(true)
       }
@@ -2630,10 +2628,7 @@ const TOOL_WINDOW_OF_MODE = {
             },
             onAskSelection: (selection) => askAgentService.askSelection(selection),
             getSceneLayers: getSceneLayerNames,
-            openTool: (id, extra) => {
-              requestToolWindow(id, extra)
-              requestDock('tools', 'activate')
-            },
+            openTool,
           },
         }),
         ),

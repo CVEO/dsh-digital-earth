@@ -5,6 +5,8 @@
  * stays inside its line budget and selection/profile gestures can yield the
  * canvas cleanly. Dependencies are injected; no React state lives here.
  */
+import { routeMapInput } from './map-input.js'
+import { pickVectorPreview } from './vector-preview.js'
 import { createPointerIntent, watchPointerCancellation } from './pointer-intent.js'
 
 export function installCanvasInput({
@@ -33,6 +35,10 @@ export function installCanvasInput({
   handler.setInputAction(
     (event) => {
       if (isSelectionActive?.() || !intent.allowsClick()) return
+      const tool = getTool?.()
+      if (!tool || tool === 'identify') {
+        if (routeMapInput(viewer,'point',event.position) || pickVectorPreview(viewer,event.position)) return
+      }
       onCanvasClick(event.position)
     },
     Cesium.ScreenSpaceEventType.LEFT_CLICK,
@@ -47,6 +53,7 @@ export function installCanvasInput({
         finishMeasure()
         return
       }
+      if (routeMapInput(viewer,'finish')) return
       const viewerNow = getViewer?.()
       if (!viewerNow?.scene) return
       const carto = sampleCursor(viewerNow, Cesium, event.position, { pickPosition: true })
@@ -60,5 +67,12 @@ export function installCanvasInput({
     },
     Cesium.ScreenSpaceEventType.RIGHT_CLICK,
   )
+  if (Cesium.KeyboardEventModifier?.SHIFT != null) {
+    handler.setInputAction(event => {
+      if (!isSelectionActive?.() && (!getTool?.() || getTool() === 'identify')) {
+        routeMapInput(viewer,'point',event.position,true)
+      }
+    }, Cesium.ScreenSpaceEventType.LEFT_CLICK, Cesium.KeyboardEventModifier.SHIFT)
+  }
   return handler
 }

@@ -664,7 +664,19 @@ export async function captureOrtho({ viewer, Cesium, bbox = null, resolutionScal
     source.bbox = bboxOut
     source.ring = ringOut
 
-    return { source, restore, width, height, bbox: bboxOut, ring: ringOut, cameraHeight }
+    const visible = () => {
+      const layers = viewer.imageryLayers
+      return layers?.get ? Array.from({length:layers.length}, (_,i)=>layers.get(i))
+        .filter(layer=>layer.show!==false && layer.alpha!==0) : []
+    }
+    const snapshot = visible().map(layer=>[layer,layer.imageryProvider,layer.splitDirection])
+    const check = () => {
+      requireRasterOutput(viewer, 'analysis')
+      const current = visible()
+      if (current.length!==snapshot.length || snapshot.some(([layer,provider,side],i)=>
+        current[i]!==layer || layer.imageryProvider!==provider || layer.splitDirection!==side)) throw Error('source_changed')
+    }
+    return { source, restore, check, width, height, bbox: bboxOut, ring: ringOut, cameraHeight }
   } catch (error) {
     restore()
     throw error

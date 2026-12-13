@@ -16,7 +16,7 @@
  * that token. An already-cancelled subscription is discarded, never revived.
  */
 import React from 'react'
-import { registerTool, registerContextAction } from '../ui/tool-extensions.js'
+import { registerSettingsSection, registerTool, registerContextAction } from '../ui/tool-extensions.js'
 import { registerCommand, openMapWorkspace } from './map-workspace.js'
 import { GlyphIcon } from '../ui/icons.js'
 import { formatArea } from '../format.js'
@@ -524,7 +524,7 @@ export function createExtensionBridge(options = {}) {
 
   return {
     version: '1.1',
-    registerTool, registerContextAction, registerCommand, openMapWorkspace, GlyphIcon, formatArea, isChinese, t, EarthToolRow,
+    registerSettingsSection, registerTool, registerContextAction, registerCommand, openMapWorkspace, GlyphIcon, formatArea, isChinese, t, EarthToolRow,
     registerSurfaceAction: (entry) => registry.registerSurfaceAction(entry),
     openRasterSession: token => createRasterSession(resolveSurface(token), imageryProvider),
     registerOverlay: (entry) => registry.registerOverlay(entry),
@@ -550,6 +550,7 @@ export const defaultExtensionBridge = createExtensionBridge()
 /** Public service object: no `reset` / `registerSurface` — those are internal. */
 export const digitalEarthClientApi = Object.freeze({
   version: '1.1',
+  registerSettingsSection: defaultExtensionBridge.registerSettingsSection,
   registerTool: defaultExtensionBridge.registerTool,
   registerContextAction: defaultExtensionBridge.registerContextAction,
   registerCommand: defaultExtensionBridge.registerCommand,

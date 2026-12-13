@@ -28,6 +28,7 @@ const TOOL_KEYS = [
   'earth_shader',
 ]
 const SERVICE_METHODS = [
+  'registerSettingsSection',
   'registerTool',
   'registerContextAction',
   'registerCommand',
@@ -102,7 +103,7 @@ function makeCtx({ withProvide = true } = {}) {
   return { ctx, provided, provides, effects, registrations, sequence }
 }
 
-test('apply：末尾用 ctx.effect 提供 digitalEarthClient，版本与 12 方法、冻结', () => {
+test('apply：末尾用 ctx.effect 提供 digitalEarthClient，版本、公开方法与冻结状态', () => {
   const harness = makeCtx()
   apply(harness.ctx)
 
@@ -114,9 +115,9 @@ test('apply：末尾用 ctx.effect 提供 digitalEarthClient，版本与 12 方�
   assert.deepEqual(
     SERVICE_METHODS.filter((method) => typeof value[method] === 'function'),
     SERVICE_METHODS,
-    '23 个服务方法必须齐全',
+    '公开服务方法必须齐全',
   )
-  assert.equal(Object.keys(value).length, SERVICE_METHODS.length + 1, '只允许 version + 23 个方法')
+  assert.equal(Object.keys(value).length, SERVICE_METHODS.length + 1, '只允许 version 和公开方法')
 
   // The effect label is what a host prints when the registration throws.
   const effect = harness.effects.find((entry) => entry.label === SERVICE_LABEL)

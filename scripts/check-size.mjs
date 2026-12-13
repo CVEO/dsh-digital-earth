@@ -105,7 +105,7 @@ const FUNCTION_EXCEPTION_EXPIRES = '2027-06-30'
 
 export const FUNCTION_EXCEPTIONS = new Map([
   ['src/client/viewer/ViewerSurface.js#ViewerSurface', 2696],
-  ['src/client/scene/selection-tools.js#createSelectionSession', 598],
+  ['src/client/scene/selection-tools.js#createSelectionSession', 569],
   ['src/client/analysis/engine.js#analyzeProfile', 577],
   ['src/client/ui/compare-panel.js#ComparePanel', 553],
   ['src/client/ui/selection-overlay.js#SelectionOverlay', 478],

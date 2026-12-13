@@ -23,3 +23,19 @@ export function ContextActions({ location, ...props }) {
   return rows.filter(row => row.location === location)
     .map(row => React.createElement(row.component, { ...props, key: row.id }))
 }
+
+const settingsSections = contributionStore()
+export function registerSettingsSection({id,label,component}) {
+  if (!isText(label) || !/^[a-z][a-z0-9._-]*$/i.test(id)) throw Error('invalid_settings_section')
+  return settingsSections.add({id:'extension-'+id,label,component})
+}
+
+export function useSettingsTab(initial) {
+  const sections = React.useSyncExternalStore(settingsSections.subscribe, settingsSections.snapshot, settingsSections.snapshot) ?? settingsSections.snapshot()
+  const [tab, setTab] = React.useState(initial)
+  const section = sections.find(item => item.id === tab)
+  React.useEffect(() => {
+    if (tab.startsWith('extension-') && !section) setTab('resources')
+  }, [tab, section])
+  return { tab, setTab, section, sections }
+}

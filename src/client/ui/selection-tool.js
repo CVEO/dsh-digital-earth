@@ -153,7 +153,7 @@ export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis,
   const isObjects = selection?.kind === 'objects'
   const isScreen = selection?.kind === 'screen'
   const removeObjects = () => {
-    const rows = selection?.rows ?? []
+    const rows = (selection?.rows ?? []).filter(row => !row.readOnly)
     const removed = typeof onRemoveOverlayRows === 'function' ? onRemoveOverlayRows(rows) : 0
     showToast?.(t('selection.objectsRemoved', { n: Number.isFinite(removed) ? removed : rows.length }))
     clear()
@@ -262,7 +262,9 @@ export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis,
             ? h(
                 'div',
                 { className: 'mv-selection-actions' },
-                h('button', { type: 'button', className: 'mv-cta', onClick: removeObjects }, t('selection.objectsRemove')),
+                selection.rows?.some(row => !row.readOnly) &&
+                  h('button', { type: 'button', className: 'mv-cta', onClick: removeObjects }, t('selection.objectsRemove')),
+                selection.rows?.some(row => row.readOnly) && h('span', { className:'mv-note' }, t('layers.editionReadOnly')),
                 h('button', { type: 'button', className: 'mv-cta', onClick: exportObjects }, t('selection.objectsExport')),
                 h('button', { type: 'button', className: 'mv-cta', onClick: copySummary }, t('selection.objectsCopy')),
               )

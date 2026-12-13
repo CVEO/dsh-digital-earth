@@ -40,6 +40,7 @@ export function locateFeature(command, feature) {
  * Returns {ok:true, command} with the replayed command (or null when removed).
  */
 export function rebuildDrawCommand(state, viewer, command, features, replay) {
+  if (command?.publication) return { ok: false, error: 'publication_read_only' }
   if (!state || !Array.isArray(state.drawCommands)) return { ok: false, error: 'invalid_state' }
   const index = state.drawCommands.indexOf(command)
   if (index < 0) return { ok: false, error: 'command_not_found' }

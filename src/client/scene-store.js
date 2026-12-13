@@ -248,7 +248,7 @@ import { migrateModelShader, readTerrainEffect } from './shader/terrain-effect.j
     }
 
     function compactDrawCommand(command) {
-      if (command === null || typeof command !== 'object' || !Array.isArray(command.geojson?.features)) return command
+      if (command === null || typeof command !== 'object' || command.publication || !Array.isArray(command.geojson?.features)) return command
       const features = command.geojson.features.map((feature) => {
         if (feature === null || typeof feature !== 'object') return feature
         const props = compactSnapshotProperties(feature.properties)
@@ -299,7 +299,8 @@ import { migrateModelShader, readTerrainEffect } from './shader/terrain-effect.j
         keptDraw.shift()
         stopIndex = index
         const features = Array.isArray(cmd?.geojson?.features) ? cmd.geojson.features : []
-        if (features.length > 1) {
+        // An edition must remain complete or be reattached from its archive.
+        if (!cmd?.publication && features.length > 1) {
           let low = 1
           let high = features.length
           let best = null

@@ -18,6 +18,7 @@ import React from 'react'
 
 import { LayersEntities, splitEntityRows } from './layers-entities.js'
 import { LayersSurface } from './layers-surface.js'
+import { WorkLayers } from './work-layers.js'
 import { ResizeHandle, resizeHandleProps, usePanelResize } from './resizable.js'
 import { mergeRefs, useFloatingWindow } from './floating.js'
 import { readPanelFlag, writePanelFlag } from './panel-prefs.js'
@@ -199,6 +200,8 @@ export function LayersPanel({
       ),
     ),
     floating.liveRegion,
+    h(WorkLayers, { t, surfaceId, sessionId, openTool, agentOverlays,
+      onToggleOverlayVisible, onFlyAgentOverlay, onRemoveAgentOverlay, onExportOverlay }),
     h(
       'div',
       {

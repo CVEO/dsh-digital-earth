@@ -68,3 +68,16 @@ test('selection actions receive a scoped point or selection and disappear on unl
   close()
   assert.deepEqual(ContextActions({ location: 'identify' }), [])
 })
+
+test('settings sections are namespaced, unique and removed on unload', async t => {
+  const { registerSettingsSection, useSettingsTab } = await import('../src/client/ui/tool-extensions.js')
+  const entry = { id:'example.settings', label:'Example', component:()=>null }
+  const release = registerSettingsSection(entry)
+  t.after(release)
+  assert.throws(() => registerSettingsSection(entry), /duplicate/)
+  assert.throws(() => registerSettingsSection({ ...entry, id:'invalid id' }), /invalid/)
+  const tab = 'extension-' + entry.id
+  assert.equal(useSettingsTab(tab).section.component, entry.component)
+  release()
+  assert.equal(useSettingsTab(tab).section, undefined)
+})

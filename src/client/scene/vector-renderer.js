@@ -256,7 +256,7 @@ export function createVectorRenderer({ getState, getVector, t, markSceneDirty, s
       const label = agentLabelText(nameOf(properties) || properties?.class_name, caption)
       const featureStyle = typeof properties?.style === 'string' && VECTOR_COLORS[properties.style] ? properties.style : style
       const extraction = properties?.source_kind === 'ortho' ||
-        (Number.isInteger(properties?.class_id) && typeof properties?.class_key === 'string' && properties?.area_m2 != null)
+        (typeof properties?.class_key === 'string' && (properties.status === 'accepted' || (Number.isInteger(properties.class_id) && properties.area_m2 != null)))
       const classColor = extraction && /^#[0-9a-f]{6}$/i.test(properties?.color) ? properties.color : null
       const featureColor = classColor ? Cesium.Color.fromCssColorString(classColor) :
         (featureStyle === style ? color : agentOverlayColor(Cesium, featureStyle))

@@ -88,7 +88,7 @@ export function clearAgentOverlays(state, viewer, kind = 'all', options = {}) {
       if (each !== 'draw' && each !== 'measure') continue
       const commands = each === 'draw' ? state.drawCommands : state.measureCommands
       for (let index = commands.length - 1; index >= 0; index -= 1) {
-        if (!origins.includes(overlayOriginOf(commands[index]))) continue
+        if (commands[index]?.publication || !origins.includes(overlayOriginOf(commands[index]))) continue
         if (removeAgentOverlay(state, viewer, each, index)) removed += 1
       }
     }
@@ -220,6 +220,7 @@ export function buildAgentOverlayList(state) {
     const count = geojsonFeatureCount(command?.geojson)
     rows.push({
       id: `draw-${index}`,
+      ...(command.publication ? { publication: command.publication } : {}),
       kind: 'draw',
       index,
       origin: overlayOriginOf(command),
@@ -305,7 +306,7 @@ export function removeAgentOverlayRows(state, viewer, rows) {
   let removed = 0
   for (const kind of ['draw', 'measure']) {
     const indexes = list
-      .filter((row) => row && row.kind === kind && Number.isInteger(row.index))
+      .filter((row) => row && !row.publication && row.kind === kind && Number.isInteger(row.index))
       .map((row) => row.index)
       .sort((a, b) => b - a)
     for (const index of indexes) {

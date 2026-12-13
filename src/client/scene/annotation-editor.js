@@ -447,7 +447,7 @@ export function createAnnotationEditor({ getCesium, getViewer, getRoot, pickSurf
   // ---------------------------------------------------------------------------
 
   const focus = (selection) => {
-    const feature = selection?.feature
+    const feature = selection?.command?.publication ? null : selection?.feature
     const name = typeof feature?.properties?.name === 'string' ? feature.properties.name : ''
     const id = annotationFeatureId(feature)
     const kind = feature?.properties?.kind ?? annotationKindOf(feature)
