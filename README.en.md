@@ -10,7 +10,7 @@ Built by the CVEO Research Group, Wuhan University — a 3D component for 3D cit
 
 [中文](README.md) · [English](README.en.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
-![version](https://img.shields.io/badge/version-2.0.0-4f8cff)
+![version](https://img.shields.io/badge/version-2.0.1-4f8cff)
 ![license](https://img.shields.io/badge/license-MIT-2ea44f)
 ![DSH](https://img.shields.io/badge/DSH-plugin-0ea5e9)
 [![npm downloads](https://img.shields.io/npm/dm/@cveo/dsh-digital-earth?label=npm%20downloads&color=cb383f)](https://www.npmjs.com/package/@cveo/dsh-digital-earth)
@@ -23,7 +23,7 @@ After opening Digital Earth in DSH, the 3D scene panel appears beside the conver
 
 The 3D engine and UI assets ship with the plugin, so no additional GIS server is required; local layers need not be uploaded, while online imagery and terrain use the selected sources.
 
-**Upgrading to 2.0** Digital Earth supports DeepSeek Harness 0.3.0-rc.1 and retains its previous 0.2 compatibility range. Feature extraction and model settings have moved out of the main package. See the upgrade notes below if you automate extraction.
+**Upgrading to 2.0** Digital Earth supports the DeepSeek Harness 0.3 series starting with 0.3.0-rc.1 and retains its previous 0.2 compatibility range. Feature extraction and model settings have moved out of the main package. See the upgrade notes below if you automate extraction.
 
 ## Quick start
 
@@ -43,7 +43,7 @@ dsh plugin --profile desktop add @cveo/dsh-digital-earth
 dsh plugin --profile web add @cveo/dsh-digital-earth
 
 # Install from a local tarball (Desktop example; change desktop to web for Web UI)
-dsh plugin --profile desktop add ./cveo-dsh-digital-earth-2.0.0.tgz
+dsh plugin --profile desktop add ./cveo-dsh-digital-earth-2.0.1.tgz
 ```
 
 1. Quit and reopen the DSH Desktop app completely, or restart the `dsh web` service (the client bundle registers at startup; a page refresh is not enough).

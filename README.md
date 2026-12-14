@@ -10,7 +10,7 @@
 
 [中文](README.md) · [English](README.en.md) · [更新日志](CHANGELOG.md) · [许可](LICENSE)
 
-![版本](https://img.shields.io/badge/版本-2.0.0-4f8cff)
+![版本](https://img.shields.io/badge/版本-2.0.1-4f8cff)
 ![许可](https://img.shields.io/badge/许可-MIT-2ea44f)
 ![DSH](https://img.shields.io/badge/DSH-插件-0ea5e9)
 [![npm downloads](https://img.shields.io/npm/dm/@cveo/dsh-digital-earth?label=npm%20downloads&color=cb383f)](https://www.npmjs.com/package/@cveo/dsh-digital-earth)
@@ -23,7 +23,7 @@
 
 三维引擎与界面资源随插件分发，无需额外的 GIS 服务端；本地图层无需上传，在线底图与地形按所选数据源访问。
 
-**升级到 2.0**　支持 DeepSeek Harness 0.3.0-rc.1，保留原有 0.2 系列兼容范围。影像提取和模型设置已从主包移出。使用自动提取的工作流请先阅读下方的升级说明。
+**升级到 2.0**　支持 DeepSeek Harness 0.3 系列（从 0.3.0-rc.1 起），保留原有 0.2 系列兼容范围。影像提取和模型设置已从主包移出。使用自动提取的工作流请先阅读下方的升级说明。
 
 ## 快速开始
 
@@ -43,7 +43,7 @@ dsh plugin --profile desktop add @cveo/dsh-digital-earth
 dsh plugin --profile web add @cveo/dsh-digital-earth
 
 # 从本地构建包安装（桌面端示例；Web 端把 desktop 改为 web）
-dsh plugin --profile desktop add ./cveo-dsh-digital-earth-2.0.0.tgz
+dsh plugin --profile desktop add ./cveo-dsh-digital-earth-2.0.1.tgz
 ```
 
 1. 完全退出并重新打开 DSH 桌面端，或重启 `dsh web` 服务（客户端 bundle 在启动时注册，仅刷新页面不够）。
