@@ -126,7 +126,7 @@ const h = React.createElement
             'dsh-digital-earth: better-sidebar tab',
           )
         })
-        // The Agent drives the same panel through these seven wire tools, so their
+        // The Agent drives the same panel through these six built-in tools, so their
         // rows own the auto-open: the Host tool call waits for this tab to attach.
         ctx.slots.inject('tool.call.toolview', function* () {
           yield ctx.slots.register({ name: 'tool.call.toolview', key: 'earth_scene', locale: NS }, EarthToolRow)

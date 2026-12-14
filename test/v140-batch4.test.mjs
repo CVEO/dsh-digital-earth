@@ -144,9 +144,10 @@ test('B4 版本：package.json 为合法 semver，未新增依赖/未改 scripts
   assert.ok(!(pkg.files ?? []).some((name) => name.startsWith('.research')), 'files 不应包含 .research')
 })
 
-test('B4 解译插件独立交付，核心不注册提取工具或模型接口', () => {
+test('B4 升级说明标明提取工具需要扩展，核心不注册提取工具或模型接口', () => {
   for (const doc of [readmeZh, readmeEn]) {
-    assert.match(doc, /@cveo\/dsh-earth-ai/)
+    assert.match(doc, /`earth_extract`.*(?:兼容扩展|compatible extension)/)
+    assert.doesNotMatch(doc, /@cveo\/(?!dsh-digital-earth\b)/)
     assert.doesNotMatch(doc, /^\| .*earth_extract.*\|/m)
   }
   assert.doesNotMatch(host, /earth_extract|createExtractTool|createVisionInstancesHandler|visionModelsUrl/)

@@ -10,7 +10,7 @@ Built by the CVEO Research Group, Wuhan University — a 3D component for 3D cit
 
 [中文](README.md) · [English](README.en.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
-![version](https://img.shields.io/badge/version-1.8.0-4f8cff)
+![version](https://img.shields.io/badge/version-2.0.0-4f8cff)
 ![license](https://img.shields.io/badge/license-MIT-2ea44f)
 ![DSH](https://img.shields.io/badge/DSH-plugin-0ea5e9)
 [![npm downloads](https://img.shields.io/npm/dm/@cveo/dsh-digital-earth?label=npm%20downloads&color=cb383f)](https://www.npmjs.com/package/@cveo/dsh-digital-earth)
@@ -22,6 +22,8 @@ Built by the CVEO Research Group, Wuhan University — a 3D component for 3D cit
 After opening Digital Earth in DSH, the 3D scene panel appears beside the conversation. Load local or online 3D Tiles / 3DGS data, then browse, measure and run spatial analysis while continuing the conversation; the Agent can also read and write the scene, add annotations, capture images and export reports.
 
 The 3D engine and UI assets ship with the plugin, so no additional GIS server is required; local layers need not be uploaded, while online imagery and terrain use the selected sources.
+
+**Upgrading to 2.0** Digital Earth supports DeepSeek Harness 0.3.0-rc.1 and retains its previous 0.2 compatibility range. Feature extraction and model settings have moved out of the main package. See the upgrade notes below if you automate extraction.
 
 ## Quick start
 
@@ -41,7 +43,7 @@ dsh plugin --profile desktop add @cveo/dsh-digital-earth
 dsh plugin --profile web add @cveo/dsh-digital-earth
 
 # Install from a local tarball (Desktop example; change desktop to web for Web UI)
-dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.8.0.tgz
+dsh plugin --profile desktop add ./cveo-dsh-digital-earth-2.0.0.tgz
 ```
 
 1. Quit and reopen the DSH Desktop app completely, or restart the `dsh web` service (the client bundle registers at startup; a page refresh is not enough).
@@ -124,6 +126,8 @@ Identify reads object attributes and estimates outlines from local geometry by d
 
 ### Place search
 
+You can save local aliases for frequently used places. Global place search may query Wikipedia and Wikidata for names and coordinates.
+
 Open the top-level **Place search** button in the menu bar to show its own right-side panel (alongside **Scene** and **Tools**), enter a city, address or landmark, and select a result to fly there. Use the address to distinguish namesakes, or select a region to narrow grouped results. Provider enablement, keys and testing are managed in **Settings → Service connections**.
 
 | Provider | Key | Default | Notes |
@@ -152,11 +156,11 @@ Place search is provided by third-party map and geocoding services. Service avai
 
 Public sample data: <a href="https://3d.craig.fr/datasets/Clermont/3dtiles/tileset.json">Clermont-Ferrand 3D Tiles</a> (France, published by CRAIG, dataset centre about 45.7944°N, 3.1676°E) — paste the address into the panel to open it.
 
-## Optional extension
+## Upgrade notes
 
-For feature extraction, install a compatible @cveo/dsh-earth-ai extension in the same DSH profile. Open Tools → AI interpretation to select the area and classes, or start from a selection or identification card. The extension provides the earth_extract tool and model settings. Check the imagery permissions before sending views or crops to the selected model.
+Digital Earth 2.0 includes six Agent tools. The previous `earth_extract` tool and model settings require a separate compatible extension. Scripts that rely on extraction should check that the tool is available before starting a job.
 
-Saved vector results remain available after removing the extension. Existing image sharing restrictions still apply. Remove the screenshot before sending a text-only question about a view.
+You can still open saved vector results. Existing image sharing restrictions remain in effect. To send only text when asking about a view, remove the screenshot in the preview.
 
 ## Agent tools
 
@@ -168,7 +172,7 @@ The Host registers six tools. The panel and the conversation share the same oper
 | `earth_capture` | Save a snapshot and return its host path plus camera metadata (lon/lat/height/heading/pitch/time/visible layers); a JSON sidecar is written next to the image; optional JPEG / PNG, size and HUD |
 | `earth_draw` | Draw points, lines, polygons and labels from GeoJSON; clear previous Agent overlays |
 | `earth_measure` | Measure geodesic distance, polygon area and height difference, with values and labels |
-| `earth_analyze` | Spatial analysis: `profile` (3D profile) / `flood` / `sunlight` / `clip` / `skyline` / `clear`; one height source (3D surface or terrain) per run |
+| `earth_analyze` | Spatial analysis: `profile` (3D profile) / `flood` / `sunlight` / `clip` / `skyline` / `earthwork` (terrain area and cut/fill) / `clear`; one height source (3D surface or terrain) per run |
 | `earth_shader` | Apply / reset / list white-listed visual-effect presets; 1–3 presets can be composed |
 
 To pick points from a screenshot, pass the latest `earth_capture` ID as `capture_id` to `earth_scene(action="pick")`, with normalized `u/v` (0/0 at top left) or up to 16 `points`. A changed view returns `stale_capture`. Sampling uses the current surface in the validated view, so streamed terrain or 3D Tiles detail can change. `picked/type` describe object hits. `lon/lat/height` and `hit_source` separately describe WGS84 surface coordinates and their source.

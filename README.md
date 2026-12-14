@@ -10,7 +10,7 @@
 
 [中文](README.md) · [English](README.en.md) · [更新日志](CHANGELOG.md) · [许可](LICENSE)
 
-![版本](https://img.shields.io/badge/版本-1.8.0-4f8cff)
+![版本](https://img.shields.io/badge/版本-2.0.0-4f8cff)
 ![许可](https://img.shields.io/badge/许可-MIT-2ea44f)
 ![DSH](https://img.shields.io/badge/DSH-插件-0ea5e9)
 [![npm downloads](https://img.shields.io/npm/dm/@cveo/dsh-digital-earth?label=npm%20downloads&color=cb383f)](https://www.npmjs.com/package/@cveo/dsh-digital-earth)
@@ -22,6 +22,8 @@
 打开 DSH 并进入数字地球后，对话右侧会显示三维场景面板。加载本地或在线的 3D Tiles / 3DGS 数据后，可在对话过程中浏览、量测与执行空间分析；Agent 也可直接读写场景、添加标注、截图并导出报告。
 
 三维引擎与界面资源随插件分发，无需额外的 GIS 服务端；本地图层无需上传，在线底图与地形按所选数据源访问。
+
+**升级到 2.0**　支持 DeepSeek Harness 0.3.0-rc.1，保留原有 0.2 系列兼容范围。影像提取和模型设置已从主包移出。使用自动提取的工作流请先阅读下方的升级说明。
 
 ## 快速开始
 
@@ -41,7 +43,7 @@ dsh plugin --profile desktop add @cveo/dsh-digital-earth
 dsh plugin --profile web add @cveo/dsh-digital-earth
 
 # 从本地构建包安装（桌面端示例；Web 端把 desktop 改为 web）
-dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.8.0.tgz
+dsh plugin --profile desktop add ./cveo-dsh-digital-earth-2.0.0.tgz
 ```
 
 1. 完全退出并重新打开 DSH 桌面端，或重启 `dsh web` 服务（客户端 bundle 在启动时注册，仅刷新页面不够）。
@@ -135,6 +137,8 @@ dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.8.0.tgz
 
 高德支持输入提示、按地址定位，以及在选点周边、选区或行政区内查找兴趣点。输入提示中带有地点 ID 的候选可精确定位。结果区按服务商的返回能力显示页码或续页入口；仅返回一组候选的服务显示本次结果数。
 
+可为常用地点保存本地别名。全球地名检索可能向 Wikipedia 和 Wikidata 查询名称与坐标。
+
 天地图与高德默认启用，但需要各自的密钥才能查询；Photon 与 Nominatim 默认不启用。
 
 **设置 → 服务连接** 可按地名、底图、地形或三维模型筛选连接。选择预设或添加自定义实例，分别设置凭据与代理。自定义 HTTP 地名服务支持 GET、POST（JSON 或表单）、结果坐标系与范围字段顺序。高德 GCJ-02 坐标会转换为 WGS84。地图数据源可引用同一连接，Cesium ion 资产使用同一份主令牌。首次使用时，宿主将已有地名配置和地图服务迁入 `~/.dsh/digital-earth/providers.json`（0600），保留原文件。
@@ -152,11 +156,11 @@ dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.8.0.tgz
 
 公开示例数据：<a href="https://3d.craig.fr/datasets/Clermont/3dtiles/tileset.json">Clermont-Ferrand 3D Tiles</a>（法国克莱蒙费朗，由 CRAIG 发布，数据集中心约 45.7944°N, 3.1676°E），填入面板的地址栏即可打开。
 
-## 可选扩展
+## 升级说明
 
-需要提取地物轮廓时，请在同一 DSH 配置下另行安装与当前版本兼容的 @cveo/dsh-earth-ai 扩展。安装后，从「工具 → AI 解译」选择范围和类别，也可在选区或点查卡片中启动。扩展提供 earth_extract 对话工具和模型设置。推理时可能将画面或裁片发送至所选服务，请先确认影像允许分析和外发。
+数字地球 2.0 保留六个内置 Agent 工具。原有的 `earth_extract` 和模型设置需要单独的兼容扩展。依赖该工具的脚本请先检查工具是否可用，再启动提取任务。
 
-移除扩展后，数字地球仍可读取已保存的矢量成果。原有的图像分享限制继续生效，询问当前视图时可先移除截图，只发送文字。
+已保存的矢量成果仍可读取。图像分享限制继续生效。询问当前视图时，可在预览中移除截图，只发送文字。
 
 ## Agent 工具
 
@@ -168,7 +172,7 @@ Host 注册六个工具，面板和对话共用同一套操作。
 | `earth_capture` | 截图并返回宿主绝对路径与相机元数据（经纬度、高度、朝向、时间、可见图层），图片旁写 JSON sidecar；可选 JPEG / PNG、尺寸与 HUD |
 | `earth_draw` | 用 GeoJSON 画点、线、面与文字标签；可清空此前 Agent 绘制的叠加 |
 | `earth_measure` | 测大地线距离、多边形面积与高差，返回数值与标注 |
-| `earth_analyze` | 空间分析：`profile`（三维剖面）/ `flood` / `sunlight` / `clip` / `skyline` / `clear`；高程来源可选 3D 表面或地形，一次只用一个 |
+| `earth_analyze` | 空间分析：`profile`（三维剖面）/ `flood` / `sunlight` / `clip` / `skyline` / `earthwork`（地形表面积与填挖方）/ `clear`；高程来源可选 3D 表面或地形，一次只用一个 |
 | `earth_shader` | 应用 / 重置 / 列出白名单视觉特效预设，支持 1–3 个预设叠加 |
 
 从截图取点时，把 `earth_capture` 返回的 `capture_id` 与归一化坐标 `u/v`（左上为 0/0）或最多 16 个 `points` 一起传给 `earth_scene(action="pick")`。仅最新截图可用，视图改变会返回 `stale_capture`。工具会在校验后的当前表面取样，地形或 3D Tiles 的异步细节可能变化。结果中的 `picked/type` 描述对象命中，`lon/lat/height` 和 `hit_source` 单独描述 WGS84 表面坐标与来源。

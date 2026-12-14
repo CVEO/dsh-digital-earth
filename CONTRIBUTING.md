@@ -5,7 +5,7 @@
 ## 环境 / Requirements
 
 - Node.js 22 或 24、npm。
-- 运行期零第三方依赖；`esbuild` 只在构建期使用。
+- 运行期依赖 `gcoord` 和 `undici`；`esbuild` 只在构建期使用。
 - 首次拉取后安装构建依赖：
 
 ```bash
@@ -29,7 +29,7 @@ npm run release:check   # 发布前只读自检（版本 / 打包清单 / 预算
 ```text
 dsh-digital-earth/
 ├── index.js                 # 宿主入口：inject / apply + 公开 re-export
-├── src/host/                # 宿主：路由、命令桥、体检、存储、七个工具、/earth
+├── src/host/                # 宿主：路由、命令桥、体检、存储、六个内置工具、/earth
 ├── src/client/              # 客户端源码：面板、图层、量测 / 指认、分析、着色器、i18n
 ├── src/shared/              # 共享类别体系与协议常量（面板与宿主共用，中英对齐）
 ├── client.js                # 客户端产物（npm run build:client 生成）
@@ -54,7 +54,7 @@ dsh-digital-earth/
 
 ## 约定 / Rules
 
-- 七个 Agent 工具（`earth_scene` / `earth_capture` / `earth_draw` / `earth_measure` / `earth_analyze` / `earth_shader` / `earth_extract`）的名称、参数、action 集合保持不变；新能力优先做面板侧或新增可选参数。
+- 六个内置 Agent 工具（`earth_scene` / `earth_capture` / `earth_draw` / `earth_measure` / `earth_analyze` / `earth_shader`）的名称、参数、action 集合保持不变；新能力优先做面板侧或新增可选参数。
 - 一个模块一个职责；纯计算与 React / Cesium 分离；新文件优先控制在 300 行内。
 - 行数预算：`index.js` ≤ 80 行；`src/host/**` 单文件 ≤ 600 行；`src/client/**` 单文件 ≤ 900 行；`ViewerSurface.js` 是限期例外，只允许缩小。
 - 不提交本机绝对路径、个人截图、token 或本地临时笔记。

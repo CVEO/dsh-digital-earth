@@ -1,7 +1,8 @@
 import { isPlaceFragment } from '../shared/place-text.js'
+import { ABOUT } from './about.js'
 
 const endpoint = 'https://www.wikidata.org/w/api.php'
-const userAgent = 'DSH-Digital-Earth/1.8 (+https://github.com/CVEO/dsh-digital-earth)'
+const userAgent = `DSH-Digital-Earth/${ABOUT.version} (+https://github.com/CVEO/dsh-digital-earth)`
 export const canonical = text => text.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]/gu, '')
 const han = /\p{Script=Han}/u
 const metros = [
