@@ -130,7 +130,7 @@ test('B4 版本：package.json 为合法 semver，未新增依赖/未改 scripts
   assert.equal(pkg.optionalDependencies, undefined)
   assert.equal(pkg.peerDependencies, undefined)
   assert.equal(pkg.license, 'MIT')
-  assert.equal(pkg.engines?.dsh, '>=0.2.1-rc.1 <0.3.0-0')
+  assert.equal(pkg.engines?.dsh, '>=0.2.1-rc.1 <0.3.0-0 || 0.3.0-rc.1')
   assert.equal(pkg.exports?.['.'], './index.js')
   assert.equal(pkg.exports?.['./client'], './client.js')
   assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')
