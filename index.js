@@ -12,6 +12,8 @@ import { mountExtensionService } from './src/host/extension-service.js'
 import { registerRoutes } from './src/host/routes.js'
 import { mountAgentTools } from './src/host/tools/registry.js'
 import { createPlaceService } from './src/host/place-search.js'
+import { optionalPlaceServices } from './src/host/place-llm.js'
+import { placeModelServices } from './src/host/place-model.js'
 import { mountOptionalSelect } from './src/host/tools/optional-select.js'
 
 export const inject = ['webServer', 'connection']
@@ -25,7 +27,7 @@ export function apply(ctx) {
   // Remembered folders are re-allowed in the background: apply() never blocks on disk.
   const directories = createRecentDirectories(allowedDirs)
   const directoriesReady = directories.restore().catch(() => {})
-  const placeService = createPlaceService()
+  const placeService = createPlaceService({ ...placeModelServices(ctx, optionalPlaceServices(ctx)), sourceOnly: true })
   const onSourcesSaved = mountOptionalSelect(ctx, { bridge, allowedDirs, searchPlaces: placeService.search, listPlaces: placeService.listProviders })
   registerRoutes(ctx, { allowedDirs, bridge, directories, directoriesReady, placeService, onSourcesSaved })
   mountAgentTools(ctx, bridge, allowedDirs, placeService)

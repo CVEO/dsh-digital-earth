@@ -22,8 +22,9 @@ const URLS = {
   amap: 'https://restapi.amap.com/v3/place/text',
   photon: 'https://photon.komoot.io/api/',
   nominatim: 'https://nominatim.openstreetmap.org/search',
+  wikidata: 'https://www.wikidata.org/w/api.php',
 }
-const TYPES = ['tianditu', 'amap', 'photon', 'nominatim', 'ion']
+const TYPES = ['tianditu', 'amap', 'photon', 'nominatim', 'ion', 'wikidata']
 
 /** The shipped list, optionally patched per provider, as the settings tab would send it. */
 const providers = (patch = {}) => TYPES.map(type => ({
@@ -95,6 +96,7 @@ test('stored config normalizes providers and migrates every older file shape', (
   assert.equal(fresh.version, 4)
   assert.deepEqual(fresh.providers.map(p => [p.id, p.type, p.enabled]), [
     ['tianditu', 'tianditu', true], ['amap', 'amap', true], ['photon', 'photon', false], ['nominatim', 'nominatim', false], ['ion', 'ion', true],
+    ['wikidata', 'wikidata', true],
   ])
   // A provider carries its own service URL, so a custom instance is just data.
   assert.deepEqual(fresh.providers.map(p => p.url), TYPES.map(type => URLS[type]))
@@ -108,7 +110,7 @@ test('stored config normalizes providers and migrates every older file shape', (
   assert.equal(normalizePlaceConfig({ provider: 'photon' }).selected, 'photon')
 
   // v3 `{enabled}` map keeps its non-default flags.
-  assert.deepEqual(normalizePlaceConfig({ enabled: { photon: true, nominatim: 'yes', tianditu: false } }).providers.map(p => p.enabled), [false, true, true, false, true])
+  assert.deepEqual(normalizePlaceConfig({ enabled: { photon: true, nominatim: 'yes', tianditu: false } }).providers.map(p => p.enabled), [false, true, true, false, true, true])
 
   // v4 keeps custom instances, drops junk, and env only seeds the legacy URLs.
   const saved = normalizePlaceConfig({
@@ -152,8 +154,9 @@ test('host config round trip: default provider, key write, restart and region co
   assert.equal(initial.selected, '')
   assert.deepEqual(initial.providers.map(p => [p.id, p.enabled, p.builtin, p.configured]), [
     ['tianditu', true, true, false], ['amap', true, true, false], ['photon', false, true, false], ['nominatim', false, true, false], ['ion', true, true, false],
+    ['wikidata', true, true, false],
   ])
-  assert.deepEqual(initial.providers.map(p => p.needsKey), [true, true, false, false, true])
+  assert.deepEqual(initial.providers.map(p => p.needsKey), [true, true, false, false, true, false])
   assert.equal((await call(handler, 'POST', { provider: 'tianditu', query: '武汉' })).body.error, 'key')
   assert.equal(calls.length, 0)
 
@@ -333,7 +336,7 @@ test('only enabled providers answer, and turning them all off leaves none', asyn
   assert.equal(body.provider, 'photon')
   // Turning everything off leaves no provider; the panel must explain that, not guess.
   await call(restarted, 'PUT', {
-    providers: providers({ tianditu: { enabled: false }, amap: { enabled: false } }),
+    providers: providers({ tianditu: { enabled: false }, amap: { enabled: false }, wikidata: { enabled: false } }),
     selected: 'photon',
   })
   const none = (await call(restarted, 'GET')).body

@@ -126,7 +126,7 @@ Identify reads object attributes and estimates outlines from local geometry by d
 
 ### Place search
 
-You can save local aliases for frequently used places. Global place search may query Wikipedia and Wikidata for names and coordinates.
+You can save local aliases for frequently used places. When AI place name suggestions are enabled, the current DSH conversation model can suggest names, translations and regions. The selected map service looks up the original query, rewritten terms and child places. A separate Wikidata lookup keeps the selected map service for the next regular search.
 
 Open the top-level **Place search** button in the menu bar to show its own right-side panel (alongside **Scene** and **Tools**), enter a city, address or landmark, and select a result to fly there. Use the address to distinguish namesakes, or select a region to narrow grouped results. Provider enablement, keys and testing are managed in **Settings → Service connections**.
 
@@ -136,6 +136,7 @@ Open the top-level **Place search** button in the menu bar to show its own right
 | Amap | Required (Web service key) | On | Addresses and POIs. Get one at <a href="https://console.amap.com/dev/key/app">console.amap.com/dev/key/app</a>. |
 | Photon (OpenStreetMap) | Not required | Off | No key needed; data © OpenStreetMap contributors, licensed under the ODbL, at <a href="https://photon.komoot.io/">photon.komoot.io</a>. |
 | OpenStreetMap official (Nominatim) | Not required | Off | No key needed; the public instance policy permits at most one request per second across the entire application, so a self-hosted or proxied instance is recommended (`DSH_NOMINATIM_SEARCH_URL` points at the full search endpoint of a shared rate-limited proxy or your own instance). [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) |
+| Wikidata | Not required | On | Available as a standalone provider or a follow-up lookup below another provider's results. |
 
 Amap supports input suggestions, address lookup and POI searches around a selected point or within a selected area or district. Suggestions carrying a POI ID resolve to that specific place. Page navigation follows each provider’s search capabilities. Services that return a single set of candidates show the number returned.
 

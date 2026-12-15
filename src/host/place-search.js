@@ -10,7 +10,13 @@ import { createProviderStore, entryNeedsKey, placeCapabilities, geocodes, fetchC
 import { createReverseGeocoder } from './reverse-geocode.js'
 import { enhancedPlaces, placeInfo } from './places-enhanced.js'
 import { osmAliases, providerAliases } from './place-aliases.js'
-import { relatedGlobalPlaces, searchGlobalPlaces } from './global-place-search.js'
+import { childGlobalPlaces, globalPlaceIntent, relatedGlobalPlaces, searchGlobalPlaces } from './global-place-search.js'
+import { listedChildIntent, matchesListedChild } from './place-children.js'
+import { distanceKm, placeBounds, retrieveRoutedPlaces, viewportFocus } from './place-routing.js'
+import { spatialPlaceChildren } from './place-spatial-children.js'
+import { providerQueryExpansion, providerRelatedPlaces } from './place-provider-enhancement.js'
+import { probeExternalPlaceModel } from './place-rewrite.js'
+import { naturalPlaceQuery } from './place-fuzzy.js'
 import { findSavedAliases, updateSavedAlias } from './saved-place-aliases.js'
 export { DEFAULT_ENABLED, PLACE_TYPES, normalizePlaceConfig, validateProviders, listMapConnections, resolveConnection, getMapCatalog, saveMapCatalog, fetchConnection } from './provider-store.js'
 
@@ -33,6 +39,13 @@ function bounds(parts) {
   if (!values) return null
   const [west, south, east, north] = values
   return east > west && north > south ? { west, south, east, north } : null
+}
+
+function nearbyPlaceContext(body, viewport) {
+  const coordsPair = coords(list(body.nearby), [180, 90])
+  if (!coordsPair || body.region) return null
+  if (!Object.hasOwn(body, 'viewport')) return coordsPair
+  return viewport && distanceKm({ lon: coordsPair[0], lat: coordsPair[1] }, viewport) <= viewport.radius ? coordsPair : null
 }
 
 export function tiandituResults(data, pageSize = limit) {
@@ -99,7 +112,7 @@ export function osmResults(data, pageSize = limit) {
   return rows.slice(0, pageSize)
 }
 
-const publicPlaceEndpoint = address => ['nominatim.openstreetmap.org', 'photon.komoot.io'].includes(new URL(address).hostname.toLowerCase().replace(/\.$/, ''))
+const publicPlaceEndpoint = address => ['nominatim.openstreetmap.org', 'photon.komoot.io', 'www.wikidata.org'].includes(new URL(address).hostname.toLowerCase().replace(/\.$/, ''))
 function standardPlaceProvider(entry) {
   const builtInUrl = PROVIDER_PRESETS[entry.type].url
   return !entry.template && builtInUrl && new URL(entry.url).origin === new URL(builtInUrl).origin
@@ -132,7 +145,7 @@ function placeRequestSignal(req, res) {
 let publicNominatimAt = 0
 
 export function createPlaceService(options = {}) {
-  const { fetchImpl = fetch, now = Date.now, aliasFile = PLACE_ALIAS_FILE } = options
+  const { fetchImpl = fetch, now = Date.now, aliasFile = PLACE_ALIAS_FILE, rewrite, aiModels, externalModels, sourceOnly = true } = options
   let aliasesWrite = Promise.resolve()
   let cache = new Map()
   let configRevision = 0
@@ -141,11 +154,16 @@ export function createPlaceService(options = {}) {
   const { describe, defaultProvider, keyOf } = store
   const globalFetch = (url, init) => fetchConnection({ proxy: PROVIDER_PRESETS.photon.proxy }, url, init, fetchImpl)
   const globalCache = new Map()
-  async function globalLookup(intent, signal) {
-    const key = JSON.stringify([intent.term, intent.full, intent.language, intent.country?.code, intent.city?.id])
+  async function globalLookup(intent, signal, entry) {
+    const key = JSON.stringify([entry?.url, entry?.proxy, intent.term, intent.full, intent.language, intent.country?.code, intent.city?.id])
     const hit = globalCache.get(key)
     if (hit && hit.expires > now()) return hit.rows
-    const rows = await searchGlobalPlaces(globalFetch, intent, signal)
+    const scopedFetch = (url, init) => {
+      const endpoint = new URL(entry.url)
+      for (const [name, value] of url.searchParams) endpoint.searchParams.set(name, value)
+      return fetchConnection(entry, endpoint, init, fetchImpl)
+    }
+    const rows = await searchGlobalPlaces(entry ? scopedFetch : globalFetch, intent, signal, { wikipedia: !entry })
     globalCache.set(key, { rows, expires: now() + (rows.length ? 3600000 : 60000) })
     if (globalCache.size > 128) globalCache.delete(globalCache.keys().next().value)
     return rows
@@ -162,7 +180,7 @@ export function createPlaceService(options = {}) {
   const footprintEndpoint = (options.env ?? process.env).DSH_OSM_FOOTPRINT_URL
   const reverse = createReverseGeocoder({ store, keyOf, fetchImpl, rateLimitNominatim, footprintEndpoint, now })
 
-  function requestUrl(entry, query, region, language, page, pageSize) {
+  function requestUrl(entry, query, region, language, page, pageSize, within) {
     let url
     try { url = new URL(entry.url) } catch { throw fail(502, 'provider') }
     const params = entry.template?.params ?? PROVIDER_PRESETS[entry.type].params
@@ -188,7 +206,10 @@ export function createPlaceService(options = {}) {
         url.searchParams.set(v5 ? 'city_limit' : 'citylimit', 'true')
       }
     }
-    if (entry.type === 'photon' && language === 'en') url.searchParams.set('lang', 'en')
+    if (entry.type === 'photon') {
+      if (language === 'en') url.searchParams.set('lang', 'en')
+      if (placeBounds(within)) url.searchParams.set('bbox', within.join(','))
+    }
     if (!entry.template && entry.type === 'nominatim') {
       url.searchParams.set('namedetails', '1')
       url.searchParams.set('addressdetails', '1')
@@ -222,15 +243,24 @@ export function createPlaceService(options = {}) {
     if (entryNeedsKey(entry) && !keyOf(entry)) {
       throw Object.assign(fail(409, 'key'), { provider: entry.id, need: entry.type === 'amap' ? 'web_service_key' : 'service_key' })
     }
+    if (entry.type === 'wikidata') {
+      if (body.scope || poiId || page !== 1) throw fail(400, 'input')
+      const intent = globalPlaceIntent(query)
+      const rows = intent ? await globalLookup(intent, requestSignal, entry) : []
+      const results = rows.slice(0, pageSize).map(row => placeInfo(row, { id: entry.id, type: entry.type, name: entry.name }))
+      return { provider: entry.id, type: entry.type, results, page, pageSize, total: null, hasMore: false,
+        nextPage: null, pagination: 'limited' }
+    }
     const scope = poiId ? { mode: 'poi', poiId } : body.scope
     const paging = !entry.template && (entry.type === 'tianditu' || entry.type === 'amap' && (!scope || ['around', 'polygon'].includes(scope.mode)))
     const start = (page - 1) * pageSize
     const maxResults = entry.type === 'amap' && paging ? Math.min(200, 100 * pageSize) : null
     if (page !== 1 && (!paging || maxResults !== null && start >= maxResults)) throw fail(400, 'page')
+    const within = entry.type === 'photon' && !entry.template && placeBounds(body.within) ? body.within : null
     const { url, request, parse } = scope
       ? scopedAmapRequest(entry, query, scope, keyOf(entry), pageSize, amapResults, { page, region: regionText })
-      : requestUrl(entry, query, regionText, language, page, pageSize)
-    const cacheKey = JSON.stringify([entry.id, query, regionText, language, scope, page, pageSize])
+      : requestUrl(entry, query, regionText, language, page, pageSize, within)
+    const cacheKey = JSON.stringify([entry.id, query, regionText, language, scope, page, pageSize, within])
     const queryCache = cache
     const hit = queryCache.get(cacheKey)
     const format = value => body.enhanced === true ? { ...value,
@@ -274,38 +304,73 @@ export function createPlaceService(options = {}) {
     return format(value)
   }
 
-  async function search(body, signal, interactive = false) {
+  async function search(body, signal, interactive = false, onPreview) {
     if (body?.enhanced !== true || !interactive) return searchSingle(body, signal, interactive)
     if (typeof body?.query === 'string' && body.query.length <= 160 && !body.poiId && (!body.scope || body.scope.mode === 'tips')) {
-      body = { ...body, query: placeQuery(body.query) }
+      const query = placeQuery(body.query)
+      body = { ...body, query: sourceOnly && !body.scope ? naturalPlaceQuery(query) : query }
     }
-    if (body?.singleProvider || body?.scope || body?.poiId || body?.region || (body?.page ?? 1) !== 1 ||
+    if (body?.singleProvider || body?.scope || body?.poiId || (body?.page ?? 1) !== 1 ||
       typeof body?.query !== 'string' || !body.query.trim() || body.query.length > 160 ||
       (body.pageSize != null && (!Number.isSafeInteger(body.pageSize) || body.pageSize < 1 || body.pageSize > 25))) return searchSingle(body, signal, interactive)
     const config = await store.get()
     const primary = body.provider || defaultProvider(config)
     const entry = config.providers.find(source => source.id === primary && source.enabled && geocodes(source))
-    if (!entry || !standardPlaceProvider(entry)) return searchSingle(body, signal, interactive, config)
-    const saved = await findSavedAliases(aliasFile, body.query, body.pageSize ?? limit)
+    if (!entry || !(standardPlaceProvider(entry) || entry.type === 'wikidata')) return searchSingle(body, signal, interactive, config)
+    const saved = body.region ? [] : await findSavedAliases(aliasFile, body.query, body.pageSize ?? limit)
+    if (sourceOnly || entry.type === 'wikidata') {
+      const viewport = body.region ? null : viewportFocus(body.viewport)
+      const nearby = nearbyPlaceContext(body, viewport)
+      const lookup = (request, deadline) => request.scope?.mode === 'around' && entry.type !== 'amap' ? null :
+        searchSingle({ ...request, provider: primary, region: body.region }, deadline, true, config)
+      const lookupShortName = entry.type === 'amap' && !body.region ? lookup : null
+      const extraQueries = saved.filter(row => row.source?.id === primary).map(row => row.name)
+      const routeLookup = deadline => providerQueryExpansion(body, { type: entry.type, primary, extraQueries, lookup, signal: deadline,
+        rewrite: !body.suggest && !body.mode && body.ai !== false && (rewrite?.({ ...body, viewport }, deadline) ?? (body.ai === true
+          ? { status: 'fallback', reason: 'unavailable' } : null)) })
+      const relatedLookup = !body.suggest && !body.mode && ((parent, queries, rows, deadline) => providerRelatedPlaces(parent, queries, rows,
+        { entry, lookup, language: body.language, region: body.region, signal: deadline }))
+      return enhancedPlaces(body.suggest ? { ...body, pageSize: 5 } : body,
+        { primary, nearby, viewport, lookup, lookupShortName, routeLookup, relatedLookup, sourceOnly: true, signal, onPreview })
+    }
     if (saved.length) return { provider: primary, type: entry.type, results: saved, page: 1, pagination: 'limited' }
+    const amap = config.providers.find(source => source.enabled && source.type === 'amap' && standardPlaceProvider(source) && keyOf(source))
+    const lookupShortName = amap && !body.region && ((request, deadline) => searchSingle({ ...request, provider: amap.id }, deadline, interactive, config))
+    const nearby = Array.isArray(body.nearby) && body.nearby.length === 2 && body.nearby.every(Number.isFinite) &&
+      Math.abs(body.nearby[0]) <= 180 && Math.abs(body.nearby[1]) <= 90 ? body.nearby : null
     if (body.suggest === true) {
       const lookup = placeCapabilities(entry).scopes?.includes('tips') && keyOf(entry)
         ? (request, deadline) => searchSingle({ ...request, scope: { mode: 'tips' } }, deadline, interactive, config)
         : () => null
-      return enhancedPlaces({ ...body, pageSize: 5 }, { primary, lookup, globalLookup, signal })
+      return enhancedPlaces({ ...body, pageSize: 5 }, { primary, lookup, lookupShortName, globalLookup, nearby, signal })
     }
     const available = config.providers.filter(source => source.id !== primary && source.enabled &&
       ['photon', 'amap', 'tianditu'].includes(source.type) && standardPlaceProvider(source) &&
       (!entryNeedsKey(source) || keyOf(source)))
     const preference = entry.type === 'tianditu' ? 'amap' : 'photon'
-    const alternate = (available.find(source => source.type === preference) ?? available[0])?.id
-    return enhancedPlaces(body, { primary, alternate, lookup: (request, deadline) => searchSingle(request, deadline, interactive, config), globalLookup, signal })
+    const alternate = body.region ? null : (available.find(source => source.type === preference) ?? available[0])?.id
+    const viewport = body.region ? null : viewportFocus(body.viewport)
+    const lookup = (request, deadline) => request.scope?.mode === 'around' && entry.type !== 'amap'
+      ? null : searchSingle(body.region ? { ...request, region: body.region, provider: primary } : request, deadline, interactive, config)
+    const providers = [entry, ...available, ...config.providers.filter(source => source.type === 'nominatim' && source.enabled &&
+      standardPlaceProvider(source) && !publicPlaceEndpoint(source.url))].filter(source =>
+      (!entryNeedsKey(source) || keyOf(source)) && !(source.type === 'nominatim' && publicPlaceEndpoint(source.url)))
+    const global = body.region ? () => [] : globalLookup
+    const routeLookup = (rewrite || viewport) && !body.mode ? deadline => retrieveRoutedPlaces(body, {
+      rewrite: body.ai !== false && rewrite?.({ ...body, viewport }, deadline), providers: body.region ? [entry] : providers, viewport, primary, lookup, globalLookup: global, signal: deadline,
+    }) : null
+    return enhancedPlaces(body, { primary, alternate, nearby, viewport, routeLookup, lookupShortName, globalLookup: global, signal, onPreview, lookup })
   }
 
   async function places(req, res) {
     if (req.headers?.[PANEL_HEADER] !== '1') return sendJson(res, 403, { error: 'forbidden' })
     try {
-      if (req.method === 'GET') return sendJson(res, 200, describe(await store.get()))
+      if (req.method === 'GET') {
+        const params = new URL(req.url ?? '/', 'http://localhost').searchParams
+        if (params.has('models')) return sendJson(res, 200, aiModels ? await aiModels.list() : { groups: [], selected: null })
+        if (params.has('externalModels')) return sendJson(res, 200, { models: await externalModels?.list() ?? [] })
+        return sendJson(res, 200, describe(await store.get()))
+      }
       if (!['POST', 'PUT'].includes(req.method)) throw fail(405, 'method')
       const requestSignal = placeRequestSignal(req, res)
       const body = await readInput(req)
@@ -323,9 +388,59 @@ export function createPlaceService(options = {}) {
         return sendJson(res, 200, result)
       }
 
+      if (body?.mode === 'setAiModel') {
+        const selected = await aiModels?.choose(body.selection)
+        if (!selected) throw fail(400, 'input')
+        return sendJson(res, 200, { selected })
+      }
+
+      if (body?.mode === 'saveExternalPlaceModel' || body?.mode === 'removeExternalPlaceModel') {
+        const adding = body.mode === 'saveExternalPlaceModel'
+        const changed = adding ? await externalModels?.save(body.model) : await externalModels?.remove(body.id)
+        if (!changed) throw fail(400, 'input')
+        return sendJson(res, 200, { models: await externalModels.list(), ...(adding && { selection: changed }) })
+      }
+
+      if (body?.mode === 'probeExternalPlaceModel') {
+        const model = await externalModels?.entry(body.id)
+        if (!model) throw fail(400, 'input')
+        return sendJson(res, 200, await probeExternalPlaceModel(model, requestSignal, fetchImpl))
+      }
+
       if (body?.mode === 'related') {
+        if (sourceOnly) return sendJson(res, 200, { results: [] })
         if (!Array.isArray(body.ids)) throw fail(400, 'input')
         return sendJson(res, 200, { results: await relatedGlobalPlaces(globalFetch, body.ids, body.language, requestSignal) })
+      }
+
+      if (body?.mode === 'children') {
+        if (sourceOnly) return sendJson(res, 200, { results: [] })
+        if (!Array.isArray(body.ids)) throw fail(400, 'input')
+        const rows = await childGlobalPlaces(globalFetch, body.ids, body.language, requestSignal)
+        return sendJson(res, 200, { results: rows.map(row => placeInfo(row, { id: 'wikidata', type: 'wikidata' })) })
+      }
+
+      if (body?.mode === 'spatialChildren') {
+        const config = await store.get()
+        const providers = config.providers.filter(entry => entry.enabled && ['amap', 'photon'].includes(entry.type) &&
+          (!sourceOnly || entry.id === body.provider) && standardPlaceProvider(entry) && (!entryNeedsKey(entry) || keyOf(entry)))
+          .sort((a, b) => Number(b.id === body.provider) - Number(a.id === body.provider))
+        const rows = await spatialPlaceChildren(body.parent, { providers, language: body.language,
+          lookup: (request, signal) => searchSingle(request, signal, true, config),
+          signal: AbortSignal.any([requestSignal, AbortSignal.timeout(3800)].filter(Boolean)) })
+        return sendJson(res, 200, { results: rows })
+      }
+
+      if (body?.mode === 'listedChild') {
+        const child = typeof body.query === 'string' && listedChildIntent(body.query)
+        if (!child) throw fail(400, 'input')
+        const result = await search({ ...body, query: child.query, enhanced: true }, requestSignal, true)
+        let match = result.results.find(row => matchesListedChild(child, row))
+        if (!match && child.name !== child.query) {
+          const retry = await searchSingle({ ...body, query: child.name, enhanced: true }, requestSignal, true).catch(() => null)
+          match = retry?.results.find(row => matchesListedChild(child, row))
+        }
+        return sendJson(res, 200, match ? { results: [match], located: true } : result)
       }
 
       if (body?.mode === 'saveAlias' || body?.mode === 'removeAlias') {
@@ -372,7 +487,21 @@ export function createPlaceService(options = {}) {
         return sendJson(res, 200, { connected: true })
       }
 
-      return sendJson(res, 200, await search(body, requestSignal, true))
+      if (body?.preview !== true) return sendJson(res, 200, await search(body, requestSignal, true))
+      let streaming = false
+      const publishPreview = (results, detail) => {
+        if (!results.length || requestSignal?.aborted) return
+        if (!streaming) res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' })
+        streaming = true
+        res.write(JSON.stringify({ preview: { results, ...(sourceOnly && { sourceOnly }), ...detail } }) + '\n')
+      }
+      try {
+        const result = await search(body, requestSignal, true, publishPreview)
+        return streaming ? res.end(JSON.stringify(result) + '\n') : sendJson(res, 200, result)
+      } catch (err) {
+        if (!streaming) throw err
+        return res.end(JSON.stringify({ error: err.code || 'provider' }) + '\n')
+      }
     } catch (err) {
       return sendJson(res, err.status || 502, { error: err.status ? err.code : 'provider', ...(err.need && { provider: err.provider, need: err.need }) })
     }

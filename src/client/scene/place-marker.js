@@ -2,11 +2,15 @@ import { flyToPlace3D } from './fly-target.js'
 
 const markerId = 'digital-earth-selected-place'
 
+export function clearPlaceMarker(viewer) {
+  if (viewer?.entities?.removeById(markerId)) viewer.scene.requestRender()
+}
+
 export function focusPlace(viewer, Cesium, place) {
   if (!flyToPlace3D(viewer, Cesium, place)) return false
   const { lon, lat } = place
   if (![lon, lat].every(Number.isFinite)) {
-    viewer.entities.removeById(markerId)
+    clearPlaceMarker(viewer)
     return true
   }
 

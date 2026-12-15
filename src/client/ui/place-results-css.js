@@ -12,10 +12,11 @@ export const PLACE_RESULTS_CSS = `
 .mv-places-row .mv-place-summary{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mv-place-details{display:grid;flex-basis:100%;gap:3px;color:var(--mv-dim);font-size:var(--mv-fs-md);overflow-wrap:anywhere}
 .mv-place-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.mv-place-ai{display:grid;gap:6px}
+.mv-place-ai>label:first-child{gap:8px;cursor:pointer}
+.mv-place-ai>.mv-place-link{justify-self:start}
 .mv-place-chip{display:inline-flex;align-items:center;gap:4px;min-height:var(--mv-h-md);padding:2px 7px;border:1px solid var(--mv-line);border-radius:var(--mv-r-pill);background:var(--mv-glass-strong);color:var(--mv-text);font:inherit;cursor:pointer}
 .mv-place-chip[aria-pressed="true"]{border-color:var(--mv-accent);background:var(--mv-lift)}
 .mv-place-chip:disabled{opacity:.45;cursor:default}
-.mv-place-enhanced{display:flex;align-items:center;gap:5px;width:max-content;color:var(--mv-dim);cursor:pointer}
-.mv-place-enhanced input{accent-color:var(--mv-accent)}
-@media(pointer:coarse){.mv-place-chip,.mv-place-enhanced{min-height:var(--mv-h-touch)}}
+@media(pointer:coarse){.mv-place-chip{min-height:var(--mv-h-touch)}}
 `

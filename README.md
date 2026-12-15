@@ -134,10 +134,11 @@ dsh plugin --profile desktop add ./cveo-dsh-digital-earth-2.0.1.tgz
 | 高德地图 | 需要（Web 服务 key） | 启用 | 地址与 POI。申请入口 <a href="https://console.amap.com/dev/key/app">console.amap.com/dev/key/app</a>。 |
 | Photon（OpenStreetMap） | 不需要 | 不启用 | 无需密钥；数据 © OpenStreetMap contributors，按 ODbL 许可，服务地址 <a href="https://photon.komoot.io/">photon.komoot.io</a>。 |
 | OpenStreetMap 官方（Nominatim） | 不需要 | 不启用 | 无需密钥；公共实例政策要求整个应用的总流量最多每秒一次，建议自建或代理时使用（`DSH_NOMINATIM_SEARCH_URL` 可指向统一限速的代理或自建实例的完整搜索地址）。[Nominatim 使用政策](https://operations.osmfoundation.org/policies/nominatim/) |
+| Wikidata | 不需要 | 启用 | 可独立选用，也可在其他地图的结果下方发起一次补查。 |
 
 高德支持输入提示、按地址定位，以及在选点周边、选区或行政区内查找兴趣点。输入提示中带有地点 ID 的候选可精确定位。结果区按服务商的返回能力显示页码或续页入口；仅返回一组候选的服务显示本次结果数。
 
-可为常用地点保存本地别名。全球地名检索可能向 Wikipedia 和 Wikidata 查询名称与坐标。
+可为常用地点保存本地别名。开启「AI 补全地名」后，默认用当前 DSH 对话模型补充地名、译名和地区线索。原词、改写词和子地点都交由所选地图服务查询。「用 Wikidata 补查」单独查询 Wikidata，下一次普通搜索沿用原地图服务。
 
 天地图与高德默认启用，但需要各自的密钥才能查询；Photon 与 Nominatim 默认不启用。
 

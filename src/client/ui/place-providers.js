@@ -26,7 +26,7 @@ export function providerLabel(t, entry) {
 const isHttpUrl = (value) => /^https?:\/\/\S+$/i.test(String(value ?? '').trim())
 
 /** One request against the host place route; throws the host's error code. */
-export async function placeRequest(url, method, body, signal) {
+export async function placeRequest(url, method, body, signal, onPreview) {
   if (!url) throw new Error('provider')
   const response = await fetch(url, {
     method,
@@ -35,6 +35,20 @@ export async function placeRequest(url, method, body, signal) {
     headers: { 'x-dsh-panel': '1', 'content-type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
   })
+  if (onPreview && response.headers.get('content-type')?.startsWith('application/x-ndjson')) {
+    let pending = ''
+    for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+      const lines = (pending + chunk).split('\n')
+      pending = lines.pop()
+      for (const line of lines) {
+        const data = JSON.parse(line)
+        if (data.error) throw new Error(data.error)
+        if (!data.preview) return data
+        onPreview(data.preview)
+      }
+    }
+    throw new Error('provider')
+  }
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data.error || 'provider')
   return data
@@ -213,7 +227,7 @@ export function PlaceProvidersPanel({ t, url, askConfirm, initialProvider }) {
             change({ type, url: placeTypeMeta(type).url, proxy: placeTypeMeta(type).proxy || 'direct', template: JSON.stringify(HTTP_TEMPLATE, null, 2), key: '', clearKey: false })
           },
         }, PLACE_TYPES.map((type) => h('option', { key: type, value: type }, t(`places.provider.${type}`)))),
-        t(`settings.places.note.${form.type}`)),
+        form.type === 'wikidata' ? t('settings.places.note.wikidata') : t(`settings.places.note.${form.type}`)),
       field(t('settings.places.urlLabel'),
         h('input', {
           type: 'text',

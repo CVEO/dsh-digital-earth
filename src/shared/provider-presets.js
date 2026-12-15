@@ -6,12 +6,13 @@ export const PROVIDER_PRESETS = Object.freeze({
   amap: { params: { keywords: '{query}', offset: '{limit}', page: '1', extensions: 'base', key: '{key}' }, kinds: ['geocode'], needsKey: true, help: 'https://console.amap.com/dev/key/app', url: 'https://restapi.amap.com/v3/place/text' },
   photon: { params: { q: '{query}', limit: '{limit}' }, kinds: ['geocode'], osm: true, proxy: 'system', url: 'https://photon.komoot.io/api/' },
   nominatim: { params: { q: '{query}', format: 'jsonv2', limit: '{limit}', 'accept-language': '{language}' }, kinds: ['geocode'], osm: true, proxy: 'system', policy: 'https://operations.osmfoundation.org/policies/nominatim/', url: 'https://nominatim.openstreetmap.org/search' },
+  wikidata: { kinds: ['geocode'], proxy: 'system', url: 'https://www.wikidata.org/w/api.php' },
   ion: { kinds: ['imagery', 'terrain', 'tiles3d'], needsKey: true, url: 'https://api.cesium.com/', help: 'https://ion.cesium.com/tokens' },
   map: { kinds: ['imagery', 'terrain'], optionalKey: true, url: '' },
   http: { kinds: ['geocode'], optionalKey: true, url: '' },
 })
 
-export const BUILTIN_PROVIDERS = Object.freeze(['tianditu', 'amap', 'photon', 'nominatim', 'ion'])
+export const BUILTIN_PROVIDERS = Object.freeze(['tianditu', 'amap', 'photon', 'nominatim', 'ion', 'wikidata'])
 export const HTTP_TEMPLATE = Object.freeze({
   method: 'GET', crs: 'WGS84',
   params: { q: '{query}', limit: '{limit}' },
