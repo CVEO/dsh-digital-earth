@@ -44,7 +44,6 @@ export const SELECTION_CSS = `
 .mv-select .mv-sel-more-items button{width:100%;min-width:0;border:0;background:transparent;color:var(--mv-text);text-align:start;white-space:normal;overflow-wrap:anywhere}
 .mv-select .mv-sel-more-items button:hover:enabled{background:var(--mv-lift)}
 .mv-sel-actions button:disabled{opacity:.48;cursor:default}
-.mv-sel-ai-status{margin:0;color:var(--mv-dim);font-size:var(--mv-fs-xl)}
 .mv-sel-details-body p{margin:0;overflow-wrap:anywhere}
 .mv-select .mv-sel-sub{flex-wrap:wrap}
 .mv-sel-actions .mv-sel-primary{background:var(--mv-accent);border-color:var(--mv-accent);color:var(--mv-on-accent)}

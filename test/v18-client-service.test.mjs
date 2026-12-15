@@ -26,9 +26,20 @@ const TOOL_KEYS = [
   'earth_measure',
   'earth_analyze',
   'earth_shader',
-  'earth_extract',
 ]
 const SERVICE_METHODS = [
+  'registerSettingsSection',
+  'registerTool',
+  'registerContextAction',
+  'registerCommand',
+  'openMapWorkspace',
+  'GlyphIcon',
+  'formatArea',
+  'isChinese',
+  't',
+  'EarthToolRow',
+  'registerSurfaceAction',
+  'openRasterSession',
   'registerOverlay',
   'registerToolsSection',
   'getCameraPose',
@@ -92,21 +103,21 @@ function makeCtx({ withProvide = true } = {}) {
   return { ctx, provided, provides, effects, registrations, sequence }
 }
 
-test('apply：末尾用 ctx.effect 提供 digitalEarthClient，版本与 12 方法、冻结', () => {
+test('apply：末尾用 ctx.effect 提供 digitalEarthClient，版本、公开方法与冻结状态', () => {
   const harness = makeCtx()
   apply(harness.ctx)
 
   assert.equal(harness.provides.length, 1, 'apply 必须恰好提供一次 digitalEarthClient')
   const [{ name, value }] = harness.provides
   assert.equal(name, SERVICE)
-  assert.equal(value.version, '1.0')
+  assert.equal(value.version, '1.1')
   assert.ok(Object.isFrozen(value), '服务对象必须冻结')
   assert.deepEqual(
     SERVICE_METHODS.filter((method) => typeof value[method] === 'function'),
     SERVICE_METHODS,
-    '12 个服务方法必须齐全',
+    '公开服务方法必须齐全',
   )
-  assert.equal(Object.keys(value).length, SERVICE_METHODS.length + 1, '只允许 version + 12 个方法')
+  assert.equal(Object.keys(value).length, SERVICE_METHODS.length + 1, '只允许 version 和公开方法')
 
   // The effect label is what a host prints when the registration throws.
   const effect = harness.effects.find((entry) => entry.label === SERVICE_LABEL)
@@ -115,7 +126,7 @@ test('apply：末尾用 ctx.effect 提供 digitalEarthClient，版本与 12 方�
 
   // Registered after the seven Agent tool rows, and none of them moved.
   const provideAt = harness.sequence.indexOf(`provide:${SERVICE}`)
-  const lastToolAt = harness.sequence.lastIndexOf('slot:tool.call.toolview:earth_extract')
+  const lastToolAt = harness.sequence.lastIndexOf('slot:tool.call.toolview:earth_shader')
   assert.ok(lastToolAt >= 0, '七个 toolview 行必须仍被注册')
   assert.ok(provideAt > lastToolAt, 'provide 必须位于 7 个 toolview 注册之后')
   assert.equal(
@@ -141,7 +152,7 @@ test('apply：执行 effect disposer 注销服务，随后可再次 apply（热�
 
   assert.doesNotThrow(() => apply(harness.ctx), '注销后同名服务必须能重新 provide')
   assert.equal(harness.provides.length, 2)
-  assert.equal(harness.provided.get(SERVICE).version, '1.0')
+  assert.equal(harness.provided.get(SERVICE).version, '1.1')
 })
 
 test('apply：宿主缺少 ctx.provide 时不抛错，槽位与工具行照常注册', () => {

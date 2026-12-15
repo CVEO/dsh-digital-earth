@@ -1,5 +1,7 @@
+import { allowsRasterOutput } from './raster-usage.js'
 import { paintFrameCredits } from './capture-credits.js'
 export function captureSelectionFrame(viewer, screenRing = []) {
+  if (!allowsRasterOutput(viewer, 'analysis') || !allowsRasterOutput(viewer, 'capture')) return null
   const canvas = viewer?.canvas ?? viewer?.scene?.canvas
   if (typeof document === 'undefined' || !canvas?.clientWidth || !canvas?.clientHeight) return null
   try {

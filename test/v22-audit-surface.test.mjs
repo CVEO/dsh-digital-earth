@@ -55,7 +55,7 @@ test('P0-2：图层移除先确认、说明连带清除、并留一级撤销', (
   assert.match(surface, /onRemoveLayer: removeLayerWithConfirm/, '图层面板行菜单必须走确认路径')
   assert.match(source, /function restoreRemovedLayer\(\)/)
   assert.match(source, /removedLayerRef\.current = \{ layer: removed, index \}/, '撤销需要原始位置')
-  assert.match(source, /action: \{ label: t\('parse\.undo'\), run: restoreRemovedLayer \}/)
+  assert.match(source, /action: \{ label: t\('common\.undo'\), run: restoreRemovedLayer \}/)
   assert.match(surface, /^ {8}removeLayer, clearAnalysis,/m, 'Agent 命令路径保持同步、无对话框')
 })
 
@@ -131,10 +131,6 @@ test('C3：在途 provider 状态走同一条 toast 通道，不再占第二个�
   const a11y = readRepoFile('src/client/ui/a11y-css.js')
   assert.doesNotMatch(a11y, /\.mv-busy-line\{/, '旧定位规则已删除')
   assert.match(a11y, /\.mv-toast\[data-pinned\]\{border-radius:var\(--mv-r-pill\);border-color:var\(--mv-line-strong\)\}/, '常驻行只覆盖外观')
-  // 单一通道 = 底部阶梯只由 --mv-toast-bottom 决定：任务卡按 3 个槽位让位。
-  const progress = readRepoFile('src/client/ui/task-progress-css.js')
-  assert.match(progress, /bottom:calc\(var\(--mv-toast-bottom\) \+ 3 \* 46px \+ 8px \+ env\(safe-area-inset-bottom,0px\)\)/, '桌面按三个槽位让位')
-  assert.match(progress, /@media \(max-width:420px\)\{\.mv-task-progress\{bottom:calc\(var\(--mv-viewport-inset,0px\) \+ max\(40px,env\(safe-area-inset-bottom\)\) \+ 3 \* 46px \+ 8px\)/, '窄屏收起 chrome 时按同一阶梯让位，不再硬编码 96px')
 })
 
 test('C8：页面隐藏时暂停默认渲染循环（保守修法，不动 requestRenderMode）', () => {

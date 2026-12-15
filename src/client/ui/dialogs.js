@@ -1,3 +1,4 @@
+import { useSettingsTab } from './tool-extensions.js'
 import { MAP_SOURCE_TYPES as SOURCE_TYPES } from '../../shared/map-sources.js'
 import { ResourceConnectionFields } from './ion-source.js'
 /**
@@ -200,7 +201,7 @@ const sourceFrameCount = (source) =>
       ['about', 'settings.tab.about'],
     ]
 
-    function SettingsTabs({ t, tab, onChange }) {
+    function SettingsTabs({ t, tab, onChange, sections }) {
       return h(
         'div',
         {
@@ -227,7 +228,7 @@ const sourceFrameCount = (source) =>
             tabs[next].click?.()
           },
         },
-        SETTINGS_TABS.map(([value, key]) =>
+        SETTINGS_TABS.concat(sections.map(row => [row.id, null, row.label])).map(([value, key, label]) =>
           h(
             'button',
             {
@@ -241,7 +242,7 @@ const sourceFrameCount = (source) =>
               tabIndex: tab === value ? 0 : -1,
               onClick: () => onChange(value),
             },
-            t(key),
+            key ? t(key) : typeof label === 'function' ? label(t) : label,
           ),
         ),
       )
@@ -251,7 +252,7 @@ const sourceFrameCount = (source) =>
       const t = messages
       const dialogRef = useDialogA11y({ open: true, onEscape: onClose })
       const [draft, setDraft] = React.useState(() => clone(config))
-      const [tab, setTab] = React.useState(initialProvider === undefined ? 'resources' : 'places')
+      const { tab, setTab, section, sections } = useSettingsTab(initialProvider === undefined ? 'resources' : 'places')
       const [kind, setKind] = React.useState('imagery')
       const [editing, setEditing] = React.useState(null)
       const field = (label, input) =>
@@ -612,7 +613,7 @@ const sourceFrameCount = (source) =>
             h('b', null, t('settings.title')),
             h('button', { type: 'button', className: 'mv-icon-btn', onClick: onClose, title: t('btn.close') }, '✕'),
           ),
-          h(SettingsTabs, { t, tab, onChange: setTab }),
+          h(SettingsTabs, { t, tab, sections, onChange: setTab }),
           h(
             'div',
             {
@@ -622,7 +623,7 @@ const sourceFrameCount = (source) =>
               'aria-labelledby': `mv-settings-tab-${tab}`,
               tabIndex: 0,
             },
-            tab === 'about'
+            section ? h(section.component, { t }) : tab === 'about'
               ? about
               : tab === 'appearance'
                 ? appearance
@@ -663,7 +664,7 @@ const sourceFrameCount = (source) =>
             h(
               'div',
               { className: 'right' },
-              h('button', { type: 'button', className: 'mv-cta', onClick: onClose }, t(!dirty && (tab === 'places' || tab === 'about') ? 'btn.close' : 'btn.cancel')),
+              h('button', { type: 'button', className: 'mv-cta', onClick: onClose }, t(!dirty && (section || tab === 'places' || tab === 'about') ? 'btn.close' : 'btn.cancel')),
               (dirty || tab === 'resources' || tab === 'appearance')
                 ? h('button', { type: 'button', className: 'mv-cta primary', disabled: saving, onClick: save }, t('btn.save')) : null,
             ),

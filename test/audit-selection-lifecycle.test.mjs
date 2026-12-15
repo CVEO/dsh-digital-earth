@@ -28,7 +28,7 @@ async function loadOverlay(harness) {
   globalThis.__earthAuditReact = harness.React
   const source = (await readFile(new URL('../src/client/ui/selection-overlay.js', import.meta.url), 'utf8'))
     .replace("import React from 'react'", 'const React = globalThis.__earthAuditReact')
-    .replace("import { VisionSelect } from './vision-select.js'", 'const VisionSelect = () => null')
+    .replace("import { ContextActions } from './tool-extensions.js'", 'const ContextActions = () => null')
     .replace("'../scene/selection-tools.js'", JSON.stringify(new URL('../src/client/scene/selection-tools.js', import.meta.url).href))
     .replace("'../scene/identify-place.js'", JSON.stringify(new URL('../src/client/scene/identify-place.js', import.meta.url).href))
     .replace("'../scene/selection.js'", JSON.stringify(new URL('../src/client/scene/selection.js', import.meta.url).href))

@@ -11,7 +11,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { runAgentExtraction } from '../src/client/scene/agent-extract.js'
 import { registerContentSources } from '../src/client/scene/content-use.js'
 
 const { captureOrtho } = await import('../src/client/scene/ortho-capture.js')
@@ -188,6 +187,26 @@ function expectedLonLat(viewer, deviceX, deviceY) {
     lat: camera.position.lat - (cssY - canvas.clientHeight / 2) * 1e-5 * scale,
   }
 }
+
+test('captureOrtho 拒绝读取卷帘，包括取景期间才开启的卷帘', async () => {
+  const dom = installFakeDocument()
+  try {
+    const Cesium = makeCesium()
+    const viewer = makeViewer()
+    const layer = { splitDirection: -1 }
+    viewer.imageryLayers = { length: 1, get: () => layer }
+    await assert.rejects(captureOrtho({ viewer, Cesium }), { code: 'split_view' })
+    layer.splitDirection = 0
+    const render = viewer.render.bind(viewer)
+    viewer.render = () => { render(); layer.splitDirection = 1 }
+    await assert.rejects(captureOrtho({ viewer, Cesium }), { code: 'split_view' })
+    layer.show = false
+    const image = await captureOrtho({ viewer, Cesium })
+    image.restore()
+  } finally {
+    dom.restore()
+  }
+})
 
 test('captureOrtho 把相机转成正射并临时提升 resolutionScale', async () => {
   const dom = installFakeDocument()
@@ -533,8 +552,8 @@ test('captureOrtho 当前画面模式保留用户朝向并返回四角 ring，AO
   }
 })
 
-test('createExtractionFrame 预览待提取范围与扫描高亮框', async () => {
-  const { createExtractionFrame } = await import('../src/client/scene/extraction-frame.js')
+test('createImageFrame 预览待提取范围与扫描高亮框', async () => {
+  const { createImageFrame } = await import('../src/client/scene/image-frame.js')
   const added = []
   const dataSourcesAdded = []
   const dataSourcesRemoved = []
@@ -574,7 +593,7 @@ test('createExtractionFrame 预览待提取范围与扫描高亮框', async () =
       remove(ds) { dataSourcesRemoved.push(ds) },
     },
   }
-  const frame = createExtractionFrame()
+  const frame = createImageFrame()
   const info = frame.showPreview(viewer, Cesium, { scope: 'view', aoi: null, narrowFov: false })
   assert.ok(info && info.widthM > 0 && info.heightM > 0)
   assert.equal(info.tilted, true)
@@ -586,27 +605,15 @@ test('createExtractionFrame 预览待提取范围与扫描高亮框', async () =
   assert.equal(dataSourcesRemoved.length, 2)
 })
 
-test('earth_extract encodes OSM-only imagery and mixed global tiles imagery for the model', async () => {
-  const dom = installFakeDocument()
+test('authorized source capture yields JPEGs for a downstream workspace',async()=>{
+  const dom=installFakeDocument()
   try {
-    const viewer = makeViewer({ clientWidth: 220, clientHeight: 220 })
-    const buildings = { visible: true, url: 'https://ion.cesium.com/assets/96188' }
-    const photorealistic = { visible: true, url: 'https://ion.cesium.com/assets/2275207' }
-    const layers = [buildings]
-    registerContentSources(viewer, () => layers)
-    let requests = 0
-    const extract = () => runAgentExtraction({
-      viewer, Cesium: makeCesium(), classes: ['building'], maxCalls: 1, meta: { visionInstancesUrl: '/model' },
-      fetchImpl: async (_url, request) => {
-        assert.match(JSON.parse(request.body).image, /^data:image\/jpeg;/)
-        requests++
-        return { ok: true, json: async () => ({ ok: true, instances: [], boxes: [] }) }
-      },
-    })
-    assert.equal((await extract()).count, 0)
-    assert.equal(requests, 1)
-    layers.push(photorealistic)
-    assert.equal((await extract()).count, 0)
-    assert.equal(requests, 2)
-  } finally { dom.restore() }
+    const viewer=makeViewer({clientWidth:220,clientHeight:220})
+    for (const id of [96188,2275207]) {
+      registerContentSources(viewer,()=>[{visible:true,url:'https://ion.cesium.com/assets/'+id}])
+      const frame=await captureOrtho({viewer,Cesium:makeCesium()})
+      try { assert.match(frame.source.read({left:0,top:0,width:120,height:120}),/^data:image\/jpeg;/) }
+      finally { frame.restore() }
+    }
+  }finally {dom.restore()}
 })

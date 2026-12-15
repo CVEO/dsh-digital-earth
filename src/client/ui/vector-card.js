@@ -24,7 +24,7 @@ const h = React.createElement
 export function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, onExport, onProfile, onSendToChat, t, embedded = false }) {
   const feature = selection?.feature ?? null
   const command = selection?.command ?? null
-  const editable = Boolean(selection && feature && command)
+  const editable = Boolean(selection && feature && command && !command.publication)
   const geomType = feature?.geometry?.type ?? ''
   const isPoint = geomType === 'Point' && Array.isArray(feature?.geometry?.coordinates)
   const savedLon = isPoint && Number.isFinite(feature.geometry.coordinates[0]) ? feature.geometry.coordinates[0] : null
@@ -512,6 +512,6 @@ export function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDe
           ),
         )
       : null,
-    h('footer', null, editable ? t('annotation.editHint') : t('vector.selectedHint')),
+    h('footer', null, command?.publication ? t('layers.editionReadOnly') : editable ? t('annotation.editHint') : t('vector.selectedHint')),
   )
 }

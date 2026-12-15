@@ -1,5 +1,4 @@
 import { polygonAreaSquareMeters, polygonPerimeterMeters } from './screen-geodesy.js'
-import { runAgentExtraction } from './agent-extract.js'
 import { orientedBoundingBox2D } from './building-footprint.js'
 
 export function identifyType(card, place) {
@@ -18,31 +17,6 @@ export function boundingRing(ring) {
   const scale = Math.max(0.001, Math.cos(y * Math.PI / 180))
   const box = orientedBoundingBox2D(ring.slice(0,-1).map(([lon,lat]) => [(lon-x)*scale,lat-y]))
   return box && [...box,box[0]].map(([a,b]) => [x+a/scale,y+b])
-}
-
-function contains(ring, x, y) {
-  let inside = false
-  for (let i=0,j=ring.length-1;i<ring.length;j=i++) {
-    const [ax,ay]=ring[i], [bx,by]=ring[j]
-    if ((ay>y)!==(by>y) && x<(bx-ax)*(y-ay)/(by-ay)+ax) inside=!inside
-  }
-  return inside
-}
-
-export async function inferBuilding(controller, point, signal) {
-  const {lon,lat}=point
-  const dy=60/111320, dx=dy/Math.max(.01,Math.cos(lat*Math.PI/180))
-  const bbox={west:lon-dx,east:lon+dx,south:lat-dy,north:lat+dy}
-  const result=await runAgentExtraction({viewer:controller.getViewer(), Cesium:controller.getCesium(),
-    meta:controller.getMeta(),bbox,classes:['building'],maxCalls:1,signal})
-  for (const feature of result.geojson.features) {
-    const geometry=feature.geometry
-    const polygons=geometry.type==='MultiPolygon'?geometry.coordinates:geometry.type==='Polygon'?[geometry.coordinates]:[]
-    for (const [ring,...holes] of polygons) {
-      if (contains(ring,lon,lat) && !holes.some(h=>contains(h,lon,lat))) return ring
-    }
-  }
-  return null
 }
 
 export function geometryReading(card) {

@@ -11,7 +11,7 @@ import { ToolsExtensionHost } from './extension-slots.js'
 import { ResizeHandle, resizeHandleProps, usePanelResize } from './resizable.js'
 import { mergeRefs, useFloatingWindow } from './floating.js'
 import { TOOLS_MINIMIZED_KEY, readPanelFlag, writePanelFlag } from './panel-prefs.js'
-import { TOOL_ENTRIES, toolEntry, toolGroups } from './tool-catalog.js'
+import { toolText, toolEntry, toolGroups } from './tool-catalog.js'
 import { ToolEntryIcon } from './icons.js'
 
 const h = React.createElement
@@ -76,7 +76,7 @@ export function ToolsPanel({
         type: 'button',
         className: `mv-tool-entry${active ? ' on' : ''}`,
         'aria-pressed': active,
-        title: t(item.hintKey),
+        title: toolText(item, 'hint', t),
         // A9 (kept by design): 「效果」 is the one entry that opens the shader
         // workbench directly rather than an intermediate window — pinned by
         // test/v16-batch17-phase1-ui.test.mjs:304-313. Every other entry uses the
@@ -93,7 +93,7 @@ export function ToolsPanel({
         },
       },
       h('span', { className: 'mv-tool-entry-icon' }, h(ToolEntryIcon, { kind: item.icon })),
-      h('span', { className: 'mv-tool-entry-name' }, t(item.labelKey)),
+      h('span', { className: 'mv-tool-entry-name' }, toolText(item, 'label', t)),
       active ? h('span', { className: 'mv-tool-entry-dot', 'aria-hidden': true }) : null,
     )
   }
@@ -137,7 +137,7 @@ export function ToolsPanel({
                   className: 'mv-tools-active-pill',
                   onClick: () => onSelectTool?.(entry.id),
                 },
-                t(entry.labelKey),
+                toolText(entry, 'label', t),
               ),
             )
           : null,

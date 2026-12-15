@@ -6,6 +6,7 @@
  * and export GeoJSON. Scene work lives in scene/selection-tools.js.
  */
 import React from 'react'
+import { ContextActions } from './tool-extensions.js'
 
 import { formatArea, formatDistance, formatHeight } from '../format.js'
 import { mergeDrawGeoJSON, resolveOverlayRows } from '../scene/agent-overlays.js'
@@ -31,7 +32,7 @@ function summaryText(t, selection) {
   return `${t('selection.area')}: ${area}; ${t('selection.perimeter')}: ${perimeter}; ${t('selection.vertices')}: ${verts}`
 }
 
-export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, onParseSelection }) {
+export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, surfaceId, sessionId, openTool }) {
   const [selection, setSelection] = React.useState(null)
   const [activeMode, setActiveMode] = React.useState(null)
   const toolRef = React.useRef(null)
@@ -152,7 +153,7 @@ export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis,
   const isObjects = selection?.kind === 'objects'
   const isScreen = selection?.kind === 'screen'
   const removeObjects = () => {
-    const rows = selection?.rows ?? []
+    const rows = (selection?.rows ?? []).filter(row => !row.readOnly)
     const removed = typeof onRemoveOverlayRows === 'function' ? onRemoveOverlayRows(rows) : 0
     showToast?.(t('selection.objectsRemoved', { n: Number.isFinite(removed) ? removed : rows.length }))
     clear()
@@ -261,7 +262,9 @@ export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis,
             ? h(
                 'div',
                 { className: 'mv-selection-actions' },
-                h('button', { type: 'button', className: 'mv-cta', onClick: removeObjects }, t('selection.objectsRemove')),
+                selection.rows?.some(row => !row.readOnly) &&
+                  h('button', { type: 'button', className: 'mv-cta', onClick: removeObjects }, t('selection.objectsRemove')),
+                selection.rows?.some(row => row.readOnly) && h('span', { className:'mv-note' }, t('layers.editionReadOnly')),
                 h('button', { type: 'button', className: 'mv-cta', onClick: exportObjects }, t('selection.objectsExport')),
                 h('button', { type: 'button', className: 'mv-cta', onClick: copySummary }, t('selection.objectsCopy')),
               )
@@ -275,9 +278,7 @@ export function SelectionTool({ t, getCesium, getViewer, showToast, runAnalysis,
               : h(
                   'div',
                   { className: 'mv-selection-actions' },
-                  typeof onParseSelection === 'function'
-                    ? h('button', { type: 'button', className: 'mv-cta', title: t('selection.parseAoiHint'), onClick: () => onParseSelection(selection) }, t('selection.parseAoi'))
-                    : null,
+                  h(ContextActions, { location: 'selection', surfaceId, sessionId, selection, openTool, t }),
                   h('button', { type: 'button', className: 'mv-cta', title: t('selection.floodBounds'), onClick: () => void flood() }, t('selection.flood')),
                   h('button', { type: 'button', className: 'mv-cta', onClick: exportGeoJSON }, t('selection.export')),
                 ),

@@ -21,7 +21,7 @@ export const ANNOTATION_MAX_HEIGHT_M = 5000
 export const ANNOTATION_KINDS = ['point', 'line', 'area', 'note']
 /** Style presets shared with earth_draw, so annotation layers look consistent. */
 export const ANNOTATION_STYLES = ['accent', 'alert', 'success', 'warm', 'violet']
-export const ANNOTATION_UNDO_LIMIT = 20
+const ANNOTATION_UNDO_LIMIT = 20
 export const ANNOTATION_MAX_ATTR_KEY = 64
 export const ANNOTATION_MAX_ATTR_VALUE = 240
 /** Decimal places used on export: ~0.1 m, enough for a study area, no fake precision. */

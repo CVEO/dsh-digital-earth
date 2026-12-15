@@ -1,7 +1,9 @@
+import { registerImage } from './image-sources.js'
 import { imageryProvider } from '../api.js'
 import { tiandituLabelSource } from '../../shared/map-sources.js'
-import { resolveFrameSource } from './raster-time.js'
+import { resolveFrameSource, resolveSourceFrames } from './raster-time.js'
 import { applyTone } from './imagery-tone.js'
+import { rememberRasterUsage } from './raster-usage.js'
 import { message } from '../format.js'
 
 export function createImagerySwitch({ cesiumRef, viewerRef, sourcesRef, rasterFramesRef, imageryRef, getTone, net, setImageryBusy, showToast, t, imagerySeqRef, imageryErrorUnsubRef, labelRef, setMapIssue }) {
@@ -45,6 +47,8 @@ export function createImagerySwitch({ cesiumRef, viewerRef, sourcesRef, rasterFr
         // Index 0: the basemap is always the BOTTOM imagery layer, so switching
         // it never covers the L3 raster overlays stacked above it.
         imageryRef.current = viewer.scene.imageryLayers.addImageryProvider(provider, 0)
+        rememberRasterUsage(imageryRef.current, source.usage)
+        if (!failure) registerImage(imageryRef.current, source, 'base', resolveSourceFrames(rawSource)[activeFrame])
         applyTone(imageryRef.current, getTone())
         if (label) labelRef.current = viewer.scene.imageryLayers.addImageryProvider(label, 1)
         let firstFailureAt = 0

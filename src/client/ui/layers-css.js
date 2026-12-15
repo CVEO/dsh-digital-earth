@@ -19,6 +19,11 @@ export const LAYERS_CSS = `
 .mv-layers .mv-layer-tab.on{background:var(--mv-glass-strong);color:var(--mv-text);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08)}
 /* ---- group header: clean transparent section divider, vertically centred ---- */
 .mv-lgroup{gap:2px}
+.mv-work-tree{flex:none;max-height:min(45%,38vh);overflow:auto;padding:4px 10px;overscroll-behavior:contain;scrollbar-width:thin}
+.mv-work-tree .mv-cta{min-height:24px;padding:2px 8px;font-size:var(--mv-fs-md)}
+.mv-work-detail{margin:0 0 4px 14px;padding-left:5px;border-left:1px solid var(--mv-line)}
+.mv-work-actions{display:flex;gap:4px;flex-wrap:wrap}
+.mv-work-detail input[type=color]{width:22px;height:24px;padding:0;cursor:pointer;background:transparent;border:0}
 .mv-group{padding:6px 6px 4px 4px;gap:4px}
 .mv-lgroup>.mv-group{position:static;padding:7px 6px 5px 4px;margin-top:8px;border-top:.5px solid color-mix(in srgb,var(--mv-line) 75%,transparent);background:transparent;border-radius:0}
 .mv-lgroup:first-child>.mv-group{border-top:0;margin-top:0;padding-top:4px;border-radius:0}

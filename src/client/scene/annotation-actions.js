@@ -74,12 +74,12 @@ export function createAnnotationActions({ stateRef, viewerRef, getSelection, dra
         showToast(t('annotation.editFailed', { reason: 'empty' }))
         return false
       }
-      const label = typeof caption === 'string' && caption ? caption.slice(0, 80) : t('tools.parse')
+      const label = typeof caption === 'string' && caption ? caption.slice(0, 80) : t('annotation.batch')
       draw({ type: 'FeatureCollection', features }, 'violet', label)
       const commands = stateRef.current?.drawCommands
       const command = Array.isArray(commands) ? commands[commands.length - 1] ?? null : null
       if (typeof onChanged === 'function') onChanged({ action: 'adopt', command, feature: null })
-      showToast(t('parse.adopted', { n: features.length }))
+      showToast(t('annotation.batchAdded', { n: features.length }))
       return true
     },
     /** Replace the geometry of the feature called {name, kind}. Vertex drags use

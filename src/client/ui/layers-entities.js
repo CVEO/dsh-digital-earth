@@ -25,7 +25,7 @@ const h = React.createElement
 
 /** `{ id, kind, index, label, detail }` rows split into the three 3D groups. */
 export function splitEntityRows(agentOverlays) {
-  const rows = Array.isArray(agentOverlays) ? agentOverlays : []
+  const rows = Array.isArray(agentOverlays) ? agentOverlays.filter(row => !row.publication) : []
   return {
     annotations: rows.filter((row) => row.kind === 'draw' && row.origin !== 'import'),
     measurements: rows.filter((row) => row.kind === 'measure'),
@@ -249,7 +249,7 @@ export function LayersEntities({
                     ? h(
                         'span',
                         { className: 'mv-overlay-feature-meta' },
-                        `≈${Math.round(feat.heightM)}m${feat.estFloors != null ? `/${t('parse.floors', { n: feat.estFloors })}` : ''}`,
+                        `≈${Math.round(feat.heightM)}m${feat.estFloors != null ? `/${t('annotation.floorCount', { n: feat.estFloors })}` : ''}`,
                       )
                     : null,
                   h('span', { className: 'mv-overlay-feature-tag' }, feat.geometryType),

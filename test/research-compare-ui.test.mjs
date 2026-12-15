@@ -148,7 +148,7 @@ test('tool-catalog & icons & ToolBody: 注册独立 compare 浮窗入口与图�
   assert.equal(entry.labelKey, 'tools.compare')
   assert.equal(entry.hintKey, 'tools.compareHint')
   assert.equal(entry.icon, 'compare')
-  assert.equal(catalog.TOOL_IDS[catalog.TOOL_IDS.indexOf('annotation') + 1], 'parse')
+  assert.equal(catalog.TOOL_IDS[catalog.TOOL_IDS.indexOf('annotation') + 1], 'profile')
 
   const icon = ToolEntryIcon({ kind: 'compare' })
   assert.equal(icon.type, 'svg')

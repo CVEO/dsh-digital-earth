@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-const { createParseOverlaySync } = await import('../src/client/scene/parse-overlay.js')
+const { createVectorLayerSync } = await import('../src/client/scene/vector-layer-sync.js')
 
 function makeState() {
   return {
@@ -25,9 +25,9 @@ function makeViewer() {
   return { entities: { remove: (entity) => removed.push(entity) }, removed }
 }
 
-function makeSync(state, viewer, drawn) {
-  return createParseOverlaySync({
-    getState: () => state,
+function makeSync(state, viewer, drawn, owner='sample') {
+  return createVectorLayerSync({
+    owner, getState: () => state,
     getViewer: () => viewer,
     t: (key) => key,
     draw: (collection, style, caption) => {
@@ -83,4 +83,15 @@ test('拒绝到空集合：sync 后不残留提取层', () => {
   sync.sync(collection(0), 'extract-layer')
   assert.equal(state.drawCommands.length, 0)
   assert.deepEqual(drawn, [3], '空集合不应新增图层')
+})
+
+test('equal captions remain isolated and a failed redraw preserves the previous layer',()=>{
+  const state = makeState(), viewer = makeViewer()
+  makeSync(state,viewer,[],'a').sync(collection(1),'same')
+  makeSync(state,viewer,[],'b').sync(collection(2),'same')
+  const a = createVectorLayerSync({owner:'a', getState:()=>state,getViewer:()=>viewer,draw:()=>{throw Error('failed')}})
+  assert.equal(a.sync(collection(3),'same'),false)
+  assert.deepEqual(state.drawCommands.map(c=>c.extensionOwner),['a','b'])
+  a.clear()
+  assert.deepEqual(state.drawCommands.map(c=>c.extensionOwner),['b'])
 })

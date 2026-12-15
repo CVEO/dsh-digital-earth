@@ -98,9 +98,9 @@ test('status 契约：既有字段仍在，render 的字段是加法（fps/idle/
 // Frozen tool surface
 // ---------------------------------------------------------------------------
 
-test('工具契约：仍是七个工具，scene 地图动作，analyze 4 个，shader 4 个预设', () => {
+test('工具契约：六个内置工具、场景动作、空间分析与着色器预设', () => {
   const host = hostSource()
-  const tools = ['earth_scene', 'earth_capture', 'earth_draw', 'earth_measure', 'earth_analyze', 'earth_shader', 'earth_extract']
+  const tools = ['earth_scene', 'earth_capture', 'earth_draw', 'earth_measure', 'earth_analyze', 'earth_shader']
   for (const name of tools) assert.match(host, new RegExp(`'${name}'`), `缺少工具 ${name}`)
   assert.equal([...host.matchAll(/create\w+Tool\(/g)].length >= 6, true, '工具工厂不足 6 个')
 

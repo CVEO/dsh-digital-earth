@@ -168,7 +168,7 @@ const SCENE_DESCRIPTION = [
   '- terrain: switch the terrain source, or pass "none" to turn terrain off.',
   '- fly: move the camera; returns the resulting view.',
   '- reset: return to the global view.',
-  '- pick: identify whatever is at the center of the view (or at normalized u/v or batch points [{u,v}]) and return WGS84 surface coordinates (lon, lat, height, hit_source) separately from object hits (picked/type). Use capture_id when picking from a screenshot. Terrain or ellipsoid fallbacks are indicative; use earth_extract for automatic 2D AI instance segmentation.',
+  '- pick: identify whatever is at the center of the view (or at normalized u/v or batch points [{u,v}]) and return WGS84 surface coordinates (lon, lat, height, hit_source) separately from object hits (picked/type). Use capture_id when picking from a screenshot. Terrain or ellipsoid fallbacks are indicative.',
   '- inspect: static data health check of a tileset without changing the scene. Pass layer (panel resolves its source, merges runtime counters), or path/url; deep checks content files. Returns a compact summary plus a host report path.',
   '- report: write a scene report (HTML self-contained or Markdown) with camera, layers, basemap/terrain, Agent overlays and measurements, the active analysis and shader presets, plus an embedded/linked screenshot; returns the absolute host path. Call present with that path for the user.',
   '- frame: switch a multi-period raster overlay or imagery basemap to another frame by 0-based frame index or time/label without resetting the camera or 3D layers.',

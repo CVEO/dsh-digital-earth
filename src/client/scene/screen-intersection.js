@@ -69,5 +69,6 @@ export function rowsInScreenBox(Cesium, viewer, rows, rect) {
     if (!entity || typeof entity !== 'object') return false
     if (!hits.has(entity)) hits.set(entity, entityIntersectsScreenBox(Cesium, viewer, entity, box))
     return hits.get(entity)
-  })).map((row) => ({ selectionId: row.selectionId, kind: row.kind, index: row.index, label: row.label, detail: row.detail }))
+  })).map((row) => ({ selectionId: row.selectionId, kind: row.kind, index: row.index, label: row.label,
+    detail: row.detail, ...(row.publication ? { readOnly:true } : {}) }))
 }

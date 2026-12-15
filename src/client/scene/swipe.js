@@ -11,6 +11,7 @@
  * 3DGS layers (`layer.kind === '3dgs'`) do not support clipping planes in Cesium
  * and are explicitly rejected so the UI never pretends swipe works on splats.
  */
+import { hasRasterSplit } from './raster-session.js'
 import { analysisLocalizeClipPlane } from '../analysis/math.js'
 import {
   acquireClipCollection,
@@ -289,6 +290,7 @@ export function createSwipeSession({ getCesium, getViewer, getLayers, getOverlay
   function startSplit(layerId, { ratio = 0.5, side = 'left' } = {}) {
     const Cesium = getCesium?.()
     const viewer = getViewer?.()
+    if (hasRasterSplit(viewer)) return { ok: false, reason: 'comparison_in_use' }
     const layers = getLayers?.() ?? []
     const layer = layers.find((item) => item.id === layerId)
     if (!viewer?.scene || !layer || layer.visible === false || !layer.tileset) {
@@ -307,6 +309,7 @@ export function createSwipeSession({ getCesium, getViewer, getLayers, getOverlay
   function startPair(leftLayerId, rightLayerId, { ratio = 0.5 } = {}) {
     const Cesium = getCesium?.()
     const viewer = getViewer?.()
+    if (hasRasterSplit(viewer)) return { ok: false, reason: 'comparison_in_use' }
     const layers = getLayers?.() ?? []
     const leftLayer = layers.find((item) => item.id === leftLayerId)
     const rightLayer = layers.find((item) => item.id === rightLayerId)
@@ -365,6 +368,7 @@ export function createSwipeSession({ getCesium, getViewer, getLayers, getOverlay
   function startRaster(overlayId, { ratio = 0.5 } = {}) {
     const Cesium = getCesium?.()
     const viewer = getViewer?.()
+    if (hasRasterSplit(viewer)) return { ok: false, reason: 'comparison_in_use' }
     const overlayLayers = getOverlayLayers?.()
     const list = overlayLayers?.list?.() ?? []
     const meta = list.find((item) => item.id === overlayId)

@@ -15,7 +15,6 @@ export const TOOL_ENTRIES = [
   { id: 'measure', labelKey: 'tools.measure', hintKey: 'tools.measureHint', icon: 'measure' },
   { id: 'select', labelKey: 'tools.select', hintKey: 'tools.selectHint', icon: 'select' },
   { id: 'annotation', labelKey: 'annotation.tool', hintKey: 'annotation.toolHint', icon: 'annotation' },
-  { id: 'parse', labelKey: 'tools.parse', hintKey: 'tools.parseHint', icon: 'parse' },
   { id: 'profile', labelKey: 'analysis.title.profile', hintKey: 'profile.subtitle', icon: 'analysis' },
   { id: 'sunlight', labelKey: 'tools.sun', hintKey: 'sun.hint', icon: 'sun' },
   { id: 'flood', labelKey: 'analysis.title.flood', hintKey: 'tools.floodHint', icon: 'analysis' },
@@ -31,26 +30,61 @@ export const TOOL_IDS = TOOL_ENTRIES.map((entry) => entry.id)
 
 /**
  * Index headings (Batch B1). Visual grouping only: the groups follow the frozen
- * TOOL_IDS order (measure, select, annotation, parse, analysis, effects, view),
+ * TOOL_IDS order (measure, select, annotation, analysis, effects, view),
  * so opening a tool from a heading never reorders the reducer's definition.
  */
 export const TOOL_GROUPS = [
-  { titleKey: 'tools.group.draw', ids: ['select', 'annotation', 'parse'] },
+  { titleKey: 'tools.group.draw', ids: ['select', 'annotation'] },
   { titleKey: 'tools.group.measure', ids: ['measure'] },
   { titleKey: 'tools.group.analysis', ids: ['profile', 'sunlight', 'flood', 'clip', 'skyline', 'earthwork'] },
   { titleKey: 'tools.group.view', ids: ['effects', 'compare', 'view'] },
 ]
 
+/** Cached immutable rows keep useSyncExternalStore stable between registrations. */
+export function contributionStore() {
+  const listeners = new Set()
+  let rows = Object.freeze([])
+  const update = next => {
+    rows = Object.freeze(next)
+    for (const listener of [...listeners]) listener()
+  }
+  return {
+    snapshot: () => rows,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    add(entry) {
+      if (!entry || typeof entry.component !== 'function' || typeof entry.id !== 'string' || !entry.id.trim()) {
+        throw Error('invalid_contribution')
+      }
+      if (rows.some(row => row.id === entry.id)) throw Error('duplicate_contribution')
+      const row = Object.freeze({ ...entry })
+      update([...rows, row])
+      return () => {
+        if (rows.includes(row)) update(rows.filter(item => item !== row))
+      }
+    },
+  }
+}
+
+export const toolExtensions = contributionStore()
+
+export function toolText(entry, field, t) {
+  const value = entry[field]
+  return typeof value === 'function' ? value(t) : value ?? t(entry[field + 'Key'])
+}
+
 /** TOOL_ENTRIES split into their headings, still in TOOL_IDS order. */
 export function toolGroups() {
   return TOOL_GROUPS.map((group) => ({
     titleKey: group.titleKey,
-    entries: group.ids.map((id) => toolEntry(id)).filter(Boolean),
+    entries: [...group.ids.map(toolEntry), ...toolExtensions.snapshot().filter(entry => entry.group === group.titleKey)],
   })).filter((group) => group.entries.length > 0)
 }
 
 export function toolEntry(id) {
-  return TOOL_ENTRIES.find((entry) => entry.id === id) ?? null
+  return TOOL_ENTRIES.find((entry) => entry.id === id) ?? toolExtensions.snapshot().find(entry => entry.id === id) ?? null
 }
 
 /**

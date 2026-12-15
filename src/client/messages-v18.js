@@ -7,7 +7,6 @@
 
 import { VECTOR_MESSAGES } from './messages-vector.js'
 import { SELECTION_MESSAGES } from './messages-selection.js'
-import { PARSE_MESSAGES } from './messages-parse.js'
 import { UI_MESSAGES } from './messages-ui.js'
 import { RASTER_TIME_MESSAGES } from './messages-raster-time.js'
 import { COMPARE_MESSAGES } from './messages-compare.js'
@@ -248,14 +247,11 @@ export const V18_MESSAGES = {
     'shaderSync.done': '已将特效「{preset}」同步到 {n} 个可见图层',
     'shaderSync.doneSkipped': '已将特效「{preset}」同步到 {n} 个可见图层（已跳过 {skipped} 个隐藏或 3DGS 图层）',
     'shaderSync.partial': '多图层特效同步完成：成功 {ok} 个，失败 {fail} 个',
-    'selection.parseAoi': '智能提取此选区',
-    'selection.parseAoiHint': '将当前矩形/多边形地面范围局部高清裁剪，交由场景提取建筑与地物',
     'layers.switch3d': '整层切换为 3D 白模拉伸',
     'layers.switch2d': '整层切换为 2D 地表轮廓',
     'layers.layerExtruded3d': '图层已切换为 3D 白模拉伸',
     'layers.layerFlattened2d': '图层已切换为 2D 地表轮廓',
     ...SELECTION_MESSAGES.zh,
-    ...PARSE_MESSAGES.zh,
     ...RASTER_TIME_MESSAGES.zh,
     ...COMPARE_MESSAGES.zh,
   },
@@ -493,14 +489,11 @@ export const V18_MESSAGES = {
     'shaderSync.done': 'Synced "{preset}" across {n} visible layer(s)',
     'shaderSync.doneSkipped': 'Synced "{preset}" across {n} visible layer(s) ({skipped} hidden/3DGS skipped)',
     'shaderSync.partial': 'Multi-layer sync finished: {ok} applied, {fail} failed',
-    'selection.parseAoi': 'Smart-extract this area',
-    'selection.parseAoiHint': 'Crop this ground selection at full detail and parse buildings and features',
     'layers.switch3d': 'Switch layer to 3D extruded massing',
     'layers.switch2d': 'Switch layer to 2D footprints',
     'layers.layerExtruded3d': 'Switched layer to 3D extruded massing',
     'layers.layerFlattened2d': 'Switched layer to 2D footprints',
     ...SELECTION_MESSAGES.en,
-    ...PARSE_MESSAGES.en,
     ...UI_MESSAGES.en,
     ...RASTER_TIME_MESSAGES.en,
     ...COMPARE_MESSAGES.en,

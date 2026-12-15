@@ -9,6 +9,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { createCaptureService } from '../src/client/scene/capture.js'
+import { rememberRasterUsage } from '../src/client/scene/raster-usage.js'
 
 const t = (key, params) => (params ? `${key}:${params.message ?? params.path ?? params.width ?? ''}` : key)
 
@@ -77,6 +78,20 @@ function makeService(overrides = {}) {
     },
   }
 }
+
+test('a layer may allow a manual screenshot while withholding pixels from Agent capture and reports', async () => {
+  const layer = { show: true, alpha: 1 }
+  rememberRasterUsage(layer, { capture: true, report: true, analysis: false })
+  const { service, created, restore } = makeService({ viewer: { imageryLayers: { length: 1, get: () => layer } } })
+  try {
+    await service.screenshot()
+    assert.equal(created.length, 1)
+    await assert.rejects(service.captureScene(), { code: 'restricted_source' })
+    await assert.rejects(service.captureScene({ report: true }), { code: 'restricted_source' })
+  } finally {
+    restore()
+  }
+})
 
 test('renderSnapshot：位图=canvas 专属、强制满分辨率、结束后恢复质量档', async () => {
   const { service, viewer, hidden, restore } = makeService()

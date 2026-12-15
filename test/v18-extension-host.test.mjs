@@ -93,7 +93,7 @@ test('apply() 注册 digitalEarth：version、成员、冻结与 disposer 注销
   const api = record.value
 
   assert.equal(api.version, '1.0')
-  assert.deepEqual(Object.keys(api).sort(), ['getSelection', 'isAttached', 'runCommand', 'version'])
+  assert.deepEqual(Object.keys(api).sort(), ['externalTools', 'getSelection', 'imagePolicy', 'isAttached', 'runCommand', 'version'])
   assert.equal(typeof api.isAttached, 'function')
   assert.equal(typeof api.runCommand, 'function')
   assert.equal(typeof api.getSelection, 'function')
@@ -111,6 +111,7 @@ test('apply() 注册 digitalEarth：version、成员、冻结与 disposer 注销
 test('ALLOWED_ACTIONS 与规范白名单完全一致', () => {
   assert.deepEqual([...ALLOWED_ACTIONS].sort(), [
     'draw',
+    'extension_command',
     'fly',
     'get_selection',
     'inspect',

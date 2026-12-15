@@ -1,3 +1,4 @@
+import { imagePolicy } from './image-policy.js'
 /**
  * Host-side Cordis service `digitalEarth`: the public extension seam other
  * plugins use to drive an attached panel through the existing command bridge.
@@ -13,7 +14,7 @@ import { LOAD_TIMEOUT_MS, SCENE_TIMEOUT_MS } from './constants.js'
 /** Actions an extension may proxy; everything else (e.g. `authorize`) is private. */
 export const ALLOWED_ACTIONS = new Set([
   'status', 'list', 'load', 'remove', 'visible',
-  'fly', 'reset', 'pick', 'inspect', 'draw', 'get_selection',
+  'fly', 'reset', 'pick', 'inspect', 'draw', 'get_selection', 'extension_command',
 ])
 
 /** Default deadline of a selection read when the caller passes none. */
@@ -52,6 +53,6 @@ export function mountExtensionService(ctx, { bridge }) {
     return res?.selection ?? null
   }
 
-  const api = Object.freeze({ version: '1.0', isAttached, runCommand, getSelection })
+  const api = Object.freeze({ version: '1.0', externalTools: true, imagePolicy, isAttached, runCommand, getSelection })
   ctx.effect(() => ctx.provide('digitalEarth', api), 'digital-earth: host extension service')
 }

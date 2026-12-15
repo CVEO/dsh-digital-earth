@@ -223,7 +223,11 @@ import { DOCK_MESSAGES } from './messages-dock.js'
         'tool.action.measure': '量测',
         'tool.action.analyze': '分析',
         'tool.action.shader': '视觉特效',
-        'tool.action.extract': '智能提取',
+        'annotation.batch': '批量标注',
+        'annotation.batchAdded': '已添加 {n} 个要素',
+        'common.undo': '撤销',
+        'annotation.floorCount': '约{n}层',
+        'share.imageDisabled': '已关闭图像外发',
         'tool.action.clearAgent': '清除标注',
         'tool.action.generic': '三维场景',
         'tool.open': '打开',
@@ -648,7 +652,11 @@ import { DOCK_MESSAGES } from './messages-dock.js'
         'tool.action.measure': 'Measure',
         'tool.action.analyze': 'Analyze',
         'tool.action.shader': 'Visual effects',
-        'tool.action.extract': 'Smart extraction',
+        'annotation.batch': 'Annotations',
+        'annotation.batchAdded': 'Added {n} features',
+        'common.undo': 'Undo',
+        'annotation.floorCount': '{n} floors',
+        'share.imageDisabled': 'Image sharing is disabled',
         'tool.action.clearAgent': 'Clear annotations',
         'tool.action.generic': '3D scene',
         'tool.open': 'Open',
@@ -876,7 +884,7 @@ import { DOCK_MESSAGES } from './messages-dock.js'
 
     /** About-tab fallbacks used before the Host meta payload arrives. */
     const FALLBACK_ABOUT = {
-      version: '1.8.0',
+      version: '2.0.1',
       homepage: 'https://github.com/CVEO/dsh-digital-earth',
       teamUrl: 'https://www.whu-cveo.com/',
     }

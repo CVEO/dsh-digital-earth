@@ -7,7 +7,7 @@ import { promises as fs } from 'node:fs'
 import { resolve } from 'node:path'
 import { CAPTURES_DIR, CAPTURE_TIMEOUT_MS } from '../constants.js'
 import { PANEL_CLOSED_MESSAGE, SESSION_FALLBACK_NOTE, asResultObject, resolveSessionTarget, scrubToken } from '../session.js'
-import { readVisionConfig } from '../vision/config.js'
+import { allowsImageSharing } from '../image-policy.js'
 import { isWithinDirectory } from '../paths.js'
 
 const CAPTURE_TOOL_NAME = 'earth_capture'
@@ -214,7 +214,7 @@ async function captureResultValue(ack, request) {
     path: target,
     bytes: stat.size,
     hud_hidden: typeof result.hud_hidden === 'boolean' ? result.hud_hidden : request.includeHud !== true,
-    note: (await readVisionConfig()).allowImageSharing ? CAPTURE_NOTE : LOCAL_CAPTURE_NOTE,
+    note: await allowsImageSharing() ? CAPTURE_NOTE : LOCAL_CAPTURE_NOTE,
   }
   if (Number.isInteger(result.width) && result.width > 0) value.width = result.width
   if (Number.isInteger(result.height) && result.height > 0) value.height = result.height

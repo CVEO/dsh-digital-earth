@@ -17,32 +17,6 @@ import { mountOptionalSelect } from './src/host/tools/optional-select.js'
 export const inject = ['webServer', 'connection']
 
 export function apply(ctx) {
-  // Optional Host services: the panel's AI helpers must keep working (or degrade
-  // with a clear error) in profiles where llm/attachments/session prompting are
-  // absent. A plain ctx.get() does not put them in this plugin's service scope,
-  // so bind them through optional inject children and resolve lazily per request.
-  const optional = { llm: null, attachments: null, agentDefaultModel: null, sessionController: null }
-  const bind = (names) => {
-    if (typeof ctx.inject !== 'function') return
-    ctx.inject(names, (scope) => {
-      for (const name of names) if (scope[name]) optional[name] = scope[name]
-      return () => {
-        for (const name of names) optional[name] = null
-      }
-    })
-  }
-  bind(['llm', 'attachments', 'agentDefaultModel'])
-  bind(['sessionController'])
-  const getService = (name) => {
-    if (optional[name]) return optional[name]
-    try {
-      // The second argument makes it an OPTIONAL lookup: reading a service that
-      // is not hard-injected must return undefined, not throw.
-      return ctx.get?.(name, false) ?? ctx[name] ?? null
-    } catch {
-      return null
-    }
-  }
   // Directories this page opened through `/scan`; tile files are served only from
   // them, so a token holder cannot read arbitrary paths on the machine.
   const allowedDirs = new Set()
@@ -53,7 +27,7 @@ export function apply(ctx) {
   const directoriesReady = directories.restore().catch(() => {})
   const placeService = createPlaceService()
   const onSourcesSaved = mountOptionalSelect(ctx, { bridge, allowedDirs, searchPlaces: placeService.search, listPlaces: placeService.listProviders })
-  registerRoutes(ctx, { allowedDirs, bridge, directories, directoriesReady, getService, placeService, onSourcesSaved })
+  registerRoutes(ctx, { allowedDirs, bridge, directories, directoriesReady, placeService, onSourcesSaved })
   mountAgentTools(ctx, bridge, allowedDirs, placeService)
   mountEarthCommand(ctx, bridge)
   mountExtensionService(ctx, { bridge })

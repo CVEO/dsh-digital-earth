@@ -10,7 +10,7 @@
 
 [中文](README.md) · [English](README.en.md) · [更新日志](CHANGELOG.md) · [许可](LICENSE)
 
-![版本](https://img.shields.io/badge/版本-1.8.0-4f8cff)
+![版本](https://img.shields.io/badge/版本-2.0.1-4f8cff)
 ![许可](https://img.shields.io/badge/许可-MIT-2ea44f)
 ![DSH](https://img.shields.io/badge/DSH-插件-0ea5e9)
 [![npm downloads](https://img.shields.io/npm/dm/@cveo/dsh-digital-earth?label=npm%20downloads&color=cb383f)](https://www.npmjs.com/package/@cveo/dsh-digital-earth)
@@ -21,7 +21,9 @@
 
 打开 DSH 并进入数字地球后，对话右侧会显示三维场景面板。加载本地或在线的 3D Tiles / 3DGS 数据后，可在对话过程中浏览、量测与执行空间分析；Agent 也可直接读写场景、添加标注、截图并导出报告。
 
-三维引擎与界面资源随插件分发，无需额外的 GIS 服务端；本地图层无需上传，在线底图与地形按所选数据源访问。主动使用 AI 提取时，当前正射画面会发送给所选视觉模型。
+三维引擎与界面资源随插件分发，无需额外的 GIS 服务端；本地图层无需上传，在线底图与地形按所选数据源访问。
+
+**升级到 2.0**　支持 DeepSeek Harness 0.3 系列（从 0.3.0-rc.1 起），保留原有 0.2 系列兼容范围。影像提取和模型设置已从主包移出。使用自动提取的工作流请先阅读下方的升级说明。
 
 ## 快速开始
 
@@ -41,7 +43,7 @@ dsh plugin --profile desktop add @cveo/dsh-digital-earth
 dsh plugin --profile web add @cveo/dsh-digital-earth
 
 # 从本地构建包安装（桌面端示例；Web 端把 desktop 改为 web）
-dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.8.0.tgz
+dsh plugin --profile desktop add ./cveo-dsh-digital-earth-2.0.1.tgz
 ```
 
 1. 完全退出并重新打开 DSH 桌面端，或重启 `dsh web` 服务（客户端 bundle 在启动时注册，仅刷新页面不够）。
@@ -65,7 +67,6 @@ dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.8.0.tgz
 | 「生成当前场景的 Markdown 报告」 | 汇总图层、相机、量测、分析与截图 | 报告路径，以及可继续转发的 Markdown / HTML |
 | 直接单击画面中的建筑或地面 | 默认识别：读取命中图层、坐标、表面/几何高程与属性 | 识别卡与对象属性；可「框选此点周围」生成 15 m 近似选区 |
 | 工具 → 矩形框选 → 拖框 → 输入「这里主要有哪些建筑和植被？」 | 保存当时的画面与选区，发送到当前对话 | 对话区回答；选区可量测、导出 GeoJSON 或做淹没分析 |
-| 工具 → AI 提取 → 开始提取 | 正射取景 + 分块实例分割，输出二维 GeoJSON | 需 DSH 视觉模型支持图片输入；密集建筑需人工复核 |
 
 > 想直接截图：推荐先做第一行「按高度上色」，右侧画面变化明显，适合作为 README 首图。
 
@@ -75,7 +76,7 @@ dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.8.0.tgz
 - **量测与指认**：距离、面积、高差，以及在地球上直接拖拽框选地面区域得到面积/周长/边界高程并导出 GeoJSON；量测结果与标注保留在面板中；坐标 HUD 约 5–6 Hz 采样，指认卡给出表面高程与几何高度估计。
 - **空间分析**：三维剖面、淹没、日照、剖切、天际线，一次只保留一个分析；结果叠加在场景中，并写明高程来源（3D Tiles 地表或地形）。
 - **成果交付**：干净截图（手动与 Agent 截图默认只保留三维画面）、HTML / Markdown 场景报告、证据包、按会话恢复场景；截图目录只保留最近 50 张，适用于报告、汇报与归档。截图位图按 v1.6.2 契约只来自三维画布（DOM 覆盖层/工具栏从不进入图片），同时给出相机经纬度、高度、朝向、俯仰、时间与可见图层，并在图片旁写同名 JSON sidecar。
-- **Agent 集成**：内置七个工具（`earth_scene`、`earth_capture`、`earth_draw`、`earth_measure`、`earth_analyze`、`earth_shader`、`earth_extract`），支持对话直接读写场景；视觉特效为白名单预设（禁止自定义 GLSL），按图层应用并支持原图对比。
+- **Agent 集成**：内置六个工具（`earth_scene`、`earth_capture`、`earth_draw`、`earth_measure`、`earth_analyze`、`earth_shader`），支持对话直接读写场景；视觉特效为白名单预设（禁止自定义 GLSL），按图层应用并支持原图对比。
 - **数据接入**：本地目录递归扫描、本机绝对路径、`http(s)` 在线地址；本地路径一次授权，不脱离授权目录读取。矢量可直接导入本地 GeoJSON 或 Shapefile（`.shp` 可同时选 `.dbf` 属性表；最多 500 要素 / 2 万坐标），或把文件直接拖进画面，作为矢量叠加，与 Agent 标注共用显示与清除逻辑。
 
 ## 界面与交互
@@ -103,7 +104,7 @@ dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.8.0.tgz
 
 **量测与标注**：在地球上测距、测面、测高，或让 Agent 用 GeoJSON 画点线面；结果留在面板里，可随时截图。**单击场景对象即可识别**：默认指针行为就是指认，弹出对象属性（有批量表时最多显示 8 条）、命中图层、坐标、表面/几何高程与置信度，不需要先切换工具；识别卡还可“框选此点周围”生成 15 m 近似选区。
 
-**选择**：点选位置、框选对象或绘制范围。可靠的地理选区可读面积、周长，导出 GeoJSON，或作为空间分析与正射提取的输入。对象框选支持批量导出与删除。
+**选择**：点选位置、框选对象或绘制范围。可靠的地理选区可读面积、周长，导出 GeoJSON，或作为空间分析的输入。对象框选支持批量导出与删除。
 
 **询问当前视图或选区**。在“更多”中选择“询问当前视图”，或在地图选区点击“加入对话”。在地球面板预览冻结的截图和摘要，选择目标会话，填写问题或移除图片，然后发送。该操作保留聊天输入框中已有的草稿。仅可视化的数据源限制图像分析和派生输出。
 
@@ -136,6 +137,8 @@ dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.8.0.tgz
 
 高德支持输入提示、按地址定位，以及在选点周边、选区或行政区内查找兴趣点。输入提示中带有地点 ID 的候选可精确定位。结果区按服务商的返回能力显示页码或续页入口；仅返回一组候选的服务显示本次结果数。
 
+可为常用地点保存本地别名。全球地名检索可能向 Wikipedia 和 Wikidata 查询名称与坐标。
+
 天地图与高德默认启用，但需要各自的密钥才能查询；Photon 与 Nominatim 默认不启用。
 
 **设置 → 服务连接** 可按地名、底图、地形或三维模型筛选连接。选择预设或添加自定义实例，分别设置凭据与代理。自定义 HTTP 地名服务支持 GET、POST（JSON 或表单）、结果坐标系与范围字段顺序。高德 GCJ-02 坐标会转换为 WGS84。地图数据源可引用同一连接，Cesium ion 资产使用同一份主令牌。首次使用时，宿主将已有地名配置和地图服务迁入 `~/.dsh/digital-earth/providers.json`（0600），保留原文件。
@@ -153,16 +156,15 @@ dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.8.0.tgz
 
 公开示例数据：<a href="https://3d.craig.fr/datasets/Clermont/3dtiles/tileset.json">Clermont-Ferrand 3D Tiles</a>（法国克莱蒙费朗，由 CRAIG 发布，数据集中心约 45.7944°N, 3.1676°E），填入面板的地址栏即可打开。
 
-## AI 2D 实例分割
-「AI 提取」在正射影像上定位所选类别，再将局部影像交给视觉模型描边。每张复核图最多包含四个目标。遇到疑似矩形框时，插件可旋转局部影像再次描边，并将顶点变换回原图。内置建筑、水体、植被、道路、车辆、运动场、农田和其他地物，支持追加自定义类别。
+## 升级说明
 
-在「AI 提取 → 提取参数」选择跟随当前对话、指定一个 DSH 模型，或填写兼容 API 的地址、模型名与密钥。可在提取参数中关闭向外部模型及 DSH 对话发送场景图像。本机回环地址的兼容模型仍可使用。点击「应用到插件」保存，设置由本机插件共享。类别体系可切换通用地物与运动设施，也可添加自定义类别。多尺度搜索会在同一调用上限内增加重叠分区，定位方式可选联合定位、按类名定位或逐类搜索。同一会话 15 分钟内可复用完全相同的模型请求，取消「复用相同请求」可重新推理。
+数字地球 2.0 保留六个内置 Agent 工具。原有的 `earth_extract` 和模型设置需要单独的兼容扩展。依赖该工具的脚本请先检查工具是否可用，再启动提取任务。
 
-点击候选类别名可在地图预览单个轮廓。采纳后的轮廓使用类别颜色，悬停或点选时显示名称，可导出二维 WGS84 GeoJSON。一次工作台提取最多调用模型 80 次。任务未完成时会显示数量，模型返回的空结果也可能包含漏检。
+已保存的矢量成果仍可读取。图像分享限制继续生效。询问当前视图时，可在预览中移除截图，只发送文字。
 
 ## Agent 工具
 
-七个工具由 Host 注册，名称与参数是稳定契约，面板和对话共用同一套操作：
+Host 注册六个工具，面板和对话共用同一套操作。
 
 | 工具 | 作用 |
 | --- | --- |
@@ -170,9 +172,8 @@ dsh plugin --profile desktop add ./cveo-dsh-digital-earth-1.8.0.tgz
 | `earth_capture` | 截图并返回宿主绝对路径与相机元数据（经纬度、高度、朝向、时间、可见图层），图片旁写 JSON sidecar；可选 JPEG / PNG、尺寸与 HUD |
 | `earth_draw` | 用 GeoJSON 画点、线、面与文字标签；可清空此前 Agent 绘制的叠加 |
 | `earth_measure` | 测大地线距离、多边形面积与高差，返回数值与标注 |
-| `earth_analyze` | 空间分析：`profile`（三维剖面）/ `flood` / `sunlight` / `clip` / `skyline` / `clear`；高程来源可选 3D 表面或地形，一次只用一个 |
+| `earth_analyze` | 空间分析：`profile`（三维剖面）/ `flood` / `sunlight` / `clip` / `skyline` / `earthwork`（地形表面积与填挖方）/ `clear`；高程来源可选 3D 表面或地形，一次只用一个 |
 | `earth_shader` | 应用 / 重置 / 列出白名单视觉特效预设，支持 1–3 个预设叠加 |
-| `earth_extract` | 正射 AI 实例分割：按给定范围/类别输出二维 WGS84 GeoJSON 并在地球上渲染；只做地面地物，不含高度/三维要素 |
 
 从截图取点时，把 `earth_capture` 返回的 `capture_id` 与归一化坐标 `u/v`（左上为 0/0）或最多 16 个 `points` 一起传给 `earth_scene(action="pick")`。仅最新截图可用，视图改变会返回 `stale_capture`。工具会在校验后的当前表面取样，地形或 3D Tiles 的异步细节可能变化。结果中的 `picked/type` 描述对象命中，`lon/lat/height` 和 `hit_source` 单独描述 WGS84 表面坐标与来源。
 

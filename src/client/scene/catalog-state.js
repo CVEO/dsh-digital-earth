@@ -67,8 +67,10 @@ export function changedSurface(before, after, kind) {
 
 export function mapSourceChanged(a, b) {
   const fields = ['type', 'connectionId', 'assetId', 'url', 'requestWaterMask', 'requestVertexNormals',
-    'layers', 'tilingScheme', 'maximumLevel', 'subdomains', 'reverseY', 'credit', 'creditUrl', 'approvalNumber']
-  return fields.some(key => String(a?.[key] ?? '') !== String(b?.[key] ?? '')) || temporalSignature(a) !== temporalSignature(b)
+    'layers', 'tilingScheme', 'maximumLevel', 'subdomains', 'reverseY', 'credit', 'creditUrl', 'approvalNumber', 'coordinateReference']
+  return fields.some(key => String(a?.[key] ?? '') !== String(b?.[key] ?? '')) ||
+    ['analysis', 'capture', 'report'].some(key => a?.usage?.[key] !== b?.usage?.[key]) ||
+    temporalSignature(a) !== temporalSignature(b)
 }
 
 /** Changing defaults in Settings never changes a valid surface chosen in the current scene. */

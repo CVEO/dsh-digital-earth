@@ -17,7 +17,8 @@ import { terrainEffectCommand, terrainEffectSupported } from '../shader/terrain-
 import React from 'react'
 import { createAnalysisEngine } from '../analysis/engine.js'
 import { createOverlayActions } from '../scene/overlay-actions.js'
-import { earthworkSites, applyOverlayHidden, buildAgentOverlayDetails, buildAgentOverlayExtrusions, buildAgentOverlayList, clearAgentOverlays as clearAgentOverlaysInState, flyToAgentOverlay, flyToBbox, flyToOverlayFeature, manualMeasurementRow, overlayOriginOf, overlayRowsWithEntities, overlayStats, removeAgentOverlay, removeAgentOverlayRows, setAgentOverlayHidden } from '../scene/agent-overlays.js'
+import { earthworkSites, applyOverlayHidden, buildAgentOverlayDetails, buildAgentOverlayExtrusions, buildAgentOverlayList, clearAgentOverlays as clearAgentOverlaysInState, flyToAgentOverlay, flyToBbox, flyToOverlayFeature, manualMeasurementRow, overlayRowsWithEntities, overlayStats, removeAgentOverlay, removeAgentOverlayRows, setAgentOverlayHidden } from '../scene/agent-overlays.js'
+import { restoreDrawCommands } from '../scene/publications.js'
 import { ACCESS_TIMEOUT_MS, tilesetResource, imageryProvider, loadCesium, loadCesiumStyle, loadMeta, loadSources, persistSources, prefetchTerrainProvider, scanLocalDirectory, terrainProvider } from '../api.js'
 import { sampleCursor } from '../cursor.js'
 import { applyToolCursor } from '../scene/cursor.js'
@@ -102,7 +103,7 @@ import { createVectorRenderer } from '../scene/vector-renderer.js'
 import { createAnnotationActions } from '../scene/annotation-actions.js'
 import { sampleAnnotationTerrain } from '../scene/annotation-terrain.js'
 import { createAnnotationTool } from '../scene/annotation-tool.js'
-import { createParseOverlaySync } from '../scene/parse-overlay.js'
+import { useMapWorkspace, commandBudget, dispatchExtension } from '../scene/map-workspace.js'
 import { createAnnotationEditor } from '../scene/annotation-editor.js'
 import { createVectorExport } from '../scene/vector-export-service.js'
 import { createNetwork } from '../scene/network.js'
@@ -244,7 +245,8 @@ const TOOL_WINDOW_OF_MODE = {
         if (!prev.some((item) => item.id === owner)) return
         setToolMode(null)
       }, [tool, workspace.windows])
-      const [, setOverlayRev] = React.useState(0)
+      const [overlayRev, setOverlayRev] = React.useState(0)
+      const [restoredSession, setRestoredSession] = React.useState()
       const [shaderActive, setShaderActive] = React.useState([])
       const [shaderForm, setShaderForm] = React.useState({
         layerId: '',
@@ -885,12 +887,6 @@ const TOOL_WINDOW_OF_MODE = {
         vectorRenderer.drawAgentOverlay(Cesium, viewer, geojson, style, caption, origin)
       const measureAgentOverlay = (Cesium, viewer, args) =>
         vectorRenderer.measureAgentOverlay(Cesium, viewer, args)
-      const parseOverlayRef = React.useRef(null), parseOverlay = (parseOverlayRef.current ??= createParseOverlaySync({
-        getState: () => agentOverlayRef.current, getViewer: () => viewerRef.current,
-        draw: (geojson, style, caption, origin) => drawAgentOverlay(cesiumRef.current, viewerRef.current, geojson, style, caption, origin),
-        onChanged: () => { syncAgentOverlayCount(); markSceneDirty(); saveSceneSnapshot(true) }, t,
-      }))
-
       //#region analysis engine ---------------------------------------------------
       // The engine (profile / flood / sunlight, entity lifecycle, shadow restore) is
       // its own module now; this component only wires it to the live scene refs and
@@ -1098,20 +1094,8 @@ const TOOL_WINDOW_OF_MODE = {
             setBusy('')
             showToast(t('toast.restoreTimeout'))
           }
-          for (const command of snapshot.annotations.draw) {
-            try {
-              // Restored commands keep the origin they were saved with, so the
-              // Agent/user/import split still holds after a reload.
-              const before = agentOverlayRef.current.drawCommands.length
-              drawAgentOverlay(Cesium, viewer, command.geojson, command.style, command.caption, overlayOriginOf(command))
-              // drawAgentOverlay builds a fresh command object; the saved hidden
-              // flag belongs to the restored one, so copy it across.
-              const restored = agentOverlayRef.current.drawCommands[before]
-              if (restored && command.hidden === true) restored.hidden = true
-            } catch {
-              // A stale annotation is not worth failing the restore.
-            }
-          }
+          restoreDrawCommands(agentOverlayRef.current, viewer, snapshot.annotations.draw,
+            (...args) => drawAgentOverlay(Cesium, viewer, ...args))
           for (const command of snapshot.annotations.measure) {
             try {
               const before = agentOverlayRef.current.measureCommands.length
@@ -1601,10 +1585,7 @@ const TOOL_WINDOW_OF_MODE = {
         redactUrl,
         normalizeQuality,
       })
-      // Hoisted on purpose: askAgent/report wirings are created earlier in render
-      // and pass this function by reference. A `const` here would throw
-      // "Cannot access 'collectSceneStatus' before initialization" and blank the
-      // whole panel (v1.6 regression, caught by test/v16-wiring-order).
+      // Keep this hoisted for the earlier askAgent/report wiring (v1.6).
       function collectSceneStatus() {
         return sceneStatus.collectSceneStatus()
       }
@@ -1612,18 +1593,28 @@ const TOOL_WINDOW_OF_MODE = {
       const peekLiveSelection = () => peekSelection(viewerRef.current)
       const surfaceId = useViewerSurfaceExtension({
         sessionId, docked,
-        viewerRef, cesiumRef, layersRef,
+        viewerRef, cesiumRef, layersRef, isComparing: () => !!swipe.state,
         getSelection: peekLiveSelection,
         flyToLayer, flyToView: (view) => flyToBookmark(viewerRef.current, cesiumRef.current, view),
         setLayerVisible, loadTileset,
         subscribeViewerReady: (callback) => onViewerReady(viewerRef, callback),
       })
 
-      /**
-       * The single command dispatcher shared by the Agent bridge and (where it
-       * makes sense) the panel UI. Every failure throws a model-readable error.
-       */
+      const openTool = (id, extra) => {
+        requestToolWindow(id, extra)
+        requestDock('tools', 'activate')
+      }
+      useMapWorkspace(surfaceId, {
+        layersRef, sourcesRef, overlayRev, publicationsReady: phase === 'ready' && restoredSession === sessionId,
+        openTool,
+        subscribeViewerReady: (callback) => onViewerReady(viewerRef, callback),
+        viewerRef, cesiumRef, sessionId, state: agentOverlayRef, drawAgentOverlay, t, showToast,
+        onActivate: () => { setToolMode(null); selectionApiRef.current?.cancel?.() },
+        onChanged: () => { syncAgentOverlayCount(); markSceneDirty(); saveSceneSnapshot(true) },
+      })
+      // Shared Agent and panel dispatcher. Failures throw model-readable errors.
       const commandBridge = createCommandBridge({
+        runExtension: (args, context) => dispatchExtension(surfaceId, args, context),
         getPointEvidence: selectionController.getPointEvidence,
         updateNote: annotations.updateNote,
         getSession: () => sessionRef.current,
@@ -1664,7 +1655,7 @@ const TOOL_WINDOW_OF_MODE = {
         buildSceneReport,
         setRasterFrame: rasterFrameController.commandFrame,
       })
-      const runCommand = (action, args = {}, session = null) => commandBridge.runCommand(action, args, session)
+      const runCommand = (action, args = {}, session = null, signal) => commandBridge.runCommand(action, args, session, signal)
       commandRef.current = runCommand
 
       // The bridge connects only inside a Session (the right sidebar tab), never in
@@ -1704,6 +1695,7 @@ const TOOL_WINDOW_OF_MODE = {
           setBridgeOn(true)
         }
         const cancelledIds = new Set()
+        let disconnected = false
         let activeCancel = null
         const onCancel = (event) => {
           try {
@@ -1718,20 +1710,25 @@ const TOOL_WINDOW_OF_MODE = {
           try { payload = JSON.parse(event.data) } catch { return }
           if (!payload?.id) return
           // Per-command watchdogs: a command that never settles must not wedge later commands.
-          const commandBudgets = { capture: 40000, report: 45000, load: 40000, extract: 240000 }
+          const commandBudgets = { capture: 40000, report: 45000, load: 40000, extension_command: commandBudget(payload.args?.id) }
           commandChainRef.current = commandChainRef.current
             .then(async () => {
-              if (cancelledIds.has(payload.id)) return
               let watchdog = null
               try {
+                if (disconnected || cancelledIds.has(payload.id)) return
                 if (payload.action !== 'authorize') await waitForPanelReady()
-                if (cancelledIds.has(payload.id)) return
+                if (disconnected || cancelledIds.has(payload.id)) return
                 const budgetMs = commandBudgets[payload.action] ?? 15000
-                const command = commandRef.current(payload.action, payload.args ?? {}, bridgeSession)
+                const controller = new AbortController()
+                const command = commandRef.current(payload.action, payload.args ?? {}, bridgeSession, controller.signal)
                 const budget = new Promise((_, reject) => {
-                  activeCancel = { id: payload.id, reject }
+                  const cancel = error => {
+                    controller.abort(error)
+                    reject(error)
+                  }
+                  activeCancel = { id: payload.id, reject: cancel }
                   watchdog = setTimeout(
-                    () => reject(new Error(t('agent.commandTimeout', { seconds: Math.round(budgetMs / 1000) }))),
+                    () => cancel(new Error(t('agent.commandTimeout', { seconds: Math.round(budgetMs / 1000) }))),
                     budgetMs,
                   )
                 })
@@ -1740,6 +1737,7 @@ const TOOL_WINDOW_OF_MODE = {
               } catch (error) {
                 if (!cancelledIds.has(payload.id)) await ack({ session: bridgeSession, id: payload.id, ok: false, error: message(error) })
               } finally {
+                cancelledIds.delete(payload.id)
                 activeCancel = null
                 if (watchdog !== null) clearTimeout(watchdog)
               }
@@ -1776,6 +1774,8 @@ const TOOL_WINDOW_OF_MODE = {
         source.addEventListener('error', onError)
         setBridgeOn(false)
         return () => {
+          disconnected = true
+          activeCancel?.reject(new Error('surface_closed'))
           if (retryTimer !== null) clearTimeout(retryTimer)
           source.removeEventListener('hello', onHello)
           source.removeEventListener('command', onCommand)
@@ -1925,8 +1925,10 @@ const TOOL_WINDOW_OF_MODE = {
             settleReadyWaiters()
             setPhase('ready')
             if (savedScene !== null && !cancelled) {
-              void restoreSceneSnapshot(savedScene).catch(() => {})
-            }
+              void restoreSceneSnapshot(savedScene).catch(() => {}).finally(() => {
+                if (!cancelled) setRestoredSession(bootSession)
+              })
+            } else if (!cancelled) setRestoredSession(bootSession)
           } catch (error) {
             if (!cancelled) {
               settleReadyWaiters(error instanceof Error ? error : new Error(String(error)))
@@ -2007,7 +2009,11 @@ const TOOL_WINDOW_OF_MODE = {
       // viewer is ready and the id arrives (the normal path restores inside the
       // init effect and leaves this no-op).
       React.useEffect(() => {
-        if (phase !== 'ready' || sceneRestoredRef.current) return undefined
+        if (phase !== 'ready') return undefined
+        if (sceneRestoredRef.current) {
+          if (restoredSession === null && sessionId) setRestoredSession(sessionId)
+          return undefined
+        }
         if (typeof sessionId !== 'string' || sessionId === '') return undefined
         sceneRestoredRef.current = true
         let cancelled = false
@@ -2034,7 +2040,7 @@ const TOOL_WINDOW_OF_MODE = {
             if (lateScene?.view) snapshot.view = null
             await restoreSceneSnapshot(snapshot)
           }
-        })().catch(() => {})
+        })().catch(() => {}).finally(() => { if (!cancelled) setRestoredSession(sessionId) })
         return () => {
           cancelled = true
         }
@@ -2333,7 +2339,9 @@ const TOOL_WINDOW_OF_MODE = {
       const flyOverlay = (kind, index) =>
         flyToAgentOverlay(agentOverlayRef.current, viewerRef.current, cesiumRef.current, kind, index)
       const toggleOverlayVisible = (kind, index, visible) => {
-        setAgentOverlayHidden(agentOverlayRef.current, kind, index, !visible)
+        if (!setAgentOverlayHidden(agentOverlayRef.current, kind, index, !visible)) return
+        syncAgentOverlayCount()
+        viewerRef.current?.scene?.requestRender?.()
         markSceneDirty()
         saveSceneSnapshot(true)
       }
@@ -2584,7 +2592,6 @@ const TOOL_WINDOW_OF_MODE = {
             onClearMeasure: clearAllMeasurements,
             onStartProfile: (options) => profileTool.start(options),
             onStartAnnotation: annotationTool.start,
-            onSyncParse: parseOverlay.sync,
             onClearAnalysis: () => clearAnalysis(),
             onOpenEffect: () => setShaderOpen(true),
             onOpenShader: () => setShaderOpen(true),
@@ -2621,10 +2628,7 @@ const TOOL_WINDOW_OF_MODE = {
             },
             onAskSelection: (selection) => askAgentService.askSelection(selection),
             getSceneLayers: getSceneLayerNames,
-            onParseSelection: () => {
-              requestToolWindow('parse', { aoiSeq: (toolRequest?.aoiSeq ?? 0) + 1 })
-              requestDock('tools', 'activate')
-            },
+            openTool,
           },
         }),
         ),
@@ -2674,7 +2678,7 @@ const TOOL_WINDOW_OF_MODE = {
         // bar never mounted. Identify is the mode that shows a picked object's actions.
         !chromeHidden && tool === 'identify' && h(SelectionActions, { viewer: viewerRef.current, t,
           onAdd: askAgentService.askSelection, onDetails: () => requestToolWindow('select') }),
-        h(SelectionOverlay, {
+        h(SelectionOverlay, { surfaceId, sessionId,
           key: 'selection',
           active: tool === 'identify',
           apiRef: selectionApiRef,
@@ -2683,7 +2687,7 @@ const TOOL_WINDOW_OF_MODE = {
           t,
           showToast,
           onMeasure: measureFromSelection, onConfigure:()=>setSettingsOpen({provider:'amap'}), onPlaces: point => {setPlaceFocus({...point});requestDock('places','activate')},
-          onEditOutline: ring => annotations.add({type:'Feature',properties:{source:'ai'},geometry:{type:'Polygon',coordinates:[ring]}}),
+          onEditOutline: (ring, source) => annotations.add({type:'Feature',properties:{source},geometry:{type:'Polygon',coordinates:[ring]}}),
           onProfile: path => { requestToolWindow('profile',{path}); requestDock('tools','activate') },
           onArea: (card,ring) => getSelectionTool(viewerRef.current,{getCesium:()=>cesiumRef.current,t,showToast,onActivate:()=>{setToolMode(null);selectionApiRef.current?.cancel?.()}})
             .selectAreaAround({...card.point,ring,height:card.point.surface_height_m}),
@@ -2740,7 +2744,7 @@ const TOOL_WINDOW_OF_MODE = {
         // stop) live in viewer/toast-queue.js.
         h(ToastStack, { key: 'toasts', toasts, t, dismissToast, stopToastTimer }),
         sceneDraft && sceneDraft.session === sessionId && h(SceneDraft, {
-          draft: sceneDraft, policyUrl: meta?.visionConfigUrl, t, onClose: () => setSceneDraft(null), onSent: () => {
+          draft: sceneDraft, policyUrl: meta?.imagePolicyUrl, t, onClose: () => setSceneDraft(null), onSent: () => {
             setSceneDraft(null)
             showToast(t('draft.sent'))
           },

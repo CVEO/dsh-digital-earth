@@ -98,6 +98,51 @@ export function getSelectionTool(viewer, deps) {
   return tool
 }
 
+function selectionGeoJSON(selection) {
+  if (!selection) return null
+  // Object marquee selects existing panel rows, not a new spatial geometry.
+  if (selection.kind === 'objects' || selection.kind === 'screen') return null
+  const point = selection.kind === 'point'
+  const geometry = point ? { type: 'Point', coordinates: [selection.lon, selection.lat] } : selection.polygon
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        geometry,
+        properties: {
+          kind: 'digital-earth-selection',
+          shape: selection.kind,
+          ...(point
+            ? {
+                lon: selection.lon,
+                lat: selection.lat,
+                height_m: round(selection.height),
+              }
+            : {
+                area_m2: Math.round(selection.area_m2),
+                perimeter_m: Math.round(selection.perimeter_m),
+                verts: Math.max(0, selection.ring.length - 1),
+              }),
+          height_min_m: selection.heightRange ? round(selection.heightRange.min) : null,
+          height_max_m: selection.heightRange ? round(selection.heightRange.max) : null,
+          height_mean_m: selection.heightRange ? round(selection.heightRange.mean) : null,
+          complete: selection.complete,
+          ...(typeof selection.misses === 'number' && selection.misses > 0 ? { misses: selection.misses, miss_ratio: selection.miss_ratio ?? 0 } : {}),
+          ...(selection.depth_source ? { depth_source: selection.depth_source } : {}),
+          ...(Array.isArray(selection.warnings) && selection.warnings.length > 0 ? { warnings: selection.warnings } : {}),
+          approximate: selection.approximate === true,
+          source: selection.source ?? 'manual',
+          height_reference: 'ellipsoid',
+          created_at: selection.created_at,
+        },
+      },
+    ],
+  }
+}
+
+const round = (value) => (Number.isFinite(value) ? Math.round(value * 10) / 10 : null)
+
 function createSelectionSession(viewer) {
   const screenOverlay = createScreenSelectionOverlay(viewer)
   const emit = (type, selection = null) => {
@@ -442,6 +487,13 @@ function createSelectionSession(viewer) {
     commitSelection(Cesium, ground, 'polygon', path)
   }
 
+  // A temporary marquee must not clear or replace the committed map area.
+  let marquee = null
+  function finishMarquee(rect) {
+    const callback = marquee
+    marquee = null
+    callback(rect)
+  }
   function finishObjects() {
     const Cesium = tool.deps?.getCesium?.()
     const rect = state.objectRect
@@ -449,6 +501,7 @@ function createSelectionSession(viewer) {
     destroyHandler()
     restoreCamera()
     clearObjectBox()
+    if (marquee) return finishMarquee(rect)
     if (!Cesium || !rect) {
       notifyCancel()
       return
@@ -480,10 +533,11 @@ function createSelectionSession(viewer) {
     removeEntity(state.previewEntity)
     state.previewEntity = null
     clearObjectBox()
+    if (marquee) return finishMarquee(null)
     notifyCancel()
   }
 
-  function start(mode = 'rect') {
+  function start(mode = 'rect', onBox = null) {
     const Cesium = tool.deps?.getCesium?.()
     if (!Cesium || !viewer.scene?.canvas) {
       toast(t('agent.notReady'))
@@ -491,9 +545,12 @@ function createSelectionSession(viewer) {
     }
     cancel()
     tool.deps?.onActivate?.()
-    const hadSelection = state.selection !== null
-    clearSelection()
-    if (hadSelection) emit('clear')
+    if (mode === 'objects' && typeof onBox === 'function') marquee = onBox
+    else {
+      const hadSelection = state.selection !== null
+      clearSelection()
+      if (hadSelection) emit('clear')
+    }
     state.mode = mode === 'point' || mode === 'polygon' || mode === 'objects' ? mode : 'rect'
     state.dragStart = null
     state.polygonPath = []
@@ -602,6 +659,7 @@ function createSelectionSession(viewer) {
       state.mode = null
       destroyHandler()
       restoreCamera()
+      marquee = null
       state.lastError = error?.message ?? String(error)
       toast(t('agent.notReady'))
       return false
@@ -623,52 +681,6 @@ function createSelectionSession(viewer) {
     notifyClear()
   }
 
-  function exportGeoJSON() {
-    if (!state.selection) return null
-    const selection = state.selection
-    // Object marquee selects existing panel rows, not a new spatial geometry.
-    if (selection.kind === 'objects' || selection.kind === 'screen') return null
-    const point = selection.kind === 'point'
-    const geometry = point ? { type: 'Point', coordinates: [selection.lon, selection.lat] } : selection.polygon
-    return {
-      type: 'FeatureCollection',
-      features: [
-        {
-          type: 'Feature',
-          geometry,
-          properties: {
-            kind: 'digital-earth-selection',
-            shape: selection.kind,
-            ...(point
-              ? {
-                  lon: selection.lon,
-                  lat: selection.lat,
-                  height_m: round(selection.height),
-                }
-              : {
-                  area_m2: Math.round(selection.area_m2),
-                  perimeter_m: Math.round(selection.perimeter_m),
-                  verts: Math.max(0, selection.ring.length - 1),
-                }),
-            height_min_m: selection.heightRange ? round(selection.heightRange.min) : null,
-            height_max_m: selection.heightRange ? round(selection.heightRange.max) : null,
-            height_mean_m: selection.heightRange ? round(selection.heightRange.mean) : null,
-            complete: selection.complete,
-            ...(typeof selection.misses === 'number' && selection.misses > 0 ? { misses: selection.misses, miss_ratio: selection.miss_ratio ?? 0 } : {}),
-            ...(selection.depth_source ? { depth_source: selection.depth_source } : {}),
-            ...(Array.isArray(selection.warnings) && selection.warnings.length > 0 ? { warnings: selection.warnings } : {}),
-            approximate: selection.approximate === true,
-            source: selection.source ?? 'manual',
-            height_reference: 'ellipsoid',
-            created_at: selection.created_at,
-          },
-        },
-      ],
-    }
-  }
-
-  const round = (value) => (Number.isFinite(value) ? Math.round(value * 10) / 10 : null)
-
   function dispose() {
     cancel()
     clearSelection()
@@ -679,10 +691,14 @@ function createSelectionSession(viewer) {
   const tool = {
     deps: {},
     start,
+    startMarquee(callback) {
+      if (!start('objects', callback)) return null
+      return () => { if (marquee === callback) cancel() }
+    },
     cancel,
     clear,
     dispose,
-    exportGeoJSON,
+    exportGeoJSON: () => selectionGeoJSON(state.selection),
     selectAreaAround,
     commitVision,
     subscribe(fn) {

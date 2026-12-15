@@ -13,7 +13,7 @@ import { SpatialTool } from './spatial-tool.js'
 import { SunTimeline } from './sun-timeline.js'
 import { ToolsBookmarks } from './tools-bookmarks.js'
 import { SelectionTool } from './selection-tool.js'
-import { ParseBody } from './parse-review.js'
+import { toolEntry } from './tool-catalog.js'
 import { ComparePanel } from './compare-panel.js'
 import { ANNOTATION_STYLES } from '../scene/annotation-model.js'
 import { VECTOR_COLORS } from '../scene/vector-style.js'
@@ -76,12 +76,12 @@ export function SelectBody({
   onRemoveOverlayRows,
   onActivateSelection,
   onAskSelection, getSceneLayers,
-  onParseSelection,
+  surfaceId, sessionId, openTool,
 }) {
   return h(
     React.Fragment,
     null,
-    h(SelectionTool, { t, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, onParseSelection }),
+    h(SelectionTool, { t, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, surfaceId, sessionId, openTool }),
     // Ask Agent lives in the top toolbar only: one entry point for "hand the view
     // to the conversation", instead of a second one hiding inside the toolbox.
     h('p', { className: 'mv-none' }, t('tools.selectHint')),
@@ -274,7 +274,6 @@ export function ToolBody({ entryId, ...rest }) {
   if (entryId === 'measure') return h(MeasureBody, rest)
   if (entryId === 'select') return h(SelectBody, rest)
   if (entryId === 'annotation') return h(AnnotationBody, rest)
-  if (entryId === 'parse') return h(ParseBody, rest)
   if (entryId === 'profile') return h(ProfileBody, rest)
   if (entryId === 'sunlight') return h(SunBody, rest)
   if (['clip', 'skyline', 'flood'].includes(entryId)) return h(SpatialTool, { key: entryId, operation: entryId, ...rest })
@@ -282,5 +281,8 @@ export function ToolBody({ entryId, ...rest }) {
   if (entryId === 'compare') return h(ComparePanel, rest)
   if (entryId === 'effects') return h(EffectsBody, rest)
   if (entryId === 'view') return h(ViewBody, rest)
-  return null
+  const component = toolEntry(entryId)?.component
+  if (!component) return null
+  const { surfaceId, sessionId, docked, t, active, openRequest, showToast } = rest
+  return h(component, { surfaceId, sessionId, docked, t, active, openRequest, showToast })
 }

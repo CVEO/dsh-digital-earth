@@ -13,6 +13,7 @@ import React from 'react'
 const EMPTY = Object.freeze([])
 
 const KINDS = {
+  surfaceActions: { duplicate: 'duplicate_surface_action', invalid: 'invalid_surface_action' },
   overlays: { duplicate: 'duplicate_overlay', invalid: 'invalid_overlay' },
   toolsSections: { duplicate: 'duplicate_tools_section', invalid: 'invalid_tools_section' },
 }
@@ -49,15 +50,16 @@ const rowOf = (kind, entry, seq) => {
     kind === 'overlays'
       ? { id: entry.id, order: entry.order, component: entry.component }
       : { id: entry.id, order: entry.order, title: entry.title, component: entry.component }
+  if (kind === 'surfaceActions' && typeof entry.run === 'function') row.run = entry.run
   Object.defineProperty(row, 'seq', { value: seq })
   return Object.freeze(row)
 }
 
 export function createExtensionRegistry() {
-  const maps = { overlays: new Map(), toolsSections: new Map() }
-  const listeners = { overlays: new Set(), toolsSections: new Set() }
-  const snapshots = { overlays: EMPTY, toolsSections: EMPTY }
-  const counters = { overlays: 0, toolsSections: 0 }
+  const maps = { surfaceActions: new Map(), overlays: new Map(), toolsSections: new Map() }
+  const listeners = { surfaceActions: new Set(), overlays: new Set(), toolsSections: new Set() }
+  const snapshots = { surfaceActions: EMPTY, overlays: EMPTY, toolsSections: EMPTY }
+  const counters = { surfaceActions: 0, overlays: 0, toolsSections: 0 }
 
   const rebuild = (kind) => {
     snapshots[kind] = Object.freeze(
@@ -113,6 +115,9 @@ export function createExtensionRegistry() {
   }
 
   return {
+    registerSurfaceAction: (entry) => register('surfaceActions', entry),
+    getSurfaceActions: () => snapshots.surfaceActions,
+    subscribeSurfaceActions: (listener) => subscribe('surfaceActions', listener),
     registerOverlay: (entry) => register('overlays', entry),
     registerToolsSection: (entry) => register('toolsSections', entry),
     getOverlaysSnapshot: () => snapshots.overlays,
@@ -125,6 +130,12 @@ export function createExtensionRegistry() {
 
 /** The process-wide registry the client service exposes to downstream plugins. */
 export const defaultExtensionRegistry = createExtensionRegistry()
+
+export function runSurfaceAction(surfaceId, { id, command }, context) {
+  const entry = defaultExtensionRegistry.getSurfaceActions().find(row => row.id === id)
+  if (!entry?.run) throw new Error('Extension action unavailable')
+  return entry.run(surfaceId, command, context)
+}
 
 export function useRegisteredOverlays() {
   return (

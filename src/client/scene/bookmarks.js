@@ -1,3 +1,4 @@
+import { allowsRasterOutput } from './raster-usage.js'
 /**
  * scene/bookmarks.js — named camera bookmarks ("视角收藏").
  *
@@ -52,6 +53,7 @@ export function formatBookmarkMeta(view) {
 export function captureBookmarkThumbnail(viewer, { width = 160, height = 96, quality = 0.62 } = {}) {
   try {
     if (typeof document === 'undefined' || !viewer?.canvas || viewer.isDestroyed?.()) return ''
+    if (!allowsRasterOutput(viewer, 'capture')) return ''
     const source = viewer.canvas
     if (!(source.width > 0) || !(source.height > 0)) return ''
     viewer.render?.()
