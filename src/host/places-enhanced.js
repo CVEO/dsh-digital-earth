@@ -44,8 +44,7 @@ function campusSpelling(query) {
     `${Number(n) || '零一二三四五六七八九'.indexOf(n)}号教学楼`)
 }
 
-function plan(query) {
-  const global = globalPlaceIntent(query)
+function plan(query, global) {
   const known = knownBuilding(query)
   const building = buildingName(query)
   const term = global?.term ?? query
@@ -67,7 +66,7 @@ const geographyName = (value, city) => {
 function score(row, intent, primary) {
   const name = fold(row.name)
   const { global, full, term, known, building, expanded, raw } = intent
-  const expectedCountry = global?.country?.code ?? global?.city?.code
+  const expectedCountry = global?.country?.code
   const city = global?.city
   const admin = [row.city, ...row.regionNames ?? []].map(adminName).filter(Boolean)
   const inCity = city && [city.city, city.name, ...city.names ?? []].some(value => admin.includes(adminName(value)))
@@ -143,37 +142,42 @@ function combine(records, intent, primary) {
 }
 
 export async function enhancedPlaces(body, { primary, alternate, lookup, globalLookup, signal }) {
-  const intent = plan(body.query.trim().normalize('NFKC'))
+  const query = body.query.trim().normalize('NFKC')
+  const intent = plan(query, globalLookup && globalPlaceIntent(query))
   const suggesting = body.suggest === true
   const deadline = AbortSignal.timeout(suggesting ? 4800 : 12500)
   const bounded = signal ? AbortSignal.any([signal, deadline]) : deadline
   const qualified = intent.global?.country || intent.global?.city
   const addGlobal = intent.global && !intent.known && !intent.building && intent.full === intent.expanded &&
     (!localSuffix.test(intent.raw) || qualified)
-  const landmarks = findLandmarks(intent.global, body.language === 'en' ? 'en' : 'zh')
-  const knownPoint = intent.known?.mapPoint
+  const landmarks = intent.global ? findLandmarks(intent.global, body.language === 'en' ? 'en' : 'zh') : []
   const wiki = row => placeInfo(row, { id: 'wikidata', type: 'wikidata' })
-  const campus = knownPoint && placeInfo({ name: intent.known.names[0], detail: intent.known.detail, ...knownPoint }, { id: 'osm', type: 'osm', name: 'OpenStreetMap' })
   const landmarkTimeout = AbortSignal.any([bounded, AbortSignal.timeout(suggesting ? 1600 : 4200)])
   const globalTimeout = landmarks.length ? landmarkTimeout : suggesting ? bounded : AbortSignal.any([bounded, AbortSignal.timeout(8500)])
-  const nativeTimeout = landmarks.length || knownPoint ? landmarkTimeout : bounded
-  const [first, global] = await Promise.allSettled([
-    lookup({ ...body, query: intent.known?.query ?? body.query, provider: primary }, nativeTimeout),
-    addGlobal ? globalLookup(intent.global, globalTimeout) : [],
-  ])
-  signal?.throwIfAborted()
+  const nativeTimeout = landmarks.length ? landmarkTimeout : bounded
+  const nativePromise = Promise.resolve().then(() => lookup({ ...body, query: intent.known?.query ?? body.query, provider: primary }, nativeTimeout))
+  const globalPromise = addGlobal ? Promise.resolve().then(() => globalLookup(intent.global, globalTimeout)) : Promise.resolve([])
+  const first = await nativePromise.then(value => ({ status: 'fulfilled', value }), reason => ({ status: 'rejected', reason }))
   const native = first.status === 'fulfilled' ? first.value : null
+  const primaryStrong = !suggesting && !qualified && !landmarks.length && native?.results?.length &&
+    combine(native.results, intent, primary).some(row => ['exact', 'alias'].includes(row.match_kind) && (row.regionLabel || row.city))
+  const global = primaryStrong
+    ? await new Promise(resolve => {
+        const done = result => { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); resolve(result) }
+        const onAbort = () => done({ status: 'fulfilled', value: [] })
+        const timer = setTimeout(() => done({ status: 'fulfilled', value: [] }), 2600)
+        signal?.addEventListener('abort', onAbort, { once: true })
+        globalPromise.then(value => done({ status: 'fulfilled', value }), reason => done({ status: 'rejected', reason }))
+      })
+    : await globalPromise.then(value => ({ status: 'fulfilled', value }), reason => ({ status: 'rejected', reason }))
+  signal?.throwIfAborted()
   const online = global.status === 'fulfilled' ? global.value : []
   const mapped = [...landmarks, ...online.filter(row => !landmarks.some(landmark => landmark.wikidata_id === row.wikidata_id))]
     .map(wiki)
-  let records = [...native?.results ?? [], ...mapped, ...(suggesting && campus ? [campus] : [])]
+  let records = [...native?.results ?? [], ...mapped]
   let rows = combine(records, intent, primary)
   if (suggesting) return { results: rows.filter(row => (row.coordinates || row.poiId || row.region) &&
       (!completePlace.test(intent.raw) || row.match_kind !== 'possible')).slice(0, body.pageSize) }
-  if (campus && !rows.some(row => matchesKnownBuilding(intent.known, row))) {
-    records.push(campus)
-    rows = combine(records, intent, primary)
-  }
   const effective = () => rows[0] && ['exact', 'alias'].includes(rows[0].match_kind) &&
     (!intent.known || matchesKnownBuilding(intent.known, rows[0]))
   if (!effective() && !bounded.aborted) {

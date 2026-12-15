@@ -3206,7 +3206,9 @@ var PLACE_MESSAGES = {
     "places.tiandituDenied": "天地图拒绝了请求。请检查服务器端 Key 和地名搜索权限。",
     "places.tiandituBlocked": "天地图安全网关拦截了请求（HTTP 418）。请在天地图控制台联系服务支持。",
     "places.tiandituBlockedFallback": "天地图安全网关拦截了请求（418），已用{source}补查。",
-    "places.provider.wikidata": "Wikidata",
+    "places.provider.wikidata": "Wikidata（第三方）",
+    "settings.places.external": "第三方开放数据源",
+    "settings.places.note.wikidata": "默认关闭。开启后，增强检索和输入建议可将检索词发送至 Wikidata 和 Wikipedia，并展示第三方地名与关联地区。",
     "places.match.alias": "俗称或别名匹配",
     "places.match.fragment": "名称片段匹配",
     "places.matchText": "匹配名称 {name}",
@@ -3363,7 +3365,9 @@ var PLACE_MESSAGES = {
     "places.tiandituDenied": "Tianditu declined the request. Check the server-side key and place-search permissions.",
     "places.tiandituBlocked": "The Tianditu security gateway blocked the request (HTTP 418). Contact Tianditu support from its console.",
     "places.tiandituBlockedFallback": "The Tianditu security gateway blocked the request (418). Results supplemented by {source}.",
-    "places.provider.wikidata": "Wikidata",
+    "places.provider.wikidata": "Wikidata (third party)",
+    "settings.places.external": "Third-party open data",
+    "settings.places.note.wikidata": "Off by default. Enabling this connection allows enhanced searches and suggestions to send queries to Wikidata and Wikipedia and display third-party names and related regions.",
     "places.match.alias": "Alias match",
     "places.match.fragment": "Partial name match",
     "places.matchText": "Matched name {name}",
@@ -9159,7 +9163,7 @@ function createTiandituTerrain(Cesium, resource, credit) {
 var WORLD_IMAGERY_ID = "esri-world-imagery";
 var WORLD_IMAGERY_URL = "https://wi.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 var OFFLINE_ID = "natural-earth";
-var regionalImagery = (region) => region === "cn" ? "tianditu-imagery-labels" : region === "global" ? WORLD_IMAGERY_ID : OFFLINE_ID;
+var regionalImagery = (region) => region === "cn" ? "tianditu-imagery-labels" : WORLD_IMAGERY_ID;
 var tianditu = (id, name, layer) => ({
   id,
   name,
@@ -9242,7 +9246,7 @@ var DEFAULT_SOURCES = {
   rasterOverlays: [],
   settings: {
     theme: "auto",
-    imagery: OFFLINE_ID,
+    imagery: WORLD_IMAGERY_ID,
     region: "",
     tiandituLabels: true,
     terrain: null,
@@ -25619,13 +25623,14 @@ async function probeIonAsset(source, kind, signal, onAuthorized, deps = {}) {
 var PROVIDER_PRESETS = Object.freeze({
   tianditu: { params: { type: "query", tk: "{key}" }, kinds: ["geocode", "imagery", "terrain"], needsKey: true, help: "https://cloudcenter.tianditu.gov.cn/", url: "https://api.tianditu.gov.cn/v2/search" },
   amap: { params: { keywords: "{query}", offset: "{limit}", page: "1", extensions: "base", key: "{key}" }, kinds: ["geocode"], needsKey: true, help: "https://console.amap.com/dev/key/app", url: "https://restapi.amap.com/v3/place/text" },
+  wikidata: { kinds: ["geocode"], proxy: "system", url: "https://www.wikidata.org/w/api.php" },
   photon: { params: { q: "{query}", limit: "{limit}" }, kinds: ["geocode"], osm: true, proxy: "system", url: "https://photon.komoot.io/api/" },
   nominatim: { params: { q: "{query}", format: "jsonv2", limit: "{limit}", "accept-language": "{language}" }, kinds: ["geocode"], osm: true, proxy: "system", policy: "https://operations.osmfoundation.org/policies/nominatim/", url: "https://nominatim.openstreetmap.org/search" },
   ion: { kinds: ["imagery", "terrain", "tiles3d"], needsKey: true, url: "https://api.cesium.com/", help: "https://ion.cesium.com/tokens" },
   map: { kinds: ["imagery", "terrain"], optionalKey: true, url: "" },
   http: { kinds: ["geocode"], optionalKey: true, url: "" }
 });
-var BUILTIN_PROVIDERS = Object.freeze(["tianditu", "amap", "photon", "nominatim", "ion"]);
+var BUILTIN_PROVIDERS = Object.freeze(["tianditu", "amap", "photon", "nominatim", "ion", "wikidata"]);
 var HTTP_TEMPLATE = Object.freeze({
   method: "GET",
   crs: "WGS84",
@@ -25831,7 +25836,7 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
         setStatus({ kind: "ok", text: t2("connections.tileVerified", { kind: t2("connections.kind." + testKind) }) });
         return;
       }
-      const data = await placeRequest(url, "POST", { probe: !placeTypeMeta(entry.type).kinds.includes("geocode"), provider: entry.id, query: isChinese() ? "武汉" : "Paris", language, singleProvider: true });
+      const data = await placeRequest(url, "POST", { probe: entry.type === "wikidata" || !placeTypeMeta(entry.type).kinds.includes("geocode"), provider: entry.id, query: isChinese() ? "武汉" : "Paris", language, singleProvider: true });
       const ms = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - started);
       setStatus({ kind: "ok", text: data.catalogUnavailable ? t2("ion.listError") : data.connected ? t2("connections.connected", { ms }) : t2("settings.places.testOk", { n: data?.results?.length ?? 0, ms }) });
     } catch (err) {
@@ -25877,7 +25882,7 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
             const type = event.target.value;
             change({ type, url: placeTypeMeta(type).url, proxy: placeTypeMeta(type).proxy || "direct", template: JSON.stringify(HTTP_TEMPLATE, null, 2), key: "", clearKey: false });
           }
-        }, PLACE_TYPES.map((type) => h15("option", { key: type, value: type }, t2(`places.provider.${type}`)))),
+        }, PLACE_TYPES.filter((type) => editing.builtin || type !== "wikidata").map((type) => h15("option", { key: type, value: type }, t2(`places.provider.${type}`)))),
         t2(`settings.places.note.${form.type}`)
       ),
       field(
@@ -25974,7 +25979,8 @@ function PlaceProvidersPanel({ t: t2, url, askConfirm, initialProvider }) {
         h15("span", { title: entry.url }, entry.url),
         h15("span", null, `${meta.kinds.map((kind2) => t2(`connections.kind.${kind2}`)).join(" / ")} · ${keyState}`)
       ),
-      h15("span", { className: "badge" }, entry.builtin ? t2("settings.places.builtin") : t2("settings.places.custom")),
+      entry.type === "wikidata" && h15("span", null, t2("settings.places.note.wikidata")),
+      h15("span", { className: "badge" }, entry.type === "wikidata" ? t2("settings.places.external") : entry.builtin ? t2("settings.places.builtin") : t2("settings.places.custom")),
       h15("button", {
         type: "button",
         className: "mv-icon-btn",
@@ -31244,7 +31250,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     setQuery("");
     input.current?.focus();
   }, [placeFocus]);
-  const enabled = (config?.providers ?? []).filter((entry2) => entry2.enabled && placeTypeMeta(entry2.type).kinds.includes("geocode"));
+  const enabled = (config?.providers ?? []).filter((entry2) => entry2.enabled && entry2.type !== "wikidata" && placeTypeMeta(entry2.type).kinds.includes("geocode"));
   const usable = enabled.some((entry2) => entry2.id === provider) ? provider : enabled[0]?.id;
   const entry = placeProvider(config, usable);
   const meta = placeTypeMeta(entry?.type);
@@ -31391,7 +31397,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     setNotice("");
     setError("");
     setRelated(row2.related ?? []);
-    if (!row2.related?.length && row2.relatedIds?.length) {
+    if (placeProvider(config, "wikidata")?.enabled && !row2.related?.length && row2.relatedIds?.length) {
       const controller = new AbortController();
       relatedLookup.current = controller;
       placeRequest(url, "POST", { mode: "related", ids: row2.relatedIds, language }, controller.signal).then((data) => {

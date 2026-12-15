@@ -139,13 +139,14 @@ export function createPlaceService(options = {}) {
   const mirrorRequests = new Map()
   const store = createProviderStore(options)
   const { describe, defaultProvider, keyOf } = store
-  const globalFetch = (url, init) => fetchConnection({ proxy: PROVIDER_PRESETS.photon.proxy }, url, init, fetchImpl)
+  const wikiFetch = entry => (url, init) => fetchConnection(entry, url, init, fetchImpl)
   const globalCache = new Map()
-  async function globalLookup(intent, signal) {
+  const entityCache = new Map()
+  async function lookupWikidata(entry, intent, signal) {
     const key = JSON.stringify([intent.term, intent.full, intent.language, intent.country?.code, intent.city?.id])
     const hit = globalCache.get(key)
     if (hit && hit.expires > now()) return hit.rows
-    const rows = await searchGlobalPlaces(globalFetch, intent, signal)
+    const rows = await searchGlobalPlaces(wikiFetch(entry), intent, signal, entityCache)
     globalCache.set(key, { rows, expires: now() + (rows.length ? 3600000 : 60000) })
     if (globalCache.size > 128) globalCache.delete(globalCache.keys().next().value)
     return rows
@@ -288,6 +289,8 @@ export function createPlaceService(options = {}) {
     if (!entry || !standardPlaceProvider(entry)) return searchSingle(body, signal, interactive, config)
     const saved = await findSavedAliases(aliasFile, body.query, body.pageSize ?? limit)
     if (saved.length) return { provider: primary, type: entry.type, results: saved, page: 1, pagination: 'limited' }
+    const wiki = config.providers.find(source => source.id === 'wikidata' && source.enabled)
+    const globalLookup = wiki && ((intent, deadline) => lookupWikidata(wiki, intent, deadline))
     if (body.suggest === true) {
       const lookup = placeCapabilities(entry).scopes?.includes('tips') && keyOf(entry)
         ? (request, deadline) => searchSingle({ ...request, scope: { mode: 'tips' } }, deadline, interactive, config)
@@ -314,6 +317,8 @@ export function createPlaceService(options = {}) {
         const result = await store.update(body)
         configRevision += 1
         cache = new Map()
+        globalCache.clear()
+        entityCache.clear()
         reverse.clearCache()
         return sendJson(res, 200, result)
       }
@@ -325,7 +330,9 @@ export function createPlaceService(options = {}) {
 
       if (body?.mode === 'related') {
         if (!Array.isArray(body.ids)) throw fail(400, 'input')
-        return sendJson(res, 200, { results: await relatedGlobalPlaces(globalFetch, body.ids, body.language, requestSignal) })
+        const wiki = (await store.get()).providers.find(source => source.id === 'wikidata' && source.enabled)
+        if (!wiki) throw fail(400, 'disabled')
+        return sendJson(res, 200, { results: await relatedGlobalPlaces(wikiFetch(wiki), body.ids, body.language, requestSignal) })
       }
 
       if (body?.mode === 'saveAlias' || body?.mode === 'removeAlias') {
@@ -343,7 +350,8 @@ export function createPlaceService(options = {}) {
         const ion = entry.type === 'ion'
         const endpoint = new URL(entry.url)
         let target = endpoint
-        if (ion) target = new URL('v1/assets', entry.url.replace(/\/?$/, '/'))
+        if (entry.type === 'wikidata') target.search = 'action=query&meta=siteinfo&format=json'
+        else if (ion) target = new URL('v1/assets', entry.url.replace(/\/?$/, '/'))
         else {
           const catalog = config.mapCatalog || {}
           const maps = [...(catalog.imagery || []), ...(catalog.terrain || []), ...(catalog.rasterOverlays || [])]

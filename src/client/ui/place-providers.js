@@ -170,7 +170,7 @@ export function PlaceProvidersPanel({ t, url, askConfirm, initialProvider }) {
         setStatus({ kind: 'ok', text: t('connections.tileVerified', { kind: t('connections.kind.' + testKind) }) })
         return
       }
-      const data = await placeRequest(url, 'POST', { probe: !placeTypeMeta(entry.type).kinds.includes('geocode'), provider: entry.id, query: isChinese() ? '武汉' : 'Paris', language, singleProvider: true })
+      const data = await placeRequest(url, 'POST', { probe: entry.type === 'wikidata' || !placeTypeMeta(entry.type).kinds.includes('geocode'), provider: entry.id, query: isChinese() ? '武汉' : 'Paris', language, singleProvider: true })
       const ms = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - started)
       setStatus({ kind: 'ok', text: data.catalogUnavailable ? t('ion.listError') : data.connected ? t('connections.connected', { ms }) : t('settings.places.testOk', { n: data?.results?.length ?? 0, ms }) })
     } catch (err) {
@@ -212,7 +212,7 @@ export function PlaceProvidersPanel({ t, url, askConfirm, initialProvider }) {
             // Switching the adapter resets the URL to that adapter's documented endpoint.
             change({ type, url: placeTypeMeta(type).url, proxy: placeTypeMeta(type).proxy || 'direct', template: JSON.stringify(HTTP_TEMPLATE, null, 2), key: '', clearKey: false })
           },
-        }, PLACE_TYPES.map((type) => h('option', { key: type, value: type }, t(`places.provider.${type}`)))),
+        }, PLACE_TYPES.filter(type => editing.builtin || type !== 'wikidata').map((type) => h('option', { key: type, value: type }, t(`places.provider.${type}`)))),
         t(`settings.places.note.${form.type}`)),
       field(t('settings.places.urlLabel'),
         h('input', {
@@ -287,7 +287,8 @@ export function PlaceProvidersPanel({ t, url, askConfirm, initialProvider }) {
         h('b', null, providerLabel(t, entry)),
         h('span', { title: entry.url }, entry.url),
         h('span', null, `${meta.kinds.map(kind => t(`connections.kind.${kind}`)).join(' / ')} · ${keyState}`)),
-      h('span', { className: 'badge' }, entry.builtin ? t('settings.places.builtin') : t('settings.places.custom')),
+      entry.type === 'wikidata' && h('span', null, t('settings.places.note.wikidata')),
+      h('span', { className: 'badge' }, entry.type === 'wikidata' ? t('settings.places.external') : entry.builtin ? t('settings.places.builtin') : t('settings.places.custom')),
       h('button', {
         type: 'button',
         className: 'mv-icon-btn',

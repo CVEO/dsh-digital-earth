@@ -74,7 +74,7 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
     setQuery('')
     input.current?.focus()
   },[placeFocus])
-  const enabled = (config?.providers ?? []).filter(entry => entry.enabled && placeTypeMeta(entry.type).kinds.includes('geocode'))
+  const enabled = (config?.providers ?? []).filter(entry => entry.enabled && entry.type !== 'wikidata' && placeTypeMeta(entry.type).kinds.includes('geocode'))
   const usable = enabled.some(entry => entry.id === provider) ? provider : enabled[0]?.id
   const entry = placeProvider(config, usable)
   const meta = placeTypeMeta(entry?.type)
@@ -204,7 +204,7 @@ export function PlaceSearchPanel({ t, url, onFly, onConfigure, getSelection, onP
     setNotice('')
     setError('')
     setRelated(row.related ?? [])
-    if (!row.related?.length && row.relatedIds?.length) {
+    if (placeProvider(config, 'wikidata')?.enabled && !row.related?.length && row.relatedIds?.length) {
       const controller = new AbortController()
       relatedLookup.current = controller
       placeRequest(url, 'POST', { mode: 'related', ids: row.relatedIds, language }, controller.signal)

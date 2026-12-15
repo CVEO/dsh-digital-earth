@@ -10,9 +10,6 @@ const knownBuildings = [{
   names: ['星湖综合实验大楼', '武汉大学星湖综合实验大楼', '武汉大学信息学部星湖综合实验大楼'],
   aliases: ['星湖楼', '星湖综合实验楼', '武大星湖楼', '武汉大学星湖楼', '武汉大学信息学部星湖楼', '武大信息学部星湖楼', '武大信部星湖楼'],
   locality: /武汉|洪山区|Wuhan|Hongshan/iu,
-  // OSM way 505746697, center reported at https://mapcarta.com/W505746697.
-  mapPoint: { lon: 114.35034, lat: 30.52965 },
-  detail: '湖北省武汉市洪山区 · 武汉大学信息学部',
 }]
 
 export function knownBuilding(name) {

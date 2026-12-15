@@ -17,13 +17,14 @@ const amap = { status: '1', pois: [{ name: '武汉大学', pname: '湖北省', c
 const photon = { type: 'FeatureCollection', features: [{ properties: { name: '武汉市', state: '湖北省', country: '中国', extent: [113.696, 31.362, 115.076, 29.972] }, geometry: { coordinates: [114.292, 30.578] } }] }
 
 const URLS = {
+  wikidata: 'https://www.wikidata.org/w/api.php',
   ion: 'https://api.cesium.com/',
   tianditu: 'https://api.tianditu.gov.cn/v2/search',
   amap: 'https://restapi.amap.com/v3/place/text',
   photon: 'https://photon.komoot.io/api/',
   nominatim: 'https://nominatim.openstreetmap.org/search',
 }
-const TYPES = ['tianditu', 'amap', 'photon', 'nominatim', 'ion']
+const TYPES = ['tianditu', 'amap', 'photon', 'nominatim', 'ion', 'wikidata']
 
 /** The shipped list, optionally patched per provider, as the settings tab would send it. */
 const providers = (patch = {}) => TYPES.map(type => ({
@@ -94,7 +95,7 @@ test('stored config normalizes providers and migrates every older file shape', (
   const fresh = normalizePlaceConfig(null)
   assert.equal(fresh.version, 4)
   assert.deepEqual(fresh.providers.map(p => [p.id, p.type, p.enabled]), [
-    ['tianditu', 'tianditu', true], ['amap', 'amap', true], ['photon', 'photon', false], ['nominatim', 'nominatim', false], ['ion', 'ion', true],
+    ['tianditu', 'tianditu', true], ['amap', 'amap', true], ['photon', 'photon', false], ['nominatim', 'nominatim', false], ['ion', 'ion', false], ['wikidata', 'wikidata', false],
   ])
   // A provider carries its own service URL, so a custom instance is just data.
   assert.deepEqual(fresh.providers.map(p => p.url), TYPES.map(type => URLS[type]))
@@ -108,7 +109,7 @@ test('stored config normalizes providers and migrates every older file shape', (
   assert.equal(normalizePlaceConfig({ provider: 'photon' }).selected, 'photon')
 
   // v3 `{enabled}` map keeps its non-default flags.
-  assert.deepEqual(normalizePlaceConfig({ enabled: { photon: true, nominatim: 'yes', tianditu: false } }).providers.map(p => p.enabled), [false, true, true, false, true])
+  assert.deepEqual(normalizePlaceConfig({ enabled: { photon: true, nominatim: 'yes', tianditu: false } }).providers.map(p => p.enabled), [false, true, true, false, false, false])
 
   // v4 keeps custom instances, drops junk, and env only seeds the legacy URLs.
   const saved = normalizePlaceConfig({
@@ -151,9 +152,9 @@ test('host config round trip: default provider, key write, restart and region co
   assert.equal(initial.provider, 'tianditu')
   assert.equal(initial.selected, '')
   assert.deepEqual(initial.providers.map(p => [p.id, p.enabled, p.builtin, p.configured]), [
-    ['tianditu', true, true, false], ['amap', true, true, false], ['photon', false, true, false], ['nominatim', false, true, false], ['ion', true, true, false],
+    ['tianditu', true, true, false], ['amap', true, true, false], ['photon', false, true, false], ['nominatim', false, true, false], ['ion', false, true, false], ['wikidata', false, true, false],
   ])
-  assert.deepEqual(initial.providers.map(p => p.needsKey), [true, true, false, false, true])
+  assert.deepEqual(initial.providers.map(p => p.needsKey), [true, true, false, false, true, false])
   assert.equal((await call(handler, 'POST', { provider: 'tianditu', query: '武汉' })).body.error, 'key')
   assert.equal(calls.length, 0)
 
@@ -366,7 +367,7 @@ test('unified connections migrate both catalogs once, retaining role bindings an
   assert.equal((await resolveConnection(map.id, keyFile)).key, 'tile-token')
   assert.doesNotMatch(JSON.stringify(await listMapConnections(keyFile)), /tile-token/)
   const token = 'abc.' + 'X'.repeat(620) + '.def'
-  assert.equal((await call(handler, 'PUT', { keys: { ion: token } })).status, 200)
+  assert.equal((await call(handler, 'PUT', { providers: desc.providers.map(entry => entry.type === 'ion' ? { ...entry, enabled: true } : entry), keys: { ion: token } })).status, 200)
   assert.equal((await resolveConnection('ion', keyFile)).key, token)
   const data = JSON.parse(await readFile(keyFile, 'utf8'))
   assert.deepEqual(data.bindings, { imagery: map.id, geocode: 'amap' })
@@ -524,7 +525,7 @@ test('connection tests probe bound Esri tiles and separate ion listing from asse
   const probe = provider => call(handler, 'POST', { provider, probe: true })
   assert.equal((await probe(map.id)).body.connected, true)
   assert.deepEqual(requests[0], ['https://maps.example/tile/0/0/0', 'GET'])
-  await call(handler, 'PUT', { keys: { ion: 'test-token' } })
+  await call(handler, 'PUT', { providers: [...providers({ ion: { enabled: true } }), map], keys: { ion: 'test-token' } })
   assert.deepEqual((await probe('ion')).body, { catalogUnavailable: true })
   status = 401
   assert.equal((await probe('ion')).status, 403)
@@ -622,4 +623,48 @@ test('v5 full pages do not invent a total, capped pages finish, and unpaged sour
   assert.equal(blocked.body.error, 'page')
   assert.equal((await call(handler, 'POST', { provider: 'photon', query: '公交站', page: 2 })).body.error, 'page')
   assert.equal(queries.length, 3)
+})
+
+test('external supplements require an enabled connection across searches, suggestions and related lookups', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-place-consent-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const hosts = new Set()
+  const handler = createPlaceHandler({ keyFile: join(dir, 'providers.json'), aliasFile: join(dir, 'aliases.json'), env: {},
+    fetchImpl: async url => {
+      hosts.add(url.hostname)
+      if (url.hostname === 'api.tianditu.gov.cn') return new Response(null, { status: 418 })
+      if (url.hostname === 'restapi.amap.com') return Response.json({ status: '1', tips: [], pois: [] })
+      return Response.json({ search: [], entities: {}, query: {} })
+    } })
+  const post = body => call(handler, 'POST', body)
+  const setWiki = async enabled => {
+    const list = (await call(handler, 'GET')).body.providers
+    const saved = await call(handler, 'PUT', { providers: list.map(entry => entry.id === 'wikidata' ? { ...entry, enabled } : entry) })
+    assert.equal(saved.status, 200)
+  }
+  assert.equal((await call(handler, 'PUT', { keys: { amap: 'fixture', tianditu: 'fixture' } })).status, 200)
+  const related = { mode: 'related', ids: ['Q90'] }
+  async function checkDomesticOnly() {
+    hosts.clear()
+    for (const query of ['台北故宫', '中华民国总统府', '台北101', '钓鱼岛', '阿克赛钦', '巴黎铁塔']) {
+      for (const options of [{}, { enhanced: true }, { enhanced: true, suggest: true }]) {
+        const result = await post({ provider: 'amap', language: 'zh', query, ...options })
+        assert.equal(result.status, 200)
+        assert.deepEqual(result.body.results, [])
+      }
+    }
+    const blocked = await post({ provider: 'tianditu', query: '台北故宫', enhanced: true })
+    assert.equal(blocked.body.error, 'tiandituBlocked')
+    assert.equal((await post(related)).body.error, 'disabled')
+    assert.deepEqual([...hosts].sort(), ['api.tianditu.gov.cn', 'restapi.amap.com'])
+  }
+  await checkDomesticOnly()
+  await setWiki(true)
+  hosts.clear()
+  const result = await post({ provider: 'amap', query: '巴黎铁塔', enhanced: true })
+  assert.equal(result.body.results[0].source.id, 'wikidata')
+  assert.equal((await post(related)).status, 200)
+  assert.deepEqual([...hosts].sort(), ['restapi.amap.com', 'www.wikidata.org', 'zh.wikipedia.org'])
+  await setWiki(false)
+  await checkDomesticOnly()
 })

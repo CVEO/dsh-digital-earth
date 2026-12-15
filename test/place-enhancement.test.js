@@ -15,6 +15,8 @@ const entity = (name, parent, coordinate, prominence) => ({
 const wiki = {
   Q35525: entity('白宫', 'Q61', [-77.03, 38.89], 120), Q844124: entity('白宫', 'Q649', [37.57, 55.75], 35),
   Q12495: entity('哈利法塔', 'Q612', [55.27, 25.19], 100),
+  Q79: { claims: { P297: [claim('EG')] } },
+  Q2583681: entity('大埃及博物馆', 'Q30832', [31.12, 29.99], 45),
   Q6373: entity('大英博物馆', 'Q84', [-0.126944, 51.519444], 130),
   Q1491: entity('拉巴斯', 'Q272784', [-68.15, -16.5], 80),
   Q214215: entity('拉巴斯', 'Q46508', [-110.31, 24.14], 30),
@@ -22,11 +24,15 @@ const wiki = {
   Q11259: entity('时报广场', 'Q11299', [-73.9855, 40.758], 160),
   Q11299: { labels: { zh: { value: '曼哈顿' } }, claims: { P131: [claim({ id: 'Q60' })] } },
   Q815182: entity('东湖', 'Q11746', [114.405, 30.554], 12),
-  Q11746: { labels: { zh: { value: '武汉市' } } },
+  Q11746: { labels: { zh: { value: '武汉市' } }, claims: { P131: [claim({ id: 'Q148' })] } },
+  Q148: { labels: { zh: { value: '中华人民共和国' } }, claims: { P297: [claim('CN')] } },
   Q851042: entity('东湖', 'Q90001', [112.8, 26.8], 24),
   Q83101: entity('台北101', 'Q1867', [121.56472, 25.03361], 147),
 }
+wiki.Q2583681.claims.P17 = [claim({ id: 'Q79' })]
 wiki.Q1491.claims.P17 = [claim({ id: 'Q750' })]
+wiki.Q815182.claims.P17 = [claim({ id: 'Q148' })]
+wiki.Q815182.claims.P131 = [claim({ id: 'Q11746' }), claim({ id: 'Q148' })]
 for (const id of ['Q1491', 'Q214215']) wiki[id].labels.en = { value: 'La Paz' }
 
 test('enhanced text lookup shares ranking, context and local aliases through the host', async t => {
@@ -36,6 +42,7 @@ test('enhanced text lookup shares ranking, context and local aliases through the
   await writeFile(keyFile, JSON.stringify({ selected: 'amap', providers: [
     { id: 'amap', type: 'amap', key: 'fixture-key' },
     { id: 'tianditu', type: 'tianditu', key: 'fixture-tk' },
+    { id: 'wikidata', type: 'wikidata', enabled: true },
     { id: 'photon', type: 'photon', enabled: true },
     { id: 'nominatim', type: 'nominatim', enabled: true },
   ] }))
@@ -63,7 +70,7 @@ test('enhanced text lookup shares ranking, context and local aliases through the
       const term = url.searchParams.get('search')
       queryTerms.push(term)
       const ids = { 白宫: ['Q844124', 'Q35525'], 哈利法塔: ['Q12495'], 大不列颠博物馆: ['Q6373'],
-        拉巴斯: ['Q1491', 'Q214215'], 'La Paz': ['Q1491', 'Q214215'], Bolivia: ['Q750'],
+        拉巴斯: ['Q1491', 'Q214215'], 'La Paz': ['Q1491', 'Q214215'], Bolivia: ['Q750'], Egypt: ['Q79'], 埃及博物馆: ['Q2583681'],
         台北101: ['Q83101'], 东湖: ['Q851042', 'Q815182'] }[term] ?? []
       return Response.json({ search: ids.map(id => ({ id, match: { text: term } })) })
     }
@@ -147,9 +154,10 @@ test('enhanced text lookup shares ranking, context and local aliases through the
   assert.equal(lakes[0].source.id, 'amap')
   assert.equal(lakes[0].city, '武汉市')
   assert.equal(lakes.filter(row => row.regionLabel?.includes('武汉')).length, 1)
+  assert.ok(!lakes.some(row => row.detail?.includes('中华人民共和国')))
   assert.equal((await search('小蛮腰')).results[0].wikidata_id, 'Q168400')
   assert.equal((await search('波茨坦勃兰登堡门')).results[0].wikidata_id, 'Q695045')
-  assert.deepEqual((await search('故宫博物院')).results.map(row => row.wikidata_id), ['Q2047427', 'Q540668'])
+  assert.deepEqual((await search('故宫博物院')).results.map(row => row.wikidata_id), ['Q2047427'])
   assert.ok((await search('埃及博物馆')).results.some(row => row.wikidata_id === 'Q2583681'))
   assert.ok(!(await search('塔')).results.some(row => row.catalog))
   const building = (await search('星湖楼')).results[0]
@@ -189,7 +197,5 @@ test('enhanced text lookup shares ranking, context and local aliases through the
   assert.deepEqual(unreliable.results, [])
   amapOnline = false
   now += 86400001
-  const fallback = (await search('武大星湖楼')).results[0]
-  assert.equal(fallback.name, '星湖综合实验大楼')
-  assert.equal(fallback.source.id, 'osm')
+  await assert.rejects(search('武大星湖楼'), { code: 'provider' })
 })

@@ -14,7 +14,7 @@ const imagery = ['day', 'night'].map(id => ({ id, name: id, url: 'https://exampl
 const catalog = () => ({ imagery, terrain: [], settings: { imagery: 'day', terrain: null } })
 
 test('regional recommendations, offline setup and explicit session selections stay independent', () => {
-  for (const [region, expected] of [['cn','tianditu-imagery-labels'], ['global','esri-world-imagery'], ['','natural-earth']]) {
+  for (const [region, expected] of [['cn','tianditu-imagery-labels'], ['global','esri-world-imagery'], ['','esri-world-imagery']]) {
     const config = normalizeConfig({ settings: { region } })
     assert.equal(config.settings.imagery, expected)
     assert.equal(config.settings.terrain, null)

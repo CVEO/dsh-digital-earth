@@ -9,9 +9,9 @@ import { PLACE_KEY_FILE, PROVIDERS_FILE, SOURCES_FILE } from './constants.js'
 import { serialized, writeJsonAtomic } from './fs-util.js'
 
 export const PLACE_TYPES = Object.keys(PROVIDER_PRESETS)
-export const DEFAULT_ENABLED = Object.freeze({ tianditu: true, amap: true, photon: false, nominatim: false, ion: true })
+export const DEFAULT_ENABLED = Object.freeze({ tianditu: true, amap: true, photon: false, nominatim: false, ion: false, wikidata: false })
 const hasKey = type => PROVIDER_PRESETS[type]?.needsKey || PROVIDER_PRESETS[type]?.optionalKey
-export const geocodes = entry => PROVIDER_PRESETS[entry.type]?.kinds.includes('geocode')
+export const geocodes = entry => entry.type !== 'wikidata' && PROVIDER_PRESETS[entry.type]?.kinds.includes('geocode')
 const validKey = (key, type) => type === 'ion' || PROVIDER_PRESETS[type]?.optionalKey
   ? /^[!-~]{1,4096}$/.test(key)
   : TOKEN_PATTERN.test(key)
@@ -72,7 +72,7 @@ function normalizeProvider(entry, seen = new Set()) {
   const id = label(entry.id)
   const type = label(entry.type)
   if (!ID_PATTERN.test(id) || seen.has(id) || !PLACE_TYPES.includes(type)) return null
-  if (isBuiltinId(id) && id !== type) return null
+  if ((isBuiltinId(id) || type === 'wikidata') && id !== type) return null
   const name = label(entry.name).slice(0, 120)
   if (!isBuiltinId(id) && !name) return null
   const address = serviceUrl(entry.url) || PROVIDER_PRESETS[type].url
@@ -91,7 +91,7 @@ function normalizeProvider(entry, seen = new Set()) {
     name,
     type,
     url,
-    enabled: entry.enabled !== false,
+    enabled: typeof entry.enabled === 'boolean' ? entry.enabled : (DEFAULT_ENABLED[type] ?? true),
     ...connectionOptions(entry, type),
     ...(hasKey(type) && key && validKey(key, type) ? { key } : {}),
   }
@@ -154,14 +154,14 @@ export function validateProviders(entries) {
     const id = label(entry.id)
     const type = label(entry.type)
     if (!ID_PATTERN.test(id) || seen.has(id) || !PLACE_TYPES.includes(type)) throw fail(400, 'input')
-    if (isBuiltinId(id) && id !== type) throw fail(400, 'input')
+    if ((isBuiltinId(id) || type === 'wikidata') && id !== type) throw fail(400, 'input')
     const name = label(entry.name).slice(0, 120)
     if (!isBuiltinId(id) && !name) throw fail(400, 'input')
     const url = serviceUrl(entry.url)
     if (!url || [...new URL(url).searchParams.keys()].some(credentialParam)) throw fail(400, 'input')
     if (entry.enabled !== undefined && typeof entry.enabled !== 'boolean') throw fail(400, 'input')
     seen.add(id)
-    out.push({ id, name, type, url, enabled: entry.enabled !== false, ...connectionOptions(entry, type) })
+    out.push({ id, name, type, url, enabled: typeof entry.enabled === 'boolean' ? entry.enabled : (DEFAULT_ENABLED[type] ?? true), ...connectionOptions(entry, type) })
   }
   for (const type of BUILTIN_PROVIDERS) if (!seen.has(type)) throw fail(400, 'input')
   return out

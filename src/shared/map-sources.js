@@ -7,7 +7,7 @@ const WORLD_IMAGERY_URL = 'https://wi.maptiles.arcgis.com/arcgis/rest/services/W
  * value reads correctly in both locales.
  */
 export const OFFLINE_ID = 'natural-earth'
-export const regionalImagery = region => region === 'cn' ? 'tianditu-imagery-labels' : region === 'global' ? WORLD_IMAGERY_ID : OFFLINE_ID
+export const regionalImagery = region => region === 'cn' ? 'tianditu-imagery-labels' : WORLD_IMAGERY_ID
 const tianditu = (id, name, layer) => ({
   id, name, type: 'xyz', connectionId: 'tianditu', maximumLevel: 18, credit: '天地图',
   url: 'https://t0.tianditu.gov.cn/DataServer?T=' + layer + '_w&x={x}&y={y}&l={z}',
@@ -83,7 +83,7 @@ const DEFAULT_SOURCES = {
   rasterOverlays: [],
   settings: {
     theme: 'auto',
-    imagery: OFFLINE_ID,
+    imagery: WORLD_IMAGERY_ID,
     region: '',
     tiandituLabels: true,
     terrain: null,

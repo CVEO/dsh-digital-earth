@@ -319,7 +319,7 @@ test('sources catalog 包含地区底图并兼容清理旧版空白 Esri 预设'
   const legacy = fresh.imagery.find(s => s.id === 'esri-world-imagery')
   const regional = ['tianditu-imagery-labels', 'tianditu-imagery-plain', 'tianditu-vector-labels', 'tianditu-vector-plain']
   assert.deepEqual(fresh.imagery.map(s => s.id), [...regional, 'esri-world-imagery', 'esri-world-topo', 'esri-world-street', 'natural-earth'])
-  assert.equal(fresh.settings.imagery, 'natural-earth')
+  assert.equal(fresh.settings.imagery, 'esri-world-imagery')
   assert.equal(legacy.url, 'https://wi.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}')
   assert.equal(legacy.tilingScheme, 'geographic')
   assert.equal(legacy.maximumLevel, 19)
