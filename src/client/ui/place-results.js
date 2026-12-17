@@ -13,7 +13,9 @@ export function placePage(response, request) {
     ? Math.ceil(available / response.pageSize) : null
   return {
     rows: named(rows), request, total, totalPages, maxResults, pageNumber: response.page ?? request.page ?? 1,
-    fallback: response.fallback, fallbackReason: response.fallbackReason,
+    ...(response.relatedPlaces?.length && { relatedPlaces: named(response.relatedPlaces), relatedTo: response.relatedTo }),
+    ...(response.sourceOnly && { sourceOnly: true }),
+    fallback: response.fallback, fallbackReason: response.fallbackReason, ...(response.ai && { ai: response.ai }),
     ...(Array.isArray(response.candidates) && { candidates: named(response.candidates), pageSize: response.pageSize ?? 8 }),
     limited: response.pagination === 'limited', nextPage: response.nextPage > (request.page || 1) ? response.nextPage : null,
   }
@@ -52,4 +54,12 @@ export function canLocate(row) {
 
 export function placeDetail(row) {
   return row.regionLabel || row.city || row.district || row.detail || row.address || ''
+}
+
+export function searchViewport(viewer) {
+  try {
+    const rectangle = viewer?.camera?.computeViewRectangle?.(viewer.scene?.globe?.ellipsoid)
+    return rectangle && [rectangle.west, rectangle.south, rectangle.east, rectangle.north]
+      .map(angle => Math.round(angle * 1800 / Math.PI) / 10)
+  } catch { return null }
 }

@@ -34,7 +34,8 @@ import { createLayerKindProbe } from '../scene/layer-kind.js'
 import { flyToBookmark } from '../scene/bookmarks.js'
 import { flyToCartographic, frameAllLayers, frameLoadedTileset } from '../scene/frame.js'
 import { flyToCoordinates, parseLonLat } from '../scene/fly-target.js'
-import { focusPlace } from '../scene/place-marker.js'
+import { clearPlaceMarker, focusPlace } from '../scene/place-marker.js'
+import { searchViewport } from '../ui/place-results.js'
 import { isGlobalTilesetLayer, syncGlobeVisibilityForGlobalTilesets } from '../scene/global-tileset.js'
 import { buildBuildingAskSelection, downloadBuildingGeoJson } from '../scene/building-export.js'
 import { tilesetGeorefIssue } from '../scene/georef-check.js'
@@ -2503,7 +2504,7 @@ const TOOL_WINDOW_OF_MODE = {
           onCloseAnalysis: () => clearAnalysis(),
           showLayers,
           showTools,
-          placesPanel: { placeFocus,
+          placesPanel: { placeFocus, sessionId, getViewport: () => searchViewport(viewerRef.current), onClearMarker: () => clearPlaceMarker(viewerRef.current),
             onSelectionChange: listener => subscribeSelection(viewerRef.current, listener),
             onPickScope: mode => {
               const pick = mode === 'around' ? 'point' : 'rect'

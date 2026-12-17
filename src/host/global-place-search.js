@@ -143,12 +143,12 @@ async function loadEntities(fetchImpl, ids, props, languages, signal) {
   return entities
 }
 
-export async function searchGlobalPlaces(fetchImpl, intent, signal) {
+export async function searchGlobalPlaces(fetchImpl, intent, signal, { wikipedia = true } = {}) {
   const terms = [...new Set([intent.term, intent.full])]
   const [regions, ...hits] = await Promise.all([
     intent.country ? candidates(fetchImpl, intent.country.english, 'en', signal) : [],
     ...terms.map(term => candidates(fetchImpl, term, queryLanguage(term), signal).catch(() => [])),
-    (intent.city || intent.country) ? wikipediaCandidates(fetchImpl, terms, intent.language, signal).catch(() => []) : [],
+    wikipedia && (intent.city || intent.country) ? wikipediaCandidates(fetchImpl, terms, intent.language, signal).catch(() => []) : [],
   ])
   const places = [...new Map(hits.flat().map(hit => [hit.id, hit])).values()]
   if (!places.length) return []
@@ -200,6 +200,7 @@ export async function searchGlobalPlaces(fetchImpl, intent, signal) {
       aliases: [...new Set(terms)].slice(0, 32),
       prominence: Object.keys(entity.sitelinks ?? {}).filter(site => site.endsWith('wiki') && site !== 'commonswiki').length,
       related: city ? [{ name: city, query: city, relation: 'city' }] : [], relatedIds: parentIds,
+      ...childLinks(entity, hit.id),
     }]
   })
 }
@@ -207,6 +208,25 @@ export async function searchGlobalPlaces(fetchImpl, intent, signal) {
 const namesOf = labels => Object.values(labels).map(label => label.value)
 const earthCoordinates = entity => claims(entity, 'P625').find(point => point?.globe?.endsWith('/Q2') &&
   Number.isFinite(point.longitude) && Math.abs(point.longitude) <= 180 && Number.isFinite(point.latitude) && Math.abs(point.latitude) <= 90)
+
+const childLimit = 12
+
+function childLinks(entity, id) {
+  const childIds = [...new Set(entityIds(entity, 'P527'))].filter(child => child !== id).slice(0, childLimit)
+  return childIds.length ? { childIds } : {}
+}
+
+export async function childGlobalPlaces(fetchImpl, ids, language, signal) {
+  const valid = [...new Set(ids.filter(id => /^Q[1-9]\d{0,11}$/u.test(id)))].slice(0, childLimit)
+  const languages = language === 'zh' ? 'zh-hans|zh|zh-hant|en' : 'en|zh|zh-hans'
+  const entities = await loadEntities(fetchImpl, valid, 'labels|claims', languages, signal)
+  return valid.flatMap(id => {
+    const entity = entities[id]
+    const name = labelsFor(entity, languages)
+    const point = earthCoordinates(entity)
+    return name && point ? [{ name, query: name, lon: point.longitude, lat: point.latitude, wikidata_id: id, ...childLinks(entity, id) }] : []
+  })
+}
 
 export async function relatedGlobalPlaces(fetchImpl, ids, language, signal) {
   const valid = ids.filter(id => /^Q[1-9]\d{0,11}$/u.test(id)).slice(0, 3)

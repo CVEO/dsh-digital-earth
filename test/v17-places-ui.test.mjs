@@ -226,7 +226,7 @@ test('添加自定义服务商：选择适配器类型、填写地址与名称�
     // A new entry starts as a Photon instance pointed at the documented endpoint.
     const typeSelect = findOne(tree, (node) => node.type === 'select')
     assert.equal(typeSelect.props.value, 'photon')
-    assert.deepEqual(findAll(typeSelect, (node) => node.type === 'option').map((node) => node.props.value), [...TYPES, 'ion', 'map', 'http'])
+    assert.deepEqual(findAll(typeSelect, (node) => node.type === 'option').map((node) => node.props.value), [...TYPES, 'wikidata', 'ion', 'map', 'http'])
     const urlInput = findOne(tree, (node) => node.type === 'input' && node.props?.maxLength === 400)
     assert.equal(urlInput.props.value, URLS.photon)
     tree = await view.act(() => urlInput.props.onChange({ target: { value: 'https://geo.lan/photon/' } }))

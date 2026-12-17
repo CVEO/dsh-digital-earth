@@ -9,7 +9,7 @@ import { PLACE_KEY_FILE, PROVIDERS_FILE, SOURCES_FILE } from './constants.js'
 import { serialized, writeJsonAtomic } from './fs-util.js'
 
 export const PLACE_TYPES = Object.keys(PROVIDER_PRESETS)
-export const DEFAULT_ENABLED = Object.freeze({ tianditu: true, amap: true, photon: false, nominatim: false, ion: true })
+export const DEFAULT_ENABLED = Object.freeze({ tianditu: true, amap: true, photon: false, nominatim: false, ion: true, wikidata: true })
 const hasKey = type => PROVIDER_PRESETS[type]?.needsKey || PROVIDER_PRESETS[type]?.optionalKey
 export const geocodes = entry => PROVIDER_PRESETS[entry.type]?.kinds.includes('geocode')
 const validKey = (key, type) => type === 'ion' || PROVIDER_PRESETS[type]?.optionalKey
@@ -163,7 +163,7 @@ export function validateProviders(entries) {
     seen.add(id)
     out.push({ id, name, type, url, enabled: entry.enabled !== false, ...connectionOptions(entry, type) })
   }
-  for (const type of BUILTIN_PROVIDERS) if (!seen.has(type)) throw fail(400, 'input')
+  for (const type of BUILTIN_PROVIDERS) if (type !== 'wikidata' && !seen.has(type)) throw fail(400, 'input')
   return out
 }
 
@@ -354,6 +354,7 @@ export function createProviderStore({ env = process.env, keyFile = PROVIDERS_FIL
         // Keys never travel with the list: keep the stored one per id unless the
         // panel explicitly sends a replacement or an empty string.
         const incoming = validateProviders(body.providers)
+        if (!incoming.some(entry => entry.id === 'wikidata')) incoming.push(current.providers.find(entry => entry.id === 'wikidata'))
         next.providers = incoming.map((entry) => {
           const previous = current.providers.find((item) => item.id === entry.id)
           if (isBuiltinId(entry.id) && entry.url !== previous?.url) throw fail(400, 'input')

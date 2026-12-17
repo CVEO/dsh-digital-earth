@@ -16,6 +16,7 @@ import { useDialogA11y } from './use-dialog-a11y.js'
 import { RegionField } from './map-setup.js'
 import { regionalImagery, orderMapSources } from '../../shared/map-sources.js'
 import { PlaceProvidersPanel } from './place-providers.js'
+import { PlaceExternalModels } from './place-external-models.js'
 
 const h = React.createElement
 
@@ -628,7 +629,7 @@ const sourceFrameCount = (source) =>
               : tab === 'appearance'
                 ? appearance
                 : tab === 'places'
-                  ? h(PlaceProvidersPanel, { t, url: meta?.placesUrl, askConfirm, initialProvider })
+                  ? h(React.Fragment, null, h(PlaceExternalModels, { t, url: meta?.placesUrl, askConfirm }), h(PlaceProvidersPanel, { t, url: meta?.placesUrl, askConfirm, initialProvider }))
                   : h(
                     React.Fragment,
                     null,
