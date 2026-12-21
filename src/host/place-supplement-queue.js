@@ -11,8 +11,11 @@ export function createPlaceSupplementQueue() {
     const run = tail.then(async () => {
       signal.throwIfAborted()
       const start = waitForCooldown ? Math.max(nextStart, cooldown) : nextStart
-      const delay = start - performance.now()
-      if (delay > 0) await wait(delay, undefined, { signal })
+      let delay = start - performance.now()
+      while (delay > 0) {
+        await wait(Math.ceil(delay), undefined, { signal })
+        delay = start - performance.now()
+      }
       if (performance.now() < cooldown) throw Object.assign(new Error('rate'), { code: 'rate' })
       nextStart = performance.now() + spacing
       try { return await lookup() }
