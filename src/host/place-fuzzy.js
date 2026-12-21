@@ -6,6 +6,15 @@ const number = /\p{Nd}+/gu
 const fold = value => canonical(String(value ?? '').normalize('NFKD').replace(/(?<=[\p{Script=Latin}])\p{M}+/gu, ''))
 const adminLevel = value => /(?:特别行政区|自治区|省)$/u.test(value) ? 1 : /(?:自治州|地区|市)$/u.test(value) ? 2 : 3
 
+export function explicitPlaceType(query) {
+  const text = query.trim()
+  const cityRequest = /(?:哪[个几座些]|什么|最[\p{Script=Han}]{1,10}的|有哪些|适合[\p{Script=Han}]{1,10}的|推荐的?)[\p{Script=Han}]{0,5}(?:城市|地级市|县级市)$/u
+  const englishRequest = /\b(?:which|what|best|top|popular)\b.*\bcit(?:y|ies)\b/iu
+  return cityRequest.test(text) || englishRequest.test(text) ? 'city' : undefined
+}
+
+export const cityNameKey = value => fold(value).replace(/市$/u, '')
+
 export function splitPlaceLocality(value) {
   const regions = []
   let name = value

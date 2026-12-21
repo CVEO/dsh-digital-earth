@@ -1,37 +1,48 @@
 import React from 'react'
 import { placeRequest } from './place-providers.js'
-import { canLocate, placeDetail } from './place-results.js'
+import { canLocate, placeDetail, placeKey } from './place-results.js'
 
 const h = React.createElement
 const childKey = item => item.wikidata_id ?? item.query
 
-export function PlaceRelatedResults({ t, page, selectedKey, onChoose, placeKey }) {
-  if (!page?.relatedPlaces?.length) return null
-  const groups = new Map()
-  for (const row of page.relatedPlaces) {
-    const key = row.related_group ?? 'places'
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key).push(row)
-  }
-  const labels = { areas: t('places.resultsAreas'), campus: t('places.resultsCampus'), entrances: t('places.resultsEntrances'), places: t('places.resultsOther') }
-  return h('section', { className: 'mv-place-related' },
-    h('strong', null, t('places.relatedResults', { name: page.relatedTo })),
-    [...groups].map(([key, rows]) => h('div', { key, className: 'mv-place-details' }, h('span', null, labels[key] ?? labels.places),
-      h('div', { className: 'mv-place-actions' }, rows.map(row => h('button', {
-      key: placeKey(row), type: 'button', className: 'mv-place-chip', onClick: () => onChoose(row),
-      'aria-pressed': placeKey(row) === selectedKey,
-    }, row.related_label ?? row.name))))),
-    page.relatedPlaces.filter(row => placeKey(row) === selectedKey).map(row => h('div', { key: placeKey(row), className: 'mv-place-details' }, placeDetails(t, row))))
+export function PlaceRelatedResults({ t, page, parent, selectedKey, onChoose, onSearch }) {
+  if (!page?.relatedPlaces || (page.relatedParentKey
+    ? page.relatedParentKey !== placeKey(parent) : page.relatedTo !== parent.name)) return null
+
+  const verified = new Map(page.relatedPlaces.map(row => [row.related_query ?? placeKey(row), row]))
+  const chips = (page.relatedSuggestions ?? []).map(({ name, query }) => {
+    const row = verified.get(query)
+    verified.delete(query)
+    return { name, query, row }
+  })
+  for (const row of verified.values()) chips.push({ name: row.related_label ?? row.name, row })
+
+  return h('section', { className: 'mv-place-related mv-place-child-chips', 'aria-label': t('places.relatedResults', { name: parent.name }) },
+    chips.map(({ name, query, row }) => h('button', {
+      key: query ?? placeKey(row), type: 'button', className: 'mv-place-chip',
+      title: !row ? t('places.searchSuggestion') : undefined,
+      'aria-pressed': row ? placeKey(row) === selectedKey : undefined,
+      onClick: () => row ? onChoose(row) : onSearch(query),
+    }, name)))
 }
 
 export function placeDetails(t, row) {
   const coordinates = row.coordinates ?? ([row.lon, row.lat].every(Number.isFinite) ? [row.lon, row.lat] : null)
   const box = row.bbox
   const bounds = row.bounds ?? (box ? [box.west, box.south, box.east, box.north] : coordinates && [...coordinates, ...coordinates])
+  const crossing = row.reference_point === 'mapped_crossing'
+  const town = ['town_anchor', 'town_office'].includes(row.reference_point)
+  const coordinateLabel = row.reference_point === 'town_office' ? t('places.localityOfficeAnchor')
+    : town ? t('places.localityAnchor') : crossing ? t('places.crossingCoords') : row.reference_point === 'monitoring'
+    ? t('places.monitoringCoords') : row.coordinate_system ?? 'WGS84'
   return h('div', { className: 'mv-place-details' },
     row.detail && row.detail !== placeDetail(row) && h('span', null, row.detail),
-    coordinates && h('span', null, `${row.reference_point === 'monitoring' ? t('places.monitoringCoords') : row.coordinate_system ?? 'WGS84'} · ${coordinates.map(n => n.toFixed(6)).join(', ')}`),
-    bounds && h('span', null, `${box ? t('places.bounds') : t('places.pointBounds')} ${bounds.map(n => n.toFixed(6)).join(', ')}`))
+    coordinates && h('span', null, `${coordinateLabel} · ${coordinates.map(n => n.toFixed(crossing ? 5 : 6)).join(', ')}`),
+    !crossing && !town && bounds && h('span', null, `${box ? t('places.bounds') : t('places.pointBounds')} ${bounds.map(n => n.toFixed(6)).join(', ')}`),
+    town && row.sourceUrl && h('a', { className: 'mv-place-link', href: row.sourceUrl, target: '_blank', rel: 'noreferrer' }, t('places.placeReference')),
+    crossing && h('div', { className: 'mv-place-actions' },
+      h('a', { className: 'mv-place-link', href: row.sourceUrl, target: '_blank', rel: 'noreferrer' }, t('places.crossingSource')),
+      h('a', { className: 'mv-place-link', href: row.geometryUrl, target: '_blank', rel: 'noreferrer' }, t('places.crossingGeometry'))))
 }
 
 export function PlaceChildren({ t, url, provider, language, row, selected, enhanced, onLocate }) {

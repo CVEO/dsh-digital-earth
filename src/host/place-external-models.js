@@ -70,12 +70,12 @@ export function isExternalPlaceModel(provider) {
   return provider.startsWith(prefix)
 }
 
-export async function requestExternalPlaceRewrite(config, { system, query, language, mapCenter, maxTokens = 256, signal, fetchImpl = globalThis.fetch }) {
+export async function requestExternalPlaceRewrite(config, { system, query, language, mapCenter, evidence, maxTokens = 256, signal, fetchImpl = globalThis.fetch }) {
   const endpoint = /\/chat\/completions$/iu.test(config.baseUrl) ? config.baseUrl : `${config.baseUrl}/chat/completions`
   const headers = { 'content-type': 'application/json', ...(config.apiKey && { authorization: `Bearer ${config.apiKey}` }) }
   const response = await fetchImpl(endpoint, { method: 'POST', redirect: 'error', headers, signal,
     body: JSON.stringify({ model: config.model, max_tokens: maxTokens, messages: [{ role: 'system', content: system },
-      { role: 'user', content: JSON.stringify({ query, language, mapCenter }) }], stream: false }) })
+      { role: 'user', content: JSON.stringify({ query, language, mapCenter, evidence }) }], stream: false }) })
   if (!response.ok) {
     await response.body?.cancel()
     throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status })

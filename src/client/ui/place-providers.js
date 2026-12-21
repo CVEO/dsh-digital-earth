@@ -67,6 +67,8 @@ export function placeErrorMessage(t, code, entry) {
     input: 'places.rejected',
     disabled: 'places.disabled',
     camera: 'places.camera',
+    wikidataTimeout: 'places.wikidataTimeout',
+    wikidataNetwork: 'places.wikidataNetwork',
     provider: 'places.failed',
   }[code] ?? 'places.failed'
   return t(key, { name })

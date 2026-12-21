@@ -79,26 +79,40 @@ export function PlaceModelControls({ t, enabled, onChange, model, busy }) {
     h('label', { className: 'mv-place-actions', title: t('places.aiHelp') },
       h('input', { className: 'mv-switch', type: 'checkbox', role: 'switch', checked: enabled, disabled, onChange }),
       t('places.aiToggle')),
-    enabled && h(React.Fragment, null, h(PlaceModelPicker, { t, model, busy }),
-      h(PlaceQuickModelAdd, { t, disabled, onSave: model.add })))
+    enabled && h(PlaceQuickModelAdd, { t, disabled, onSave: model.add }, h(PlaceModelPicker, { t, model, busy })))
 }
 
-export function PlaceAiDetails({ t, ai, source }) {
+function placeQueryTrace(t, { query, returned, verified }) {
+  const response = returned === null ? t('places.aiMapFailed') : t('places.aiMapReturned', { n: returned })
+  return [query, response, returned !== null && verified !== undefined && t('places.aiMatchedCount', { n: verified })].filter(Boolean).join(' · ')
+}
+
+export function PlaceAiDetails({ t, ai, source, query, onQuery }) {
   const model = ai.modelName || t('places.aiModel')
   if (ai.status === 'fallback') {
-    const messages = { reasoning: t('places.aiFallback.reasoning', { model }), timeout: t('places.aiFallback.timeout', { model }), unavailable: t('places.aiFallback.unavailable'),
+    const messages = { timeout: t('places.aiFallback.timeout', { model }), unavailable: t('places.aiFallback.unavailable'),
       format: t('places.aiFallback.format', { model }), failed: t('places.aiFallback.failed', { model }) }
     return h('details', { className: 'mv-place-details' }, h('summary', null, t('places.aiTrace')),
       h('div', null, messages[ai.reason] || messages.failed))
   }
-  const impact = ai.added ? t('places.aiAdded', { n: ai.added }) : t('places.aiNoAddition')
-  return h('details', { className: 'mv-place-details' },
+  const impact = ai.added ? t('places.aiAdded', { n: ai.added })
+    : ai.queried?.some(item => item.verified > 0) ? t('places.aiExistingMatch') : t('places.aiNoAddition')
+  const terms = [...new Set(ai.suggestions ?? [])]
+  const region = [...new Set([ai.regionHint?.city, ai.regionHint?.region, ai.regionHint?.countryCode].filter(Boolean))]
+  const details = h('details', { className: 'mv-place-details' },
     h('summary', null, `${t('places.aiTrace')} · ${model} · ${impact}${ai.topChanged ? ` · ${t('places.aiChangedFirst')}` : ''}`),
     h('div', null, ai.status === 'cached' ? t('places.aiCached') : t('places.aiElapsed', { ms: ai.elapsedMs ?? 0 })),
-    ai.suggestions?.length > 0 && h('div', null, t('places.aiTerms', { terms: ai.suggestions.join('、') })),
-    ai.regionHint && h('div', null, t('places.aiRegion', { region: [ai.regionHint.city, ai.regionHint.region, ai.regionHint.countryCode].filter(Boolean).join(' · ') })),
+    ai.review !== undefined && h('div', null, ai.review ? t('places.aiReviewCount', { n: ai.review }) : t('places.aiReviewIncomplete')),
+    ai.interpretation && h('div', null, t('places.aiInterpretation', { interpretation: ai.interpretation })),
+    ai.answerKind === 'recommendation' && h('div', null, t('places.aiRecommendations')),
+    ai.targetType === 'city' && h('div', null, t('places.aiTargetCity')),
+    region.length > 0 && h('div', null, t('places.aiRegion', { region: region.join(' · ') })),
     ai.queried?.length ? h('div', null, t('places.aiVerifiedBy', { source }),
-      h('ul', null, ai.queried.map(({ query, returned }) => h('li', { key: query },
-        `${query} · ${returned === null ? t('places.aiMapFailed') : t('places.aiMapReturned', { n: returned })}`)))) :
+      h('ul', null, ai.queried.map((item, index) => h('li', { key: index }, placeQueryTrace(t, item))))) :
       h('div', null, t('places.aiNoExtraQuery')))
+  return h(React.Fragment, null, terms.length > 0 && h('div', { className: 'mv-place-actions', role: 'group', 'aria-label': t('places.aiSuggestionLabel') },
+    terms.map(term => h('button', { key: term, type: 'button', className: 'mv-place-chip', onClick: () => onQuery(term) }, term))), details,
+    ai.intent === 'resolve' && h('details', { className: 'mv-place-details' }, h('summary', null, t('places.aiSources')),
+      h('div', null, t('places.aiSourceMap', { source })), h('div', null, t('places.aiSourceUnverified')),
+      query && h('a', { href: `https://www.bing.com/search?q=${encodeURIComponent(query)}`, target: '_blank', rel: 'noreferrer' }, t('places.aiSourceLookup'))))
 }

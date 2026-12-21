@@ -32,16 +32,11 @@ export async function placeModelDirectory(getService) {
     models: group.models.map(({ id, name }) => ({ id, name: name || id })) }))
 }
 
-export async function streamPlaceText(llm, request, onReasoningLimit) {
+export async function streamPlaceText(llm, request) {
   const content = new Map()
-  let reasoning = 0
   let finished = false
   for await (const event of llm.stream(request)) {
     request.signal.throwIfAborted()
-    if (event.type === 'reasoning-delta' && (reasoning += event.text?.length ?? 0) > 160) {
-      onReasoningLimit()
-      return ''
-    }
     const index = event.index ?? 0
     if (event.type === 'text-delta') content.set(index, (content.get(index) ?? '') + event.text)
     if (event.type === 'block-end' && event.block?.type === 'text') content.set(index, event.block.text)

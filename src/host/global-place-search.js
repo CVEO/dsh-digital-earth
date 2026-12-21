@@ -143,14 +143,19 @@ async function loadEntities(fetchImpl, ids, props, languages, signal) {
   return entities
 }
 
-export async function searchGlobalPlaces(fetchImpl, intent, signal, { wikipedia = true } = {}) {
+export async function searchGlobalPlaces(fetchImpl, intent, signal, { wikipedia = true, strict = false } = {}) {
   const terms = [...new Set([intent.term, intent.full])]
-  const [regions, ...hits] = await Promise.all([
+  const [regionReply, ...nameReplies] = await Promise.allSettled([
     intent.country ? candidates(fetchImpl, intent.country.english, 'en', signal) : [],
-    ...terms.map(term => candidates(fetchImpl, term, queryLanguage(term), signal).catch(() => [])),
-    wikipedia && (intent.city || intent.country) ? wikipediaCandidates(fetchImpl, terms, intent.language, signal).catch(() => []) : [],
+    ...terms.map(term => candidates(fetchImpl, term, queryLanguage(term), signal)),
+    wikipedia && (intent.city || intent.country) ? wikipediaCandidates(fetchImpl, terms, intent.language, signal) : [],
   ])
-  const places = [...new Map(hits.flat().map(hit => [hit.id, hit])).values()]
+  if (regionReply.status === 'rejected') throw regionReply.reason
+  const regions = regionReply.value
+  const hits = nameReplies.flatMap(reply => reply.value ?? [])
+  const failure = nameReplies.find(reply => reply.status === 'rejected')
+  if (strict && !hits.length && failure) throw failure.reason
+  const places = [...new Map(hits.map(hit => [hit.id, hit])).values()]
   if (!places.length) return []
   const languages = [...new Set(['zh-hans', 'zh-hant', 'zh', 'en', intent.language])].join('|')
   const load = (ids, props) => loadEntities(fetchImpl, ids, props, languages, signal)

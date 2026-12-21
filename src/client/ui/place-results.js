@@ -13,9 +13,14 @@ export function placePage(response, request) {
     ? Math.ceil(available / response.pageSize) : null
   return {
     rows: named(rows), request, total, totalPages, maxResults, pageNumber: response.page ?? request.page ?? 1,
-    ...(response.relatedPlaces?.length && { relatedPlaces: named(response.relatedPlaces), relatedTo: response.relatedTo }),
+    ...(response.relatedPlaces?.length || response.relatedSuggestions?.length ? {
+      relatedPlaces: named(response.relatedPlaces ?? []), relatedSuggestions: response.relatedSuggestions,
+      relatedParentKey: response.relatedParent && placeKey(response.relatedParent), relatedTo: response.relatedTo,
+    } : {}),
     ...(response.sourceOnly && { sourceOnly: true }),
-    fallback: response.fallback, fallbackReason: response.fallbackReason, ...(response.ai && { ai: response.ai }),
+    fallback: response.fallback, fallbackReason: response.fallbackReason, targetType: response.targetType,
+    pending: response.pending, clarification: response.clarification, searchStage: response.searchStage,
+    ...(response.unresolved && { unresolved: true }), ...(response.ai && { ai: response.ai }),
     ...(Array.isArray(response.candidates) && { candidates: named(response.candidates), pageSize: response.pageSize ?? 8 }),
     limited: response.pagination === 'limited', nextPage: response.nextPage > (request.page || 1) ? response.nextPage : null,
   }

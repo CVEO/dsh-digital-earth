@@ -1,5 +1,5 @@
 import { canonical, globalPlaceIntent } from './global-place-search.js'
-import { splitPlaceLocality } from './place-fuzzy.js'
+import { cityNameKey, fuzzyPlaceMatch, matchesPlaceLocality, samePlaceNumbers, splitPlaceLocality } from './place-fuzzy.js'
 
 export function placeBounds(value) {
   if (!Array.isArray(value) || value.length !== 4 || !value.every(Number.isFinite)) return null
@@ -39,22 +39,53 @@ export function regionalEvidence(row, hint) {
   return hint.countryCode && row.countryCode === hint.countryCode ? 10 : 0
 }
 
-export function rewrittenName(row, rewrite) {
-  if (!rewrite) return false
-  const city = admin(rewrite.regionHint?.city)
+const auxiliary = /停车场|出入口|入口|出口|[东西南北正]门|地铁站|公交站|售票处|便利店|酒店|餐厅|\b(?:parking|entrance|exit|station|gate|hotel|restaurant)\b/iu
+const coreName = name => name.normalize('NFKC').replace(/\s*\([^()]*\)\s*$/u, '')
+const siteStem = name => name.replace(/(?:(?:总部)?(?:办公(?:大楼|楼|区)|大楼|大厦|园区)|总部|corporateheadquarters|headquarters|officebuilding)$/iu, '')
+
+export function rewrittenTerm(row, rewrite) {
+  if (!rewrite?.canonicalQueries?.length) return undefined
+  const hint = rewrite.regionHint
   const nativeCity = admin(row.city)
-  const context = canonical([row.address, row.detail, row.regionLabel].filter(Boolean).join(' '))
-  const names = new Set([row.name, ...row.aliases ?? []].map(canonical))
-  for (const name of [...names]) if (nativeCity && name.startsWith(nativeCity) && name.length > nativeCity.length + 1) names.add(name.slice(nativeCity.length))
-  return rewrite.canonicalQueries.some(query => {
-    const name = canonical(query)
-    return names.has(name) || names.has(canonical(globalPlaceIntent(query)?.term ?? query)) || names.has(canonical(splitPlaceLocality(query).name)) ||
-      city && name.startsWith(city) && names.has(name.slice(city.length)) ||
-      /\p{Nd}/u.test(name) && [...names].some(part => buildingName(part) === buildingName(name)) ||
-      [...names].some(part => part.length >= 3 && name.endsWith(part) && name.length > part.length + 1 &&
-        context.includes(name.slice(0, -part.length)))
+  const rawNames = [row.name, ...row.aliases ?? []]
+  return rewrite.canonicalQueries.find(query => {
+    const geo = globalPlaceIntent(query)
+    const locality = splitPlaceLocality(query)
+    const expected = geo?.country?.code ?? geo?.city?.code ?? hint?.countryCode
+    const city = geo?.city?.city ?? hint?.city ?? locality.regions.find(part => /市$/u.test(part))
+    const sameCity = city && matchesPlaceLocality(row, [city])
+    const broadAmapCode = row.source?.type === 'amap' && row.countryCode === 'CN' && inChina(expected) && sameCity
+    if (expected && row.countryCode && expected !== row.countryCode && !broadAmapCode ||
+      city && row.city && admin(city) !== nativeCity && !sameCity || auxiliary.test(row.name) && !auxiliary.test(query)) return false
+    if (locality.regions.length && !matchesPlaceLocality(row, locality.regions)) return false
+
+    const stripCity = name => {
+      const key = canonical(name)
+      const prefix = nativeCity || (sameCity ? admin(city) : '')
+      return prefix && key.startsWith(prefix) && key.length > prefix.length + 1 ? key.slice(prefix.length) : key
+    }
+    const name = stripCity(sameCity ? geo?.term ?? locality.name : query)
+    const nameKeys = rawNames.map(stripCity)
+    if (nameKeys.includes(name) || row.placeType === 'city' && nameKeys.some(part => cityNameKey(part) === cityNameKey(name)) ||
+      /\p{Nd}/u.test(name) && nameKeys.some(part => buildingName(part) === buildingName(name))) return true
+    // Provider status suffixes do not change the identity of the mapped place.
+    if (rawNames.some(raw => stripCity(coreName(raw)) === stripCity(coreName(locality.regions.length ? locality.name : query)) && samePlaceNumbers(query, raw))) return true
+    if (!sameCity) return false
+    const term = stripCity(coreName(geo?.term ?? locality.name))
+    const min = /\p{Script=Han}/u.test(term) ? 4 : 7
+    return rawNames.some(raw => {
+      // A floor, terminal or numbered building must retain its identifier.
+      if (!samePlaceNumbers(query, raw)) return false
+      const core = stripCity(coreName(raw))
+      const a = siteStem(term), b = siteStem(core)
+      const shared = Math.min(a.length, b.length)
+      return term === core || Math.min(term.length, core.length) >= min && fuzzyPlaceMatch(term, core) >= 0.8 ||
+        shared >= min && (a.includes(b) || b.includes(a)) && shared / Math.max(a.length, b.length) >= 0.8
+    })
   })
 }
+
+export const rewrittenName = (row, rewrite) => Boolean(rewrittenTerm(row, rewrite))
 
 export async function retrieveRoutedPlaces(body, { rewrite, providers, viewport, primary, lookup, globalLookup, signal }) {
   const outcome = await rewrite

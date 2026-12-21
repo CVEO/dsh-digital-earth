@@ -4,7 +4,8 @@ import { canonical } from './global-place-search.js'
 // not bodies of water contained by the lake itself.
 const eastLakeSource = 'https://www.whdonghu.gov.cn/zwgk_6255/xxgkml/jgsz/dwjj/'
 const eastLakeWaterSource = 'https://hbj.wuhan.gov.cn/fbjd_19/xxgkml/ghjh/sswgh/202301/t20230119_2136681.html'
-const eastLakeNames = /^(?:武汉)?东湖(?:(?:生态旅游|旅游|风景名胜|风景)区)?$|^eastlake(?:scenicarea)?(?:wuhan)?$/u
+const eastLakeNames = /^(?:武汉)?东湖(?:(?:生态旅游(?:风景)?|旅游|风景名胜|风景)区)?$|^eastlake(?:scenicarea)?(?:wuhan)?$/u
+export const isEastLakeName = name => eastLakeNames.test(canonical(name))
 const eastLakeSections = [
   ['听涛景区', 'Tingtao Scenic Area'],
   ['磨山景区', 'Moshan Scenic Area'],
@@ -18,13 +19,19 @@ const greenway = { name: '东湖绿道', query: '东湖绿道' }
 const eastLakeWaters = [['郭郑湖', 'Guozheng Lake', 114.3804, 30.5536], ['汤菱湖', 'Tangling Lake', 114.4015, 30.5726]]
 
 export function listedPlaceChildren(place, language) {
-  if (place.wikidata_id !== 'Q845631' && !(eastLakeNames.test(canonical(place.name)) && atEastLake(place))) return []
+  if (place.wikidata_id !== 'Q845631' && !(isEastLakeName(place.name) && atEastLake(place))) return []
 
   const item = ([zh, en], query, sourceUrl, group) => ({ name: language === 'en' ? en : zh, query, sourceUrl, group })
   const sections = eastLakeSections.map(section => item(section, `东湖${section[0]}`, eastLakeSource, 'scenic'))
   sections.splice(2, 0, item([greenway.name, 'East Lake Greenway'], greenway.query, eastLakeSource, 'scenic'))
   return [...sections,
     ...eastLakeWaters.map(water => item(water, water[0], eastLakeWaterSource, 'water'))]
+}
+
+export function listedScenicChildren(place, language) {
+  const sections = listedPlaceChildren(place, language).filter(item => item.group === 'scenic')
+  return sections.length ? [{ name: language === 'en' ? 'East Lake Liyuan' : liyuan.query,
+    query: liyuan.query, sourceUrl: eastLakeSource, group: 'scenic' }, ...sections] : []
 }
 
 export function listedChildIntent(query, nearby) {
