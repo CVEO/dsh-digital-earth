@@ -1,9 +1,10 @@
 import { buildingName, knownBuilding, matchesBuildingAbbreviation, matchesKnownBuilding } from './place-aliases.js'
 import { canonical, globalPlaceIntent } from './global-place-search.js'
 import { findLandmarks } from './landmark-catalog.js'
-import { listedChildIntent, listedPlaceChildren, listedWaterReference, matchesListedChild } from './place-children.js'
+import { isEastLakeName, listedChildIntent, listedPlaceChildren, listedScenicChildren, listedWaterReference, matchesListedChild } from './place-children.js'
 import { distanceKm, regionalEvidence, rewrittenName } from './place-routing.js'
 import { fuzzyPlaceMatch, matchesPlaceLocality, providerPlaceRetries, samePlaceNumbers, splitPlaceLocality } from './place-fuzzy.js'
+import { matchesPlaceType } from './place-semantic.js'
 import { isPlaceFragment } from '../shared/place-text.js'
 
 const transport = /公交站|公交车站|巴士站|地铁站|停车场|bus stop|car park/iu
@@ -75,6 +76,7 @@ const geographyName = (value, city) => {
 const scenicNameMatch = (row, term) => scenicSuffix.test(fold(row.name)) && geographyName(row.name, row.city).endsWith(term)
 
 function score(row, intent, primary) {
+  if (!matchesPlaceType(row, intent.targetType)) return null
   const name = fold(row.name)
   const { global, full, term, known, building, expanded, raw } = intent
   const inferredRegion = global?.city || global?.country ? null : intent.rewrite?.regionHint
@@ -89,7 +91,7 @@ function score(row, intent, primary) {
   if (!localMatch && !row.region && (name !== full || row.city || row.district || row.regionLabel)) return null
   const local = matchesKnownBuilding(known, row)
   const child = matchesListedChild(intent.child, row)
-  const aiMatch = rewrittenName(row, intent.rewrite) && regionalEvidence(row, inferredRegion) > -38
+  const aiMatch = (row.matched_rewrite || rewrittenName(row, intent.rewrite)) && regionalEvidence(row, inferredRegion) > -38
   const named = name === full || name === term
   const core = intent.sourceOnly ? fold(row.name.replace(/\s*[（(][^()（）]*[)）]\s*$/u, '')) : name
   const buildingCore = intent.sourceOnly && /\p{Nd}/u.test(term) ? name.replace(/(?:大楼|大厦|tower|building)$/u, '') : name
@@ -98,7 +100,7 @@ function score(row, intent, primary) {
     [full, term].some(value => geographyName(row.name, row.city) === geographyName(value, row.city))
   const aliases = row.aliases ?? []
   const matchingAlias = aliases.find(text => fold(text) === term || fold(text) === full)
-  const alias = child || matchingAlias || aiMatch || coreMatch || geographicMatch || scenicNameMatch(row, term) ||
+  const alias = row.locality_match || child || matchingAlias || aiMatch || coreMatch || geographicMatch || scenicNameMatch(row, term) ||
     (expanded !== full && name === expanded) || matchesBuildingAbbreviation(building, row)
   const fragmentAlias = aliases.find(text => isPlaceFragment(term, fold(text)))
   const fragment = isPlaceFragment(term, name) || fragmentAlias
@@ -116,7 +118,9 @@ function score(row, intent, primary) {
   const business = smallBusiness.test(category) && !smallBusiness.test(raw)
   const auxiliary = intent.sourceOnly && !named && auxiliaryPlace.test(name) && !auxiliaryPlace.test(raw)
   const unfinished = intent.sourceOnly && unfinishedPlace.test(name) && !unfinishedPlace.test(raw)
-  const weight = local || child && !intent.child.ambiguous ? 135 : named ? 110 : child ? 106 : alias ? 104 : fragment ? 75 : 45 + 25 * fuzzy
+  const weight = local || child && !intent.child.ambiguous ? 135
+    : row.locality_match === 'historical' ? 125 : row.locality_match === 'exact' ? 116
+      : named ? 110 : child ? 106 : alias ? 104 : fragment ? 75 : 45 + 25 * fuzzy
   const prominentFragment = match === 'fragment' && shortQuery(term)
   const popularity = Math.min(prominentFragment ? 55 : 24, Math.log2(1 + (row.prominence ?? 0)) * (prominentFragment ? 8 : 4))
   const hasAddress = Boolean(row.regionLabel || admin.length)
@@ -169,7 +173,8 @@ function combine(records, intent, primary) {
     else {
       const previous = results[index]
       const childIds = [...new Set([...(previous.childIds ?? []), ...(row.childIds ?? [])])]
-      results[index] = { ...previous, ...(childIds.length && { childIds }), ...(!previous.bbox && row.bbox &&
+      results[index] = { ...previous, ...(!previous.matched_rewrite && row.matched_rewrite && { matched_rewrite: row.matched_rewrite }),
+        ...(childIds.length && { childIds }), ...(!previous.bbox && row.bbox &&
         { bbox: row.bbox, bounds: row.bounds, bbox_kind: row.bbox_kind }) }
     }
   }
@@ -181,10 +186,11 @@ function preserveExactPreview(rows, exact) {
   return [...stable, ...rows.filter(row => !stable.some(previous => samePlace(row, previous)))]
 }
 
-export async function enhancedPlaces(body, { primary, alternate, lookup, lookupShortName, globalLookup, nearby, viewport, routeLookup, relatedLookup, sourceOnly, signal, onPreview }) {
+export async function enhancedPlaces(body, { primary, alternate, lookup, lookupShortName, globalLookup, nearby, viewport, routeLookup, relatedLookup, nativeProbe, sourceOnly, signal, onPreview }) {
   const input = body.query.trim().normalize('NFKC')
   const intent = plan(input, shortQuery(fold(input)) ? nearby : null, sourceOnly)
   intent.viewport = viewport
+  intent.targetType = body.targetType
   const suggesting = body.suggest === true
   const deadline = AbortSignal.timeout(suggesting ? 4800 : 12500)
   const bounded = signal ? AbortSignal.any([signal, deadline]) : deadline
@@ -200,7 +206,12 @@ export async function enhancedPlaces(body, { primary, alternate, lookup, lookupS
   const globalTimeout = landmarks.length ? landmarkTimeout : suggesting ? bounded : AbortSignal.any([bounded, AbortSignal.timeout(8500)])
   const nativeTimeout = landmarks.length || knownPoint ? landmarkTimeout : bounded
   const withChildren = (rows, rewrite) => rows.map(row => {
-    if (sourceOnly) return row
+    if (sourceOnly) {
+      if (!body.deferChildren || suggesting || !isEastLakeName(input)) return row
+      const children = [...listedScenicChildren(row, body.language),
+        ...listedPlaceChildren(row, body.language).filter(item => item.group === 'water')]
+      return children.length ? { ...row, children } : row
+    }
     const children = listedPlaceChildren(row, body.language)
     const hints = rewrite?.subQueries?.length && rewrittenName(row, rewrite) && regionalEvidence(row, rewrite.regionHint) >= 0
       ? rewrite.subQueries : undefined
@@ -223,9 +234,10 @@ export async function enhancedPlaces(body, { primary, alternate, lookup, lookupS
     } else onPreview(ranked)
   }
   const nativeLookup = suggesting && directChild && lookupShortName ? lookupShortName : lookup
-  const nativeLookupResult = Promise.resolve(nativeLookup({ ...body, query: intent.known?.query ?? directChild?.query ?? body.query, provider: primary }, nativeTimeout))
+  const nativeQuery = intent.known?.query ?? directChild?.query ?? body.query
+  const nativeLookupResult = Promise.resolve(nativeProbe?.query === nativeQuery ? nativeProbe.result : nativeLookup({ ...body, query: nativeQuery, provider: primary }, nativeTimeout))
     .then(result => { publish(result?.results ?? []); return result })
-  const canExpandScenic = !suggesting && !intent.child && !intent.known && !intent.building && !qualified && !landmarks.length &&
+  const canExpandScenic = !suggesting && !intent.targetType && !intent.child && !intent.known && !intent.building && !qualified && !landmarks.length &&
     /^[\p{Script=Han}]{2,4}$/u.test(input) && !localSuffix.test(input) && !scenicSuffix.test(input)
   const shortMatches = async () => {
     if (!lookupShortName) return []
@@ -247,11 +259,13 @@ export async function enhancedPlaces(body, { primary, alternate, lookup, lookupS
     publish(rows)
     return rows
   }
-  const routedResult = routeLookup && (!suggesting || sourceOnly) ? routeLookup(AbortSignal.any([bounded, AbortSignal.timeout(suggesting ? 2200 : 5200)])) : null
+  const routeTime = suggesting ? 2200 : body.ai === true && sourceOnly ? 11500 : 5200
+  const routedResult = routeLookup && (!suggesting || sourceOnly)
+    ? routeLookup(AbortSignal.any([bounded, AbortSignal.timeout(routeTime)]), nativeLookupResult) : null
   const [first, global, around, expanded, routed] = await Promise.allSettled([
     nativeLookupResult,
     addGlobal ? globalLookup(intent.global, globalTimeout) : [],
-    !suggesting && !qualified && !intent.child && intent.near ? lookup({ ...body, provider: primary,
+    !suggesting && !intent.targetType && !qualified && !intent.child && intent.near ? lookup({ ...body, provider: primary,
       scope: { mode: 'around', center: intent.near, radius: 5000 } }, AbortSignal.any([bounded, AbortSignal.timeout(2000)])) : null,
     shortMatches(),
     routedResult,
@@ -260,6 +274,10 @@ export async function enhancedPlaces(body, { primary, alternate, lookup, lookupS
   const native = first.status === 'fulfilled' ? first.value : null
   const routedPlaces = routed.value
   intent.rewrite = routedPlaces?.rewrite
+  const semantic = routedPlaces?.semantic
+  intent.targetType ??= semantic?.targetType ?? intent.rewrite?.targetType
+  const resolved = semantic?.selected.length || semantic?.intent === 'resolve'
+  exactPreview = resolved ? [] : exactPreview.filter(row => matchesPlaceType(row, intent.targetType))
   const online = [...global.value ?? [], ...routedPlaces?.globalRows ?? []]
   const mapped = [...new Map([...online, ...landmarks.map(landmark => ({
     ...online.find(row => row.wikidata_id === landmark.wikidata_id), ...landmark,
@@ -280,7 +298,7 @@ export async function enhancedPlaces(body, { primary, alternate, lookup, lookupS
   }
   const effective = () => rows[0] && ['exact', 'alias'].includes(rows[0].match_kind) &&
     (!intent.known || matchesKnownBuilding(intent.known, rows[0]))
-  if (!effective() && !bounded.aborted) {
+  if (!resolved && !intent.targetType && !effective() && !bounded.aborted) {
     const variant = intent.variants[1]
     const spelling = variant ? { query: variant } : native?.type === 'amap' ? { scope: { mode: 'tips' } } : null
     const alternateQuery = qualified ? intent.global.term : variant ?? body.query
@@ -295,9 +313,11 @@ export async function enhancedPlaces(body, { primary, alternate, lookup, lookupS
     rows = rank([...records, ...aiRows])
   }
   signal?.throwIfAborted()
+  if (body.exactFallback && !resolved) rows = rows.filter(row => ['exact', 'alias'].includes(row.match_kind))
+  if (resolved) rows = semantic.selected.map(row => ({ ...row, match_kind: 'semantic' }))
   if (!rows.length && !native && first.status === 'rejected') throw first.reason
   const size = native?.pageSize ?? body.pageSize ?? 8
-  const paging = native && !qualified ? { ...native, total: rows.every(row => row.source.id === native.provider) ? native.total : null }
+  const paging = native && !qualified && !intent.targetType && !resolved ? { ...native, total: rows.every(row => row.source.id === native.provider) ? native.total : null }
     : { page: 1, pageSize: size, total: null, hasMore: false, nextPage: null, pagination: 'limited' }
   const fallback = !native && rows[0]?.source.id !== primary ? rows[0]?.source : undefined
   const mixed = rows.some(row => row.source.id !== primary)
@@ -305,33 +325,34 @@ export async function enhancedPlaces(body, { primary, alternate, lookup, lookupS
   const ai = routedPlaces?.ai
   if (ai && ai.status !== 'fallback') {
     const ranked = rank(records, { ...intent, rewrite: routedPlaces.ruleRewrite })
-    const baseline = exactPreview.length ? preserveExactPreview(ranked, exactPreview) : ranked
-    ai.added = rows.filter(row => !baseline.some(previous => samePlace(row, previous))).length
-    ai.topChanged = Boolean(rows[0] && (!baseline[0] || !samePlace(rows[0], baseline[0])))
+    const original = exactPreview.length ? preserveExactPreview(ranked, exactPreview) : ranked
+    ai.added = rows.filter(row => !original.some(previous => samePlace(row, previous))).length
+    ai.topChanged = Boolean(rows[0] && (!original[0] || !samePlace(rows[0], original[0])))
     if (progressive && rows.length) onPreview(rows.slice(0, size), { ai })
   }
-  const parent = rows.find(row => ['exact', 'alias'].includes(row.match_kind)) ??
+  const parent = rows.find(row => ['exact', 'alias', 'semantic'].includes(row.match_kind)) ??
     rows.find(row => row.match_kind === 'fragment' && largePlace.test(row.name))
   const proposed = intent.rewrite
   const childQueries = parent && proposed?.subQueries?.length && (rewrittenName(parent, proposed) ||
     parent.match_kind === 'exact' && !proposed.canonicalQueries.length && regionalEvidence(parent, proposed.regionHint) >= 0)
     ? proposed.subQueries : undefined
-  const relatedPlaces = relatedLookup && parent ? await relatedLookup(parent, childQueries, [...records, ...aiRows],
+  const deferEastLake = body.deferChildren && isEastLakeName(input)
+  const relatedPlaces = !deferEastLake && relatedLookup && parent && !intent.targetType && semantic?.intent !== 'resolve' ? await relatedLookup(parent, childQueries, [...records, ...aiRows],
     AbortSignal.any([bounded, AbortSignal.timeout(2600)])) : []
-  if (relatedPlaces.length) {
-    const childRows = relatedPlaces.filter(child => !samePlace(child, parent))
-    rows = rows.filter(row => row === parent || !childRows.some(child => samePlace(row, child)))
-    rows.splice(rows.indexOf(parent) + 1, 0, ...childRows)
-  }
+  const relatedSuggestions = !deferEastLake && relatedLookup && parent?.source?.type === 'amap' && !intent.targetType && semantic?.intent !== 'resolve'
+    ? listedScenicChildren(parent, body.language) : []
+  rows.push(...relatedPlaces.filter(child => !rows.some(row => samePlace(row, child))))
   if (exactPreview.length) rows = preserveExactPreview(rows, exactPreview)
   signal?.throwIfAborted()
   rows = withChildren(rows, intent.rewrite)
   const candidates = body.candidatePool && (mixed || !paging.hasMore || sourceOnly) ? rows : undefined
   return { ...paging, provider: native?.provider ?? primary, type: native?.type ?? rows[0]?.source.type, results: rows.slice(0, size),
     ...(sourceOnly && { sourceOnly }),
+    ...(intent.targetType && { targetType: intent.targetType }),
+    ...((semantic?.intent === 'resolve' || body.exactFallback) && !rows.length && { unresolved: true }),
     ...(routedPlaces?.status && { aiStatus: routedPlaces.status }),
     ...(ai && { ai }),
-    ...(relatedPlaces.length && { relatedPlaces, relatedTo: parent.name }),
+    ...((relatedPlaces.length || relatedSuggestions.length) && { relatedPlaces, relatedSuggestions, relatedParent: parent, relatedTo: parent.name }),
     ...(candidates && { candidates }),
     ...(fallback && { fallback, fallbackReason: first.status === 'rejected' ? first.reason.code : undefined }) }
 }

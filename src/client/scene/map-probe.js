@@ -1,6 +1,24 @@
 import { DEFAULT_SOURCES, tiandituLabelSource } from '../../shared/map-sources.js'
 import { imageryProvider, loadCesium, terrainProvider } from '../api.js'
 
+export async function switchNearbyImagery(catalog, center, switchImagery, withTimeout) {
+  const source = catalog?.imagery?.find(layer => layer.id === 'tianditu-imagery-plain')
+  if (!source) return 'missing'
+  try {
+    const Cesium = await loadCesium()
+    const point = Cesium.Cartographic.fromDegrees(center[0], center[1])
+    const provider = await withTimeout(imageryProvider(Cesium, source))
+    const level = Math.min(15, provider.maximumLevel ?? 15)
+    const tile = provider.tilingScheme.positionToTileXY(point, level)
+    const image = tile && await withTimeout(provider.requestImage(tile.x, tile.y, level))
+    if (!(image?.width > 0 && image?.height > 0)) return 'unavailable'
+    image.close?.()
+    return (await switchImagery(source.id))?.ok ? 'ok' : 'unavailable'
+  } catch {
+    return 'unavailable'
+  }
+}
+
 /** Exercise the same proxy, tiling scheme and browser decoders used in the viewer. */
 export async function probeTiandituConnection(entry, kind) {
   const Cesium = await loadCesium()

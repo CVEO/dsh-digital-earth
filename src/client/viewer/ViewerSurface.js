@@ -34,8 +34,7 @@ import { createLayerKindProbe } from '../scene/layer-kind.js'
 import { flyToBookmark } from '../scene/bookmarks.js'
 import { flyToCartographic, frameAllLayers, frameLoadedTileset } from '../scene/frame.js'
 import { flyToCoordinates, parseLonLat } from '../scene/fly-target.js'
-import { clearPlaceMarker, focusPlace } from '../scene/place-marker.js'
-import { searchViewport } from '../ui/place-results.js'
+import { placeMapActions } from './viewer-place-actions.js'
 import { isGlobalTilesetLayer, syncGlobeVisibilityForGlobalTilesets } from '../scene/global-tileset.js'
 import { buildBuildingAskSelection, downloadBuildingGeoJson } from '../scene/building-export.js'
 import { tilesetGeorefIssue } from '../scene/georef-check.js'
@@ -56,7 +55,7 @@ import { pickProfilePosition, pickSurfaceAt, pickSurfaceLocation } from '../scen
 import { createProfileTool } from '../scene/profile-tool.js'
 import { createVectorInteraction } from '../scene/vector-interaction.js'
 import { createSelectionController } from '../scene/selection-controller.js'
-import { cancelSelection, disposeSelection, getSelectionTool, isSelectionActive, peekSelection, subscribeSelection } from '../scene/selection-tools.js'
+import { cancelSelection, disposeSelection, getSelectionTool, isSelectionActive, peekSelection } from '../scene/selection-tools.js'
 import { installCanvasInput } from '../scene/canvas-input.js'
 import { createCommandBridge } from '../scene/command-bridge.js'
 import { useViewerSurfaceExtension } from '../scene/surface-extension.js'
@@ -682,8 +681,8 @@ const TOOL_WINDOW_OF_MODE = {
 
       const changeImagery = (id) => {
         updateSettings({ imagery: id })
-        applyImagery(id, true)
         setOpenMenu(null)
+        return applyImagery(id, true)
       }
 
       const changeTerrain = (id) => {
@@ -2504,8 +2503,7 @@ const TOOL_WINDOW_OF_MODE = {
           onCloseAnalysis: () => clearAnalysis(),
           showLayers,
           showTools,
-          placesPanel: { placeFocus, sessionId, getViewport: () => searchViewport(viewerRef.current), onClearMarker: () => clearPlaceMarker(viewerRef.current),
-            onSelectionChange: listener => subscribeSelection(viewerRef.current, listener),
+          placesPanel: { placeFocus, sessionId, ...placeMapActions({ viewerRef, cesiumRef, sourcesRef, changeImagery, dismissAddHint, withTimeout: net.withNetworkTimeout }),
             onPickScope: mode => {
               const pick = mode === 'around' ? 'point' : 'rect'
               setPlaceFocus(null)
@@ -2516,12 +2514,8 @@ const TOOL_WINDOW_OF_MODE = {
             getSelection: mode => mode === 'around' ? selectionController.getPointEvidence() ?? (placeFocus ? {kind:'point',...placeFocus} : peekLiveSelection()) : peekLiveSelection(),
             settingsOpen: Boolean(settingsOpen),
             onConfigure: (provider) => setSettingsOpen({ provider }),
+            basemap: mapIssue && mapIssue.id === activeImagery?.id ? t('places.nearbyBasemapFallback') : activeImagery?.name,
             url: meta?.placesUrl,
-            onFly: (place) => {
-              const started = focusPlace(viewerRef.current, cesiumRef.current, place)
-              if (started) dismissAddHint()
-              return started
-            },
           },
           layersPanel: {
             config: sources,

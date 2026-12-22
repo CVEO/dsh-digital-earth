@@ -11,13 +11,17 @@ import { createReverseGeocoder } from './reverse-geocode.js'
 import { enhancedPlaces, placeInfo } from './places-enhanced.js'
 import { osmAliases, providerAliases } from './place-aliases.js'
 import { childGlobalPlaces, globalPlaceIntent, relatedGlobalPlaces, searchGlobalPlaces } from './global-place-search.js'
+import { includePlaceReferences } from './place-reference.js'
+import { createNearbyAnalysis } from './place-nearby.js'
 import { listedChildIntent, matchesListedChild } from './place-children.js'
 import { distanceKm, placeBounds, retrieveRoutedPlaces, viewportFocus } from './place-routing.js'
 import { spatialPlaceChildren } from './place-spatial-children.js'
-import { providerQueryExpansion, providerRelatedPlaces } from './place-provider-enhancement.js'
 import { probeExternalPlaceModel } from './place-rewrite.js'
-import { naturalPlaceQuery } from './place-fuzzy.js'
+import { explicitPlaceType, naturalPlaceQuery } from './place-fuzzy.js'
 import { findSavedAliases, updateSavedAlias } from './saved-place-aliases.js'
+import { amapInternationalSearch, internationalCountry } from './amap-international.js'
+import { searchSelectedProvider } from './place-search-flow.js'
+import { createPlaceSupplementQueue } from './place-supplement-queue.js'
 export { DEFAULT_ENABLED, PLACE_TYPES, normalizePlaceConfig, validateProviders, listMapConnections, resolveConnection, getMapCatalog, saveMapCatalog, fetchConnection } from './provider-store.js'
 
 const limit = 8
@@ -46,6 +50,11 @@ function nearbyPlaceContext(body, viewport) {
   if (!coordsPair || body.region) return null
   if (!Object.hasOwn(body, 'viewport')) return coordsPair
   return viewport && distanceKm({ lon: coordsPair[0], lat: coordsPair[1] }, viewport) <= viewport.radius ? coordsPair : null
+}
+
+function mapPlaceType(type) {
+  return type === 'city' ? { placeType: 'city' }
+    : ['state', 'county', 'district', 'town', 'village', 'municipality', 'hamlet'].includes(type) ? { placeType: 'locality' } : {}
 }
 
 export function tiandituResults(data, pageSize = limit) {
@@ -87,7 +96,7 @@ export function photonResults(data, pageSize = limit) {
     const detail = unique([props.street, props.district, props.city, props.state, props.country].filter(part => label(part) !== name))
     rows.push({ name, detail, lon: point[0], lat: point[1], bbox: bounds([west, south, east, north]),
       countryCode: label(props.countrycode).toUpperCase(), city: label(props.city), regionLabel: unique([props.state, props.city, props.district, props.country]),
-      typeLabel: label(props.type), aliases: osmAliases(props.extra) })
+      typeLabel: label(props.type), ...mapPlaceType(props.type), aliases: osmAliases(props.extra) })
   }
   return rows.slice(0, pageSize)
 }
@@ -107,7 +116,7 @@ export function osmResults(data, pageSize = limit) {
     rows.push({ name, detail, lon: point[0], lat: point[1], bbox: bounds([w, s, e, n]),
       countryCode: label(address?.country_code).toUpperCase(), city,
       regionLabel: unique([address?.state, city, address?.county || address?.city_district, address?.country]),
-      typeLabel: label(place.type), aliases: osmAliases(place.namedetails) })
+      typeLabel: label(place.type), ...mapPlaceType(place.addresstype), aliases: osmAliases(place.namedetails) })
   }
   return rows.slice(0, pageSize)
 }
@@ -116,6 +125,16 @@ const publicPlaceEndpoint = address => ['nominatim.openstreetmap.org', 'photon.k
 function standardPlaceProvider(entry) {
   const builtInUrl = PROVIDER_PRESETS[entry.type].url
   return !entry.template && builtInUrl && new URL(entry.url).origin === new URL(builtInUrl).origin
+}
+
+async function lookupWikidata(fetchImpl, intent, signal) {
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(4800)].filter(Boolean))
+  try { return await searchGlobalPlaces(fetchImpl, intent, deadline, { wikipedia: false, strict: true }) }
+  catch (error) {
+    signal?.throwIfAborted()
+    const timedOut = deadline.aborted || error.name === 'TimeoutError' || error.cause?.code === 'UND_ERR_CONNECT_TIMEOUT'
+    throw fail(timedOut ? 504 : 502, timedOut ? 'wikidataTimeout' : 'wikidataNetwork')
+  }
 }
 
 const resultParsers = { tianditu: tiandituResults, amap: amapResults, photon: photonResults, nominatim: osmResults }
@@ -144,15 +163,23 @@ function placeRequestSignal(req, res) {
 // connections and protocols pointing to it must compete for the same slot.
 let publicNominatimAt = 0
 
+async function lookupInternational({ entry, query, country, key, language, signal, fetchImpl }) {
+  const rows = await amapInternationalSearch({ query, country, key, language: language === 'zh' ? 'zh' : 'en', signal,
+    fetch: (url, init) => fetchConnection(entry, url, init, fetchImpl) })
+  return { results: rows.map(row => placeInfo(row, { id: entry.id, type: entry.type, name: entry.name })) }
+}
+
 export function createPlaceService(options = {}) {
   const { fetchImpl = fetch, now = Date.now, aliasFile = PLACE_ALIAS_FILE, rewrite, aiModels, externalModels, sourceOnly = true } = options
   let aliasesWrite = Promise.resolve()
   let cache = new Map()
   let configRevision = 0
   const mirrorRequests = new Map()
+  const amapSupplements = createPlaceSupplementQueue()
   const store = createProviderStore(options)
   const { describe, defaultProvider, keyOf } = store
   const globalFetch = (url, init) => fetchConnection({ proxy: PROVIDER_PRESETS.photon.proxy }, url, init, fetchImpl)
+  const nearbyAnalysis = createNearbyAnalysis(globalFetch, now)
   const globalCache = new Map()
   async function globalLookup(intent, signal, entry) {
     const key = JSON.stringify([entry?.url, entry?.proxy, intent.term, intent.full, intent.language, intent.country?.code, intent.city?.id])
@@ -163,7 +190,7 @@ export function createPlaceService(options = {}) {
       for (const [name, value] of url.searchParams) endpoint.searchParams.set(name, value)
       return fetchConnection(entry, endpoint, init, fetchImpl)
     }
-    const rows = await searchGlobalPlaces(entry ? scopedFetch : globalFetch, intent, signal, { wikipedia: !entry })
+    const rows = await (entry ? lookupWikidata(scopedFetch, intent, signal) : searchGlobalPlaces(globalFetch, intent, signal))
     globalCache.set(key, { rows, expires: now() + (rows.length ? 3600000 : 60000) })
     if (globalCache.size > 128) globalCache.delete(globalCache.keys().next().value)
     return rows
@@ -222,7 +249,7 @@ export function createPlaceService(options = {}) {
     const startedAtRevision = configRevision
     const query = typeof body?.query === 'string' ? body.query.trim() : ''
     const poiId = body?.poiId
-    if ((!query && !poiId) || query.length > 160 || (poiId !== undefined && (body.scope || typeof poiId !== 'string' || !/^[a-z0-9_-]{1,64}$/i.test(poiId)))) throw fail(400, 'input')
+    if ((!query && !poiId && !body.scope?.types) || query.length > 160 || (poiId !== undefined && (body.scope || typeof poiId !== 'string' || !/^[a-z0-9_-]{1,64}$/i.test(poiId)))) throw fail(400, 'input')
     const page = body.page ?? 1
     const pageSize = body.pageSize ?? limit
     if (!Number.isSafeInteger(page) || page < 1 || page > 10000 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 25) throw fail(400, 'input')
@@ -306,6 +333,7 @@ export function createPlaceService(options = {}) {
 
   async function search(body, signal, interactive = false, onPreview) {
     if (body?.enhanced !== true || !interactive) return searchSingle(body, signal, interactive)
+    const original = body?.query
     if (typeof body?.query === 'string' && body.query.length <= 160 && !body.poiId && (!body.scope || body.scope.mode === 'tips')) {
       const query = placeQuery(body.query)
       body = { ...body, query: sourceOnly && !body.scope ? naturalPlaceQuery(query) : query }
@@ -319,19 +347,22 @@ export function createPlaceService(options = {}) {
     if (!entry || !(standardPlaceProvider(entry) || entry.type === 'wikidata')) return searchSingle(body, signal, interactive, config)
     const saved = body.region ? [] : await findSavedAliases(aliasFile, body.query, body.pageSize ?? limit)
     if (sourceOnly || entry.type === 'wikidata') {
+      body = { ...body, targetType: explicitPlaceType(body.query) }
       const viewport = body.region ? null : viewportFocus(body.viewport)
       const nearby = nearbyPlaceContext(body, viewport)
-      const lookup = (request, deadline) => request.scope?.mode === 'around' && entry.type !== 'amap' ? null :
-        searchSingle({ ...request, provider: primary, region: body.region }, deadline, true, config)
-      const lookupShortName = entry.type === 'amap' && !body.region ? lookup : null
-      const extraQueries = saved.filter(row => row.source?.id === primary).map(row => row.name)
-      const routeLookup = deadline => providerQueryExpansion(body, { type: entry.type, primary, extraQueries, lookup, signal: deadline,
-        rewrite: !body.suggest && !body.mode && body.ai !== false && (rewrite?.({ ...body, viewport }, deadline) ?? (body.ai === true
-          ? { status: 'fallback', reason: 'unavailable' } : null)) })
-      const relatedLookup = !body.suggest && !body.mode && ((parent, queries, rows, deadline) => providerRelatedPlaces(parent, queries, rows,
-        { entry, lookup, language: body.language, region: body.region, signal: deadline }))
-      return enhancedPlaces(body.suggest ? { ...body, pageSize: 5 } : body,
-        { primary, nearby, viewport, lookup, lookupShortName, routeLookup, relatedLookup, sourceOnly: true, signal, onPreview })
+      const lookup = async (request, deadline) => {
+        if (request.scope?.mode === 'around' && entry.type !== 'amap') return null
+        if (entry.type === 'amap' && internationalCountry(request.country)) return lookupInternational({ ...request, entry,
+          key: keyOf(entry), language: body.language, signal: deadline, fetchImpl })
+        const find = scope => searchSingle({ ...request, scope, enhanced: true, language: body.language, provider: primary, region: body.region }, deadline, true, config)
+        if (request.scope || !request.targetType || entry.type !== 'amap') return find(request.scope)
+        const areas = await find({ mode: 'district' })
+        return request.targetType === 'city' || areas.results.length || deadline.aborted ? areas : find()
+      }
+      const supplement = entry.type === 'amap' ? (request, deadline) => amapSupplements(() => lookup(request, deadline), deadline,
+        { waitForCooldown: true }) : lookup
+      const result = await searchSelectedProvider(body, { entry, original, saved, lookup, supplement, viewport, nearby, rewrite, signal, onPreview })
+      return entry.type === 'amap' ? includePlaceReferences(body, result) : result
     }
     if (saved.length) return { provider: primary, type: entry.type, results: saved, page: 1, pagination: 'limited' }
     const amap = config.providers.find(source => source.enabled && source.type === 'amap' && standardPlaceProvider(source) && keyOf(source))
@@ -420,6 +451,16 @@ export function createPlaceService(options = {}) {
         return sendJson(res, 200, { results: rows.map(row => placeInfo(row, { id: 'wikidata', type: 'wikidata' })) })
       }
 
+      if (body?.mode === 'nearbyAnalysis') {
+        const config = await store.get()
+        const eligible = entry => entry.enabled && entry.type === 'amap' && standardPlaceProvider(entry) && keyOf(entry)
+        const amap = config.providers.find(entry => entry.id === body.provider && eligible(entry)) ?? config.providers.find(eligible)
+        const lookup = amap && ((query, scope, deadline, page) => amapSupplements(() => searchSingle({
+          query, scope, provider: amap.id, enhanced: true, page, pageSize: 25, language: body.language,
+        }, deadline, true, config), deadline, { spacing: 500, waitForCooldown: true }))
+        return sendJson(res, 200, await nearbyAnalysis(body, lookup, requestSignal))
+      }
+
       if (body?.mode === 'spatialChildren') {
         const config = await store.get()
         const providers = config.providers.filter(entry => entry.enabled && ['amap', 'photon'].includes(entry.type) &&
@@ -490,7 +531,7 @@ export function createPlaceService(options = {}) {
       if (body?.preview !== true) return sendJson(res, 200, await search(body, requestSignal, true))
       let streaming = false
       const publishPreview = (results, detail) => {
-        if (!results.length || requestSignal?.aborted) return
+        if ((!results.length && !detail?.searchStage) || requestSignal?.aborted) return
         if (!streaming) res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' })
         streaming = true
         res.write(JSON.stringify({ preview: { results, ...(sourceOnly && { sourceOnly }), ...detail } }) + '\n')

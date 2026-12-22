@@ -24,7 +24,7 @@ function PlaceModelForm({ t, model, busy, onSave, onCancel }) {
       h('button', { type: 'submit', className: 'mv-cta primary', disabled: busy }, t('places.externalSave'))))
 }
 
-export function PlaceQuickModelAdd({ t, disabled, onSave }) {
+export function PlaceQuickModelAdd({ t, disabled, onSave, children }) {
   const [open, setOpen] = React.useState(false)
   const [error, setError] = React.useState(false)
 
@@ -36,11 +36,13 @@ export function PlaceQuickModelAdd({ t, disabled, onSave }) {
     } catch { setError(true) }
   }
 
-  return open ? h(React.Fragment, null,
+  return h(React.Fragment, null,
+    h('div', { className: 'mv-place-model-row' }, children,
+      !open && h('button', { type: 'button', className: 'mv-place-link', disabled, onClick: () => setOpen(true) }, t('places.externalAdd'))),
+    open && h(React.Fragment, null,
     h('p', { className: 'mv-note' }, t('places.externalInlineHelp')),
     h(PlaceModelForm, { t, busy: disabled, onSave: save, onCancel: () => { setError(false); setOpen(false) } }),
-    error && h('p', { role: 'status' }, t('places.externalFailed'))) :
-    h('button', { type: 'button', className: 'mv-place-link', disabled, onClick: () => setOpen(true) }, t('places.externalAdd'))
+    error && h('p', { role: 'status' }, t('places.externalFailed'))))
 }
 
 function probeLabel(t, result) {
