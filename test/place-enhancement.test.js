@@ -24,6 +24,8 @@ const wiki = {
   Q11259: entity('时报广场', 'Q11299', [-73.9855, 40.758], 160),
   Q11299: { labels: { zh: { value: '曼哈顿' } }, claims: { P131: [claim({ id: 'Q60' })] } },
   Q815182: entity('东湖', 'Q11746', [114.405, 30.554], 12),
+  Q90002: entity('湖心岛', 'Q11746', [114.40, 30.56], 0),
+  Q90003: { labels: { 'zh-hans': { value: '无坐标地点' } } },
   Q11746: { labels: { zh: { value: '武汉市' } }, claims: { P131: [claim({ id: 'Q148' })] } },
   Q148: { labels: { zh: { value: '中华人民共和国' } }, claims: { P297: [claim('CN')] } },
   Q851042: entity('东湖', 'Q90001', [112.8, 26.8], 24),
@@ -33,6 +35,7 @@ wiki.Q2583681.claims.P17 = [claim({ id: 'Q79' })]
 wiki.Q1491.claims.P17 = [claim({ id: 'Q750' })]
 wiki.Q815182.claims.P17 = [claim({ id: 'Q148' })]
 wiki.Q815182.claims.P131 = [claim({ id: 'Q11746' }), claim({ id: 'Q148' })]
+wiki.Q815182.claims.P527 = ['Q90002', 'Q90003', 'Q815182'].map(id => claim({ id }))
 for (const id of ['Q1491', 'Q214215']) wiki[id].labels.en = { value: 'La Paz' }
 
 test('enhanced text lookup shares ranking, context and local aliases through the host', async t => {
@@ -51,7 +54,7 @@ test('enhanced text lookup shares ranking, context and local aliases through the
   let amapOnline = true
   let wikidataOnline = true
   let now = Date.now()
-  const service = createPlaceService({ keyFile, aliasFile: join(dir, 'aliases.json'), env: {}, now: () => now, fetchImpl: async url => {
+  const service = createPlaceService({ keyFile, aliasFile: join(dir, 'aliases.json'), env: {}, sourceOnly: false, now: () => now, fetchImpl: async url => {
     requests.push(url.hostname)
     if (url.hostname === 'api.tianditu.gov.cn') return new Response(null, { status: 418 })
     if (url.hostname === 'nominatim.openstreetmap.org') return Response.json([
@@ -78,7 +81,8 @@ test('enhanced text lookup shares ranking, context and local aliases through the
     const term = url.searchParams.get('keywords')
     queryTerms.push(term)
     const towerPark = { name: '铁塔公园-铁塔', location: '114.3701,34.8162', adcode: '410203' }
-    if (url.pathname.endsWith('/inputtips')) return Response.json({ status: '1', tips: term === '铁塔' ? [towerPark] : [
+    if (url.pathname.endsWith('/inputtips')) return Response.json({ status: '1', tips: term === '铁塔' ? [towerPark]
+      : term === '无效地名' ? [{ name: term }, { name: '无效地名公园', location: '112,30' }] : [
       { name: '大不列颠博物馆', location: '105.2,30.5', adcode: '510923' },
     ] })
     if (term === '自由女神像') return Response.json({ status: '1', pois: [
@@ -87,6 +91,17 @@ test('enhanced text lookup shares ranking, context and local aliases through the
     const pois = term === '铁塔' ? [towerPark]
       : term === '纽约时代广场' ? [{ name: term, pname: '江苏省', cityname: '南通市', address: '纽约大道', adcode: '320600', location: '120.90,31.98' }]
       : term === '东湖' ? [{ name: term, pname: '湖北省', cityname: '武汉市', adcode: '420111', location: '114.417,30.56' }]
+      : term === '东湖听涛景区' ? [{ name: term, cityname: '武汉市', location: '114.377,30.564' }]
+      : term === '东湖磨山景区' ? [{ name: term, cityname: '武汉市', location: '114.413,30.549' }]
+      : term === '东湖吹笛景区' ? [{ name: '吹笛景区', cityname: '武汉市', location: '114.446,30.519' }]
+      : term === '落雁景区' ? [{ name: term, cityname: '武汉市', location: '114.435,30.56' }]
+      : term === '东湖梨园' ? [{ name: '东湖生态旅游风景区梨园', cityname: '武汉市', location: '114.376,30.571' }]
+      : term === '梨园' ? [{ name: '梨园', cityname: '北京市', location: '116.663,39.88' }]
+      : term === '赤山' ? [{ name: '赤山', cityname: '石家庄市', location: '114.54,38.23' }]
+      : term === '赤山景区' ? [
+        { name: '石岛赤山风景区', cityname: '威海市', location: '122.42,36.89' },
+        { name: '石岛赤山风景区停车场', cityname: '威海市', location: '122.43,36.89' },
+      ]
       : term === '故宫博物院' ? [{ name: term, adcode: '110101', location: '116.397036,39.917841' }]
       : term === '武汉大学信息学部1号教学楼' ? [{ name: term, adcode: '420111', location: '114.361309,30.526473' }]
       : term === '武汉大学星湖综合实验大楼' ? [{ name: '星湖综合实验大楼', cityname: '武汉市', adname: '洪山区', adcode: '420111', location: '114.355951,30.527385' }]
@@ -155,6 +170,22 @@ test('enhanced text lookup shares ranking, context and local aliases through the
   assert.equal(lakes[0].city, '武汉市')
   assert.equal(lakes.filter(row => row.regionLabel?.includes('武汉')).length, 1)
   assert.ok(!lakes.some(row => row.detail?.includes('中华人民共和国')))
+  assert.deepEqual(lakes[0].children.map(row => row.name), ['听涛景区', '磨山景区', '东湖绿道', '落雁景区', '吹笛景区', '郭郑湖', '汤菱湖'])
+  assert.equal(lakes[1].children, undefined)
+  assert.deepEqual(lakes[0].childIds, ['Q90002', 'Q90003'])
+  assert.equal((await search('听涛东湖')).results[0].name, '东湖听涛景区')
+  const liyuanName = '东湖生态旅游风景区梨园'
+  const liyuan = (await search('梨园')).results
+  assert.ok(liyuan.slice(0, 3).some(row => row.name === liyuanName && row.match_kind === 'alias'))
+  assert.ok(liyuan.some(row => row.city === '北京市'))
+  assert.equal((await suggest('梨园')).results[0].name, liyuanName)
+  assert.equal((await enhanced({ query: '梨园', nearby: [114.37, 30.564] })).results[0].name, liyuanName)
+  assert.equal((await enhanced({ query: '梨园', nearby: [116.66, 39.88] })).results[0].city, '北京市')
+  for (const [query, expected] of [['听涛', '东湖听涛景区'], ['磨山', '东湖磨山景区'], ['落雁', '落雁景区'], ['吹笛', '吹笛景区']]) {
+    assert.equal((await search(query)).results[0].name, expected)
+  }
+  assert.deepEqual((await search('赤山')).results.map(row => row.name).sort(), ['赤山', '石岛赤山风景区'].sort())
+  assert.ok(!(await search('无效地名')).results.some(row => row.name === '无效地名'))
   assert.equal((await search('小蛮腰')).results[0].wikidata_id, 'Q168400')
   assert.equal((await search('波茨坦勃兰登堡门')).results[0].wikidata_id, 'Q695045')
   assert.deepEqual((await search('故宫博物院')).results.map(row => row.wikidata_id), ['Q2047427'])
@@ -171,9 +202,20 @@ test('enhanced text lookup shares ranking, context and local aliases through the
     req.method = 'POST'
     req.headers = { 'x-dsh-panel': '1' }
     let status
-    await service.handle(req, { writeHead: code => { status = code }, end() {} })
+    const chunks = []
+    await service.handle(req, { writeHead: code => { status = code }, write: line => chunks.push(line), end: line => chunks.push(line) })
     assert.equal(status, 200)
+    return chunks.map(line => JSON.parse(line))
   }
+  const [children] = await action({ mode: 'children', ids: lakes[0].childIds, language: 'zh' })
+  assert.deepEqual(children.results.map(row => [row.name, row.coordinate_system]), [['湖心岛', 'WGS84']])
+  const [section] = await action({ mode: 'listedChild', query: lakes[0].children[0].query, language: 'zh' })
+  assert.equal(section.located && section.results[0].name, '东湖听涛景区')
+  const [sectionRetry] = await action({ mode: 'listedChild', query: lakes[0].children.find(row => row.name === '落雁景区').query, language: 'zh' })
+  assert.equal(sectionRetry.located && sectionRetry.results[0].name, '落雁景区')
+  const [native, final] = await action({ query: '东湖', enhanced: true, preview: true, language: 'zh' })
+  assert.equal(native.preview.results[0].source.id, 'amap')
+  assert.deepEqual(final.results, JSON.parse(JSON.stringify(lakes)))
   await action({ mode: 'saveAlias', alias: '集合楼', place: building })
   requests.length = 0
   const saved = (await search('集合楼')).results[0]

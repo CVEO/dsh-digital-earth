@@ -23,6 +23,7 @@ const URLS = {
   amap: 'https://restapi.amap.com/v3/place/text',
   photon: 'https://photon.komoot.io/api/',
   nominatim: 'https://nominatim.openstreetmap.org/search',
+  wikidata: 'https://www.wikidata.org/w/api.php',
 }
 const TYPES = ['tianditu', 'amap', 'photon', 'nominatim', 'ion', 'wikidata']
 
@@ -334,7 +335,7 @@ test('only enabled providers answer, and turning them all off leaves none', asyn
   assert.equal(body.provider, 'photon')
   // Turning everything off leaves no provider; the panel must explain that, not guess.
   await call(restarted, 'PUT', {
-    providers: providers({ tianditu: { enabled: false }, amap: { enabled: false } }),
+    providers: providers({ tianditu: { enabled: false }, amap: { enabled: false }, wikidata: { enabled: false } }),
     selected: 'photon',
   })
   const none = (await call(restarted, 'GET')).body
@@ -629,7 +630,7 @@ test('external supplements require an enabled connection across searches, sugges
   const dir = await mkdtemp(join(tmpdir(), 'dsh-place-consent-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const hosts = new Set()
-  const handler = createPlaceHandler({ keyFile: join(dir, 'providers.json'), aliasFile: join(dir, 'aliases.json'), env: {},
+  const handler = createPlaceHandler({ keyFile: join(dir, 'providers.json'), aliasFile: join(dir, 'aliases.json'), env: {}, sourceOnly: false,
     fetchImpl: async url => {
       hosts.add(url.hostname)
       if (url.hostname === 'api.tianditu.gov.cn') return new Response(null, { status: 418 })

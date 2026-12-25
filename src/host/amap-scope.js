@@ -13,11 +13,19 @@ function gcjPoint(point) {
 const text = value => typeof value === 'string' ? value.trim().slice(0, 400) : ''
 const poiIdPattern = /^[a-z0-9_-]{1,64}$/i
 const array = value => Array.isArray(value) ? value : []
+const municipalityCodes = new Set(['110000', '120000', '310000', '500000'])
 
-function amapRow(poi, allowMissingPoint = false) {
+function amapDistrictRow(area) {
+  const row = amapRow({ name: area.name, adcode: area.adcode, location: area.center, type: area.level, level: area.level }, true)
+  if (!row) return null
+  const city = area.level === 'city' || municipalityCodes.has(row.adcode) || area.level === 'district' && row.name.endsWith('市')
+  return { ...row, placeType: city ? 'city' : 'locality' }
+}
+
+function amapRow(poi, allowMissingPoint = false, countryCode) {
   const name = text(poi?.name)
   const parts = text(poi?.location).split(',')
-  const point = parts.length === 2 ? toWgs84(...parts, 'GCJ02') : null
+  const point = parts.length === 2 ? toWgs84(...parts, countryCode ? 'WGS84' : 'GCJ02') : null
   if (!name || (!point && !allowMissingPoint)) return null
   const address = text(poi.address)
   const district = text(poi.district) || text(poi.adname)
@@ -25,14 +33,17 @@ function amapRow(poi, allowMissingPoint = false) {
   const city = text(poi.cityname)
   const regionLabel = [...new Set([text(poi.pname), city, district].filter(Boolean))].join(' · ')
   const aliases = providerAliases(poi.alias, poi.short_name)
+  const category = text(poi.type)
+  const placeType = /(?:^|;\s*)(?:城市级地名|city)(?:;|$)/iu.test(category) ? 'city'
+    : /(?:^|;\s*)(?:(?:区县|乡镇|村庄)级地名|town|village|county|district)(?:;|$)/iu.test(category) ? 'locality' : undefined
   return {
-    name, detail, ...(/^\d{6}$/.test(text(poi.adcode)) && { countryCode: 'CN' }),
+    name, detail, ...(countryCode ? { countryCode } : /^\d{6}$/.test(text(poi.adcode)) && { countryCode: 'CN' }),
     ...(city && { city }), ...(regionLabel && { regionLabel }), ...(aliases.length && { aliases }),
     ...(point && { lon: point[0], lat: point[1] }),
     ...(poiIdPattern.test(text(poi.id)) && { poiId: poi.id }),
     ...(address && { address }), ...(district && { district }),
     ...(/^\d{6}$/.test(text(poi.adcode)) && { adcode: poi.adcode }),
-    ...(text(poi.type) && { typeLabel: text(poi.type) }),
+    ...(category && { typeLabel: category }), ...(placeType && { placeType }),
     ...(text(poi.level) && { level: text(poi.level) }),
   }
 }
@@ -47,9 +58,9 @@ export function checkAmapStatus(data) {
   }
 }
 
-export function amapResults(data, pageSize = 8) {
+export function amapResults(data, pageSize = 8, countryCode) {
   checkAmapStatus(data)
-  return array(data.pois).map(poi => amapRow(poi)).filter(Boolean).slice(0, pageSize)
+  return array(data.pois).map(poi => amapRow(poi, false, countryCode)).filter(Boolean).slice(0, pageSize)
 }
 
 export function inAmapRegion(adcode, region) {
@@ -79,8 +90,14 @@ export function scopedAmapRequest(entry, query, scope, key, limit, parsePois = a
     url.searchParams.set('address', query)
     // County-level adcodes are not accepted by this geocoder's city field.
     if (region?.endsWith('00')) url.searchParams.set('city', region)
-  } else {
+  } else if (query) {
     url.searchParams.set('keywords', query)
+  }
+  if (scope.types !== undefined) {
+    if (!['around', 'polygon'].includes(mode) || typeof scope.types !== 'string' ||
+        !/^\d{6}(?:\|\d{6}){0,9}$/u.test(scope.types)) throw invalid()
+    url.searchParams.set('types', scope.types)
+    if (mode === 'around') url.searchParams.set('sortrule', 'distance')
   }
   if (mode === 'tips' && region) {
     url.searchParams.set('city', region)
@@ -112,9 +129,7 @@ export function scopedAmapRequest(entry, query, scope, key, limit, parsePois = a
     if (String(data?.status) !== '1') return parsePois(data, limit)
     if (mode === 'poi') return parsePois(data, limit).filter(row => row.poiId === scope.poiId)
     if (mode === 'tips') return array(data.tips).map(tip => amapRow(tip, true)).filter(Boolean).slice(0, limit)
-    if (mode === 'district') return array(data.districts).map(d => amapRow({
-      name: d.name, adcode: d.adcode, location: d.center, type: d.level, level: d.level,
-    }, true)).filter(Boolean).slice(0, limit)
+    if (mode === 'district') return array(data.districts).map(amapDistrictRow).filter(Boolean).slice(0, limit)
     if (mode === 'address') return array(data.geocodes).map(g => amapRow({
       name: g.formatted_address, address: g.formatted_address, level: g.level, location: g.location,
       adcode: g.adcode, pname: g.province, cityname: g.city, adname: g.district,

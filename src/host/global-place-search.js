@@ -6,23 +6,23 @@ const userAgent = `DSH-Digital-Earth/${ABOUT.version} (+https://github.com/CVEO/
 export const canonical = text => text.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]/gu, '')
 const han = /\p{Script=Han}/u
 const metros = [
-  ['Q61', '华盛顿特区', '华盛顿', '華盛頓', 'Washington, D.C.', 'Washington DC', 'Washington'],
-  ['Q649', '莫斯科', 'Moscow', 'Москва'],
-  ['Q612', '迪拜', '杜拜', 'Dubai', 'دبي'],
-  ['Q90', '巴黎', 'Paris'],
-  ['Q1490', '东京', '東京', 'Tokyo'],
-  ['Q84', '伦敦', '倫敦', 'London'],
-  ['Q60', '纽约', '紐約', 'New York City', 'New York'],
-  ['Q208471', '开封', '开封市', '開封', 'Kaifeng'],
-  ['Q130272', '沙特尔', '沙特爾', 'Chartres'],
-  ['Q41876', '兰斯', '蘭斯', 'Reims'],
-  ['Q456', '里昂', 'Lyon'],
-  ['Q956', '北京', '北京市', 'Beijing', 'Peking'],
-  ['Q1867', '台北', '台北市', '臺北', '臺北市', 'Taipei'],
-  ['Q64', '柏林', 'Berlin'],
-  ['Q1711', '波茨坦', 'Potsdam'],
-  ['Q85', '开罗', '開羅', 'Cairo'],
-  ['Q30832', '吉萨', '吉薩', 'Giza'],
+  ['Q61', 'US', '华盛顿特区', '华盛顿', '華盛頓', 'Washington, D.C.', 'Washington DC', 'Washington'],
+  ['Q649', 'RU', '莫斯科', 'Moscow', 'Москва'],
+  ['Q612', 'AE', '迪拜', '杜拜', 'Dubai', 'دبي'],
+  ['Q90', 'FR', '巴黎', 'Paris'],
+  ['Q1490', 'JP', '东京', '東京', 'Tokyo'],
+  ['Q84', 'GB', '伦敦', '倫敦', 'London'],
+  ['Q60', 'US', '纽约', '紐約', 'New York City', 'New York'],
+  ['Q208471', 'CN', '开封', '开封市', '開封', 'Kaifeng'],
+  ['Q130272', 'FR', '沙特尔', '沙特爾', 'Chartres'],
+  ['Q41876', 'FR', '兰斯', '蘭斯', 'Reims'],
+  ['Q456', 'FR', '里昂', 'Lyon'],
+  ['Q956', 'CN', '北京', '北京市', 'Beijing', 'Peking'],
+  ['Q1867', '', '台北', '台北市', '臺北', '臺北市', 'Taipei'],
+  ['Q64', 'DE', '柏林', 'Berlin'],
+  ['Q1711', 'DE', '波茨坦', 'Potsdam'],
+  ['Q85', 'EG', '开罗', '開羅', 'Cairo'],
+  ['Q30832', 'EG', '吉萨', '吉薩', 'Giza'],
 ]
 const contextSeparator = /^[\s,、:-]+/u
 
@@ -31,7 +31,7 @@ function prefixed(input, options) {
     (han.test(name) || contextSeparator.test(input.slice(name.length))))
 }
 
-const metroNames = metros.flatMap(([id, city, ...names]) => [city, ...names].map(name => ({ id, city, name, names })))
+const metroNames = metros.flatMap(([id, code, city, ...names]) => [city, ...names].map(name => ({ id, ...(code && { code }), city, name, names })))
   .sort((a, b) => b.name.length - a.name.length)
 
 function queryLanguage(text) {
@@ -159,14 +159,19 @@ async function loadEntities(fetchImpl, ids, props, languages, signal, cache) {
   return result
 }
 
-export async function searchGlobalPlaces(fetchImpl, intent, signal, entityCache) {
+export async function searchGlobalPlaces(fetchImpl, intent, signal, { wikipedia = true, strict = false, entityCache = null } = {}) {
   const terms = [...new Set([intent.term, intent.full])]
-  const [regions, ...hits] = await Promise.all([
+  const [regionReply, ...nameReplies] = await Promise.allSettled([
     intent.country ? candidates(fetchImpl, intent.country.english, 'en', signal) : [],
-    ...terms.map(term => candidates(fetchImpl, term, queryLanguage(term), signal).catch(() => [])),
-    (intent.city || intent.country) ? wikipediaCandidates(fetchImpl, terms, intent.language, signal).catch(() => []) : [],
+    ...terms.map(term => candidates(fetchImpl, term, queryLanguage(term), signal)),
+    wikipedia && (intent.city || intent.country) ? wikipediaCandidates(fetchImpl, terms, intent.language, signal) : [],
   ])
-  const places = [...new Map(hits.flat().map(hit => [hit.id, hit])).values()]
+  if (regionReply.status === 'rejected') throw regionReply.reason
+  const regions = regionReply.value
+  const hits = nameReplies.flatMap(reply => reply.value ?? [])
+  const failure = nameReplies.find(reply => reply.status === 'rejected')
+  if (strict && !hits.length && failure) throw failure.reason
+  const places = [...new Map(hits.map(hit => [hit.id, hit])).values()]
   if (!places.length) return []
   const languages = [...new Set(['zh-hans', 'zh-hant', 'zh', 'en', intent.language])].join('|')
   const load = (ids, props, useCache = false) => loadEntities(fetchImpl, ids, props, languages, signal, useCache ? entityCache : null)
@@ -205,11 +210,11 @@ export async function searchGlobalPlaces(fetchImpl, intent, signal, entityCache)
     if (intent.city && hit.id !== intent.city.id && !ancestry.includes(intent.city.id)) return []
     const metro = ancestry.map(cachedMetro).find(Boolean)
     const countryCode = countries.flatMap(id => claims(knownParents[id], 'P297')).find(code => /^[A-Z]{2}$/u.test(code))
-    const city = intent.city?.city ?? metro?.[1]
+    const city = intent.city?.city ?? metro?.[2]
     const countryIds = new Set(countries)
     const isCountry = id => countryIds.has(id) || Boolean(claims(knownParents[id] ?? upper[id], 'P297').length)
     const regionNames = [...new Set(ancestry.filter(id => !isCountry(id))
-      .map(id => cachedMetro(id)?.[1] ?? labelsFor(knownParents[id] ?? upper[id], languages))
+      .map(id => cachedMetro(id)?.[2] ?? labelsFor(knownParents[id] ?? upper[id], languages))
       .filter(Boolean))]
     const regionLabel = [...new Set([city, ...regionNames].filter(Boolean))].filter(value => value !== name).slice(0, 3).join(' · ')
     return [{ name, regionNames, regionLabel, city, countryCode,
@@ -219,6 +224,7 @@ export async function searchGlobalPlaces(fetchImpl, intent, signal, entityCache)
       aliases: [...new Set(terms)].slice(0, 32),
       prominence: Object.keys(entity.sitelinks ?? {}).filter(site => site.endsWith('wiki') && site !== 'commonswiki').length,
       related: city ? [{ name: city, query: city, relation: 'city' }] : [], relatedIds: parentIds.filter(id => !isCountry(id)),
+      ...childLinks(entity, hit.id),
     }]
   })
 }
@@ -226,6 +232,25 @@ export async function searchGlobalPlaces(fetchImpl, intent, signal, entityCache)
 const namesOf = labels => Object.values(labels).map(label => label.value)
 const earthCoordinates = entity => claims(entity, 'P625').find(point => point?.globe?.endsWith('/Q2') &&
   Number.isFinite(point.longitude) && Math.abs(point.longitude) <= 180 && Number.isFinite(point.latitude) && Math.abs(point.latitude) <= 90)
+
+const childLimit = 12
+
+function childLinks(entity, id) {
+  const childIds = [...new Set(entityIds(entity, 'P527'))].filter(child => child !== id).slice(0, childLimit)
+  return childIds.length ? { childIds } : {}
+}
+
+export async function childGlobalPlaces(fetchImpl, ids, language, signal) {
+  const valid = [...new Set(ids.filter(id => /^Q[1-9]\d{0,11}$/u.test(id)))].slice(0, childLimit)
+  const languages = language === 'zh' ? 'zh-hans|zh|zh-hant|en' : 'en|zh|zh-hans'
+  const entities = await loadEntities(fetchImpl, valid, 'labels|claims', languages, signal)
+  return valid.flatMap(id => {
+    const entity = entities[id]
+    const name = labelsFor(entity, languages)
+    const point = earthCoordinates(entity)
+    return name && point ? [{ name, query: name, lon: point.longitude, lat: point.latitude, wikidata_id: id, ...childLinks(entity, id) }] : []
+  })
+}
 
 export async function relatedGlobalPlaces(fetchImpl, ids, language, signal) {
   const valid = ids.filter(id => /^Q[1-9]\d{0,11}$/u.test(id)).slice(0, 3)

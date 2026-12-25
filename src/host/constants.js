@@ -64,6 +64,8 @@ const STATE_DIR = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'digital
 export const PROVIDERS_FILE = join(STATE_DIR, 'providers.json')
 export const PLACE_KEY_FILE = join(STATE_DIR, 'place-search.json')
 export const PLACE_ALIAS_FILE = join(STATE_DIR, 'place-aliases.json')
+export const PLACE_MODEL_FILE = join(STATE_DIR, 'place-ai-model.json')
+export const PLACE_EXTERNAL_MODELS_FILE = join(STATE_DIR, 'place-external-models.json')
 export const SOURCES_FILE = join(STATE_DIR, 'sources.json')
 export const IMAGE_POLICY_FILE = join(STATE_DIR, 'image-policy.json')
 // Folders the user opened in the panel, remembered across DSH restarts so the

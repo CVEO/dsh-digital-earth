@@ -1299,7 +1299,7 @@ __export(index_exports, {
 module.exports = __toCommonJS(index_exports);
 
 // src/client/plugin.js
-var import_react76 = __toESM(require("react"), 1);
+var import_react80 = __toESM(require("react"), 1);
 
 // src/client/messages-ion.js
 var ION_MESSAGES = {
@@ -3144,7 +3144,174 @@ var PLACE_MESSAGES = {
     "places.resultTotal": "已显示 {n} / {total} 条",
     "places.resultCount": "已显示 {n} 条",
     "places.resultLimited": "本次返回 {n} 条 · 服务未提供分页",
-    "places.enhanced": "增强检索",
+    "places.aiToggle": "AI 理解地点描述",
+    "places.aiHelp": "理解地点描述，查看地图结果，必要时换词重查。",
+    "places.aiReviewCount": "模型复核地图结果 {n} 轮",
+    "places.aiReviewIncomplete": "模型复核未完成",
+    "places.aiInterpretation": "模型对问题的理解为「{interpretation}」",
+    "places.aiRecommendations": "这些地点是模型推荐，排序供参考。",
+    "places.pendingLocations": "以下地点尚未取得地图坐标",
+    "places.pendingRate": "地图接口暂时限流，请稍后重试",
+    "places.pendingTimeout": "坐标查询超时，可重试",
+    "places.pendingProvider": "地图接口请求未完成，可重试",
+    "places.pendingEmpty": "本次地图查询未返回该地点",
+    "places.pendingUnverified": "已返回地图候选，尚未确认与推荐地点一致",
+    "places.placeReference": "查看地名来源",
+    "places.crossingCoords": "桥南侧影像参考点（WGS84）",
+    "places.crossingSource": "报道依据",
+    "places.localityAnchor": "镇区参考点（WGS84）",
+    "places.localityOfficeAnchor": "镇政府或街道办参考点（WGS84）",
+    "places.localityCorrection": "近音地名候选",
+    "places.historicalSeat": "历史治所",
+    "places.crossingGeometry": "桥梁几何 · © OpenStreetMap 贡献者",
+    "places.nearby": "周边分析",
+    "places.nearbyOpen": "进入周边分析",
+    "places.nearbyBack": "返回",
+    "places.nearbyAreaTitle": "框选范围周边分析",
+    "places.nearbyPointTitle": "选点周边分析",
+    "places.nearbySearch": "重新查找",
+    "places.nearbyStreaming": "正在补充…",
+    "places.nearbyRadius": "半径",
+    "places.nearbyImagery": "切天地图影像",
+    "places.nearbyImageryActive": "已用天地图影像",
+    "places.nearbyAttribution": "© OpenStreetMap 贡献者",
+    "places.nearbyCaution": "距离为相对分析中心的直线距离，非沿路或沿河实际路径，结果仅供参考核实。",
+    "places.nearbyImageryDate": "优先尝试切换带注记的天地图影像；若瓦片不可用将自动回退。",
+    "places.nearbyEmpty": "当前范围内未检索到符合类别的地物，不代表附近不存在。",
+    "places.nearbyLimited": "已达上限",
+    "places.nearbyLimitedHint": "部分数据源达到返回上限，可缩小半径或框选更细区域查看。",
+    "places.nearbyFailed": "分析未完成，请检查网络或缩小范围后重试。",
+    "places.nearbyPartial": "{source} {n}（部分完成）",
+    "places.nearbyUnavailable": "{source} 暂不可用",
+    "places.nearbyUnconfigured": "高德未配置",
+    "places.nearbyCount": "{source} {n}",
+    "places.nearbyFeature": "未命名地物",
+    "places.nearbyFeatureSource": "查看原始记录",
+    "places.nearbyIndustrial": "工业与仓储",
+    "places.nearbyIndustrialShort": "工业",
+    "places.nearbyWaste": "污水与固废设施",
+    "places.nearbyWasteShort": "环保/污水",
+    "places.nearbyWater": "水利设施",
+    "places.nearbyWaterShort": "水利",
+    "places.nearbyContext": "村落与背景参照",
+    "places.nearbyContextShort": "参照",
+    "places.nearbyOutfall": "排污口／排水口",
+    "places.nearbyOutfallShort": "排口",
+    "places.nearbyFarm": "农业与养殖",
+    "places.nearbyFarmShort": "农牧/养殖",
+    "places.nearbyTransport": "桥梁与交通",
+    "places.nearbyTransportShort": "交通",
+    "places.nearbyBuilt": "建筑与公共设施",
+    "places.nearbyBuiltShort": "公共建筑",
+    "places.nearbyCompany": "企业与机构",
+    "places.nearbyCompanyShort": "企业",
+    "places.nearbyLegend": "按类别筛选地物与地图标记",
+    "places.nearbyOverview": "全览",
+    "places.nearbyInfo": "查看坐标与说明",
+    "places.nearbyFilterPlaceholder": "筛选名称、行业或地址…",
+    "places.nearbyPresetLabel": "分析视角",
+    "places.nearbyPresetGeneral": "通用设施",
+    "places.nearbyPresetWater": "沿河排查",
+    "places.nearbySortGroup": "按类别",
+    "places.nearbySortRiver": "距河最近",
+    "places.nearbySortDistance": "按距离",
+    "places.nearbyCorridor": "沿河",
+    "places.nearbyCorridorTitle": "沿参考河段左右各 800m 带状检索",
+    "places.nearbyRiverDist": "距河 {dist}",
+    "places.nearbyElevHigh": "高程 {n}m",
+    "places.nearbyElevLow": "高程 {n}m",
+    "places.nearbyElevFlat": "≈ 高程持平",
+    "places.nearbyStar": "标记待核查",
+    "places.nearbyUnstar": "取消待核查标记",
+    "places.nearbyStarredFilter": "已标记 {n}",
+    "places.nearbyAskAi": "发给 AI 梳理",
+    "places.nearbyBucketFacilities": "工业与环保设施",
+    "places.nearbyBucketPublic": "公共建筑与交通",
+    "places.nearbyBucketWater": "水利与水文设施",
+    "places.nearbyBucketCompany": "企业与机构",
+    "places.nearbyBucketContext": "交通与背景参照",
+    "places.nearbyFilterEmpty": "当前筛选条件下暂无匹配地物。",
+    "places.nearbyShowAllGroups": "显示全部类别",
+    "places.nearbyExportCsv": "导出 CSV",
+    "places.nearbyHiddenNote": "已隐藏 {n} 条已折叠类别",
+    "places.nearbyBasemap": "底图 {name}",
+    "places.nearbyBasemapFallback": "备用底图",
+    "places.nearbyImageryUnavailable": "天地图不可用",
+    "places.nearbyApprox": "几何中心",
+    "places.nearbyBearing": "方位 {n}°",
+    "places.nearbyDirN": "正北",
+    "places.nearbyDirNE": "东北",
+    "places.nearbyDirE": "正东",
+    "places.nearbyDirSE": "东南",
+    "places.nearbyDirS": "正南",
+    "places.nearbyDirSW": "西南",
+    "places.nearbyDirW": "正西",
+    "places.nearbyDirNW": "西北",
+    "places.amapOverseasInvalidKey": "高德海外接口未接受当前 Key（10001）。",
+    "places.amapKeyDailyLimit": "高德 Key 日调用量已达到限制（10003）。",
+    "places.amapAccountDailyLimit": "高德提示账号日调用量超限（10044）。",
+    "places.amapOverseasDailyLimit": "高德提示海外服务日调用量超限（10045）。",
+    "places.amapOverseasBalance": "高德提示海外服务余额已耗尽（40003）。",
+    "places.amapOverseasDenied": "高德拒绝了海外检索请求，请检查海外服务权限。",
+    "places.alternateNameMatch": "同名或相关地点",
+    "places.searchSuggestion": "点击搜索",
+    "places.followDshModel": "跟随 DSH 对话模型",
+    "places.aiTrace": "AI 理解",
+    "places.aiSearching": "正在结合 AI 理解地名…",
+    "places.wikidataRetry": "用 Wikidata 补查",
+    "places.wikidataResults": "Wikidata 补查结果",
+    "places.externalInlineHelp": "填写 OpenAI 兼容接口，保存后会选中这个模型。",
+    "places.aiFallback.timeout": "{model} 改写超时，本次使用规则增强。",
+    "places.aiFallback.unavailable": "没有可用的检索模型，本次使用规则增强。",
+    "places.aiFallback.format": "{model} 未返回可用改写，本次使用规则增强。",
+    "places.aiFallback.failed": "{model} 调用失败，本次使用规则增强。",
+    "places.aiAdded": "新增 {n} 个候选",
+    "places.aiNoAddition": "无新增候选",
+    "places.aiExistingMatch": "命中已显示的地点",
+    "places.aiChangedFirst": "首条结果改变",
+    "places.aiCached": "使用该模型上次的改写",
+    "places.aiElapsed": "模型改写耗时 {ms} 毫秒",
+    "places.aiSuggestionLabel": "模型建议词",
+    "places.matchedRewrite": "AI 改写命中「{name}」",
+    "places.aiRegion": "模型地区线索 {region}",
+    "places.aiVerifiedBy": "交给 {source} 补查",
+    "places.aiMapFailed": "补查未完成",
+    "places.aiMapReturned": "服务返回 {n} 条",
+    "places.aiTargetCity": "检索目标为城市",
+    "places.aiMatchedCount": "名称核对通过 {n} 条",
+    "places.aiSources": "资料来源",
+    "places.aiSourceMap": "地点与坐标由 {source} 查询。",
+    "places.aiSourceUnverified": "排名和其他描述来自模型判断，等待独立资料核实。",
+    "places.aiSourceLookup": "查阅公开资料",
+    "places.aiNoExtraQuery": "没有新增检索词需要补查",
+    "places.aiModel": "检索模型",
+    "places.aiModelsLoading": "正在加载模型…",
+    "places.aiModelsEmpty": "请添加一个检索模型",
+    "places.aiModelsFailed": "模型列表加载失败",
+    "places.aiModelSaveFailed": "模型切换失败，仍使用原模型。",
+    "places.externalModels": "外部检索模型",
+    "places.externalModelsHelp": "这里配置 OpenAI 兼容的文本接口。保存后可在地名检索面板切换。",
+    "places.externalAdd": "添加模型",
+    "places.externalEdit": "编辑",
+    "places.externalName": "显示名称",
+    "places.externalUrl": "API 基础地址",
+    "places.externalId": "模型 ID",
+    "places.externalKey": "API 密钥",
+    "places.externalStoredKey": "已保存，留空则保留",
+    "places.externalClearKey": "清除已保存的密钥",
+    "places.externalSave": "保存模型",
+    "places.externalFailed": "无法更新模型。请检查地址和模型 ID。",
+    "places.externalRetry": "重试",
+    "places.externalProbe": "测试连接",
+    "places.externalProbeOk": "能正常返回检索词，耗时 {ms} ms。",
+    "places.externalProbeSlow": "连接成功，耗时 {ms} ms，正式检索可能转为规则搜索。",
+    "places.externalProbeTimeout": "模型响应超时。",
+    "places.externalProbeCredentials": "服务拒绝访问，请检查密钥和权限。",
+    "places.externalProbeMissing": "接口或模型未找到，请检查地址和模型 ID。",
+    "places.externalProbeRate": "模型服务已限流，请稍后重试。",
+    "places.externalProbeFormat": "模型已响应，返回格式无法用于地点检索。",
+    "places.externalProbeFailed": "无法连接模型服务。",
+    "places.externalRemoveConfirm": "删除外部模型「{name}」？",
     "places.filterSource": "按来源筛选",
     "places.allSources": "全部",
     "places.pages": "搜索结果分页",
@@ -3201,7 +3368,6 @@ var PLACE_MESSAGES = {
     "connections.kind.terrain": "地形",
     "connections.kind.tiles3d": "三维模型",
     "places.title": "地名检索",
-    "places.primarySource": "优先服务商",
     "places.fallbackSource": "{preferred}暂不可用，已用{source}补查。",
     "places.tiandituDenied": "天地图拒绝了请求。请检查服务器端 Key 和地名搜索权限。",
     "places.tiandituBlocked": "天地图安全网关拦截了请求（HTTP 418）。请在天地图控制台联系服务支持。",
@@ -3210,6 +3376,7 @@ var PLACE_MESSAGES = {
     "settings.places.external": "第三方开放数据源",
     "settings.places.note.wikidata": "默认关闭。开启后，增强检索和输入建议可将检索词发送至 Wikidata 和 Wikipedia，并展示第三方地名与关联地区。",
     "places.match.alias": "俗称或别名匹配",
+    "places.match.semantic": "AI 复核匹配",
     "places.match.fragment": "名称片段匹配",
     "places.matchText": "匹配名称 {name}",
     "places.match.possible": "可能是 · 名称相近",
@@ -3217,6 +3384,17 @@ var PLACE_MESSAGES = {
     "places.relation.city": "所在城市",
     "places.relation.campus": "所属校区",
     "places.relation.administration": "所属地区",
+    "places.children": "下属地点",
+    "places.relatedResults": "{name} · 相关地点",
+    "places.scenicChildren": "东湖风景区 · 子景区",
+    "places.waterChildren": "东湖 · 子湖",
+    "places.monitoringCoords": "官方监测参考点（原文未注明坐标基准）",
+    "places.findChildren": "查找关联地点",
+    "places.spatialChildren": "地图核对的关联地点",
+    "places.noChildren": "没有查到可以定位的关联地点。",
+    "places.childSource": "查看景区资料",
+    "places.childUnavailable": "暂时查不到这个子景区的坐标。",
+    "places.refining": "正在补充匹配结果…",
     "places.pointBounds": "点位 BBox",
     "places.bounds": "范围 BBox",
     "places.addAlias": "添加俗称",
@@ -3233,8 +3411,11 @@ var PLACE_MESSAGES = {
     "places.configure": "去设置配置{name}",
     "places.busy": "正在搜索…",
     "places.empty": "没有匹配的地点，可补充城市名再试。",
+    "places.city": "城市",
+    "places.noVerifiedCity": "当前地图服务没有匹配到符合条件的城市。",
+    "places.unresolved": "当前地图服务没有找到与描述相符的地点。",
     "places.camera": "地图正在加载，请稍后再定位。",
-    "places.source": "服务商",
+    "places.source": "地图服务",
     "places.refine": "在此区域继续查找",
     "places.policy": "使用政策",
     "places.attribution": "© OpenStreetMap 贡献者",
@@ -3245,6 +3426,8 @@ var PLACE_MESSAGES = {
     "places.rate": "查询过于频繁或已超出配额，请稍后重试。",
     "places.rejected": "「{name}」未接受本次查询，请核对检索词与密钥。",
     "places.failed": "无法连接「{name}」，可在 设置 → 服务连接 测试连通性或改用其他服务商。",
+    "places.wikidataTimeout": "Wikidata 查询超时，请检查服务连接或代理。",
+    "places.wikidataNetwork": "无法连接 Wikidata，请检查服务连接或代理。",
     "places.provider.tianditu": "天地图",
     "places.provider.amap": "高德地图",
     "places.provider.photon": "Photon",
@@ -3303,7 +3486,174 @@ var PLACE_MESSAGES = {
     "places.resultTotal": "Showing {n} of {total}",
     "places.resultCount": "Showing {n} results",
     "places.resultLimited": "{n} results · This source does not offer paging",
-    "places.enhanced": "Enhanced search",
+    "places.aiToggle": "Understand descriptions with AI",
+    "places.aiHelp": "Interprets descriptions, reviews map results, and retries with refined terms when needed.",
+    "places.aiReviewCount": "AI reviewed map results {n} times",
+    "places.aiReviewIncomplete": "AI review incomplete",
+    "places.aiInterpretation": "How the model interpreted the query: {interpretation}",
+    "places.aiRecommendations": "These are model suggestions, in suggested order.",
+    "places.pendingLocations": "Map coordinates are unavailable for these places",
+    "places.pendingRate": "Map requests are temporarily rate limited. Try again shortly.",
+    "places.pendingTimeout": "Coordinate lookup timed out. Try again.",
+    "places.pendingProvider": "Map request did not complete. Try again.",
+    "places.pendingEmpty": "This map query returned no matching place.",
+    "places.pendingUnverified": "Map candidates were returned but their identity is unconfirmed.",
+    "places.placeReference": "View place source",
+    "places.crossingCoords": "Imagery reference point south of the bridge (WGS84)",
+    "places.crossingSource": "Reporting source",
+    "places.localityAnchor": "Town reference point (WGS84)",
+    "places.localityOfficeAnchor": "Local government office reference point (WGS84)",
+    "places.localityCorrection": "Similar-sounding place name",
+    "places.historicalSeat": "Historic administrative seat",
+    "places.crossingGeometry": "Bridge geometry · © OpenStreetMap contributors",
+    "places.nearby": "Analyze surroundings",
+    "places.nearbyOpen": "Analyze surroundings",
+    "places.nearbyBack": "Back",
+    "places.nearbyAreaTitle": "Area surroundings",
+    "places.nearbyPointTitle": "Point surroundings",
+    "places.nearbySearch": "Refresh",
+    "places.nearbyStreaming": "Loading more…",
+    "places.nearbyRadius": "Radius",
+    "places.nearbyImagery": "Tianditu imagery",
+    "places.nearbyImageryActive": "Tianditu active",
+    "places.nearbyAttribution": "© OpenStreetMap contributors",
+    "places.nearbyCaution": "Distances are straight-line from the analysis center, not along roads or rivers. Verify results independently.",
+    "places.nearbyImageryDate": "Prefers Tianditu imagery with labels and falls back automatically if tiles are unavailable.",
+    "places.nearbyEmpty": "No features were returned for these categories.",
+    "places.nearbyLimited": "Limit reached",
+    "places.nearbyLimitedHint": "A data source reached its result limit. Narrow the radius or area for finer detail.",
+    "places.nearbyFailed": "Analysis could not finish. Check the connection or narrow the area and try again.",
+    "places.nearbyPartial": "{source} {n} (partial)",
+    "places.nearbyUnavailable": "{source} unavailable",
+    "places.nearbyUnconfigured": "Amap unconfigured",
+    "places.nearbyCount": "{source} {n}",
+    "places.nearbyFeature": "Unnamed feature",
+    "places.nearbyFeatureSource": "View map record",
+    "places.nearbyIndustrial": "Industry & storage",
+    "places.nearbyIndustrialShort": "Industrial",
+    "places.nearbyWaste": "Wastewater & waste facilities",
+    "places.nearbyWasteShort": "Env / Waste",
+    "places.nearbyWater": "Water infrastructure",
+    "places.nearbyWaterShort": "Water",
+    "places.nearbyContext": "Settlements & context",
+    "places.nearbyContextShort": "Context",
+    "places.nearbyOutfall": "Outfall / drain",
+    "places.nearbyOutfallShort": "Outfall",
+    "places.nearbyFarm": "Agriculture & aquaculture",
+    "places.nearbyFarmShort": "Agri / Farm",
+    "places.nearbyTransport": "Bridges & transport",
+    "places.nearbyTransportShort": "Transport",
+    "places.nearbyBuilt": "Buildings & public facilities",
+    "places.nearbyBuiltShort": "Public",
+    "places.nearbyCompany": "Companies & organizations",
+    "places.nearbyCompanyShort": "Companies",
+    "places.nearbyLegend": "Filter features and map markers by category",
+    "places.nearbyOverview": "Fit all",
+    "places.nearbyInfo": "Location & source notes",
+    "places.nearbyFilterPlaceholder": "Filter name, type, or address…",
+    "places.nearbyPresetLabel": "Analysis view",
+    "places.nearbyPresetGeneral": "General",
+    "places.nearbyPresetWater": "River check",
+    "places.nearbySortGroup": "Grouped",
+    "places.nearbySortRiver": "By river",
+    "places.nearbySortDistance": "Nearest",
+    "places.nearbyCorridor": "River",
+    "places.nearbyCorridorTitle": "800m corridor along the river reach",
+    "places.nearbyRiverDist": "{dist} to river",
+    "places.nearbyElevHigh": "Elev {n}m",
+    "places.nearbyElevLow": "Elev {n}m",
+    "places.nearbyElevFlat": "≈ level",
+    "places.nearbyStar": "Mark for follow-up",
+    "places.nearbyUnstar": "Remove follow-up mark",
+    "places.nearbyStarredFilter": "Marked {n}",
+    "places.nearbyAskAi": "Send to AI",
+    "places.nearbyBucketFacilities": "Industry & environmental",
+    "places.nearbyBucketPublic": "Public & transport",
+    "places.nearbyBucketWater": "Water infrastructure",
+    "places.nearbyBucketCompany": "Companies & organizations",
+    "places.nearbyBucketContext": "Transport & context",
+    "places.nearbyFilterEmpty": "No features match the current filter.",
+    "places.nearbyShowAllGroups": "Show all categories",
+    "places.nearbyExportCsv": "Export CSV",
+    "places.nearbyHiddenNote": "{n} hidden by category filter",
+    "places.nearbyBasemap": "Map {name}",
+    "places.nearbyBasemapFallback": "Fallback",
+    "places.nearbyImageryUnavailable": "Tianditu unavailable",
+    "places.nearbyApprox": "Center point",
+    "places.nearbyBearing": "Bearing {n}°",
+    "places.nearbyDirN": "N",
+    "places.nearbyDirNE": "NE",
+    "places.nearbyDirE": "E",
+    "places.nearbyDirSE": "SE",
+    "places.nearbyDirS": "S",
+    "places.nearbyDirSW": "SW",
+    "places.nearbyDirW": "W",
+    "places.nearbyDirNW": "NW",
+    "places.amapOverseasInvalidKey": "Amap did not accept the API key (10001).",
+    "places.amapKeyDailyLimit": "Amap reported a daily limit for the API key (10003).",
+    "places.amapAccountDailyLimit": "Amap reported a daily limit for the account (10044).",
+    "places.amapOverseasDailyLimit": "Amap reported a daily limit for international services (10045).",
+    "places.amapOverseasBalance": "The Amap international service balance has run out (40003).",
+    "places.amapOverseasDenied": "Amap denied the international request. Check the international service permissions.",
+    "places.alternateNameMatch": "Similar or related place",
+    "places.searchSuggestion": "Search for this place",
+    "places.followDshModel": "Follow DSH conversation model",
+    "places.aiTrace": "AI interpretation",
+    "places.aiSearching": "Using AI to interpret the place name…",
+    "places.wikidataRetry": "Search separately in Wikidata",
+    "places.wikidataResults": "Wikidata follow-up results",
+    "places.externalInlineHelp": "Enter an OpenAI-compatible endpoint. Saving selects this model.",
+    "places.aiFallback.timeout": "{model} timed out. Search used rules.",
+    "places.aiFallback.unavailable": "No search model was available. Search used rules.",
+    "places.aiFallback.format": "{model} returned no usable rewrite. Search used rules.",
+    "places.aiFallback.failed": "{model} request failed. Search used rules.",
+    "places.aiAdded": "{n} extra results",
+    "places.aiNoAddition": "No extra results",
+    "places.aiExistingMatch": "Matched places already shown",
+    "places.aiChangedFirst": "Top result changed",
+    "places.aiCached": "Reused this model’s previous rewrite",
+    "places.aiElapsed": "Model rewrite took {ms} ms",
+    "places.aiSuggestionLabel": "Suggested search terms",
+    "places.matchedRewrite": "Matched AI search term “{name}”",
+    "places.aiRegion": "Model region hint {region}",
+    "places.aiVerifiedBy": "Looked up with {source}",
+    "places.aiMapFailed": "Lookup incomplete",
+    "places.aiMapReturned": "Service returned {n} results",
+    "places.aiTargetCity": "Looking for cities",
+    "places.aiMatchedCount": "{n} passed name checks",
+    "places.aiSources": "Sources",
+    "places.aiSourceMap": "Places and coordinates are looked up with {source}.",
+    "places.aiSourceUnverified": "Rankings and other descriptions are model interpretations pending independent verification.",
+    "places.aiSourceLookup": "Look up public references",
+    "places.aiNoExtraQuery": "No extra terms to look up",
+    "places.aiModel": "Search model",
+    "places.aiModelsLoading": "Loading models…",
+    "places.aiModelsEmpty": "Add a search model",
+    "places.aiModelsFailed": "Could not load models",
+    "places.aiModelSaveFailed": "Could not switch models. The previous model is still selected.",
+    "places.externalModels": "External search models",
+    "places.externalModelsHelp": "Add an OpenAI-compatible text API here, then select its model in the place search panel.",
+    "places.externalAdd": "Add model",
+    "places.externalEdit": "Edit",
+    "places.externalName": "Display name",
+    "places.externalUrl": "API base URL",
+    "places.externalId": "Model ID",
+    "places.externalKey": "API key",
+    "places.externalStoredKey": "Saved. Leave blank to retain it.",
+    "places.externalClearKey": "Clear the saved API key",
+    "places.externalSave": "Save model",
+    "places.externalFailed": "Could not update the model. Check the URL and model ID.",
+    "places.externalRetry": "Retry",
+    "places.externalProbe": "Test connection",
+    "places.externalProbeOk": "Returned usable search terms in {ms} ms.",
+    "places.externalProbeSlow": "Connected in {ms} ms. Searches may fall back to rules.",
+    "places.externalProbeTimeout": "The model request timed out.",
+    "places.externalProbeCredentials": "Access was denied. Check the API key and permissions.",
+    "places.externalProbeMissing": "Endpoint or model not found. Check the URL and model ID.",
+    "places.externalProbeRate": "The model service is rate-limiting requests. Try again later.",
+    "places.externalProbeFormat": "The model replied in a format place search cannot use.",
+    "places.externalProbeFailed": "Could not connect to the model service.",
+    "places.externalRemoveConfirm": "Remove the external model {name}?",
     "places.filterSource": "Filter by source",
     "places.allSources": "All",
     "places.pages": "Search result pages",
@@ -3360,7 +3710,6 @@ var PLACE_MESSAGES = {
     "connections.kind.terrain": "Terrain",
     "connections.kind.tiles3d": "3D Tiles",
     "places.title": "Place search",
-    "places.primarySource": "Preferred provider",
     "places.fallbackSource": "{preferred} is unavailable. Results supplemented by {source}.",
     "places.tiandituDenied": "Tianditu declined the request. Check the server-side key and place-search permissions.",
     "places.tiandituBlocked": "The Tianditu security gateway blocked the request (HTTP 418). Contact Tianditu support from its console.",
@@ -3369,6 +3718,7 @@ var PLACE_MESSAGES = {
     "settings.places.external": "Third-party open data",
     "settings.places.note.wikidata": "Off by default. Enabling this connection allows enhanced searches and suggestions to send queries to Wikidata and Wikipedia and display third-party names and related regions.",
     "places.match.alias": "Alias match",
+    "places.match.semantic": "AI-reviewed match",
     "places.match.fragment": "Partial name match",
     "places.matchText": "Matched name {name}",
     "places.match.possible": "Possible match · similar name",
@@ -3376,6 +3726,17 @@ var PLACE_MESSAGES = {
     "places.relation.city": "City",
     "places.relation.campus": "Campus",
     "places.relation.administration": "Region",
+    "places.children": "Places within",
+    "places.relatedResults": "Places related to {name}",
+    "places.scenicChildren": "East Lake Scenic Area · Sections",
+    "places.waterChildren": "East Lake · Sub-lakes",
+    "places.monitoringCoords": "Official monitoring point (datum unspecified)",
+    "places.findChildren": "Find related places",
+    "places.spatialChildren": "Related places verified on the map",
+    "places.noChildren": "No related places could be located.",
+    "places.childSource": "Scenic area information",
+    "places.childUnavailable": "Coordinates for this place are currently unavailable.",
+    "places.refining": "Refining search results…",
     "places.pointBounds": "Point bbox",
     "places.bounds": "Area bbox",
     "places.addAlias": "Add alias",
@@ -3392,8 +3753,11 @@ var PLACE_MESSAGES = {
     "places.configure": "Configure {name} in settings",
     "places.busy": "Searching…",
     "places.empty": "No matching places. Try adding the city name.",
+    "places.city": "City",
+    "places.noVerifiedCity": "The selected map service found no matching cities.",
+    "places.unresolved": "The selected map service found no place that matches the description.",
     "places.camera": "The map is loading. Try the location again shortly.",
-    "places.source": "Provider",
+    "places.source": "Map provider",
     "places.refine": "Search within this region",
     "places.policy": "Usage policy",
     "places.attribution": "© OpenStreetMap contributors",
@@ -3404,6 +3768,8 @@ var PLACE_MESSAGES = {
     "places.rate": "Too many searches or the quota is exhausted. Try again shortly.",
     "places.rejected": "{name} did not accept this query. Check the place name and key.",
     "places.failed": "Could not reach {name}. Test it in Settings → Connections or pick another provider.",
+    "places.wikidataTimeout": "Wikidata timed out. Check the service connection or proxy.",
+    "places.wikidataNetwork": "Could not reach Wikidata. Check the service connection or proxy.",
     "places.provider.tianditu": "Tianditu",
     "places.provider.amap": "Amap",
     "places.provider.photon": "Photon",
@@ -4588,14 +4954,14 @@ function meshImages(view, engine, readLayers, approved) {
           fingerprint: async () => JSON.stringify([spec.id, spec.revision, spec.resolution, Array.from(layer.tileset.modelMatrix || [])]),
           async readPixels(rect) {
             check2();
-            const { left, top, width: w, height: h61 } = rect;
-            if (![left, top, w, h61].every(Number.isSafeInteger) || left < 0 || top < 0 || w < 1 || h61 < 1 || w > 2048 || h61 > 2048 || left + w > width || top + h61 > height) throw Error("invalid_window");
+            const { left, top, width: w, height: h65 } = rect;
+            if (![left, top, w, h65].every(Number.isSafeInteger) || left < 0 || top < 0 || w < 1 || h65 < 1 || w > 2048 || h65 > 2048 || left + w > width || top + h65 > height) throw Error("invalid_window");
             renderer ??= createRenderer(C, layer);
             const render = await renderer;
             check2();
             const local = (x, y) => lonLat(x + left, y + top);
-            const image = await render.read(local(w / 2, h61 / 2), step, w, h61, check2);
-            return { image, width: w, height: h61, info, level, lonLat: local, bbox };
+            const image = await render.read(local(w / 2, h65 / 2), step, w, h65, check2);
+            return { image, width: w, height: h65, info, level, lonLat: local, bbox };
           }
         };
       }
@@ -4639,11 +5005,11 @@ async function createRenderer(C, layer) {
     const resource = layer.tileset.resource?.clone?.() ?? layer.url;
     const tiles = await C.Cesium3DTileset.fromUrl(resource, { maximumScreenSpaceError: 1, modelMatrix: layer.tileset.modelMatrix });
     scene.primitives.add(tiles);
-    return { close, async read([lon, lat], step, w, h61, check2) {
+    return { close, async read([lon, lat], step, w, h65, check2) {
       canvas.width = w;
-      canvas.height = h61;
+      canvas.height = h65;
       const camera = scene.camera;
-      camera.frustum = new C.OrthographicFrustum({ width: w * step, aspectRatio: w / h61, near: 1, far: 5e4 });
+      camera.frustum = new C.OrthographicFrustum({ width: w * step, aspectRatio: w / h65, near: 1, far: 5e4 });
       camera.setView({
         destination: C.Cartesian3.fromDegrees(lon, lat, 15e3),
         orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 }
@@ -4661,10 +5027,10 @@ async function createRenderer(C, layer) {
       }
       const copy = document.createElement("canvas");
       copy.width = w;
-      copy.height = h61;
+      copy.height = h65;
       const ctx = copy.getContext("2d");
       ctx.drawImage(canvas, 0, 0);
-      const rgba = ctx.getImageData(0, 0, w, h61).data;
+      const rgba = ctx.getImageData(0, 0, w, h65).data;
       let covered = false;
       for (let i = 3; i < rgba.length; i += 4) if (rgba[i] >= 250) {
         covered = true;
@@ -4673,7 +5039,7 @@ async function createRenderer(C, layer) {
       if (!covered) throw Error("no_coverage");
       ctx.globalCompositeOperation = "destination-over";
       ctx.fillStyle = "#808080";
-      ctx.fillRect(0, 0, w, h61);
+      ctx.fillRect(0, 0, w, h65);
       return copy.toDataURL("image/png");
     } };
   } catch (error) {
@@ -5067,10 +5433,10 @@ function paintFrameCredits(viewer, context, width, height) {
     const google = /google/i.test([img.alt, img.title, img.src].join(" "));
     const padding = google ? 10 : 4;
     const scale = Math.min((google ? 18 : 24) / img.naturalHeight, (width - 2 * padding) / img.naturalWidth);
-    const w = img.naturalWidth * scale, h61 = img.naturalHeight * scale;
-    y -= h61 + 2 * padding;
-    context.fillRect(0, y, w + 2 * padding, h61 + 2 * padding);
-    context.drawImage(img, padding, y + padding, w, h61);
+    const w = img.naturalWidth * scale, h65 = img.naturalHeight * scale;
+    y -= h65 + 2 * padding;
+    context.fillRect(0, y, w + 2 * padding, h65 + 2 * padding);
+    context.drawImage(img, padding, y + padding, w, h65);
     if (google) googleLogo = true;
   }
   context.restore();
@@ -10003,10 +10369,10 @@ function normalizeView(raw, ignored) {
 }
 function normalizeLayers(raw, ignored) {
   let imagery = null;
-  const overlays = [];
+  const overlays2 = [];
   const seenOverlayIds = /* @__PURE__ */ new Set();
   const pushOverlay = (item, target, index) => {
-    if (overlays.length >= MAX_INITIAL_RASTER_OVERLAYS) {
+    if (overlays2.length >= MAX_INITIAL_RASTER_OVERLAYS) {
       ignored.push({
         target,
         ...item && typeof item === "object" && typeof item.id === "string" && item.id.trim() ? { id: item.id.trim() } : {},
@@ -10029,7 +10395,7 @@ function normalizeLayers(raw, ignored) {
     }
     normalized.id = id;
     seenOverlayIds.add(id);
-    overlays.push(normalized);
+    overlays2.push(normalized);
   };
   if (Array.isArray(raw)) {
     raw.forEach((item, index) => {
@@ -10055,7 +10421,7 @@ function normalizeLayers(raw, ignored) {
       }
       pushOverlay(item, target, index);
     });
-    return { imagery, rasterOverlays: overlays };
+    return { imagery, rasterOverlays: overlays2 };
   }
   if (raw !== null && typeof raw === "object") {
     if (raw.imagery !== void 0 && raw.imagery !== null) {
@@ -10080,7 +10446,7 @@ function normalizeLayers(raw, ignored) {
         });
       }
     }
-    return { imagery, rasterOverlays: overlays };
+    return { imagery, rasterOverlays: overlays2 };
   }
   ignored.push({ target: "layers", reason: "invalid_entry", message: "layers must be an object or array." });
   return { imagery: null, rasterOverlays: [] };
@@ -10875,28 +11241,115 @@ var A11Y_CSS = `
 // src/client/ui/place-results-css.js
 var PLACE_RESULTS_CSS = `
 .mv-places ul{list-style:none;margin:0;padding:6px 0 0;border-top:.5px solid var(--mv-line);display:flex;flex-direction:column;gap:2px}
+.mv-places.is-nearby{padding:0;gap:0;overflow:hidden}
 .mv-places-row{gap:2px;width:100%;min-height:var(--mv-h-touch);text-align:left;padding:7px 8px;color:inherit;background:none;border:0;border-radius:var(--mv-r-md);font:inherit;cursor:pointer;overflow-wrap:anywhere;transition:background-color var(--mv-dur-1) var(--mv-ease);--mv-place-match:light-dark(#1d4ed8,#9fd7ff)}
 .mv-places-row strong{font-size:var(--mv-fs-xl);font-weight:500;color:var(--mv-text)}
 .mv-places-row mark{background:none;color:var(--mv-place-match);font-weight:700}
 .mv-places-row:hover,.mv-places-row:focus-visible{background:var(--mv-lift)}
 .mv-places-row[aria-current="location"]{background:var(--mv-lift);box-shadow:inset 2px 0 var(--mv-accent)}
 .mv-place-related{display:flex;flex-wrap:wrap;gap:4px;padding:3px 8px 6px}
+.mv-nearby-view{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
+.mv-nearby-head{flex:none;display:flex;flex-direction:column;gap:7px;padding:9px 10px 8px;border-bottom:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-glass-strong) 88%,transparent)}
+.mv-nearby-top{display:flex;align-items:center;gap:6px;min-width:0}
+.mv-nearby-title{flex:1;min-width:0;font-size:var(--mv-fs-xl);font-weight:600;color:var(--mv-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-nearby-top-actions{display:flex;align-items:center;gap:4px;flex:none}
+.mv-nearby-tool{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;padding:0 8px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-sm);background:color-mix(in srgb,var(--mv-glass-strong) 72%,transparent);color:var(--mv-text);font:inherit;font-size:var(--mv-fs-sm);font-weight:500;cursor:pointer;white-space:nowrap;transition:border-color var(--mv-dur-1) var(--mv-ease),background-color var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-tool.is-icon{width:26px;padding:0}
+.mv-nearby-tool:hover,.mv-nearby-tool[aria-expanded="true"]{border-color:color-mix(in srgb,var(--mv-accent) 55%,var(--mv-line));background:var(--mv-lift)}
+.mv-nearby-row{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.mv-nearby-seg{display:inline-flex;align-items:center;padding:2px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-sm);background:var(--mv-input);flex:none}
+.mv-nearby-seg button{height:22px;padding:0 7px;border:.5px solid transparent;border-radius:calc(var(--mv-r-sm) - 2px);background:transparent;color:var(--mv-dim);font:inherit;font-size:var(--mv-fs-sm);cursor:pointer;white-space:nowrap;transition:background-color var(--mv-dur-1) var(--mv-ease),color var(--mv-dur-1) var(--mv-ease),border-color var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-seg button[aria-pressed="true"]{background:var(--mv-glass-strong);color:var(--mv-text);border-color:var(--mv-line);font-weight:600}
+.mv-nearby-seg.is-primary button[aria-pressed="true"]{background:var(--mv-accent);color:var(--mv-on-accent);border-color:transparent;font-weight:600}
+.mv-nearby-seg button:disabled{opacity:.45;cursor:default}
+.mv-nearby-filter{flex:1;min-width:0;height:26px!important;border-radius:var(--mv-r-sm)!important;font-size:var(--mv-fs-md)!important;padding:0 8px!important}
+.mv-nearby-chips{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.mv-nearby-chip{display:inline-flex;align-items:center;gap:4px;height:23px;padding:0 7px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-pill);background:var(--mv-input);color:var(--mv-dim);font:inherit;font-size:var(--mv-fs-sm);cursor:pointer;opacity:.55;transition:opacity var(--mv-dur-1) var(--mv-ease),border-color var(--mv-dur-1) var(--mv-ease),background-color var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-chip[aria-pressed="true"]{opacity:1;color:var(--mv-text);border-color:color-mix(in srgb,var(--mv-swatch) 48%,var(--mv-line));background:color-mix(in srgb,var(--mv-swatch) 11%,var(--mv-glass-strong))}
+.mv-nearby-chip i{width:7px;height:7px;border-radius:50%;background:var(--mv-swatch);flex:none}
+.mv-nearby-chip b{font-weight:600;font-variant-numeric:tabular-nums}
+.mv-nearby-status{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:var(--mv-fs-sm);color:var(--mv-dim)}
+.mv-nearby-status-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.mv-nearby-warn{color:var(--mv-warn);font-weight:500}
+.mv-nearby-info{display:grid;gap:4px;padding:7px 9px;border-radius:var(--mv-r-md);border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 62%,transparent);font-size:var(--mv-fs-sm);color:var(--mv-dim);line-height:1.45}
+.mv-nearby-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:7px 9px 58px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+.mv-nearby-skeleton{display:flex;flex-direction:column;gap:6px;padding:2px 0}
+.mv-nearby-skel-card{display:flex;flex-direction:column;gap:6px;padding:9px 10px;border-radius:var(--mv-r-md);border:.5px solid color-mix(in srgb,var(--mv-line) 55%,transparent);background:color-mix(in srgb,var(--mv-lift) 45%,transparent)}
+.mv-nearby-skel-line{display:block;border-radius:var(--mv-r-xs);background:color-mix(in srgb,var(--mv-dim) 18%,transparent);animation:mv-skel-pulse 1.4s ease-in-out infinite}
+.mv-nearby-skel-line.is-title{height:12px;width:62%}
+.mv-nearby-skel-line.is-sub{height:9px;width:44%}
+@keyframes mv-skel-pulse{0%,100%{opacity:.45}50%{opacity:.9}}
+.mv-nearby-bucket{display:flex;flex-direction:column;gap:4px}
+.mv-nearby-bucket-head{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:4px 7px;border:0;border-radius:var(--mv-r-sm);background:color-mix(in srgb,var(--mv-lift) 60%,transparent);color:var(--mv-text);font:inherit;font-size:var(--mv-fs-md);font-weight:600;cursor:pointer;text-align:left}
+.mv-nearby-bucket-head span{color:var(--mv-dim);font-weight:500;font-variant-numeric:tabular-nums}
+.mv-nearby-list{list-style:none!important;margin:0!important;padding:0!important;border-top:0!important;display:flex;flex-direction:column;gap:4px}
+.mv-nearby-entry{display:flex;align-items:stretch;gap:2px;border-radius:var(--mv-r-md);border:.5px solid color-mix(in srgb,var(--mv-line) 68%,transparent);background:color-mix(in srgb,var(--mv-glass-strong) 56%,transparent);overflow:hidden;transition:border-color var(--mv-dur-1) var(--mv-ease),background-color var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-entry:hover{border-color:color-mix(in srgb,var(--mv-accent) 32%,var(--mv-line));background:var(--mv-lift)}
+.mv-nearby-entry.is-selected{border-color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 10%,var(--mv-glass-strong))}
+.mv-nearby-swatch{width:3px;flex:none;background:var(--mv-swatch);transition:width var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-entry.is-selected .mv-nearby-swatch{width:4px}
+.mv-nearby-card{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:6px 8px;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.mv-nearby-card-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.mv-nearby-card-top strong{flex:1;min-width:0;font-size:var(--mv-fs-lg);font-weight:600;color:var(--mv-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-nearby-dist{flex:none;font-size:var(--mv-fs-sm);color:var(--mv-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mv-nearby-card-sub{display:flex;align-items:center;gap:5px;min-width:0;font-size:var(--mv-fs-sm);color:var(--mv-dim)}
+.mv-nearby-card-sub span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-nearby-badge{flex:none;display:inline-flex;align-items:center;gap:3px;padding:1px 5px;border-radius:var(--mv-r-xs);font-size:var(--mv-fs-xs);font-weight:500;white-space:nowrap}
+.mv-nearby-badge.is-up{background:var(--mv-input);color:var(--mv-text)}
+.mv-nearby-badge.is-down{background:var(--mv-input);color:var(--mv-dim)}
+.mv-nearby-badge.is-river{background:color-mix(in srgb,var(--mv-accent) 12%,transparent);color:var(--mv-accent)}
+.mv-nearby-audit-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:2px}
+.mv-nearby-star{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;border:0;background:none;color:var(--mv-dim);font-size:var(--mv-fs-xl);cursor:pointer;transition:color var(--mv-dur-1) var(--mv-ease),background-color var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-star:hover{color:var(--mv-text);background:var(--mv-lift)}
+.mv-nearby-star[aria-pressed="true"]{color:var(--mv-warn)}
+.mv-nearby-tool.is-accent{background:var(--mv-accent);color:var(--mv-on-accent);border-color:transparent}
+.mv-nearby-tool.is-accent:hover{filter:brightness(1.06);background:var(--mv-accent)}
+.mv-nearby-tag{flex:none;padding:0 5px;border-radius:var(--mv-r-xs);background:color-mix(in srgb,var(--mv-swatch) 13%,transparent);color:var(--mv-text);font-size:var(--mv-fs-xs)}
+.mv-nearby-ext{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;color:var(--mv-dim);text-decoration:none}
+.mv-nearby-ext:hover{color:var(--mv-accent);background:var(--mv-lift)}
+.mv-nearby-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 12px;text-align:center;color:var(--mv-dim);font-size:var(--mv-fs-md)}
+.mv-nearby-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;border-top:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-glass-strong) 92%,transparent);font-size:var(--mv-fs-sm);color:var(--mv-dim)}
+.mv-place-child-chips .mv-place-chip{font-size:.9em}
 .mv-place-related .mv-places-query{display:flex;flex:1;min-width:0}
 .mv-place-related .mv-place-related{padding:0}
 .mv-places-row span{font-size:var(--mv-fs-md);color:var(--mv-dim)}
 .mv-places-row .mv-place-summary{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mv-place-details{display:grid;flex-basis:100%;gap:3px;color:var(--mv-dim);font-size:var(--mv-fs-md);overflow-wrap:anywhere}
 .mv-place-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.mv-place-ai{display:grid;gap:6px}
+.mv-place-ai>label:first-child{gap:8px;cursor:pointer}
+.mv-place-model-row{display:flex;align-items:center;gap:8px}
+.mv-place-model-row .mv-place-control{flex:1;min-width:0}
+.mv-place-model-row>.mv-place-link{white-space:nowrap}
 .mv-place-chip{display:inline-flex;align-items:center;gap:4px;min-height:var(--mv-h-md);padding:2px 7px;border:1px solid var(--mv-line);border-radius:var(--mv-r-pill);background:var(--mv-glass-strong);color:var(--mv-text);font:inherit;cursor:pointer}
 .mv-place-chip[aria-pressed="true"]{border-color:var(--mv-accent);background:var(--mv-lift)}
 .mv-place-chip:disabled{opacity:.45;cursor:default}
-.mv-place-enhanced{display:flex;align-items:center;gap:5px;width:max-content;color:var(--mv-dim);cursor:pointer}
-.mv-place-enhanced input{accent-color:var(--mv-accent)}
-@media(pointer:coarse){.mv-place-chip,.mv-place-enhanced{min-height:var(--mv-h-touch)}}
+.mv-place-overlay{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+.mv-place-anchor{position:absolute;top:0;left:0;z-index:3;will-change:transform;pointer-events:none}
+.mv-place-reticle{position:absolute;top:0;left:0;box-sizing:border-box;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--mv-swatch);border:2.5px solid #f8fafc;box-shadow:var(--mv-shadow)}
+.mv-place-reticle::before{content:'';position:absolute;inset:-6px;border-radius:50%;background:color-mix(in srgb,var(--mv-swatch) 26%,transparent);pointer-events:none}
+.mv-place-anchor.is-ref .mv-place-reticle{width:14px;height:14px;margin:-7px 0 0 -7px}
+.mv-place-pill{position:absolute;left:0;bottom:14px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--mv-r-md);border:1px solid color-mix(in srgb,#f8fafc 22%,transparent);background:color-mix(in srgb,#0f172a 88%,transparent);color:#f8fafc;font:600 var(--mv-fs-xl)/1.25 var(--mv-font-stack);white-space:nowrap;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--mv-shadow)}
+.mv-place-pill i{width:7px;height:7px;border-radius:50%;background:var(--mv-swatch);flex:none}
+.mv-place-scope-tag{position:absolute;top:0;left:0;z-index:2;transform:translate(-50%,-100%);padding:3px 9px;border-radius:var(--mv-r-pill);border:1px solid color-mix(in srgb,#f8fafc 20%,transparent);background:color-mix(in srgb,#0f172a 84%,transparent);color:#f8fafc;font:600 var(--mv-fs-xs)/1.3 var(--mv-font-stack);white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--mv-shadow)}
+.mv-place-pin{position:absolute;top:0;left:0;z-index:1;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;padding:0;border:2px solid #f8fafc;border-radius:50%;background:var(--mv-swatch);color:#f8fafc;cursor:pointer;pointer-events:auto;will-change:transform;box-shadow:var(--mv-shadow);transition:width var(--mv-dur-1) var(--mv-ease),height var(--mv-dur-1) var(--mv-ease),margin var(--mv-dur-1) var(--mv-ease)}
+.mv-place-pin.is-badge{width:26px;height:26px;margin:-13px 0 0 -13px}
+.mv-place-pin.is-badge svg{width:15px;height:15px;display:block}
+.mv-place-pin.is-dot{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-width:1.5px}
+.mv-place-overlay.is-far .mv-place-pin.is-badge{width:20px;height:20px;margin:-10px 0 0 -10px;border-width:1.5px}
+.mv-place-overlay.is-far .mv-place-pin.is-badge svg{width:12px;height:12px}
+.mv-place-overlay.is-far .mv-place-pin.is-dot{width:9px;height:9px;margin:-4.5px 0 0 -4.5px}
+.mv-place-pin.is-hovered,.mv-place-pin.is-selected{z-index:5}
+.mv-place-pin.is-hovered::before,.mv-place-pin.is-selected::before{content:'';position:absolute;inset:-6px;border-radius:50%;background:color-mix(in srgb,var(--mv-swatch) 30%,transparent);pointer-events:none}
+.mv-place-pin.is-badge.is-selected,.mv-place-pin.is-badge.is-hovered,.mv-place-overlay.is-far .mv-place-pin.is-badge.is-selected,.mv-place-overlay.is-far .mv-place-pin.is-badge.is-hovered{width:32px;height:32px;margin:-16px 0 0 -16px;border-width:2px}
+.mv-place-pin.is-badge.is-selected svg,.mv-place-pin.is-badge.is-hovered svg{width:17px;height:17px}
+.mv-place-pin.is-dot.is-selected,.mv-place-pin.is-dot.is-hovered,.mv-place-overlay.is-far .mv-place-pin.is-dot.is-selected,.mv-place-overlay.is-far .mv-place-pin.is-dot.is-hovered{width:16px;height:16px;margin:-8px 0 0 -8px}
+.mv-place-pin-label{position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);padding:4px 9px;border-radius:var(--mv-r-sm);border:1px solid color-mix(in srgb,#f8fafc 20%,transparent);background:color-mix(in srgb,#0f172a 88%,transparent);color:#f8fafc;font:600 var(--mv-fs-sm)/1.25 var(--mv-font-stack);white-space:nowrap;pointer-events:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--mv-shadow)}
+@media(pointer:coarse){.mv-place-chip{min-height:var(--mv-h-touch)}}
 `;
 
 // src/client/ui/css.js
-var CSS = `
+var CSS2 = `
 .mv-root{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--mv-bg);color:var(--mv-text);font:12px/1.5 var(--mv-font-stack);--mv-console-top:10px;--mv-console-right:10px;--mv-console-gap:4px;--mv-console-width:max-content;--mv-bg:var(--dsw-alias-bg-base,#fff);--mv-text:var(--dsw-alias-label-primary,#0f1115);--mv-dim:var(--dsw-alias-label-secondary,#5b6068);--mv-line:var(--dsw-alias-border-l2,#0000001a);--mv-accent:var(--dsw-alias-state-business-primary,#4176e6);--mv-profile-line:#1d4ed8;--mv-profile-design:#c2610a;--mv-lift:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#fff);--mv-input:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-danger:var(--dsw-alias-state-error-primary,#d33b3b);--mv-fg:var(--mv-text);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#0f172a);--mv-line-strong:var(--dsw-alias-border-l1,#7dd3fc);--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(24,34,50,.28);
 --mv-font-stack:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mv-fs-2xs:9.5px;--mv-fs-xs:10px;--mv-fs-sm:10.5px;--mv-fs-md:11px;--mv-fs-lg:11.5px;--mv-fs-xl:12px;--mv-fs-2xl:13px;--mv-r-xs:4px;--mv-r-sm:7px;--mv-r-md:9px;--mv-r-lg:12px;--mv-r-xl:14px;--mv-r-pill:999px;--mv-h-sm:24px;--mv-h-md:30px;--mv-h-lg:32px;--mv-h-touch:44px;--mv-dur-1:.12s;--mv-dur-2:.16s;--mv-dur-3:.18s;--mv-dur-4:.24s;--mv-ease-out:cubic-bezier(.16,1,.3,1);--mv-ease:cubic-bezier(.4,0,.2,1);--mv-ring:var(--mv-accent);
 --mv-shadow-lift:0 24px 64px rgba(15,23,42,.22);--mv-shadow-soft:0 6px 18px rgba(15,23,42,.14);--mv-on-accent:#fff;--mv-warn:light-dark(#8a5208,#f0be65);--mv-ok:light-dark(#167344,#76e0a4);--mv-error:light-dark(#b52b35,#ffadb4);--mv-warn-fill:color-mix(in srgb,var(--mv-warn) 14%,transparent);--mv-warn-line:color-mix(in srgb,var(--mv-warn) 38%,transparent);--mv-error-fill:color-mix(in srgb,var(--mv-error) 12%,transparent);--mv-error-line:color-mix(in srgb,var(--mv-error) 46%,transparent);--mv-paper:#fff;--mv-z-scene:3;--mv-z-rail:9;--mv-z-panel:12;--mv-z-float:13;--mv-z-tool:14;--mv-z-overlay:20;--mv-z-details:30;--mv-z-popover:40;--mv-z-menu:41;--mv-z-toast:60;--mv-z-modal:100;--mv-z-modal-top:110;--mv-toast-bottom:64px;--mv-toast-index:0}
@@ -12529,7 +12982,7 @@ function summarizeSelectionContext(context, rawJson = null) {
   const minH = Number.isFinite(heightBand?.min) ? Number(heightBand.min) : null;
   const maxH = Number.isFinite(heightBand?.max) ? Number(heightBand.max) : null;
   const ring = Array.isArray(context?.ring) ? context.ring : null;
-  const overlays = Array.isArray(context?.overlays) ? context.overlays : Array.isArray(context?.rows) ? context.rows : null;
+  const overlays2 = Array.isArray(context?.overlays) ? context.overlays : Array.isArray(context?.rows) ? context.rows : null;
   return {
     kind,
     approximate: context?.approximate === true,
@@ -12544,7 +12997,7 @@ function summarizeSelectionContext(context, rawJson = null) {
     boundary_height_min: minH,
     boundary_height_max: maxH,
     ring_points: ring ? Math.max(0, ring.length - 1) : 0,
-    overlays_count: overlays ? overlays.length : 0,
+    overlays_count: overlays2 ? overlays2.length : 0,
     thumbnail: typeof context?.frame?.image === "string" ? context.frame.image : null,
     raw_json: rawJson
   };
@@ -12558,7 +13011,7 @@ var selectionCapsuleUserTextRule = Object.freeze({
 });
 
 // src/client/ui/layout.js
-var import_react74 = __toESM(require("react"), 1);
+var import_react78 = __toESM(require("react"), 1);
 
 // src/client/ui/use-panel-viewport.js
 var import_react8 = __toESM(require("react"), 1);
@@ -13166,13 +13619,13 @@ function watchViewerConnections(deps) {
     }
     const terrain = catalog.terrain.find((s) => s.id === catalog.settings.terrain);
     if (terrain?.connectionId === id) void deps.applyTerrain(terrain.id, true);
-    const overlays = overlayLayersRef.current;
-    if (overlays) {
+    const overlays2 = overlayLayersRef.current;
+    if (overlays2) {
       for (const src of catalog.rasterOverlays || []) {
-        const index = overlays.getFrame(src.id);
+        const index = overlays2.getFrame(src.id);
         if (resolveFrameSource(src, index).connectionId !== id) continue;
-        if (overlays.getLayer(src.id)) void overlays.setFrame(src.id, index, true);
-        else void overlays.add(src, index);
+        if (overlays2.getLayer(src.id)) void overlays2.setFrame(src.id, index, true);
+        else void overlays2.add(src, index);
       }
     }
     for (const layer of layersRef.current) {
@@ -13599,7 +14052,7 @@ function MapSetupHint({ issue, chooseRegion, open, retry, t: t2 }) {
 }
 
 // src/client/scene/serialize-scene.js
-function serializeScene(Cesium, viewer, { layers: layers2, overlays, surface, analysis, terrainEffect, imageryTone, shaders, frames }) {
+function serializeScene(Cesium, viewer, { layers: layers2, overlays: overlays2, surface, analysis, terrainEffect, imageryTone, shaders, frames }) {
   const carto = viewer.camera.positionCartographic;
   const round4 = (value) => Math.round(value * 1e6) / 1e6;
   return {
@@ -13615,8 +14068,8 @@ function serializeScene(Cesium, viewer, { layers: layers2, overlays, surface, an
       (layer) => layer.source !== null && typeof layer.source === "object" && redactSourceUrl(layer.source.url) === layer.source.url && (typeof layer.source.path === "string" || typeof layer.source.url === "string")
     ).map((layer) => ({ name: layer.name, source: layer.source, visible: layer.visible !== false })),
     annotations: {
-      draw: overlays.drawCommands,
-      measure: overlays.measureCommands
+      draw: overlays2.drawCommands,
+      measure: overlays2.measureCommands
     },
     analysis,
     ...Object.keys(imageryTone ?? {}).length ? { imageryTone } : {},
@@ -13631,7 +14084,7 @@ function serializeScene(Cesium, viewer, { layers: layers2, overlays, surface, an
 }
 
 // src/client/viewer/ViewerSurface.js
-var import_react73 = __toESM(require("react"), 1);
+var import_react77 = __toESM(require("react"), 1);
 
 // src/client/analysis/earthwork-preview.js
 var EARTHWORK_COLORS = { cut: "#de7742", fill: "#309bd1", level: "#88b78f", missing: "#71747e" };
@@ -14149,7 +14602,7 @@ function integrateTerrain({ points, faces }, heights, design) {
     surface += Math.hypot(dx, dy, 2 * area) / 2;
     longest = Math.max(longest, Math.hypot(a.x - b.x, a.y - b.y), Math.hypot(b.x - c.x, b.y - c.y), Math.hypot(c.x - a.x, c.y - a.y));
     if (design === void 0) continue;
-    const [lo, mid, hi] = levels.map((h61) => h61 - design).sort((x, y) => x - y);
+    const [lo, mid, hi] = levels.map((h65) => h65 - design).sort((x, y) => x - y);
     const net = area * (lo + mid + hi) / 3;
     if (lo >= 0) cut += net;
     else if (hi <= 0) fill -= net;
@@ -16209,10 +16662,10 @@ function createRasterFrameController({
 }) {
   const catalogSources = () => {
     const config = getSources?.() ?? {};
-    const overlays = Array.isArray(config.rasterOverlays) ? config.rasterOverlays : [];
+    const overlays2 = Array.isArray(config.rasterOverlays) ? config.rasterOverlays : [];
     const activeImageryId = config.settings?.imagery ?? null;
     const activeImagery = activeImageryId && Array.isArray(config.imagery) ? config.imagery.find((item) => item.id === activeImageryId) ?? null : null;
-    return { overlays, activeImagery };
+    return { overlays: overlays2, activeImagery };
   };
   const updateFrameState = (id, index) => {
     const current = getFrameMap?.() ?? {};
@@ -16220,9 +16673,9 @@ function createRasterFrameController({
     setFrameMap?.({ ...current, [id]: index });
   };
   const findTarget = (token) => {
-    const { overlays, activeImagery } = catalogSources();
+    const { overlays: overlays2, activeImagery } = catalogSources();
     const candidates = [
-      ...overlays.map((source) => ({ kind: "raster_overlay", source })),
+      ...overlays2.map((source) => ({ kind: "raster_overlay", source })),
       ...activeImagery ? [{ kind: "imagery", source: activeImagery }] : []
     ];
     if (!token) {
@@ -16237,8 +16690,8 @@ function createRasterFrameController({
     return { target: byName ?? null, temporal: candidates };
   };
   async function selectFrame(id, nextIndex, { persist = true } = {}) {
-    const { overlays, activeImagery } = catalogSources();
-    const overlay = overlays.find((item) => item.id === id) ?? null;
+    const { overlays: overlays2, activeImagery } = catalogSources();
+    const overlay = overlays2.find((item) => item.id === id) ?? null;
     const target = overlay ? { kind: "raster_overlay", source: overlay } : activeImagery && activeImagery.id === id ? { kind: "imagery", source: activeImagery } : null;
     if (!target) return { ok: false, reason: "unknown_layer" };
     const frames = resolveSourceFrames(target.source);
@@ -16294,7 +16747,7 @@ function createRasterFrameController({
     };
   }
   function snapshotFrames() {
-    const { overlays, activeImagery } = catalogSources();
+    const { overlays: overlays2, activeImagery } = catalogSources();
     const current = getFrameMap?.() ?? {};
     const out = {};
     const record = (source) => {
@@ -16304,14 +16757,14 @@ function createRasterFrameController({
       const active = frames[index];
       out[source.id] = active?.time ? { frame: index, time: active.time } : { frame: index };
     };
-    for (const overlay of overlays) record(overlay);
+    for (const overlay of overlays2) record(overlay);
     if (activeImagery) record(activeImagery);
     return out;
   }
   async function restoreFrames(savedFrames) {
     if (!savedFrames || typeof savedFrames !== "object") return;
-    const { overlays, activeImagery } = catalogSources();
-    for (const overlay of overlays) {
+    const { overlays: overlays2, activeImagery } = catalogSources();
+    for (const overlay of overlays2) {
       if (!Object.hasOwn(savedFrames, overlay.id)) continue;
       const frames = resolveSourceFrames(overlay);
       if (frames.length < 2) continue;
@@ -16680,51 +17133,867 @@ function flyToPlace3D(viewer, Cesium, place, duration = 1.2) {
   return true;
 }
 
+// src/client/scene/map-probe.js
+async function switchNearbyImagery(catalog, center, switchImagery, withTimeout2) {
+  const candidates = ["tianditu-imagery-labels", "tianditu-imagery-plain"].map((id) => catalog?.imagery?.find((layer) => layer.id === id)).filter(Boolean);
+  if (!candidates.length) return "missing";
+  try {
+    const Cesium = await loadCesium();
+    const point = Cesium.Cartographic.fromDegrees(center[0], center[1]);
+    for (const source of candidates) {
+      try {
+        const provider = await withTimeout2(imageryProvider(Cesium, source));
+        const level = Math.min(15, provider.maximumLevel ?? 15);
+        const tile = provider.tilingScheme.positionToTileXY(point, level);
+        const image = tile && await withTimeout2(provider.requestImage(tile.x, tile.y, level));
+        if (!(image?.width > 0 && image?.height > 0)) continue;
+        image.close?.();
+        if ((await switchImagery(source.id))?.ok) return "ok";
+      } catch {
+      }
+    }
+    return "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+async function probeTiandituConnection(entry, kind) {
+  const Cesium = await loadCesium();
+  const terrain = kind === "terrain";
+  const id = terrain ? "tianditu-terrain" : "tianditu-imagery-labels";
+  const preset = DEFAULT_SOURCES[terrain ? "terrain" : "imagery"].find((row2) => row2.id === id);
+  const source = { ...preset, connectionId: entry.id };
+  const labels = tiandituLabelSource(source);
+  const level = 7;
+  const point = Cesium.Cartographic.fromDegrees(114.3, 30.6);
+  for (const row2 of labels ? [source, labels] : [source]) {
+    const provider = await (terrain ? terrainProvider : imageryProvider)(Cesium, row2);
+    const tile = provider.tilingScheme.positionToTileXY(point, level);
+    if (terrain) {
+      if (!await provider.requestTileGeometry(tile.x, tile.y, level)) throw new Error("provider");
+    } else {
+      const image = await provider.requestImage(tile.x, tile.y, level);
+      if (!(image?.width > 0 && image?.height > 0)) throw new Error("provider");
+      image.close?.();
+    }
+  }
+}
+
+// src/client/nearby-appearance.js
+var WATER_NAME_RE = /河|江|湖|溪|渠|水库|排污|水源/u;
+var NEARBY_PRESETS = {
+  general: {
+    id: "general",
+    label: (t2) => t2("places.nearbyPresetGeneral"),
+    order: ["industrial", "water", "waste", "outfall", "farm", "company", "built", "transport", "context"],
+    defaultVisible: /* @__PURE__ */ new Set(["industrial", "water", "waste", "outfall", "farm", "company", "built", "transport"]),
+    badgeGroups: /* @__PURE__ */ new Set(["industrial", "water", "waste", "outfall", "farm", "built", "transport"]),
+    buckets: [
+      { id: "facilities", label: (t2) => t2("places.nearbyBucketFacilities"), groups: ["industrial", "waste", "outfall", "farm"], defaultOpen: true },
+      { id: "water", label: (t2) => t2("places.nearbyBucketWater"), groups: ["water"], defaultOpen: true },
+      { id: "company", label: (t2) => t2("places.nearbyBucketCompany"), groups: ["company"], defaultOpen: true },
+      { id: "public", label: (t2) => t2("places.nearbyBucketPublic"), groups: ["built", "transport", "context"], defaultOpen: true }
+    ]
+  },
+  water: {
+    id: "water",
+    label: (t2) => t2("places.nearbyPresetWater"),
+    order: ["outfall", "waste", "industrial", "farm", "water", "company", "built", "transport", "context"],
+    defaultVisible: /* @__PURE__ */ new Set(["outfall", "waste", "industrial", "farm", "water", "company"]),
+    badgeGroups: /* @__PURE__ */ new Set(["outfall", "waste", "industrial", "farm", "water"]),
+    buckets: [
+      { id: "facilities", label: (t2) => t2("places.nearbyBucketFacilities"), groups: ["outfall", "waste", "industrial", "farm"], defaultOpen: true },
+      { id: "water", label: (t2) => t2("places.nearbyBucketWater"), groups: ["water"], defaultOpen: true },
+      { id: "company", label: (t2) => t2("places.nearbyBucketCompany"), groups: ["company"], defaultOpen: false },
+      { id: "context", label: (t2) => t2("places.nearbyBucketContext"), groups: ["built", "transport", "context"], defaultOpen: false }
+    ]
+  }
+};
+var nearbyGroups = {
+  outfall: { label: (t2) => t2("places.nearbyOutfall"), short: (t2) => t2("places.nearbyOutfallShort"), color: "#dc2626", size: 28 },
+  waste: { label: (t2) => t2("places.nearbyWaste"), short: (t2) => t2("places.nearbyWasteShort"), color: "#9333ea", size: 28 },
+  industrial: { label: (t2) => t2("places.nearbyIndustrial"), short: (t2) => t2("places.nearbyIndustrialShort"), color: "#2563eb", size: 26 },
+  farm: { label: (t2) => t2("places.nearbyFarm"), short: (t2) => t2("places.nearbyFarmShort"), color: "#059669", size: 26 },
+  water: { label: (t2) => t2("places.nearbyWater"), short: (t2) => t2("places.nearbyWaterShort"), color: "#0891b2", size: 26 },
+  company: { label: (t2) => t2("places.nearbyCompany"), short: (t2) => t2("places.nearbyCompanyShort"), color: "#d97706", size: 13 },
+  built: { label: (t2) => t2("places.nearbyBuilt"), short: (t2) => t2("places.nearbyBuiltShort"), color: "#78716c", size: 24 },
+  transport: { label: (t2) => t2("places.nearbyTransport"), short: (t2) => t2("places.nearbyTransportShort"), color: "#db2777", size: 24 },
+  context: { label: (t2) => t2("places.nearbyContext"), short: (t2) => t2("places.nearbyContextShort"), color: "#64748b", size: 11 }
+};
+var COMPASS_LABELS = [
+  (t2) => t2("places.nearbyDirN"),
+  (t2) => t2("places.nearbyDirNE"),
+  (t2) => t2("places.nearbyDirE"),
+  (t2) => t2("places.nearbyDirSE"),
+  (t2) => t2("places.nearbyDirS"),
+  (t2) => t2("places.nearbyDirSW"),
+  (t2) => t2("places.nearbyDirW"),
+  (t2) => t2("places.nearbyDirNW")
+];
+function nearbyPresetConfig(presetId) {
+  return NEARBY_PRESETS[presetId] ?? NEARBY_PRESETS.general;
+}
+function defaultNearbyPreset(row2) {
+  if (row2?.reference_point === "mapped_crossing" || WATER_NAME_RE.test(row2?.name ?? "")) return "water";
+  return "general";
+}
+function nearbyAppearance(group, presetId = "water") {
+  const base = nearbyGroups[group] ?? nearbyGroups.context;
+  const preset = nearbyPresetConfig(presetId);
+  const isBadge = preset.badgeGroups.has(group);
+  const tier = isBadge ? group === "water" ? "water" : "high" : "low";
+  return { ...base, tier, size: isBadge ? base.size : Math.min(base.size, 13) };
+}
+function nearbyCompass(t2, bearing) {
+  if (!Number.isFinite(bearing)) return "";
+  const index = Math.round((bearing % 360 + 360) % 360 / 45) % 8;
+  return COMPASS_LABELS[index](t2);
+}
+function nearbyDistanceText(meters) {
+  if (!Number.isFinite(meters)) return "";
+  return meters >= 1e3 ? `${(meters / 1e3).toFixed(1)} km` : `${meters} m`;
+}
+function shortNearbyAddress(detail, regionLabel) {
+  if (!detail) return "";
+  let text2 = detail.trim();
+  if (regionLabel) {
+    const prefix = regionLabel.trim();
+    if (text2.startsWith(prefix)) text2 = text2.slice(prefix.length).replace(/^\s*·\s*/u, "");
+  }
+  const parts = text2.split(/\s*·\s*/u).filter(Boolean);
+  return parts.length > 2 ? parts.slice(-2).join(" · ") : text2;
+}
+
+// src/client/scene/place-marker-svg.js
+var svgUri = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+var escapeXml = (text2) => String(text2 ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+var GROUP_GLYPHS = {
+  industrial: '<path d="M16 37V25l8 5v-5l8 5V19h6v18z"/>',
+  waste: '<path d="M28 16c-5 6.5-8 10.2-8 14a8 8 0 0 0 16 0c0-3.8-3-7.5-8-14z"/><path d="M24.5 31.5a3.5 3.5 0 0 0 3.5 3.5"/>',
+  outfall: '<path d="M16 23h13v10H16z"/><path d="M29 28h10"/><path d="M35 24l4 4-4 4"/>',
+  farm: '<path d="M16 28c4-6 11-7 17-2l5-3v10l-5-3c-6 5-13 4-17-2z"/><circle cx="22.5" cy="27.5" r="1.3" fill="#fff" stroke="none"/>',
+  water: '<path d="M15 24c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 5-2.5 7.5 0 3.5 1.8 3.5 1.8"/><path d="M15 32c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 5-2.5 7.5 0 3.5 1.8 3.5 1.8"/>',
+  transport: '<path d="M15 33h26"/><path d="M18 33a10 10 0 0 1 20 0"/><path d="M18 25h20"/>',
+  built: '<path d="M19 37V19h18v18"/><path d="M25 37v-5h6v5"/><path d="M24 24h2m4 0h2m-8 4h2m4 0h2"/>',
+  company: '<path d="M18 37V21h11v16m0-11h9v11"/><path d="M22 25h3m-3 4h3m7 0h3"/>',
+  context: '<circle cx="28" cy="28" r="7"/><circle cx="28" cy="28" r="2.2" fill="#fff" stroke="none"/>'
+};
+function nearbyBadgeUri(group, color2, size, isBadge) {
+  if (!isBadge) {
+    const dim = Math.max(20, size * 2);
+    const c = dim / 2;
+    const r = Math.max(6, c - 4);
+    return svgUri(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${dim}" height="${dim}" viewBox="0 0 ${dim} ${dim}"><circle cx="${c}" cy="${c + 1}" r="${r + 2}" fill="#0f172a" fill-opacity="0.32"/><circle cx="${c}" cy="${c}" r="${r}" fill="${color2}" stroke="#ffffff" stroke-width="3"/></svg>`
+    );
+  }
+  const glyph = GROUP_GLYPHS[group] ?? GROUP_GLYPHS.context;
+  return svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="29.5" r="22.5" fill="#0f172a" fill-opacity="0.34"/><circle cx="28" cy="28" r="21" fill="${color2}" stroke="#ffffff" stroke-width="3.6"/><path d="M14 21a16 16 0 0 1 28 0" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2.2" stroke-linecap="round"/><g fill="none" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></svg>`
+  );
+}
+function anchorReticleUri(isReference = false) {
+  const coreOpacity = isReference ? "0.88" : "1";
+  return svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="#e11d48" fill-opacity="0.18"/><circle cx="36" cy="36" r="20" fill="#0f172a" fill-opacity="0.28" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.92"/><path d="M36 9v7m0 40v7M9 36h7m40 0h7" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.88"/><circle cx="36" cy="36" r="9.5" fill="#e11d48" fill-opacity="${coreOpacity}" stroke="#ffffff" stroke-width="3"/></svg>`
+  );
+}
+function estimateTextWidth(text2) {
+  let width = 0;
+  for (const ch of String(text2 ?? "")) {
+    width += ch.codePointAt(0) > 11904 ? 12.6 : 7.3;
+  }
+  return Math.max(44, Math.min(280, Math.ceil(width)));
+}
+function glassLabelPillUri(text2, accentColor = "#38bdf8") {
+  const safe = String(text2 ?? "").trim().slice(0, 28);
+  const textW = estimateTextWidth(safe);
+  const w = textW + 34;
+  const h65 = 30;
+  const totalH = h65 + 8;
+  const cx = Math.round(w / 2);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 2}" height="${totalH * 2}" viewBox="0 0 ${w} ${totalH}"><rect x="1" y="2" width="${w - 2}" height="${h65 - 2}" rx="8" fill="#020617" fill-opacity="0.32"/><rect x="1" y="1" width="${w - 2}" height="${h65 - 2}" rx="8" fill="#0f172a" fill-opacity="0.88" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1"/><path d="M${cx - 5} ${h65 - 1}L${cx} ${h65 + 5}L${cx + 5} ${h65 - 1}Z" fill="#0f172a" fill-opacity="0.9"/><circle cx="12" cy="${Math.round(h65 / 2)}" r="3.6" fill="${accentColor}"/><text x="21" y="${Math.round(h65 / 2) + 4}" fill="#f8fafc" font-family="system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif" font-size="12" font-weight="600">${escapeXml(safe)}</text></svg>`;
+  return { uri: svgUri(svg), width: w, height: totalH };
+}
+function smoothPolylineCoords(pairs, subdivisions = 5) {
+  if (!Array.isArray(pairs) || pairs.length < 3) return pairs ?? [];
+  const out = [];
+  const last = pairs.length - 1;
+  for (let i = 0; i < last; i += 1) {
+    const p0 = pairs[Math.max(0, i - 1)];
+    const p1 = pairs[i];
+    const p2 = pairs[i + 1];
+    const p3 = pairs[Math.min(last, i + 2)];
+    for (let step = 0; step < subdivisions; step += 1) {
+      const t2 = step / subdivisions;
+      const t22 = t2 * t2;
+      const t3 = t22 * t2;
+      const lon = 0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t2 + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t22 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+      const lat = 0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t2 + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t22 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+      out.push([lon, lat]);
+    }
+  }
+  out.push(pairs[last]);
+  return out;
+}
+
+// src/client/scene/place-overlay.js
+var overlays = /* @__PURE__ */ new WeakMap();
+function svgEl(doc, tag, attrs = {}) {
+  const el = doc.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  return el;
+}
+function buildBadgeSvg(doc, group, isBadge) {
+  if (!isBadge) return null;
+  const svg = svgEl(doc, "svg", { viewBox: "0 0 56 56", "aria-hidden": "true" });
+  const g = svgEl(doc, "g", { fill: "none", stroke: "currentColor", "stroke-width": "3.4", "stroke-linecap": "round", "stroke-linejoin": "round" });
+  g.innerHTML = GROUP_GLYPHS[group] ?? GROUP_GLYPHS.context;
+  svg.append(g);
+  return svg;
+}
+function createOverlay(viewer, Cesium) {
+  const container = viewer?.container;
+  const doc = container?.ownerDocument;
+  if (!container || !doc || !Cesium?.SceneTransforms?.worldToWindowCoordinates) return null;
+  const root = doc.createElement("div");
+  root.className = "mv-place-overlay";
+  container.append(root);
+  let anchor = null;
+  let scopeTag = null;
+  let nearbyItems = [];
+  let selectedId = null;
+  let hoveredId = null;
+  let pickHandler = null;
+  const occluder = Cesium.EllipsoidalOccluder && viewer.scene?.globe?.ellipsoid ? new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid, viewer.camera.positionWC) : null;
+  function groundPosition(position) {
+    if (!position || !Cesium.Cartographic?.fromCartesian || !viewer.scene?.globe?.getHeight) return position;
+    try {
+      const carto = Cesium.Cartographic.fromCartesian(position);
+      const h65 = viewer.scene.globe.getHeight(carto);
+      if (Number.isFinite(h65)) return Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, h65);
+    } catch {
+    }
+    return position;
+  }
+  function project(position, width, height) {
+    if (!position) return null;
+    const world = groundPosition(position);
+    if (occluder) {
+      occluder.cameraPosition = viewer.camera.positionWC;
+      if (!occluder.isPointVisible(world)) return null;
+    }
+    const pt = Cesium.SceneTransforms.worldToWindowCoordinates(viewer.scene, world);
+    if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return null;
+    if (pt.x < -40 || pt.y < -40 || pt.x > width + 40 || pt.y > height + 40) return null;
+    return pt;
+  }
+  function update() {
+    if (viewer.isDestroyed?.()) return dispose();
+    const width = viewer.canvas?.clientWidth || container.clientWidth || 0;
+    const height = viewer.canvas?.clientHeight || container.clientHeight || 0;
+    if (!width || !height) return;
+    if (anchor) {
+      const pt = project(anchor.position, width, height);
+      if (pt) {
+        anchor.el.hidden = false;
+        anchor.el.style.transform = `translate3d(${Math.round(pt.x)}px, ${Math.round(pt.y)}px, 0)`;
+      } else {
+        anchor.el.hidden = true;
+      }
+    }
+    if (scopeTag) {
+      const pt = project(scopeTag.position, width, height);
+      if (pt) {
+        scopeTag.el.hidden = false;
+        scopeTag.el.style.transform = `translate3d(${Math.round(pt.x)}px, ${Math.round(pt.y)}px, 0)`;
+      } else {
+        scopeTag.el.hidden = true;
+      }
+    }
+    const camHeight = viewer.camera?.positionCartographic?.height ?? 5e3;
+    root.classList.toggle("is-far", camHeight > 4200);
+    const occupied = [];
+    const ordered = [...nearbyItems].sort((a, b) => Number(b.id === selectedId || b.id === hoveredId) - Number(a.id === selectedId || a.id === hoveredId));
+    for (const item of ordered) {
+      const pt = project(item.position, width, height);
+      if (!pt) {
+        item.el.hidden = true;
+        continue;
+      }
+      const x = Math.round(pt.x);
+      const y = Math.round(pt.y);
+      item.el.hidden = false;
+      item.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      const active = item.id === selectedId || item.id === hoveredId;
+      item.el.classList.toggle("is-selected", item.id === selectedId);
+      item.el.classList.toggle("is-hovered", item.id === hoveredId);
+      let showLabel = active;
+      if (!showLabel && item.showDefault && camHeight <= item.labelMaxHeight) {
+        const box = { left: x - 64, right: x + 64, top: y - 40, bottom: y - 10 };
+        const overlaps = occupied.some((o) => box.left < o.right && box.right > o.left && box.top < o.bottom && box.bottom > o.top);
+        if (!overlaps && occupied.length < 18) {
+          occupied.push(box);
+          showLabel = true;
+        }
+      }
+      if (item.labelEl) item.labelEl.hidden = !showLabel;
+    }
+  }
+  const removeListener = viewer.scene?.postRender?.addEventListener?.(update);
+  function setAnchor(data) {
+    anchor?.el.remove();
+    anchor = null;
+    if (!data) return;
+    const wrap = doc.createElement("div");
+    wrap.className = `mv-place-anchor${data.isReference ? " is-ref" : ""}`;
+    wrap.style.setProperty("--mv-swatch", data.accent);
+    const dot = doc.createElement("span");
+    dot.className = "mv-place-reticle";
+    const pill = doc.createElement("span");
+    pill.className = "mv-place-pill";
+    const swatch = doc.createElement("i");
+    const text2 = doc.createElement("span");
+    text2.textContent = data.text;
+    pill.append(swatch, text2);
+    wrap.append(pill, dot);
+    root.append(wrap);
+    anchor = { el: wrap, position: data.position };
+    update();
+  }
+  function setScopeTag(data) {
+    scopeTag?.el.remove();
+    scopeTag = null;
+    if (!data) return;
+    const pill = doc.createElement("span");
+    pill.className = "mv-place-scope-tag";
+    pill.textContent = data.text;
+    root.append(pill);
+    scopeTag = { el: pill, position: data.position };
+    update();
+  }
+  function setNearby(items, onPick) {
+    for (const item of nearbyItems) item.el.remove();
+    nearbyItems = [];
+    selectedId = null;
+    hoveredId = null;
+    pickHandler = onPick ?? null;
+    const frag = doc.createDocumentFragment();
+    for (const entry of items) {
+      const btn = doc.createElement("button");
+      btn.type = "button";
+      btn.className = `mv-place-pin ${entry.isBadge ? "is-badge" : "is-dot"}`;
+      btn.style.setProperty("--mv-swatch", entry.color);
+      btn.setAttribute("aria-label", entry.name);
+      const icon = buildBadgeSvg(doc, entry.group, entry.isBadge);
+      if (icon) btn.append(icon);
+      let labelEl = null;
+      if (entry.name) {
+        labelEl = doc.createElement("span");
+        labelEl.className = "mv-place-pin-label";
+        labelEl.textContent = entry.name;
+        labelEl.hidden = true;
+        btn.append(labelEl);
+      }
+      btn.addEventListener("pointerdown", (event) => event.stopPropagation());
+      btn.addEventListener("pointerenter", () => {
+        hoveredId = entry.id;
+        update();
+      });
+      btn.addEventListener("pointerleave", () => {
+        if (hoveredId === entry.id) {
+          hoveredId = null;
+          update();
+        }
+      });
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        selectedId = entry.id;
+        update();
+        pickHandler?.(entry.id);
+      });
+      frag.append(btn);
+      nearbyItems.push({ ...entry, el: btn, labelEl });
+    }
+    root.append(frag);
+    update();
+  }
+  function setSelected(id) {
+    selectedId = id ?? null;
+    update();
+  }
+  function dispose() {
+    if (typeof removeListener === "function") removeListener();
+    root.remove();
+    overlays.delete(viewer);
+  }
+  const api = { setAnchor, setScopeTag, setNearby, setSelected, update, dispose };
+  overlays.set(viewer, api);
+  return api;
+}
+function getPlaceOverlay(viewer, Cesium) {
+  if (!viewer || viewer.isDestroyed?.()) return null;
+  return overlays.get(viewer) ?? createOverlay(viewer, Cesium);
+}
+
 // src/client/scene/place-marker.js
 var markerId = "digital-earth-selected-place";
+var markerLabelId = "digital-earth-selected-place-label";
+var referenceLineId = "digital-earth-place-reference-line";
+var referenceLineCasingId = "digital-earth-place-reference-line-glow";
+var nearbyPrefix = "digital-earth-nearby:";
+var nearbyScopeId = "digital-earth-nearby-scope";
+var nearbyScopeTagId = "digital-earth-nearby-scope-tag";
+var nearbyByViewer = /* @__PURE__ */ new WeakMap();
+var nearbyPickListeners = /* @__PURE__ */ new WeakMap();
+function clearReferenceLine(viewer) {
+  const removedCasing = viewer?.entities?.removeById(referenceLineCasingId);
+  const removedCore = viewer?.entities?.removeById(referenceLineId);
+  if (removedCasing || removedCore) viewer.scene.requestRender();
+}
+function colorWithAlpha(Cesium, hex, alpha) {
+  const base = Cesium.Color?.fromCssColorString?.(hex);
+  return base?.withAlpha ? base.withAlpha(alpha) : base;
+}
+function circleDegrees([lon, lat], radiusMeters, steps = 72) {
+  const latRad = lat * Math.PI / 180;
+  const dLat = radiusMeters / 110574;
+  const dLon = dLat / Math.max(0.05, Math.cos(latRad));
+  const coords = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const theta = i / steps * Math.PI * 2;
+    coords.push(lon + Math.cos(theta) * dLon, lat + Math.sin(theta) * dLat);
+  }
+  return { coords, north: [lon, lat + dLat] };
+}
+function drawNearbyScope(viewer, Cesium, area, overlay) {
+  viewer.entities.removeById(nearbyScopeId);
+  viewer.entities.removeById(nearbyScopeTagId);
+  overlay?.setScopeTag(null);
+  if (!area || !Cesium.Cartesian3?.fromDegreesArray) return;
+  let flat = null;
+  let radiusTag = null;
+  if (Array.isArray(area.center) && Number.isFinite(area.radius) && area.radius > 0) {
+    const ring = circleDegrees(area.center, area.radius);
+    flat = ring.coords;
+    const km = area.radius >= 1e3 ? `${area.radius / 1e3} km` : `${area.radius} m`;
+    radiusTag = { pos: ring.north, text: `R = ${km}` };
+  } else if (Array.isArray(area.ring) && area.ring.length >= 3) {
+    const ring = area.ring.slice();
+    const [firstLon, firstLat] = ring[0];
+    const [lastLon, lastLat] = ring[ring.length - 1];
+    if (firstLon !== lastLon || firstLat !== lastLat) ring.push(ring[0]);
+    flat = ring.flat();
+  }
+  if (!flat?.length) return;
+  const positions = Cesium.Cartesian3.fromDegreesArray(flat);
+  const strokeColor = colorWithAlpha(Cesium, "#38bdf8", 0.78);
+  const strokeMaterial = typeof Cesium.PolylineDashMaterialProperty === "function" ? new Cesium.PolylineDashMaterialProperty({ color: strokeColor, dashLength: 14 }) : strokeColor;
+  const fill = colorWithAlpha(Cesium, "#38bdf8", 0.035);
+  viewer.entities.add({
+    id: nearbyScopeId,
+    polyline: { positions, width: 1.8, clampToGround: true, material: strokeMaterial },
+    ...Cesium.PolygonHierarchy && {
+      polygon: {
+        hierarchy: new Cesium.PolygonHierarchy(positions),
+        material: fill,
+        ...Cesium.ClassificationType && { classificationType: Cesium.ClassificationType.BOTH }
+      }
+    }
+  });
+  if (radiusTag && Cesium.Cartesian3?.fromDegrees) {
+    const tagPosition = Cesium.Cartesian3.fromDegrees(radiusTag.pos[0], radiusTag.pos[1]);
+    if (overlay) {
+      overlay.setScopeTag({ position: tagPosition, text: radiusTag.text });
+    } else {
+      const pill = glassLabelPillUri(radiusTag.text, "#38bdf8");
+      viewer.entities.add({
+        id: nearbyScopeTagId,
+        position: tagPosition,
+        billboard: {
+          image: pill.uri,
+          width: pill.width,
+          height: pill.height,
+          verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+          heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY
+        }
+      });
+    }
+  }
+}
+function notifyNearbyPick(viewer, rowId) {
+  for (const listener of nearbyPickListeners.get(viewer) ?? []) listener(rowId);
+}
+function highlightNearbyEntity(viewer, state, entityId) {
+  const previous = state?.selection && viewer.entities.getById(state.selection);
+  if (previous) {
+    if (previous.billboard) previous.billboard.scale = 1;
+    if (previous.label) {
+      previous.label.show = Boolean(state.defaultShow?.get(state.selection));
+      previous.label.distanceDisplayCondition = state.defaultRange?.get(state.selection);
+    }
+  }
+  const current = entityId && viewer.entities.getById(entityId);
+  if (current && state) {
+    if (current.billboard) current.billboard.scale = 1.45;
+    if (current.label) {
+      current.label.show = true;
+      current.label.distanceDisplayCondition = void 0;
+    }
+    state.selection = entityId;
+  }
+  const rowId = entityId?.startsWith(nearbyPrefix) ? entityId.slice(nearbyPrefix.length) : null;
+  state?.overlay?.setSelected(rowId);
+}
+function subscribeNearbyPick(viewer, listener) {
+  if (!viewer || typeof listener !== "function") return () => {
+  };
+  let set = nearbyPickListeners.get(viewer);
+  if (!set) {
+    set = /* @__PURE__ */ new Set();
+    nearbyPickListeners.set(viewer, set);
+  }
+  set.add(listener);
+  return () => {
+    set.delete(listener);
+  };
+}
+function pickNearbyMarker(viewer, position) {
+  if (!viewer?.scene?.pick || !position) return false;
+  const picked = viewer.scene.pick(position);
+  const entityId = picked?.id?.id;
+  if (typeof entityId !== "string" || !entityId.startsWith(nearbyPrefix)) return false;
+  const state = nearbyByViewer.get(viewer);
+  highlightNearbyEntity(viewer, state, entityId);
+  viewer.scene.requestRender?.();
+  notifyNearbyPick(viewer, entityId.slice(nearbyPrefix.length));
+  return true;
+}
+function showNearbyMarkers(viewer, Cesium, rows = [], options = {}) {
+  if (!viewer?.entities || !Cesium || viewer.isDestroyed?.()) return;
+  const overlay = getPlaceOverlay(viewer, Cesium);
+  const state = nearbyByViewer.get(viewer);
+  for (const id of state?.ids ?? []) viewer.entities.removeById(id);
+  drawNearbyScope(viewer, Cesium, options.area ?? null, overlay);
+  const preset = options.preset ?? "water";
+  const ids = /* @__PURE__ */ new Set();
+  const images = /* @__PURE__ */ new Map();
+  const defaultShow = /* @__PURE__ */ new Map();
+  const defaultRange = /* @__PURE__ */ new Map();
+  const points = [];
+  const overlayItems = [];
+  const highRange = Cesium.DistanceDisplayCondition && new Cesium.DistanceDisplayCondition(0, 2600);
+  const waterRange = Cesium.DistanceDisplayCondition && new Cesium.DistanceDisplayCondition(0, 1800);
+  const labelBg = colorWithAlpha(Cesium, "#0f172a", 0.88);
+  for (const row2 of rows) {
+    if (!row2.id || !Number.isFinite(row2.lon) || !Number.isFinite(row2.lat) || Math.abs(row2.lon) > 180 || Math.abs(row2.lat) > 90) continue;
+    const id = nearbyPrefix + row2.id;
+    if (ids.has(id)) continue;
+    const { color: color2, tier, size } = nearbyAppearance(row2.group, preset);
+    const isBadge = tier !== "low";
+    const position = Cesium.Cartesian3.fromDegrees(row2.lon, row2.lat);
+    points.push(position);
+    const name = row2.name || row2.category || row2.id;
+    const showDefault = Boolean(row2.name && (tier === "high" || tier === "water"));
+    const range = tier === "high" ? highRange : tier === "water" ? waterRange : void 0;
+    if (overlay) {
+      overlayItems.push({
+        id: row2.id,
+        group: row2.group,
+        color: color2,
+        isBadge,
+        name,
+        position,
+        showDefault,
+        labelMaxHeight: tier === "high" ? 2400 : 1700
+      });
+    } else {
+      const imageKey = `${row2.group}:${color2}:${size}:${isBadge}`;
+      if (!images.has(imageKey)) images.set(imageKey, nearbyBadgeUri(row2.group, color2, size, isBadge));
+      const verticalOrigin = Cesium.VerticalOrigin?.CENTER != null ? Cesium.VerticalOrigin.CENTER : Cesium.VerticalOrigin.BOTTOM;
+      const offsetY = isBadge ? -(Math.round(size / 2) + 6) : -12;
+      viewer.entities.add({
+        id,
+        name,
+        position,
+        billboard: {
+          image: images.get(imageKey),
+          width: size,
+          height: size,
+          verticalOrigin,
+          heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY
+        },
+        ...Cesium.Cartesian2 && {
+          label: {
+            verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            show: showDefault,
+            text: name,
+            font: '600 12px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif',
+            ...Cesium.Color?.WHITE && { fillColor: Cesium.Color.WHITE },
+            showBackground: true,
+            ...labelBg && { backgroundColor: labelBg },
+            backgroundPadding: new Cesium.Cartesian2(8, 5),
+            pixelOffset: new Cesium.Cartesian2(0, offsetY),
+            distanceDisplayCondition: range
+          }
+        }
+      });
+      ids.add(id);
+      defaultShow.set(id, showDefault);
+      defaultRange.set(id, range);
+    }
+  }
+  overlay?.setNearby(overlayItems, (rowId) => notifyNearbyPick(viewer, rowId));
+  nearbyByViewer.set(viewer, { ids, defaultShow, defaultRange, selection: null, overlay });
+  const shouldFit = options.fit !== false;
+  if (shouldFit && points.length && viewer.camera?.flyToBoundingSphere && Cesium.BoundingSphere && Cesium.HeadingPitchRange) {
+    const anchor = viewer.entities.getById(markerId)?.position?.getValue?.(viewer.clock?.currentTime);
+    if (anchor) points.push(anchor);
+    let bounds = Cesium.BoundingSphere.fromPoints(points);
+    if (viewer.canvas?.clientWidth > 640 && Cesium.Transforms?.eastNorthUpToFixedFrame && Cesium.Matrix4?.multiplyByPoint) {
+      const enu = Cesium.Transforms.eastNorthUpToFixedFrame(bounds.center);
+      const shiftEast = Math.max(120, bounds.radius * 0.28);
+      const shifted = Cesium.Matrix4.multiplyByPoint(enu, new Cesium.Cartesian3(shiftEast, 0, 0), new Cesium.Cartesian3());
+      bounds = new Cesium.BoundingSphere(shifted, bounds.radius);
+    }
+    viewer.camera.flyToBoundingSphere(bounds, {
+      duration: motionDuration(0.65),
+      offset: new Cesium.HeadingPitchRange(viewer.camera.heading || 0, -Math.PI * 0.43, Math.max(950, bounds.radius * 3.1))
+    });
+  }
+  viewer.scene.requestRender();
+}
+function focusNearbyMarker(viewer, Cesium, row2) {
+  if (!flyToPlace3D(viewer, Cesium, row2)) return false;
+  const state = nearbyByViewer.get(viewer);
+  highlightNearbyEntity(viewer, state, nearbyPrefix + row2.id);
+  viewer.scene.requestRender();
+  return true;
+}
+function clearPlaceMarker(viewer) {
+  clearReferenceLine(viewer);
+  getPlaceOverlay(viewer)?.setAnchor(null);
+  const removedMarker = viewer?.entities?.removeById(markerId);
+  const removedLabel = viewer?.entities?.removeById(markerLabelId);
+  if (removedMarker || removedLabel) viewer.scene.requestRender();
+}
+function drawReferenceLine(viewer, Cesium, place) {
+  clearReferenceLine(viewer);
+  if (!Array.isArray(place.reference_line) || place.reference_line.length < 2 || place.reference_line.length > 100 || !place.reference_line.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite) && Math.abs(pair[0]) <= 180 && Math.abs(pair[1]) <= 90)) return;
+  const smooth = smoothPolylineCoords(place.reference_line, 5);
+  const positions = Cesium.Cartesian3.fromDegreesArray(smooth.flat());
+  const haloColor = colorWithAlpha(Cesium, "#0ea5e9", 0.24);
+  const coreColor = colorWithAlpha(Cesium, "#38bdf8", 0.88);
+  const outlineColor = colorWithAlpha(Cesium, "#082f49", 0.62);
+  const coreMaterial = typeof Cesium.PolylineOutlineMaterialProperty === "function" ? new Cesium.PolylineOutlineMaterialProperty({ color: coreColor, outlineColor, outlineWidth: 0.9 }) : coreColor;
+  viewer.entities.add({
+    id: referenceLineCasingId,
+    name: place.name,
+    polyline: { positions, width: 6.5, clampToGround: true, material: haloColor }
+  });
+  viewer.entities.add({
+    id: referenceLineId,
+    name: place.name,
+    polyline: { positions, width: 2.2, clampToGround: true, material: coreMaterial }
+  });
+}
 function focusPlace(viewer, Cesium, place) {
   if (!flyToPlace3D(viewer, Cesium, place)) return false;
   const { lon, lat } = place;
   if (![lon, lat].every(Number.isFinite)) {
-    viewer.entities.removeById(markerId);
+    clearPlaceMarker(viewer);
     return true;
   }
+  drawReferenceLine(viewer, Cesium, place);
+  const overlay = getPlaceOverlay(viewer, Cesium);
   const text2 = place.place_name || place.name;
   const position = Cesium.Cartesian3.fromDegrees(lon, lat);
-  const marker = viewer.entities.getById(markerId);
-  if (marker) {
-    marker.position = position;
-    marker.name = text2;
-    marker.label.text = text2;
+  const isReference = place.reference_point === "mapped_crossing";
+  viewer.entities.removeById(markerId);
+  viewer.entities.removeById(markerLabelId);
+  if (overlay) {
+    viewer.entities.add({ id: markerId, name: text2, position });
+    overlay.setAnchor({ position, text: text2, isReference, accent: isReference ? "#38bdf8" : "#e11d48" });
   } else {
-    const size = 40;
-    const anchored = {
-      verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-      heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-      disableDepthTestDistance: Number.POSITIVE_INFINITY
-    };
+    const reticle = anchorReticleUri(isReference);
+    const pill = glassLabelPillUri(text2, isReference ? "#38bdf8" : "#e11d48");
+    const centerOrigin = Cesium.VerticalOrigin?.CENTER != null ? Cesium.VerticalOrigin.CENTER : Cesium.VerticalOrigin.BOTTOM;
     viewer.entities.add({
       id: markerId,
       name: text2,
       position,
       billboard: {
-        ...anchored,
-        image: new Cesium.PinBuilder().fromText("●", Cesium.Color.fromCssColorString("#c82d3e"), size)
-      },
-      label: {
-        ...anchored,
-        text: text2,
-        font: "600 13px system-ui, sans-serif",
-        fillColor: Cesium.Color.WHITE,
-        showBackground: true,
-        backgroundColor: Cesium.Color.fromCssColorString("#171d2b").withAlpha(0.94),
-        backgroundPadding: new Cesium.Cartesian2(9, 6),
-        pixelOffset: new Cesium.Cartesian2(0, -size - 4)
+        image: reticle,
+        width: 34,
+        height: 34,
+        verticalOrigin: centerOrigin,
+        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY
+      }
+    });
+    viewer.entities.add({
+      id: markerLabelId,
+      name: text2,
+      position,
+      billboard: {
+        image: pill.uri,
+        width: pill.width,
+        height: pill.height,
+        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        ...Cesium.Cartesian2 && { pixelOffset: new Cesium.Cartesian2(0, -22) }
       }
     });
   }
   viewer.scene.requestRender();
   return true;
+}
+
+// src/client/ui/place-results.js
+function placeKey(row2) {
+  return row2.poiId ? `${row2.source?.id ?? ""}:${row2.poiId}` : JSON.stringify([row2.name, row2.region, row2.adcode, row2.lon, row2.lat, row2.address, row2.detail]);
+}
+function placePage(response, request) {
+  const rows = Array.isArray(response.results) ? response.results : [];
+  const named = (list) => [...new Map(list.filter((row2) => row2?.name).map((row2) => [placeKey(row2), row2])).values()];
+  const total = Number.isSafeInteger(response.total) && response.total >= 0 ? response.total : null;
+  const maxResults = Number.isSafeInteger(response.maxResults) && response.maxResults > 0 ? response.maxResults : null;
+  const available = Math.min(total ?? 0, maxResults ?? Infinity);
+  const totalPages = response.pagination === "pages" && total > 0 && Number.isInteger(response.pageSize) && response.pageSize > 0 ? Math.ceil(available / response.pageSize) : null;
+  return {
+    rows: named(rows),
+    request,
+    total,
+    totalPages,
+    maxResults,
+    pageNumber: response.page ?? request.page ?? 1,
+    ...response.relatedPlaces?.length || response.relatedSuggestions?.length ? {
+      relatedPlaces: named(response.relatedPlaces ?? []),
+      relatedSuggestions: response.relatedSuggestions,
+      relatedParentKey: response.relatedParent && placeKey(response.relatedParent),
+      relatedTo: response.relatedTo
+    } : {},
+    ...response.sourceOnly && { sourceOnly: true },
+    fallback: response.fallback,
+    fallbackReason: response.fallbackReason,
+    targetType: response.targetType,
+    pending: response.pending,
+    clarification: response.clarification,
+    searchStage: response.searchStage,
+    ...response.unresolved && { unresolved: true },
+    ...response.ai && { ai: response.ai },
+    ...Array.isArray(response.candidates) && { candidates: named(response.candidates), pageSize: response.pageSize ?? 8 },
+    limited: response.pagination === "limited",
+    nextPage: response.nextPage > (request.page || 1) ? response.nextPage : null
+  };
+}
+function placePageRows(page, source, localPage) {
+  if (!page) return { rows: [], number: 1, pages: null };
+  const filtered = (page.candidates ?? page.rows).filter((row2) => !source || (row2.source?.id ?? page.request.provider) === source);
+  if (!page.candidates) return {
+    rows: filtered,
+    number: page.pageNumber,
+    pages: page.totalPages,
+    total: page.total,
+    prev: page.pageNumber > 1 ? page.pageNumber - 1 : null,
+    next: page.nextPage
+  };
+  const pages = Math.max(1, Math.ceil(filtered.length / page.pageSize));
+  const number = Math.max(1, Math.min(localPage, pages));
+  return {
+    rows: filtered.slice((number - 1) * page.pageSize, number * page.pageSize),
+    number,
+    pages,
+    total: filtered.length,
+    prev: number > 1 ? number - 1 : null,
+    next: number < pages ? number + 1 : null
+  };
+}
+function placeScope(mode, selection) {
+  if (mode === "text") return void 0;
+  if (mode === "around") {
+    return selection?.kind === "point" && [selection.lon, selection.lat].every(Number.isFinite) ? { mode, center: [selection.lon, selection.lat], radius: 1e3 } : null;
+  }
+  if (mode === "polygon") {
+    return selection?.ring?.length >= 3 && !["screen", "objects", "point"].includes(selection.kind) && selection.ring.every((point) => Array.isArray(point) && point.length >= 2 && point.slice(0, 2).every(Number.isFinite)) ? { mode, ring: selection.ring.map((point) => point.slice(0, 2)) } : null;
+  }
+  return { mode };
+}
+function canLocate(row2) {
+  const box = row2?.bbox;
+  return [row2?.lon, row2?.lat].every(Number.isFinite) || Boolean(box && [box.west, box.south, box.east, box.north].every(Number.isFinite));
+}
+function placeDetail(row2) {
+  return row2.regionLabel || row2.city || row2.district || row2.detail || row2.address || "";
+}
+function searchViewport(viewer) {
+  try {
+    const rectangle = viewer?.camera?.computeViewRectangle?.(viewer.scene?.globe?.ellipsoid);
+    return rectangle && [rectangle.west, rectangle.south, rectangle.east, rectangle.north].map((angle) => Math.round(angle * 1800 / Math.PI) / 10);
+  } catch {
+    return null;
+  }
+}
+
+// src/client/viewer/viewer-place-actions.js
+async function sampleNearbyElevations(viewer, Cesium, center, rows) {
+  const result = /* @__PURE__ */ new Map();
+  if (!viewer || !Cesium?.Cartographic?.fromDegrees || !Array.isArray(center) || !rows?.length) return result;
+  const targetRows = rows.slice(0, 60);
+  const cartos = [
+    Cesium.Cartographic.fromDegrees(center[0], center[1]),
+    ...targetRows.map((row2) => Cesium.Cartographic.fromDegrees(row2.lon, row2.lat))
+  ];
+  let heights = null;
+  const provider = viewer.terrainProvider;
+  if (provider && typeof Cesium.sampleTerrainMostDetailed === "function" && provider.availability) {
+    try {
+      const sampled = await Promise.race([
+        Cesium.sampleTerrainMostDetailed(provider, cartos.map((c) => c.clone())),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 2500))
+      ]);
+      if (Array.isArray(sampled) && Number.isFinite(sampled[0]?.height)) {
+        heights = sampled.map((c) => c?.height);
+      }
+    } catch {
+    }
+  }
+  if (!heights && typeof viewer.scene?.globe?.getHeight === "function") {
+    heights = cartos.map((c) => viewer.scene.globe.getHeight(c));
+  }
+  const base = heights?.[0];
+  if (!Number.isFinite(base)) return result;
+  for (let i = 0; i < targetRows.length; i += 1) {
+    const h65 = heights[i + 1];
+    if (Number.isFinite(h65)) result.set(targetRows[i].id, Math.round((h65 - base) * 10) / 10);
+  }
+  return result;
+}
+function placeMapActions({ viewerRef, cesiumRef, sourcesRef, changeImagery, dismissAddHint, withTimeout: withTimeout2, onDraft, getSession }) {
+  return {
+    getViewport: () => searchViewport(viewerRef.current),
+    onClearMarker: () => clearPlaceMarker(viewerRef.current),
+    onSelectionChange: (listener) => subscribeSelection(viewerRef.current, listener),
+    onNearbyMarkers: (rows, options) => showNearbyMarkers(viewerRef.current, cesiumRef.current, rows, options),
+    onLocateNearby: (row2) => focusNearbyMarker(viewerRef.current, cesiumRef.current, row2),
+    onSubscribeNearbyPick: (listener) => subscribeNearbyPick(viewerRef.current, listener),
+    onSampleElevations: (center, rows) => sampleNearbyElevations(viewerRef.current, cesiumRef.current, center, rows),
+    onAskNearby: (text2) => {
+      const frame = captureSelectionFrame(viewerRef.current);
+      onDraft?.({ session: getSession?.(), text: text2, image: frame?.image });
+    },
+    onTianditu: (center) => switchNearbyImagery(sourcesRef.current, center, changeImagery, withTimeout2),
+    onFly: (place) => {
+      const started = focusPlace(viewerRef.current, cesiumRef.current, place);
+      if (started) dismissAddHint();
+      return started;
+    }
+  };
 }
 
 // src/client/scene/global-tileset.js
@@ -20177,11 +21446,11 @@ function extractRadialBuildingRadii({
     let edgeDist = null;
     let sawValid = false;
     for (let s = 0; s < stepsM.length; s += 1) {
-      const h61 = list[base + s];
+      const h65 = list[base + s];
       const d = stepsM[s];
-      if (typeof h61 !== "number" || !Number.isFinite(h61)) continue;
+      if (typeof h65 !== "number" || !Number.isFinite(h65)) continue;
       sawValid = true;
-      if (h61 >= cutoff) {
+      if (h65 >= cutoff) {
         lastRoofDist = d;
       } else {
         edgeDist = s === 0 ? Math.max(3, d * 0.65) : (lastRoofDist + d) / 2;
@@ -20233,7 +21502,7 @@ async function samplePolygonRoofRange({
   try {
     const probes = targets.map(([x, y]) => new Cesium.Cartographic(Cesium.Math.toRadians(x), Cesium.Math.toRadians(y)));
     const res = await heightService.sampleMany(probes, { mode: "surface", detailed: false, signal });
-    const valid = (res?.values ?? []).map((v) => v?.height).filter((h61) => typeof h61 === "number" && Number.isFinite(h61));
+    const valid = (res?.values ?? []).map((v) => v?.height).filter((h65) => typeof h65 === "number" && Number.isFinite(h65));
     const roofHeightM = valid.length ? Math.max(fallbackRoofM ?? -Infinity, ...valid) : fallbackRoofM;
     return { roofHeightM, groundHeightM: fallbackGroundM };
   } catch {
@@ -20551,7 +21820,7 @@ function installCanvasInput({
       if (isSelectionActive2?.() || !intent.allowsClick()) return;
       const tool = getTool?.();
       if (!tool || tool === "identify") {
-        if (routeMapInput(viewer, "point", event.position) || pickVectorPreview(viewer, event.position)) return;
+        if (routeMapInput(viewer, "point", event.position) || pickNearbyMarker(viewer, event.position) || pickVectorPreview(viewer, event.position)) return;
       }
       onCanvasClick(event.position);
     },
@@ -20599,8 +21868,8 @@ function agentOverlayEntities(state) {
   }
   return entities;
 }
-function pickViewportPoints({ viewer, Cesium, size, points, overlays, pickResult }) {
-  const agentEntities = agentOverlayEntities(overlays);
+function pickViewportPoints({ viewer, Cesium, size, points, overlays: overlays2, pickResult }) {
+  const agentEntities = agentOverlayEntities(overlays2);
   const deferred = [];
   function resultAt(position, hit, u, v, agent = null) {
     const read = surfaceReadAt(viewer, position, hit ?? null);
@@ -23246,7 +24515,7 @@ function profileCsv(metrics) {
   return `${rows.join("\r\n")}\r
 `;
 }
-var escapeXml = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+var escapeXml2 = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 function profileSvg(metrics, labels = {}) {
   const width = 900;
   const height = 400;
@@ -23344,8 +24613,8 @@ function profileSvg(metrics, labels = {}) {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">`,
     '<rect width="100%" height="100%" fill="#ffffff"/>',
-    `<text x="${pad.left}" y="26" font-size="17" font-weight="600" fill="#111827">${escapeXml(title)}</text>`,
-    `<text x="${pad.left}" y="44" fill="#9ca3af" font-size="10">${escapeXml(labels.note ?? "")}</text>`,
+    `<text x="${pad.left}" y="26" font-size="17" font-weight="600" fill="#111827">${escapeXml2(title)}</text>`,
+    `<text x="${pad.left}" y="44" fill="#9ca3af" font-size="10">${escapeXml2(labels.note ?? "")}</text>`,
     ...ticks,
     ...areaPolygons,
     ...polygons,
@@ -23353,10 +24622,10 @@ function profileSvg(metrics, labels = {}) {
     ...extremaMarkers,
     designRows.length >= 2 ? `<line x1="${x(designRows[0].distance_m).toFixed(1)}" y1="${y(designRows[0].design_m).toFixed(1)}" x2="${x(designRows[designRows.length - 1].distance_m).toFixed(1)}" y2="${y(designRows[designRows.length - 1].design_m).toFixed(1)}" stroke="#c2610a" stroke-width="2.8" stroke-dasharray="8 5"/>` : "",
     `<line x1="${pad.left}" y1="${height - 34}" x2="${pad.left + 20}" y2="${height - 34}" stroke="#1d4ed8" stroke-width="3.2"/>`,
-    `<text x="${pad.left + 26}" y="${height - 30}" fill="#6b7280" font-size="11">${escapeXml(terrain)}</text>`,
-    showDesign ? `<line x1="${pad.left + 100}" y1="${height - 34}" x2="${pad.left + 120}" y2="${height - 34}" stroke="#c2610a" stroke-width="2.8" stroke-dasharray="8 5"/><text x="${pad.left + 126}" y="${height - 30}" fill="#6b7280" font-size="11">${escapeXml(design)}</text>` : "",
-    `<text x="${width - pad.right}" y="${height - 12}" text-anchor="end" fill="#6b7280" font-size="11">${escapeXml(labels.distance ?? "Distance (m)")}</text>`,
-    `<text x="${width - pad.right}" y="40" text-anchor="end" fill="#9ca3af" font-size="11">${escapeXml(summaryRight)}</text>`,
+    `<text x="${pad.left + 26}" y="${height - 30}" fill="#6b7280" font-size="11">${escapeXml2(terrain)}</text>`,
+    showDesign ? `<line x1="${pad.left + 100}" y1="${height - 34}" x2="${pad.left + 120}" y2="${height - 34}" stroke="#c2610a" stroke-width="2.8" stroke-dasharray="8 5"/><text x="${pad.left + 126}" y="${height - 30}" fill="#6b7280" font-size="11">${escapeXml2(design)}</text>` : "",
+    `<text x="${width - pad.right}" y="${height - 12}" text-anchor="end" fill="#6b7280" font-size="11">${escapeXml2(labels.distance ?? "Distance (m)")}</text>`,
+    `<text x="${width - pad.right}" y="40" text-anchor="end" fill="#9ca3af" font-size="11">${escapeXml2(summaryRight)}</text>`,
     "</svg>"
   ].join("");
 }
@@ -25544,7 +26813,7 @@ function revealPanel() {
 }
 
 // src/client/ui/viewer-dialogs.js
-var import_react28 = __toESM(require("react"), 1);
+var import_react29 = __toESM(require("react"), 1);
 
 // src/client/ui/ion-source.js
 var import_react26 = __toESM(require("react"), 1);
@@ -25623,9 +26892,9 @@ async function probeIonAsset(source, kind, signal, onAuthorized, deps = {}) {
 var PROVIDER_PRESETS = Object.freeze({
   tianditu: { params: { type: "query", tk: "{key}" }, kinds: ["geocode", "imagery", "terrain"], needsKey: true, help: "https://cloudcenter.tianditu.gov.cn/", url: "https://api.tianditu.gov.cn/v2/search" },
   amap: { params: { keywords: "{query}", offset: "{limit}", page: "1", extensions: "base", key: "{key}" }, kinds: ["geocode"], needsKey: true, help: "https://console.amap.com/dev/key/app", url: "https://restapi.amap.com/v3/place/text" },
-  wikidata: { kinds: ["geocode"], proxy: "system", url: "https://www.wikidata.org/w/api.php" },
   photon: { params: { q: "{query}", limit: "{limit}" }, kinds: ["geocode"], osm: true, proxy: "system", url: "https://photon.komoot.io/api/" },
   nominatim: { params: { q: "{query}", format: "jsonv2", limit: "{limit}", "accept-language": "{language}" }, kinds: ["geocode"], osm: true, proxy: "system", policy: "https://operations.osmfoundation.org/policies/nominatim/", url: "https://nominatim.openstreetmap.org/search" },
+  wikidata: { kinds: ["geocode"], proxy: "system", url: "https://www.wikidata.org/w/api.php" },
   ion: { kinds: ["imagery", "terrain", "tiles3d"], needsKey: true, url: "https://api.cesium.com/", help: "https://ion.cesium.com/tokens" },
   map: { kinds: ["imagery", "terrain"], optionalKey: true, url: "" },
   http: { kinds: ["geocode"], optionalKey: true, url: "" }
@@ -25643,29 +26912,6 @@ var HTTP_TEMPLATE = Object.freeze({
 
 // src/client/ui/place-providers.js
 var import_react25 = __toESM(require("react"), 1);
-
-// src/client/scene/map-probe.js
-async function probeTiandituConnection(entry, kind) {
-  const Cesium = await loadCesium();
-  const terrain = kind === "terrain";
-  const id = terrain ? "tianditu-terrain" : "tianditu-imagery-labels";
-  const preset = DEFAULT_SOURCES[terrain ? "terrain" : "imagery"].find((row2) => row2.id === id);
-  const source = { ...preset, connectionId: entry.id };
-  const labels = tiandituLabelSource(source);
-  const level = 7;
-  const point = Cesium.Cartographic.fromDegrees(114.3, 30.6);
-  for (const row2 of labels ? [source, labels] : [source]) {
-    const provider = await (terrain ? terrainProvider : imageryProvider)(Cesium, row2);
-    const tile = provider.tilingScheme.positionToTileXY(point, level);
-    if (terrain) {
-      if (!await provider.requestTileGeometry(tile.x, tile.y, level)) throw new Error("provider");
-    } else {
-      const image = await provider.requestImage(tile.x, tile.y, level);
-      if (!(image?.width > 0 && image?.height > 0)) throw new Error("provider");
-      image.close?.();
-    }
-  }
-}
 
 // src/client/scene/network.js
 var NETWORK_TIMEOUT_MS = 8e3;
@@ -25697,7 +26943,7 @@ function providerLabel(t2, entry) {
   return name || (PLACE_TYPES.includes(type) ? t2(`places.provider.${type}`) : type);
 }
 var isHttpUrl = (value) => /^https?:\/\/\S+$/i.test(String(value ?? "").trim());
-async function placeRequest(url, method, body, signal) {
+async function placeRequest(url, method, body, signal, onPreview) {
   if (!url) throw new Error("provider");
   const response = await fetch(url, {
     method,
@@ -25706,6 +26952,20 @@ async function placeRequest(url, method, body, signal) {
     headers: { "x-dsh-panel": "1", "content-type": "application/json" },
     body: body ? JSON.stringify(body) : void 0
   });
+  if (onPreview && response.headers.get("content-type")?.startsWith("application/x-ndjson")) {
+    let pending = "";
+    for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+      const lines = (pending + chunk).split("\n");
+      pending = lines.pop();
+      for (const line of lines) {
+        const data2 = JSON.parse(line);
+        if (data2.error) throw new Error(data2.error);
+        if (!data2.preview) return data2;
+        onPreview(data2.preview);
+      }
+    }
+    throw new Error("provider");
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "provider");
   return data;
@@ -25722,6 +26982,8 @@ function placeErrorMessage(t2, code, entry) {
     input: "places.rejected",
     disabled: "places.disabled",
     camera: "places.camera",
+    wikidataTimeout: "places.wikidataTimeout",
+    wikidataNetwork: "places.wikidataNetwork",
     provider: "places.failed"
   }[code] ?? "places.failed";
   return t2(key, { name });
@@ -26234,8 +27496,185 @@ function ResourceConnectionFields({
 }
 
 // src/client/ui/dialogs.js
+var import_react28 = __toESM(require("react"), 1);
+
+// src/client/ui/place-external-models.js
 var import_react27 = __toESM(require("react"), 1);
 var h17 = import_react27.default.createElement;
+var newModel = { name: "", baseUrl: "", model: "", apiKey: "" };
+function PlaceModelForm({ t: t2, model, busy, onSave, onCancel }) {
+  const [draft, setDraft] = import_react27.default.useState(model ?? newModel);
+  const change = (value, next) => setDraft((current) => ({ ...current, [value]: next }));
+  const field = (label, value, type, props) => h17(
+    "label",
+    { className: "mv-field" },
+    label,
+    h17("input", {
+      name: value,
+      type,
+      value: draft[value],
+      disabled: busy,
+      onChange: (event) => change(value, event.target.value),
+      ...props
+    })
+  );
+  return h17(
+    "form",
+    { className: "mv-provider-form", onSubmit: (event) => {
+      event.preventDefault();
+      if (!busy) void onSave(draft);
+    } },
+    field(t2("places.externalName"), "name", "text", { required: true, maxLength: 100 }),
+    field(t2("places.externalUrl"), "baseUrl", "url", { required: true, maxLength: 512, placeholder: "https://example.com/v1" }),
+    field(t2("places.externalId"), "model", "text", { required: true, maxLength: 200 }),
+    field(t2("places.externalKey"), "apiKey", "password", {
+      autoComplete: "new-password",
+      maxLength: 1024,
+      placeholder: draft.hasKey ? t2("places.externalStoredKey") : void 0
+    }),
+    draft.hasKey && h17("label", { className: "mv-place-actions" }, h17("input", {
+      type: "checkbox",
+      checked: Boolean(draft.clearKey),
+      disabled: busy,
+      onChange: (event) => change("clearKey", event.target.checked)
+    }), t2("places.externalClearKey")),
+    h17(
+      "div",
+      { className: "mv-provider-actions" },
+      h17("button", { type: "button", className: "mv-cta", disabled: busy, onClick: onCancel }, t2("btn.cancel")),
+      h17("button", { type: "submit", className: "mv-cta primary", disabled: busy }, t2("places.externalSave"))
+    )
+  );
+}
+function PlaceQuickModelAdd({ t: t2, disabled, onSave, children }) {
+  const [open, setOpen] = import_react27.default.useState(false);
+  const [error, setError] = import_react27.default.useState(false);
+  async function save(model) {
+    setError(false);
+    try {
+      await onSave(model);
+      setOpen(false);
+    } catch {
+      setError(true);
+    }
+  }
+  return h17(
+    import_react27.default.Fragment,
+    null,
+    h17(
+      "div",
+      { className: "mv-place-model-row" },
+      children,
+      !open && h17("button", { type: "button", className: "mv-place-link", disabled, onClick: () => setOpen(true) }, t2("places.externalAdd"))
+    ),
+    open && h17(
+      import_react27.default.Fragment,
+      null,
+      h17("p", { className: "mv-note" }, t2("places.externalInlineHelp")),
+      h17(PlaceModelForm, { t: t2, busy: disabled, onSave: save, onCancel: () => {
+        setError(false);
+        setOpen(false);
+      } }),
+      error && h17("p", { role: "status" }, t2("places.externalFailed"))
+    )
+  );
+}
+function probeLabel(t2, result) {
+  const time = { ms: result.elapsedMs };
+  return {
+    ok: () => t2("places.externalProbeOk", time),
+    slow: () => t2("places.externalProbeSlow", time),
+    timeout: () => t2("places.externalProbeTimeout"),
+    credentials: () => t2("places.externalProbeCredentials"),
+    missing: () => t2("places.externalProbeMissing"),
+    rate: () => t2("places.externalProbeRate"),
+    format: () => t2("places.externalProbeFormat")
+  }[result.status]?.() ?? t2("places.externalProbeFailed");
+}
+function PlaceExternalModels({ t: t2, url, askConfirm }) {
+  const [models, setModels] = import_react27.default.useState(null);
+  const [draft, setDraft] = import_react27.default.useState(null);
+  const [busy, setBusy] = import_react27.default.useState(false);
+  const [error, setError] = import_react27.default.useState(false);
+  const [probes, setProbes] = import_react27.default.useState({});
+  async function load() {
+    if (models !== null || busy || !url) return;
+    setBusy(true);
+    setError(false);
+    try {
+      setModels((await placeRequest(`${url}${url.includes("?") ? "&" : "?"}externalModels=1`, "GET")).models);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function submit(body) {
+    setBusy(true);
+    setError(false);
+    try {
+      setModels((await placeRequest(url, "POST", body)).models);
+      setDraft(null);
+      setProbes({});
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function probe(model) {
+    setBusy(true);
+    const result = await placeRequest(url, "POST", { mode: "probeExternalPlaceModel", id: model.id }).catch(() => ({ status: "failed" }));
+    setProbes((current) => ({ ...current, [model.id]: result }));
+    setBusy(false);
+  }
+  async function remove(model) {
+    if (await askConfirm?.({
+      title: t2("settings.confirmDeleteTitle"),
+      message: t2("places.externalRemoveConfirm", { name: model.name }),
+      confirmLabel: t2("btn.delete")
+    })) {
+      await submit({ mode: "removeExternalPlaceModel", id: model.id });
+    }
+  }
+  return h17(
+    "details",
+    { onToggle: (event) => {
+      if (event.currentTarget.open) void load();
+    } },
+    h17("summary", null, t2("places.externalModels")),
+    h17("p", null, t2("places.externalModelsHelp")),
+    models?.map((model) => h17(
+      "div",
+      { className: "mv-place-actions", key: model.id },
+      h17("strong", null, model.name),
+      h17("span", null, model.model),
+      h17("button", { type: "button", className: "mv-place-link", disabled: busy, onClick: () => void probe(model) }, t2("places.externalProbe")),
+      h17("button", { type: "button", className: "mv-place-link", disabled: busy, onClick: () => setDraft({ ...model, apiKey: "" }) }, t2("places.externalEdit")),
+      h17("button", { type: "button", className: "mv-place-link", disabled: busy, onClick: () => void remove(model) }, t2("btn.delete")),
+      probes[model.id] && h17("span", { role: "status", className: "mv-place-details" }, probeLabel(t2, probes[model.id]))
+    )),
+    !draft && h17("button", {
+      type: "button",
+      className: "mv-cta",
+      disabled: busy || models === null,
+      onClick: () => setDraft({ ...newModel })
+    }, t2("places.externalAdd")),
+    draft && h17(PlaceModelForm, {
+      key: draft.id ?? "new",
+      t: t2,
+      model: draft,
+      busy,
+      onCancel: () => setDraft(null),
+      onSave: (model) => submit({ mode: "saveExternalPlaceModel", model })
+    }),
+    error && h17("p", { role: "status" }, t2("places.externalFailed")),
+    error && models === null && h17("button", { type: "button", className: "mv-cta", onClick: () => void load() }, t2("places.externalRetry"))
+  );
+}
+
+// src/client/ui/dialogs.js
+var h18 = import_react28.default.createElement;
 var sourceFrameCount = (source) => Array.isArray(source?.frames) && source.frames.length > 0 ? source.frames.length : Array.isArray(source?.times) && source.times.length > 0 ? source.times.length : 0;
 var SOURCE_TYPE_KEY = {
   offline: "map.offline",
@@ -26255,62 +27694,62 @@ var emptySource = (kind) => ({
 });
 function SourceForm({ kind, source, onManageConnections, onPickLocal, onChange, onCancel, onApply, t: t2 }) {
   const set = (patch) => onChange({ ...source, ...patch });
-  const field = (label, input) => h17("label", { className: "mv-field" }, label, input);
+  const field = (label, input) => h18("label", { className: "mv-field" }, label, input);
   const pickTiles = async () => {
     if (typeof onPickLocal !== "function") return;
     const url = await onPickLocal();
     if (url) set({ type: "xyz", url, maximumLevel: source.maximumLevel ?? 18 });
   };
-  const text2 = (key, value, placeholder) => h17("input", {
+  const text2 = (key, value, placeholder) => h18("input", {
     key,
     value: value ?? "",
     placeholder: placeholder ?? "",
     onChange: (event) => set({ [key]: event.target.value })
   });
-  return h17(
+  return h18(
     "div",
     { className: "mv-form" },
-    h17(
+    h18(
       "div",
       { className: "grid" },
       field(t2("settings.field.name"), text2("name", source.name)),
       field(
         t2("settings.field.type"),
-        h17(
+        h18(
           "select",
           { value: source.type, onChange: (event) => set({ type: event.target.value, connectionId: event.target.value === "ion" ? "ion" : "", assetId: "" }) },
-          MAP_SOURCE_TYPES[kind].map((type) => h17("option", { key: type, value: type }, t2(SOURCE_TYPE_KEY[type])))
+          MAP_SOURCE_TYPES[kind].map((type) => h18("option", { key: type, value: type }, t2(SOURCE_TYPE_KEY[type])))
         )
       )
     ),
-    h17(ResourceConnectionFields, { kind, source, onChange, onManageConnections, t: t2 }),
+    h18(ResourceConnectionFields, { kind, source, onChange, onManageConnections, t: t2 }),
     source.type !== "ion" && field(t2("settings.field.url"), text2("url", source.url, kind === "imagery" ? "https://…/{z}/{x}/{y}.png" : "https://…")),
     field(t2("settings.field.credit"), text2("credit", source.credit)),
-    h17(
+    h18(
       "details",
       null,
-      h17("summary", null, t2("map.details")),
+      h18("summary", null, t2("map.details")),
       field(t2("map.creditUrl"), text2("creditUrl", source.creditUrl)),
       field(t2("map.approval"), text2("approvalNumber", source.approvalNumber)),
-      field(t2("map.crs"), h17(
+      field(t2("map.crs"), h18(
         "select",
         { value: source.coordinateReference || "", onChange: (e) => set({ coordinateReference: e.target.value }) },
-        ["", "WGS84", "CGCS2000", "GCJ02", "BD09"].map((crs) => h17("option", { key: crs, value: crs }, crs || "—"))
+        ["", "WGS84", "CGCS2000", "GCJ02", "BD09"].map((crs) => h18("option", { key: crs, value: crs }, crs || "—"))
       )),
-      ["GCJ02", "BD09"].includes(source.coordinateReference) && h17("p", { className: "mv-note" }, t2("map.offset"))
+      ["GCJ02", "BD09"].includes(source.coordinateReference) && h18("p", { className: "mv-note" }, t2("map.offset"))
     ),
     kind === "imagery" && source.type === "wms" ? field(t2("settings.field.layers"), text2("layers", source.layers)) : null,
-    kind === "imagery" && source.type === "xyz" && onPickLocal ? h17("button", { type: "button", className: "mv-cta mv-add-source", onClick: pickTiles }, t2("settings.field.localTiles")) : null,
-    kind === "terrain" || source.type === "xyz" ? h17(
+    kind === "imagery" && source.type === "xyz" && onPickLocal ? h18("button", { type: "button", className: "mv-cta mv-add-source", onClick: pickTiles }, t2("settings.field.localTiles")) : null,
+    kind === "terrain" || source.type === "xyz" ? h18(
       "details",
       { className: "mv-settings-advanced" },
-      h17("summary", null, t2("settings.advanced")),
-      kind === "imagery" && source.type === "xyz" ? h17(
+      h18("summary", null, t2("settings.advanced")),
+      kind === "imagery" && source.type === "xyz" ? h18(
         "div",
         { className: "grid" },
         field(
           t2("settings.field.maxLevel"),
-          h17("input", {
+          h18("input", {
             type: "number",
             min: 0,
             max: 25,
@@ -26320,19 +27759,19 @@ function SourceForm({ kind, source, onManageConnections, onPickLocal, onChange, 
         ),
         field(
           t2("settings.field.tilingScheme"),
-          h17(
+          h18(
             "select",
             {
               value: source.tilingScheme ?? "web-mercator",
               onChange: (event) => set({ tilingScheme: event.target.value })
             },
-            h17("option", { value: "web-mercator" }, t2("settings.tiling.webMercator")),
-            h17("option", { value: "geographic" }, t2("settings.tiling.geographic"))
+            h18("option", { value: "web-mercator" }, t2("settings.tiling.webMercator")),
+            h18("option", { value: "geographic" }, t2("settings.tiling.geographic"))
           )
         ),
         field(
           t2("settings.field.subdomains"),
-          h17("input", {
+          h18("input", {
             value: (source.subdomains ?? []).join(","),
             onChange: (event) => set({
               subdomains: event.target.value.split(",").map((item) => item.trim()).filter((item) => item !== "")
@@ -26340,53 +27779,53 @@ function SourceForm({ kind, source, onManageConnections, onPickLocal, onChange, 
           })
         )
       ) : null,
-      kind === "imagery" && source.type === "xyz" ? h17(
+      kind === "imagery" && source.type === "xyz" ? h18(
         "div",
         { className: "grid" },
-        h17(
+        h18(
           "div",
           { className: "mv-field check" },
-          h17("input", {
+          h18("input", {
             id: "mv-reverse-y",
             type: "checkbox",
             checked: source.reverseY === true,
             onChange: (event) => set({ reverseY: event.target.checked })
           }),
-          h17("label", { htmlFor: "mv-reverse-y" }, t2("settings.field.tms"))
+          h18("label", { htmlFor: "mv-reverse-y" }, t2("settings.field.tms"))
         )
       ) : null,
-      kind === "terrain" ? h17(
+      kind === "terrain" ? h18(
         "div",
         { className: "grid" },
-        h17(
+        h18(
           "div",
           { className: "mv-field check" },
-          h17("input", {
+          h18("input", {
             id: "mv-normals",
             type: "checkbox",
             checked: source.requestVertexNormals === true,
             onChange: (event) => set({ requestVertexNormals: event.target.checked })
           }),
-          h17("label", { htmlFor: "mv-normals" }, t2("settings.field.normals"))
+          h18("label", { htmlFor: "mv-normals" }, t2("settings.field.normals"))
         ),
-        h17(
+        h18(
           "div",
           { className: "mv-field check" },
-          h17("input", {
+          h18("input", {
             id: "mv-water",
             type: "checkbox",
             checked: source.requestWaterMask === true,
             onChange: (event) => set({ requestWaterMask: event.target.checked })
           }),
-          h17("label", { htmlFor: "mv-water" }, t2("settings.field.waterMask"))
+          h18("label", { htmlFor: "mv-water" }, t2("settings.field.waterMask"))
         )
       ) : null
     ) : null,
-    h17(
+    h18(
       "div",
       { style: { display: "flex", justifyContent: "flex-end", gap: "8px" } },
-      h17("button", { type: "button", className: "mv-cta", onClick: onCancel }, t2("btn.cancel")),
-      h17("button", { type: "button", className: "mv-cta", onClick: onApply }, t2("settings.keepEdit"))
+      h18("button", { type: "button", className: "mv-cta", onClick: onCancel }, t2("btn.cancel")),
+      h18("button", { type: "button", className: "mv-cta", onClick: onApply }, t2("settings.keepEdit"))
     )
   );
 }
@@ -26397,7 +27836,7 @@ var SETTINGS_TABS = [
   ["about", "settings.tab.about"]
 ];
 function SettingsTabs({ t: t2, tab, onChange, sections }) {
-  return h17(
+  return h18(
     "div",
     {
       className: "mv-tabs",
@@ -26415,7 +27854,7 @@ function SettingsTabs({ t: t2, tab, onChange, sections }) {
       }
     },
     SETTINGS_TABS.concat(sections.map((row2) => [row2.id, null, row2.label])).map(
-      ([value, key, label]) => h17(
+      ([value, key, label]) => h18(
         "button",
         {
           key: value,
@@ -26436,17 +27875,17 @@ function SettingsTabs({ t: t2, tab, onChange, sections }) {
 function SourcesDialog({ initialProvider, config, defaults, environmentDark, themeMode, onPickLocal, onSave, onClose, messages, meta, bridgeOn, bridgeReload, askConfirm, notify: notify2 }) {
   const t2 = messages;
   const dialogRef = useDialogA11y({ open: true, onEscape: onClose });
-  const [draft, setDraft] = import_react27.default.useState(() => clone(config));
+  const [draft, setDraft] = import_react28.default.useState(() => clone(config));
   const { tab, setTab, section, sections } = useSettingsTab(initialProvider === void 0 ? "resources" : "places");
-  const [kind, setKind] = import_react27.default.useState("imagery");
-  const [editing, setEditing] = import_react27.default.useState(null);
-  const field = (label, input) => h17("label", { className: "mv-field" }, label, input);
-  const [autoOpen, setAutoOpen] = import_react27.default.useState(readAutoOpen);
+  const [kind, setKind] = import_react28.default.useState("imagery");
+  const [editing, setEditing] = import_react28.default.useState(null);
+  const field = (label, input) => h18("label", { className: "mv-field" }, label, input);
+  const [autoOpen, setAutoOpen] = import_react28.default.useState(readAutoOpen);
   const kindLabel2 = (kind2) => kind2 === "imagery" ? t2("settings.tab.imagery") : t2("settings.tab.terrain");
   const activeId = (kind2) => draft.settings[kind2];
-  const opening = import_react27.default.useRef({ draft, autoOpen });
+  const opening = import_react28.default.useRef({ draft, autoOpen });
   const dirty = Boolean(editing || draft !== opening.current.draft || autoOpen !== opening.current.autoOpen);
-  const [saving, setSaving] = import_react27.default.useState(false);
+  const [saving, setSaving] = import_react28.default.useState(false);
   const setSources = (kind2, list) => setDraft((current) => ({ ...current, [kind2]: list }));
   const selectSource = (kind2, id) => setDraft((current) => ({
     ...current,
@@ -26509,18 +27948,18 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
     ["dark", "theme.dark"]
   ];
   const rowsFor = (kind2) => draft[kind2].map(
-    (source) => h17(
+    (source) => h18(
       "div",
       { key: source.id, className: "mv-src" },
-      h17(
+      h18(
         "div",
         { className: "meta" },
-        h17("b", null, source.name),
-        h17("span", null, source.type === "ion" ? `${source.connectionId} · #${source.assetId}` : source.url)
+        h18("b", null, source.name),
+        h18("span", null, source.type === "ion" ? `${source.connectionId} · #${source.assetId}` : source.url)
       ),
-      h17("span", { className: "badge" }, t2(SOURCE_TYPE_KEY[source.type] ?? source.type)),
-      kind2 === "imagery" && sourceFrameCount(source) >= 2 ? h17("span", { className: "badge" }, t2("rasterTime.frameCount", { n: sourceFrameCount(source) })) : null,
-      h17(
+      h18("span", { className: "badge" }, t2(SOURCE_TYPE_KEY[source.type] ?? source.type)),
+      kind2 === "imagery" && sourceFrameCount(source) >= 2 ? h18("span", { className: "badge" }, t2("rasterTime.frameCount", { n: sourceFrameCount(source) })) : null,
+      h18(
         "button",
         {
           type: "button",
@@ -26531,7 +27970,7 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         },
         "✎"
       ),
-      h17(
+      h18(
         "button",
         {
           type: "button",
@@ -26553,15 +27992,15 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
       )
     )
   );
-  const appearance = h17(
+  const appearance = h18(
     "div",
     { style: { display: "flex", flexDirection: "column", gap: "10px" } },
-    h17("p", { className: "mv-note" }, t2("theme.appearanceHint")),
-    h17(
+    h18("p", { className: "mv-note" }, t2("theme.appearanceHint")),
+    h18(
       "div",
       { className: "mv-seg", role: "radiogroup" },
       segments.map(
-        ([value, key]) => h17(
+        ([value, key]) => h18(
           "button",
           {
             key: value,
@@ -26575,17 +28014,17 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         )
       )
     ),
-    h17("p", { className: "mv-note" }, `${t2("theme.auto")} · ${environmentDark ? t2("theme.dark") : t2("theme.light")}`),
-    h17(
+    h18("p", { className: "mv-note" }, `${t2("theme.auto")} · ${environmentDark ? t2("theme.dark") : t2("theme.light")}`),
+    h18(
       "label",
       { className: "mv-toggle" },
-      h17(
+      h18(
         "span",
         { className: "text" },
-        h17("b", null, t2("settings.autoOpenPanel")),
-        h17("span", null, t2("settings.autoOpenPanelHint"))
+        h18("b", null, t2("settings.autoOpenPanel")),
+        h18("span", null, t2("settings.autoOpenPanelHint"))
       ),
-      h17("input", {
+      h18("input", {
         type: "checkbox",
         checked: autoOpen,
         onChange: (event) => {
@@ -26593,16 +28032,16 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         }
       })
     ),
-    h17(
+    h18(
       "label",
       { className: "mv-toggle" },
-      h17(
+      h18(
         "span",
         { className: "text" },
-        h17("b", null, t2("settings.screenshotHud")),
-        h17("span", null, t2("settings.screenshotHudHint"))
+        h18("b", null, t2("settings.screenshotHud")),
+        h18("span", null, t2("settings.screenshotHudHint"))
       ),
-      h17("input", {
+      h18("input", {
         type: "checkbox",
         checked: draft.settings.screenshotHud === true,
         onChange: (event) => setDraft((current) => ({
@@ -26611,16 +28050,16 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         }))
       })
     ),
-    h17(
+    h18(
       "label",
       { className: "mv-toggle" },
-      h17(
+      h18(
         "span",
         { className: "text" },
-        h17("b", null, t2("settings.agentSelect")),
-        h17("span", null, t2("settings.agentSelectHint"))
+        h18("b", null, t2("settings.agentSelect")),
+        h18("span", null, t2("settings.agentSelectHint"))
       ),
-      h17("input", {
+      h18("input", {
         type: "checkbox",
         checked: draft.settings.agentSelect === true,
         onChange: (event) => {
@@ -26631,7 +28070,7 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
     ),
     field(
       t2("settings.quality"),
-      h17(
+      h18(
         "select",
         {
           value: draft.settings.quality === "high" ? "high" : "balanced",
@@ -26640,21 +28079,21 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
             settings: { ...current.settings, quality: event.target.value }
           }))
         },
-        h17("option", { value: "balanced" }, t2("settings.qualityBalanced")),
-        h17("option", { value: "high" }, t2("settings.qualityHigh"))
+        h18("option", { value: "balanced" }, t2("settings.qualityBalanced")),
+        h18("option", { value: "high" }, t2("settings.qualityHigh"))
       )
     ),
-    h17("p", { className: "mv-note" }, t2("settings.qualityHint")),
-    h17(
+    h18("p", { className: "mv-note" }, t2("settings.qualityHint")),
+    h18(
       "label",
       { className: "mv-toggle" },
-      h17(
+      h18(
         "span",
         { className: "text" },
-        h17("b", null, t2("settings.terrainDepthTest")),
-        h17("span", null, t2("settings.terrainDepthTestHint"))
+        h18("b", null, t2("settings.terrainDepthTest")),
+        h18("span", null, t2("settings.terrainDepthTestHint"))
       ),
-      h17("input", {
+      h18("input", {
         type: "checkbox",
         // Missing/false = off: underground content stays visible, matching the
         // Cesium default and the documented behaviour before v1.5.
@@ -26665,16 +28104,16 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         }))
       })
     ),
-    h17(
+    h18(
       "label",
       { className: "mv-toggle" },
-      h17(
+      h18(
         "span",
         { className: "text" },
-        h17("b", null, t2("settings.showLayers")),
-        h17("span", null, t2("settings.showLayersHint"))
+        h18("b", null, t2("settings.showLayers")),
+        h18("span", null, t2("settings.showLayersHint"))
       ),
-      h17("input", {
+      h18("input", {
         type: "checkbox",
         checked: draft.settings.showLayers !== false,
         onChange: (event) => setDraft((current) => ({
@@ -26683,16 +28122,16 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         }))
       })
     ),
-    h17(
+    h18(
       "label",
       { className: "mv-toggle" },
-      h17(
+      h18(
         "span",
         { className: "text" },
-        h17("b", null, t2("settings.showHud")),
-        h17("span", null, t2("settings.showHudHint"))
+        h18("b", null, t2("settings.showHud")),
+        h18("span", null, t2("settings.showHudHint"))
       ),
-      h17("input", {
+      h18("input", {
         type: "checkbox",
         checked: draft.settings.showHud !== false,
         onChange: (event) => setDraft((current) => ({
@@ -26701,16 +28140,16 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         }))
       })
     ),
-    h17(
+    h18(
       "label",
       { className: "mv-toggle" },
-      h17(
+      h18(
         "span",
         { className: "text" },
-        h17("b", null, t2("settings.hudDetailed")),
-        h17("span", null, t2("settings.hudDetailedHint"))
+        h18("b", null, t2("settings.hudDetailed")),
+        h18("span", null, t2("settings.hudDetailedHint"))
       ),
-      h17("input", {
+      h18("input", {
         type: "checkbox",
         // Off by default: the instrument keeps five numbers unless asked.
         checked: draft.settings.hudDetailed === true,
@@ -26724,66 +28163,66 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
   const homepage = meta?.homepage ?? FALLBACK_ABOUT.homepage;
   const issuesUrl = meta?.issues ?? `${String(homepage).replace(/\/+$/, "")}/issues`;
   const teamUrl = meta?.team?.url ?? FALLBACK_ABOUT.teamUrl;
-  const about = h17(
+  const about = h18(
     "div",
     { className: "mv-about" },
-    h17("p", { className: "intro" }, t2("about.intro")),
-    h17(
+    h18("p", { className: "intro" }, t2("about.intro")),
+    h18(
       "div",
       { className: "row" },
-      h17("span", { className: "key" }, t2("about.version")),
-      h17("span", null, meta?.version ?? FALLBACK_ABOUT.version)
+      h18("span", { className: "key" }, t2("about.version")),
+      h18("span", null, meta?.version ?? FALLBACK_ABOUT.version)
     ),
-    h17(
+    h18(
       "div",
       { className: "row" },
-      h17("span", { className: "key" }, t2("about.homepage")),
-      h17("a", { href: homepage, target: "_blank", rel: "noopener noreferrer" }, homepage)
+      h18("span", { className: "key" }, t2("about.homepage")),
+      h18("a", { href: homepage, target: "_blank", rel: "noopener noreferrer" }, homepage)
     ),
-    h17(
+    h18(
       "div",
       { className: "row" },
-      h17("span", { className: "key" }, t2("about.issues")),
-      h17("a", { href: issuesUrl, target: "_blank", rel: "noopener noreferrer" }, "GitHub Issues")
+      h18("span", { className: "key" }, t2("about.issues")),
+      h18("a", { href: issuesUrl, target: "_blank", rel: "noopener noreferrer" }, "GitHub Issues")
     ),
-    h17(
+    h18(
       "div",
       { className: "row" },
-      h17("span", { className: "key" }, t2("about.team")),
-      h17(
+      h18("span", { className: "key" }, t2("about.team")),
+      h18(
         "div",
         { className: "team" },
-        h17("a", { href: teamUrl, target: "_blank", rel: "noopener noreferrer" }, meta?.team?.name ?? t2("about.teamName")),
-        h17("small", null, teamUrl)
+        h18("a", { href: teamUrl, target: "_blank", rel: "noopener noreferrer" }, meta?.team?.name ?? t2("about.teamName")),
+        h18("small", null, teamUrl)
       )
     ),
-    h17(
+    h18(
       "div",
       { className: "row" },
-      h17("span", { className: "key" }, t2("about.agent")),
-      h17("span", null, bridgeReload ? t2("about.agent.stale") : bridgeOn ? t2("about.agent.on") : t2("about.agent.off"))
+      h18("span", { className: "key" }, t2("about.agent")),
+      h18("span", null, bridgeReload ? t2("about.agent.stale") : bridgeOn ? t2("about.agent.on") : t2("about.agent.off"))
     ),
-    h17(
+    h18(
       "div",
       { className: "row" },
-      h17("span", { className: "key" }, t2("about.licenseLabel")),
-      h17("span", null, t2("about.license"))
+      h18("span", { className: "key" }, t2("about.licenseLabel")),
+      h18("span", null, t2("about.license"))
     )
   );
-  return h17(
+  return h18(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose() },
-    h17(
+    h18(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-settings", role: "dialog", "aria-modal": true, "aria-label": t2("settings.title") },
-      h17(
+      h18(
         "header",
         null,
-        h17("b", null, t2("settings.title")),
-        h17("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
+        h18("b", null, t2("settings.title")),
+        h18("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
       ),
-      h17(SettingsTabs, { t: t2, tab, sections, onChange: setTab }),
-      h17(
+      h18(SettingsTabs, { t: t2, tab, sections, onChange: setTab }),
+      h18(
         "div",
         {
           className: "body",
@@ -26792,14 +28231,14 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
           "aria-labelledby": `mv-settings-tab-${tab}`,
           tabIndex: 0
         },
-        section ? h17(section.component, { t: t2 }) : tab === "about" ? about : tab === "appearance" ? appearance : tab === "places" ? h17(PlaceProvidersPanel, { t: t2, url: meta?.placesUrl, askConfirm, initialProvider }) : h17(
-          import_react27.default.Fragment,
+        section ? h18(section.component, { t: t2 }) : tab === "about" ? about : tab === "appearance" ? appearance : tab === "places" ? h18(import_react28.default.Fragment, null, h18(PlaceExternalModels, { t: t2, url: meta?.placesUrl, askConfirm }), h18(PlaceProvidersPanel, { t: t2, url: meta?.placesUrl, askConfirm, initialProvider })) : h18(
+          import_react28.default.Fragment,
           null,
-          kind === "imagery" && !editing && h17(RegionField, { draft, setDraft, t: t2 }),
-          h17(
+          kind === "imagery" && !editing && h18(RegionField, { draft, setDraft, t: t2 }),
+          h18(
             "div",
             { className: "mv-seg", role: "group", "aria-label": t2("settings.tab.resources") },
-            ["imagery", "terrain"].map((value) => h17("button", {
+            ["imagery", "terrain"].map((value) => h18("button", {
               key: value,
               type: "button",
               className: kind === value ? "on" : "",
@@ -26808,18 +28247,18 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
               disabled: Boolean(editing && value !== editing.kind)
             }, kindLabel2(value)))
           ),
-          h17(
+          h18(
             "label",
             { className: "mv-field" },
             t2("settings.newSceneDefault"),
-            h17(
+            h18(
               "select",
               { value: activeId(kind) ?? "", onChange: (e) => selectSource(kind, e.target.value || null) },
-              h17("option", { value: "" }, t2("menu.none")),
-              draft[kind].map((source) => h17("option", { key: source.id, value: source.id }, source.name))
+              h18("option", { value: "" }, t2("menu.none")),
+              draft[kind].map((source) => h18("option", { key: source.id, value: source.id }, source.name))
             )
           ),
-          editing?.kind === kind ? h17(SourceForm, {
+          editing?.kind === kind ? h18(SourceForm, {
             kind,
             t: t2,
             source: editing.source,
@@ -26828,11 +28267,11 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
             onManageConnections: () => setTab("places"),
             onCancel: () => setEditing(null),
             onApply: finishEdit
-          }) : h17(
-            import_react27.default.Fragment,
+          }) : h18(
+            import_react28.default.Fragment,
             null,
             rowsFor(kind),
-            h17(
+            h18(
               "button",
               { type: "button", className: "mv-cta mv-add-source", onClick: () => addSource(kind) },
               "+ " + t2("btn.add")
@@ -26840,20 +28279,20 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
           )
         )
       ),
-      h17(
+      h18(
         "div",
         { className: "footer" },
-        h17(
+        h18(
           "div",
           { style: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 } },
           // The places tab saves on its own, so source restore/save do not apply there.
-          tab === "resources" && !editing ? h17("button", { type: "button", className: "mv-cta", onClick: restore }, t2("btn.restore")) : null
+          tab === "resources" && !editing ? h18("button", { type: "button", className: "mv-cta", onClick: restore }, t2("btn.restore")) : null
         ),
-        h17(
+        h18(
           "div",
           { className: "right" },
-          h17("button", { type: "button", className: "mv-cta", onClick: onClose }, t2(!dirty && (section || tab === "places" || tab === "about") ? "btn.close" : "btn.cancel")),
-          dirty || tab === "resources" || tab === "appearance" ? h17("button", { type: "button", className: "mv-cta primary", disabled: saving, onClick: save }, t2("btn.save")) : null
+          h18("button", { type: "button", className: "mv-cta", onClick: onClose }, t2(!dirty && (section || tab === "places" || tab === "about") ? "btn.close" : "btn.cancel")),
+          dirty || tab === "resources" || tab === "appearance" ? h18("button", { type: "button", className: "mv-cta primary", disabled: saving, onClick: save }, t2("btn.save")) : null
         )
       )
     )
@@ -26876,120 +28315,120 @@ function HealthDialog({ state, messages: t2, onClose, onCopy }) {
   ] : [];
   const runtime = report?.runtime ?? null;
   const reportPath = state?.reportPath ?? report?.reportPath ?? "";
-  const body = state?.loading ? h17(
+  const body = state?.loading ? h18(
     "div",
     { className: "mv-health-loading" },
-    h17("div", { className: "mv-spinner" }),
-    h17("p", { className: "mv-note" }, t2("health.loading"))
-  ) : state?.error ? h17("p", { className: "mv-note" }, t2("health.failed", { message: state.error })) : report ? h17(
+    h18("div", { className: "mv-spinner" }),
+    h18("p", { className: "mv-note" }, t2("health.loading"))
+  ) : state?.error ? h18("p", { className: "mv-note" }, t2("health.failed", { message: state.error })) : report ? h18(
     "div",
     { className: "mv-health-body" },
-    h17(
+    h18(
       "div",
       { className: "mv-health-rows" },
       rows.map(
-        ([key, value]) => h17(
+        ([key, value]) => h18(
           "div",
           { className: "row", key },
-          h17("span", { className: "key" }, t2(key)),
-          h17("span", { className: "value" }, value)
+          h18("span", { className: "key" }, t2(key)),
+          h18("span", { className: "value" }, value)
         )
       )
     ),
-    h17(
+    h18(
       "div",
       { className: "mv-health-section" },
-      h17("b", null, `${t2("health.issues")} · ${issues.length}`),
-      issues.length > 0 ? h17(
+      h18("b", null, `${t2("health.issues")} · ${issues.length}`),
+      issues.length > 0 ? h18(
         "ul",
         { className: "issues" },
         issues.map(
-          (issue, index) => h17(
+          (issue, index) => h18(
             "li",
             { key: `${issue.code}-${index}`, className: `lvl-${issue.level}` },
-            h17("span", { className: "badge" }, t2(`health.level.${issue.level}`)),
-            h17("code", null, issue.code),
-            h17("span", { className: "msg" }, issue.message)
+            h18("span", { className: "badge" }, t2(`health.level.${issue.level}`)),
+            h18("code", null, issue.code),
+            h18("span", { className: "msg" }, issue.message)
           )
         )
-      ) : h17("p", { className: "mv-note" }, t2("health.noIssues"))
+      ) : h18("p", { className: "mv-note" }, t2("health.noIssues"))
     ),
-    runtime ? h17(
+    runtime ? h18(
       "div",
       { className: "mv-health-section" },
-      h17("b", null, t2("health.runtime")),
-      h17(
+      h18("b", null, t2("health.runtime")),
+      h18(
         "div",
         { className: "mv-health-runtime" },
         `${t2("hud.tiles")} ${runtime.tiles ?? 0} · ${t2("hud.pending")} ${runtime.pending ?? 0} · ${t2("hud.triangles")} ${runtime.triangles ?? 0}`
       )
     ) : null,
-    h17(
+    h18(
       "div",
       { className: "mv-health-path" },
-      h17("span", { className: "key" }, t2("health.reportPath")),
-      h17("code", { title: reportPath }, reportPath || t2("health.unknown")),
-      reportPath ? h17("button", { type: "button", className: "mv-cta", onClick: onCopy }, t2("health.copy")) : null
+      h18("span", { className: "key" }, t2("health.reportPath")),
+      h18("code", { title: reportPath }, reportPath || t2("health.unknown")),
+      reportPath ? h18("button", { type: "button", className: "mv-cta", onClick: onCopy }, t2("health.copy")) : null
     )
   ) : null;
-  return h17(
+  return h18(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose() },
-    h17(
+    h18(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-health", role: "dialog", "aria-modal": true, "aria-label": t2("health.title") },
-      h17(
+      h18(
         "header",
         null,
-        h17("b", null, state?.layer ? `${t2("health.title")} · ${state.layer}` : t2("health.title")),
-        h17("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
+        h18("b", null, state?.layer ? `${t2("health.title")} · ${state.layer}` : t2("health.title")),
+        h18("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
       ),
-      h17("div", { className: "body" }, body)
+      h18("div", { className: "body" }, body)
     )
   );
 }
 function PathAccessDialog({ request, busy, t: t2, onAllow, onDeny }) {
-  const denyRef = import_react27.default.useRef(null);
+  const denyRef = import_react28.default.useRef(null);
   const dialogRef = useDialogA11y({ open: true, onEscape: onDeny });
-  import_react27.default.useEffect(() => {
+  import_react28.default.useEffect(() => {
     denyRef.current?.focus?.();
   }, []);
   const action2 = request.request === "load" ? t2("access.request.load") : request.request === "inspect" ? t2("access.request.inspect") : t2("access.request.generic");
-  const row2 = (key, value) => value ? h17("div", { key, className: "row" }, h17("span", { className: "key" }, t2(key)), h17("code", { title: value }, value)) : null;
-  return h17(
+  const row2 = (key, value) => value ? h18("div", { key, className: "row" }, h18("span", { className: "key" }, t2(key)), h18("code", { title: value }, value)) : null;
+  return h18(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && !busy && onDeny() },
-    h17(
+    h18(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-access", role: "dialog", "aria-modal": true, "aria-labelledby": "mv-access-title" },
-      h17(
+      h18(
         "header",
         null,
-        h17("b", { id: "mv-access-title" }, `${t2("access.title")} · ${action2}`),
-        h17("button", { type: "button", className: "mv-icon-btn", onClick: onDeny, disabled: busy, title: t2("btn.close") }, "✕")
+        h18("b", { id: "mv-access-title" }, `${t2("access.title")} · ${action2}`),
+        h18("button", { type: "button", className: "mv-icon-btn", onClick: onDeny, disabled: busy, title: t2("btn.close") }, "✕")
       ),
-      h17(
+      h18(
         "div",
         { className: "body" },
-        h17("p", { className: "mv-note" }, t2("access.body")),
-        h17(
+        h18("p", { className: "mv-note" }, t2("access.body")),
+        h18(
           "div",
           { className: "mv-access-path" },
           row2("access.path", request.path),
           row2("access.dir", request.directory),
           request.resolved ? row2("access.target", request.target) : null
         ),
-        request.kind === "missing" ? h17("p", { className: "mv-note" }, t2("access.missing")) : null,
-        request.resolved ? h17("p", { className: "mv-note" }, t2("access.resolved")) : null
+        request.kind === "missing" ? h18("p", { className: "mv-note" }, t2("access.missing")) : null,
+        request.resolved ? h18("p", { className: "mv-note" }, t2("access.resolved")) : null
       ),
-      h17(
+      h18(
         "div",
         { className: "footer" },
-        h17(
+        h18(
           "div",
           { className: "right" },
-          h17("button", { ref: denyRef, type: "button", className: "mv-cta", onClick: onDeny, disabled: busy }, t2("access.cancel")),
-          h17(
+          h18("button", { ref: denyRef, type: "button", className: "mv-cta", onClick: onDeny, disabled: busy }, t2("access.cancel")),
+          h18(
             "button",
             { type: "button", className: "mv-cta primary", onClick: onAllow, disabled: busy },
             busy ? t2("access.allowing") : t2("access.allow")
@@ -27003,26 +28442,26 @@ function ScanDialog({ scan, t: t2, onSelect, onClose }) {
   const dialogRef = useDialogA11y({ open: Boolean(scan), onEscape: onClose });
   if (!scan) return null;
   const items = Array.isArray(scan.items) ? scan.items : [];
-  return h17(
+  return h18(
     "div",
     { className: "mv-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose() },
-    h17(
+    h18(
       "div",
       { ref: dialogRef, className: "mv-dialog", role: "dialog", "aria-modal": true, "aria-label": t2("layers.title") },
-      h17(
+      h18(
         "header",
         null,
-        h17("b", null, t2("layers.title")),
-        h17("span", { className: "path", style: { fontWeight: 400, color: "var(--mv-dim)" } }, scan.dir),
-        h17("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
+        h18("b", null, t2("layers.title")),
+        h18("span", { className: "path", style: { fontWeight: 400, color: "var(--mv-dim)" } }, scan.dir),
+        h18("button", { type: "button", className: "mv-icon-btn", onClick: onClose, title: t2("btn.close") }, "✕")
       ),
-      h17(
+      h18(
         "div",
         { className: "body" },
-        h17("p", { className: "mv-note" }, t2("scan.foundCount", { n: items.length })),
-        scan.truncated ? h17("p", { className: "mv-note" }, t2("scan.truncatedHint", { limit: scan.limit ?? 200 })) : null,
+        h18("p", { className: "mv-note" }, t2("scan.foundCount", { n: items.length })),
+        scan.truncated ? h18("p", { className: "mv-note" }, t2("scan.truncatedHint", { limit: scan.limit ?? 200 })) : null,
         items.map(
-          (item) => h17(
+          (item) => h18(
             "button",
             {
               key: item.url,
@@ -27031,7 +28470,7 @@ function ScanDialog({ scan, t: t2, onSelect, onClose }) {
               style: { textAlign: "left", display: "flex", flexDirection: "column", gap: "2px" },
               onClick: () => onSelect(item)
             },
-            h17("span", null, item.name)
+            h18("span", null, item.name)
           )
         )
       )
@@ -27040,7 +28479,7 @@ function ScanDialog({ scan, t: t2, onSelect, onClose }) {
 }
 
 // src/client/ui/viewer-dialogs.js
-var h18 = import_react28.default.createElement;
+var h19 = import_react29.default.createElement;
 function ViewerDialogs({
   t: t2,
   scan,
@@ -27066,17 +28505,17 @@ function ViewerDialogs({
   onAllowAccess,
   onDenyAccess
 }) {
-  return h18(
-    import_react28.default.Fragment,
+  return h19(
+    import_react29.default.Fragment,
     null,
-    scan ? h18(ScanDialog, {
+    scan ? h19(ScanDialog, {
       key: "scan",
       scan,
       t: t2,
       onClose: onCloseScan,
       onSelect: onSelectScanItem
     }) : null,
-    health ? h18(HealthDialog, {
+    health ? h19(HealthDialog, {
       key: "health",
       state: health,
       messages: t2,
@@ -27092,7 +28531,7 @@ function ViewerDialogs({
         }
       }
     }) : null,
-    settingsOpen && sources && defaults ? h18(SourcesDialog, {
+    settingsOpen && sources && defaults ? h19(SourcesDialog, {
       key: "settings",
       initialProvider: settingsOpen?.provider,
       config: sources,
@@ -27109,7 +28548,7 @@ function ViewerDialogs({
       askConfirm,
       notify: notify2
     }) : null,
-    accessRequest ? h18(PathAccessDialog, {
+    accessRequest ? h19(PathAccessDialog, {
       key: "access",
       request: accessRequest,
       busy: accessBusy,
@@ -27121,16 +28560,16 @@ function ViewerDialogs({
 }
 
 // src/client/ui/url-bar.js
-var import_react29 = __toESM(require("react"), 1);
-var h19 = import_react29.default.createElement;
+var import_react30 = __toESM(require("react"), 1);
+var h20 = import_react30.default.createElement;
 var WINDOW_KEY = "urlbar";
 function UrlBar({ value, placeholder, submitLabel, closeLabel = "Close", onChange, onSubmit, onClose }) {
   const zIndex = useFloatingZIndex(WINDOW_KEY);
   const focus = () => focusFloatingWindow(WINDOW_KEY);
-  return h19(
+  return h20(
     "div",
     { className: "mv-urlbar mv-glass", style: { zIndex }, onPointerDownCapture: focus, onFocusCapture: focus },
-    h19("input", {
+    h20("input", {
       autoFocus: true,
       value,
       placeholder,
@@ -27140,8 +28579,8 @@ function UrlBar({ value, placeholder, submitLabel, closeLabel = "Close", onChang
         if (event.key === "Escape") onClose();
       }
     }),
-    h19("button", { type: "button", onClick: onSubmit }, submitLabel),
-    h19(
+    h20("button", { type: "button", onClick: onSubmit }, submitLabel),
+    h20(
       "button",
       {
         type: "button",
@@ -27156,7 +28595,7 @@ function UrlBar({ value, placeholder, submitLabel, closeLabel = "Close", onChang
 }
 
 // src/client/ui/compass.js
-var import_react30 = __toESM(require("react"), 1);
+var import_react31 = __toESM(require("react"), 1);
 
 // src/client/scene/heading.js
 function headingDegrees(heading) {
@@ -27166,7 +28605,7 @@ function headingDegrees(heading) {
 }
 
 // src/client/ui/compass.js
-var h20 = import_react30.default.createElement;
+var h21 = import_react31.default.createElement;
 var TICKS = Array.from({ length: 24 }, (_, index) => {
   const angle = index * 15 * Math.PI / 180;
   const major = index % 6 === 0;
@@ -27182,9 +28621,9 @@ var TICKS = Array.from({ length: 24 }, (_, index) => {
   };
 });
 function Compass({ getViewer, t: t2 }) {
-  const needleRef = import_react30.default.useRef(null);
-  const viewerRef = import_react30.default.useRef(null);
-  import_react30.default.useEffect(() => {
+  const needleRef = import_react31.default.useRef(null);
+  const viewerRef = import_react31.default.useRef(null);
+  import_react31.default.useEffect(() => {
     const viewer = getViewer?.();
     viewerRef.current = viewer;
     if (!viewer) return void 0;
@@ -27214,7 +28653,7 @@ function Compass({ getViewer, t: t2 }) {
       duration: motionDuration(0.5)
     });
   };
-  return h20(
+  return h21(
     "button",
     {
       type: "button",
@@ -27223,13 +28662,13 @@ function Compass({ getViewer, t: t2 }) {
       "aria-label": t2("compass.reset"),
       onClick: resetNorth
     },
-    h20(
+    h21(
       "svg",
       { viewBox: "0 0 56 56", width: 56, height: 56, "aria-hidden": true },
-      h20("circle", { cx: 28, cy: 28, r: 26, fill: "none", stroke: "currentColor", strokeWidth: 0.8, opacity: 0.4 }),
-      h20("circle", { cx: 28, cy: 28, r: 20.8, fill: "none", stroke: "currentColor", strokeWidth: 0.55, opacity: 0.28 }),
+      h21("circle", { cx: 28, cy: 28, r: 26, fill: "none", stroke: "currentColor", strokeWidth: 0.8, opacity: 0.4 }),
+      h21("circle", { cx: 28, cy: 28, r: 20.8, fill: "none", stroke: "currentColor", strokeWidth: 0.55, opacity: 0.28 }),
       ...TICKS.map(
-        (tick) => h20("line", {
+        (tick) => h21("line", {
           key: tick.key,
           x1: tick.x1,
           y1: tick.y1,
@@ -27240,27 +28679,27 @@ function Compass({ getViewer, t: t2 }) {
           opacity: tick.opacity
         })
       ),
-      h20("text", { x: 28, y: 10.6, textAnchor: "middle", fontSize: 7, fontWeight: 700, fill: "var(--mv-accent)" }, "N"),
-      h20("text", { x: 46.8, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "E"),
-      h20("text", { x: 28, y: 49.8, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "S"),
-      h20("text", { x: 9.2, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "W"),
-      h20(
+      h21("text", { x: 28, y: 10.6, textAnchor: "middle", fontSize: 7, fontWeight: 700, fill: "var(--mv-accent)" }, "N"),
+      h21("text", { x: 46.8, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "E"),
+      h21("text", { x: 28, y: 49.8, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "S"),
+      h21("text", { x: 9.2, y: 30.4, textAnchor: "middle", fontSize: 6, fontWeight: 600, fill: "currentColor", opacity: 0.66 }, "W"),
+      h21(
         "g",
         { ref: needleRef, className: "mv-compass-rose" },
-        h20("path", { d: "M28 13 32.2 28 28 26.2 23.8 28Z", fill: "#e5484d" }),
-        h20("path", { d: "M28 43 23.8 28 28 29.8 32.2 28Z", fill: "currentColor", opacity: 0.52 }),
-        h20("circle", { cx: 28, cy: 28, r: 2.1, fill: "var(--mv-glass-strong, #fff)", stroke: "currentColor", strokeWidth: 0.6, opacity: 0.95 })
+        h21("path", { d: "M28 13 32.2 28 28 26.2 23.8 28Z", fill: "#e5484d" }),
+        h21("path", { d: "M28 43 23.8 28 28 29.8 32.2 28Z", fill: "currentColor", opacity: 0.52 }),
+        h21("circle", { cx: 28, cy: 28, r: 2.1, fill: "var(--mv-glass-strong, #fff)", stroke: "currentColor", strokeWidth: 0.6, opacity: 0.95 })
       )
     )
   );
 }
 
 // src/client/ui/hud.js
-var import_react31 = __toESM(require("react"), 1);
-var h21 = import_react31.default.createElement;
+var import_react32 = __toESM(require("react"), 1);
+var h22 = import_react32.default.createElement;
 function StatusHud({ fps, stats, viewerRef, cesiumRef, labels, readoutRef, detailed = false }) {
-  const cursorRef = import_react31.default.useRef(null);
-  import_react31.default.useEffect(() => {
+  const cursorRef = import_react32.default.useRef(null);
+  import_react32.default.useEffect(() => {
     const viewer = viewerRef.current;
     const Cesium = cesiumRef.current;
     if (!viewer || !Cesium) return void 0;
@@ -27339,55 +28778,55 @@ function StatusHud({ fps, stats, viewerRef, cesiumRef, labels, readoutRef, detai
       if (readoutRef) readoutRef.current = null;
     };
   }, []);
-  return h21(
+  return h22(
     "div",
     { className: "mv-hud mv-glass" },
-    h21(
+    h22(
       "div",
       { className: "row mv-hud-primary" },
       // fps is null while the scene is idle (no render pass for 2 s); a dash is
       // honest, a 0 would suggest the scene renders nothing while idling.
-      h21("span", { className: "mv-hud-fps", title: t("hud.fpsTitle") }, "FPS ", h21("b", null, fps === null ? "—" : fps)),
-      h21("span", { className: "mv-hud-cursor" }, `${labels.pointer} `, h21("b", { ref: cursorRef }, t("hud.empty"))),
-      h21("span", { className: "mv-hud-camera" }, `${labels.camera} `, h21("b", null, stats.height)),
-      detailed ? h21("span", { className: "mv-hud-heading" }, `${labels.heading} `, h21("b", null, `${stats.heading} / ${stats.pitch}`)) : null
+      h22("span", { className: "mv-hud-fps", title: t("hud.fpsTitle") }, "FPS ", h22("b", null, fps === null ? "—" : fps)),
+      h22("span", { className: "mv-hud-cursor" }, `${labels.pointer} `, h22("b", { ref: cursorRef }, t("hud.empty"))),
+      h22("span", { className: "mv-hud-camera" }, `${labels.camera} `, h22("b", null, stats.height)),
+      detailed ? h22("span", { className: "mv-hud-heading" }, `${labels.heading} `, h22("b", null, `${stats.heading} / ${stats.pitch}`)) : null
     ),
     detailed ? (stats.layers ?? []).map(
-      (row2) => h21(
+      (row2) => h22(
         "div",
         { key: row2.id, className: "row mv-hud-layer" },
-        h21("b", null, row2.name),
-        h21("span", null, `${labels.tiles} `, h21("b", null, formatCount(row2.tiles))),
-        h21("span", null, `${labels.pending} `, h21("b", null, formatCount(row2.pending))),
-        h21("span", null, `${labels.triangles} `, h21("b", null, formatCount(row2.triangles))),
-        h21("span", null, `${labels.cache} `, h21("b", null, formatBytes(row2.memory)))
+        h22("b", null, row2.name),
+        h22("span", null, `${labels.tiles} `, h22("b", null, formatCount(row2.tiles))),
+        h22("span", null, `${labels.pending} `, h22("b", null, formatCount(row2.pending))),
+        h22("span", null, `${labels.triangles} `, h22("b", null, formatCount(row2.triangles))),
+        h22("span", null, `${labels.cache} `, h22("b", null, formatBytes(row2.memory)))
       )
     ) : null
   );
 }
 
 // src/client/ui/extension-slots.js
-var import_react32 = __toESM(require("react"), 1);
-var h22 = import_react32.default.createElement;
+var import_react33 = __toESM(require("react"), 1);
+var h23 = import_react33.default.createElement;
 function renderOverlayRows(rows, props) {
   if (!Array.isArray(rows) || rows.length === 0) return null;
-  return h22(
+  return h23(
     "div",
     { className: "mv-ext-overlay" },
-    ...rows.map((row2) => h22(row2.component, { key: row2.id, ...props }))
+    ...rows.map((row2) => h23(row2.component, { key: row2.id, ...props }))
   );
 }
 function renderToolsSections(rows, props) {
   if (!Array.isArray(rows) || rows.length === 0) return null;
-  return h22(
-    import_react32.default.Fragment,
+  return h23(
+    import_react33.default.Fragment,
     null,
     ...rows.map(
-      (row2) => h22(
+      (row2) => h23(
         "section",
         { key: row2.id, className: "mv-tool-group mv-ext-tool-group" },
-        h22("h3", { className: "mv-group-title" }, row2.title ?? ""),
-        h22("div", { className: "mv-tool-group-body" }, h22(row2.component, { ...props }))
+        h23("h3", { className: "mv-group-title" }, row2.title ?? ""),
+        h23("div", { className: "mv-tool-group-body" }, h23(row2.component, { ...props }))
       )
     )
   );
@@ -27400,12 +28839,12 @@ function ToolsExtensionHost({ surfaceId = null, sessionId = null, docked = false
 }
 
 // src/client/ui/topbar.js
-var import_react35 = __toESM(require("react"), 1);
+var import_react36 = __toESM(require("react"), 1);
 
 // src/client/ui/menu-item.js
-var import_react33 = __toESM(require("react"), 1);
+var import_react34 = __toESM(require("react"), 1);
 var MENU_SEP = { width: "auto", height: ".5px", margin: "4px 8px" };
-var h23 = import_react33.default.createElement;
+var h24 = import_react34.default.createElement;
 function MenuItem({
   onClick,
   children,
@@ -27426,7 +28865,7 @@ function MenuItem({
     icon ? "has-icon" : "",
     isCheck ? "is-check" : ""
   ].filter(Boolean).join(" ");
-  return h23(
+  return h24(
     "button",
     {
       type: "button",
@@ -27438,10 +28877,10 @@ function MenuItem({
       title: title ?? (typeof children === "string" ? children : void 0),
       disabled
     },
-    h23("span", { className: "mv-menu-check", "aria-hidden": true }, isCheck && checked ? "✓" : ""),
-    icon ? h23("span", { className: "mv-menu-icon", "aria-hidden": true }, icon) : null,
-    h23("span", { className: "mv-menu-label" }, children),
-    hint ? h23("span", { className: "mv-menu-hint" }, hint) : null
+    h24("span", { className: "mv-menu-check", "aria-hidden": true }, isCheck && checked ? "✓" : ""),
+    icon ? h24("span", { className: "mv-menu-icon", "aria-hidden": true }, icon) : null,
+    h24("span", { className: "mv-menu-label" }, children),
+    hint ? h24("span", { className: "mv-menu-hint" }, hint) : null
   );
 }
 var MENU_ITEM_SELECTOR = '[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]';
@@ -27572,7 +29011,7 @@ function recordRecentTilesetUrl(list, source, { restored = false, storage } = {}
 
 // src/client/ui/data-menu.js
 function dataMenuItems({
-  h: h61,
+  h: h65,
   MenuItem: MenuItem2,
   t: t2,
   recentDirs,
@@ -27589,26 +29028,26 @@ function dataMenuItems({
     if (typeof closeMenu === "function") closeMenu();
     action2();
   };
-  const icon = (name) => h61(GlyphIcon, { name });
+  const icon = (name) => h65(GlyphIcon, { name });
   const items = [];
   if (typeof onAddLayer === "function") {
-    items.push(h61(MenuItem2, { key: "add", icon: icon("add"), onClick: run(() => onAddLayer(null)) }, t2("menu.addLayer")));
+    items.push(h65(MenuItem2, { key: "add", icon: icon("add"), onClick: run(() => onAddLayer(null)) }, t2("menu.addLayer")));
   }
   if (typeof onImportVector === "function") {
     items.push(
-      h61(MenuItem2, { key: "import", icon: icon("import"), onClick: run(() => onImportVector()) }, t2("menu.import"))
+      h65(MenuItem2, { key: "import", icon: icon("import"), onClick: run(() => onImportVector()) }, t2("menu.import"))
     );
   }
-  items.push(h61(MenuItem2, { key: "local", icon: icon("folder"), onClick: run(onOpenLocal) }, t2("btn.openLocal")));
-  items.push(h61(MenuItem2, { key: "url", icon: icon("link"), onClick: run(onToggleUrlBar) }, t2("menu.loadAddress")));
+  items.push(h65(MenuItem2, { key: "local", icon: icon("folder"), onClick: run(onOpenLocal) }, t2("btn.openLocal")));
+  items.push(h65(MenuItem2, { key: "url", icon: icon("link"), onClick: run(onToggleUrlBar) }, t2("menu.loadAddress")));
   const recent = [];
   if (Array.isArray(recentUrls) && recentUrls.length > 0) {
     for (const entry of recentUrls) {
       recent.push(
-        h61(
+        h65(
           MenuItem2,
           { key: `url:${entry.url}`, title: entry.url, icon: icon("history"), onClick: run(() => onOpenRecentUrl(entry.url)) },
-          h61("span", { className: "ellipsis" }, recentUrlLabel(entry.url))
+          h65("span", { className: "ellipsis" }, recentUrlLabel(entry.url))
         )
       );
     }
@@ -27616,16 +29055,16 @@ function dataMenuItems({
   if (Array.isArray(recentDirs) && recentDirs.length > 0) {
     for (const entry of recentDirs) {
       recent.push(
-        h61(
+        h65(
           MenuItem2,
           { key: `dir:${entry.dir}`, title: entry.dir, icon: icon("history"), onClick: run(() => onOpenRecentDirectory(entry.dir)) },
-          h61("span", { className: "ellipsis" }, entry.name)
+          h65("span", { className: "ellipsis" }, entry.name)
         )
       );
     }
   }
   if (recent.length > 0) {
-    items.push(h61("span", { key: "recent-label", className: "mv-menu-section", role: "presentation" }, t2("menu.recent")));
+    items.push(h65("span", { key: "recent-label", className: "mv-menu-section", role: "presentation" }, t2("menu.recent")));
     items.push(...recent);
   }
   return items;
@@ -27633,7 +29072,7 @@ function dataMenuItems({
 
 // src/client/ui/toolbar-output.js
 function outputMenuItems({
-  h: h61,
+  h: h65,
   MenuItem: MenuItem2,
   t: t2,
   sessionId = null,
@@ -27650,11 +29089,11 @@ function outputMenuItems({
     if (typeof closeMenu === "function") closeMenu();
     action2();
   };
-  const icon = (name) => h61(GlyphIcon, { name });
+  const icon = (name) => h65(GlyphIcon, { name });
   const items = [
-    h61(MenuItem2, { key: "screenshot", icon: icon("output"), onClick: run(onScreenshot) }, t2("btn.screenshot")),
-    h61(MenuItem2, { key: "report", icon: icon("export"), onClick: run(onReport) }, t2("menu.report")),
-    h61(
+    h65(MenuItem2, { key: "screenshot", icon: icon("output"), onClick: run(onScreenshot) }, t2("btn.screenshot")),
+    h65(MenuItem2, { key: "report", icon: icon("export"), onClick: run(onReport) }, t2("menu.report")),
+    h65(
       MenuItem2,
       {
         key: "vector",
@@ -27667,20 +29106,20 @@ function outputMenuItems({
     )
   ];
   if (sessionId || typeof onOpenBeside === "function") {
-    items.push(h61("i", { key: "sep2", className: "mv-sep", style: MENU_SEP, role: "presentation" }));
+    items.push(h65("i", { key: "sep2", className: "mv-sep", style: MENU_SEP, role: "presentation" }));
   }
   if (typeof onAskAgent === "function") {
-    items.push(h61(MenuItem2, { key: "ask", icon: icon("chat"), onClick: run(onAskAgent) }, t2("btn.askAgent")));
+    items.push(h65(MenuItem2, { key: "ask", icon: icon("chat"), onClick: run(onAskAgent) }, t2("btn.askAgent")));
   }
   if (!docked && typeof onOpenBeside === "function") {
-    items.push(h61(MenuItem2, { key: "beside", icon: icon("chat"), onClick: run(onOpenBeside) }, t2("btn.beside")));
+    items.push(h65(MenuItem2, { key: "beside", icon: icon("chat"), onClick: run(onOpenBeside) }, t2("btn.beside")));
   }
   return items;
 }
 
 // src/client/ui/toolbar-view.js
 function viewMenuItems({
-  h: h61,
+  h: h65,
   MenuItem: MenuItem2,
   t: t2,
   showHud = false,
@@ -27697,35 +29136,35 @@ function viewMenuItems({
     if (typeof closeMenu === "function") closeMenu();
     action2();
   };
-  const icon = (name) => h61(GlyphIcon, { name });
+  const icon = (name) => h65(GlyphIcon, { name });
   const items = [
-    h61(MenuItem2, { key: "reset", icon: icon("view"), onClick: run(onResetView) }, t2("btn.reset")),
-    h61(
+    h65(MenuItem2, { key: "reset", icon: icon("view"), onClick: run(onResetView) }, t2("btn.reset")),
+    h65(
       MenuItem2,
-      { key: "hud", icon: h61(GlyphIcon, { name: "props" }), checked: showHud, onClick: run(onToggleHud) },
+      { key: "hud", icon: h65(GlyphIcon, { name: "props" }), checked: showHud, onClick: run(onToggleHud) },
       t2("btn.hud")
     ),
-    h61(
+    h65(
       MenuItem2,
-      { key: "fullscreen", icon: h61(GlyphIcon, { name: "scene" }), checked: fullscreen, onClick: run(onToggleFullscreen) },
+      { key: "fullscreen", icon: h65(GlyphIcon, { name: "scene" }), checked: fullscreen, onClick: run(onToggleFullscreen) },
       fullscreen ? t2("btn.fullscreenExit") : t2("btn.fullscreenTitle")
     )
   ];
   if (typeof onOpenBookmarks === "function" || typeof onShowSceneDetails === "function") {
-    items.push(h61("i", { key: "sep", className: "mv-sep", style: MENU_SEP, role: "presentation" }));
+    items.push(h65("i", { key: "sep", className: "mv-sep", style: MENU_SEP, role: "presentation" }));
   }
   if (typeof onOpenBookmarks === "function") {
-    items.push(h61(MenuItem2, { key: "bookmarks", icon: icon("history"), onClick: run(onOpenBookmarks) }, t2("menu.bookmarks")));
+    items.push(h65(MenuItem2, { key: "bookmarks", icon: icon("history"), onClick: run(onOpenBookmarks) }, t2("menu.bookmarks")));
   }
   if (typeof onShowSceneDetails === "function") {
     items.push(
-      h61(MenuItem2, { key: "details", icon: icon("output"), onClick: run(onShowSceneDetails) }, t2("sceneDetails.title"))
+      h65(MenuItem2, { key: "details", icon: icon("output"), onClick: run(onShowSceneDetails) }, t2("sceneDetails.title"))
     );
   }
   if (typeof onToggleChrome === "function") {
-    items.push(h61("i", { key: "chrome-sep", className: "mv-sep", style: MENU_SEP, role: "presentation" }));
+    items.push(h65("i", { key: "chrome-sep", className: "mv-sep", style: MENU_SEP, role: "presentation" }));
     items.push(
-      h61(
+      h65(
         MenuItem2,
         { key: "hideChrome", icon: icon("hide"), hint: "H", onClick: run(onToggleChrome) },
         t2("dock.hideChrome")
@@ -27736,10 +29175,10 @@ function viewMenuItems({
 }
 
 // src/client/ui/toolbar-quick.js
-var import_react34 = __toESM(require("react"), 1);
-var h24 = import_react34.default.createElement;
+var import_react35 = __toESM(require("react"), 1);
+var h25 = import_react35.default.createElement;
 function ToolbarQuick({ t: t2, showLayers, showTools, showPlaces, showResult, resultDisabled = false, resultUnread = false, onToggleLayers, onToggleTools, onTogglePlaces, onOpenResult }) {
-  const entry = (key, icon, label, onClick, active, title = label, disabled = false, unread = false) => h24(
+  const entry = (key, icon, label, onClick, active, title = label, disabled = false, unread = false) => h25(
     "button",
     {
       key,
@@ -27753,18 +29192,18 @@ function ToolbarQuick({ t: t2, showLayers, showTools, showPlaces, showResult, re
       disabled,
       onClick: disabled ? void 0 : onClick
     },
-    h24("span", { className: "mv-btn-icon", "aria-hidden": true }, icon),
-    h24("span", { className: "mv-btn-label" }, label),
-    unread ? h24("span", { className: "mv-btn-dot", "aria-hidden": true }) : null
+    h25("span", { className: "mv-btn-icon", "aria-hidden": true }, icon),
+    h25("span", { className: "mv-btn-label" }, label),
+    unread ? h25("span", { className: "mv-btn-dot", "aria-hidden": true }) : null
   );
-  return h24(
-    import_react34.default.Fragment,
+  return h25(
+    import_react35.default.Fragment,
     null,
-    entry("layers", h24(LayersIcon), t2("btn.layers"), onToggleLayers, showLayers, showLayers ? t2("btn.layersHide") : t2("btn.layersShow")),
-    entry("tools", h24(ToolsIcon), t2("btn.tools"), onToggleTools, showTools, showTools ? t2("btn.toolsHide") : t2("btn.toolsShow")),
-    entry("places", h24(GlyphIcon, { name: "search" }), t2("places.title"), onTogglePlaces, showPlaces, showPlaces ? t2("btn.panelHide") : t2("btn.panelShow")),
+    entry("layers", h25(LayersIcon), t2("btn.layers"), onToggleLayers, showLayers, showLayers ? t2("btn.layersHide") : t2("btn.layersShow")),
+    entry("tools", h25(ToolsIcon), t2("btn.tools"), onToggleTools, showTools, showTools ? t2("btn.toolsHide") : t2("btn.toolsShow")),
+    entry("places", h25(GlyphIcon, { name: "search" }), t2("places.title"), onTogglePlaces, showPlaces, showPlaces ? t2("btn.panelHide") : t2("btn.panelShow")),
     // D8: with nothing in the result tab the destination stays inert.
-    !resultDisabled && entry("result", h24(ToolEntryIcon, { kind: "analysis" }), t2("panel.tab.result"), onOpenResult, showResult, resultDisabled ? t2("btn.resultEmpty") : t2("panel.tab.result"), resultDisabled, resultUnread && !resultDisabled)
+    !resultDisabled && entry("result", h25(ToolEntryIcon, { kind: "analysis" }), t2("panel.tab.result"), onOpenResult, showResult, resultDisabled ? t2("btn.resultEmpty") : t2("panel.tab.result"), resultDisabled, resultUnread && !resultDisabled)
     // A5 residual: panel state also stores `unread.object`, but this top bar has no
     // object destination and `scripts/check-panels.mjs` freezes the entry list to
     // layers/tools/places/result. Showing it needs that gate relaxed first (§4).
@@ -27772,7 +29211,7 @@ function ToolbarQuick({ t: t2, showLayers, showTools, showPlaces, showResult, re
 }
 
 // src/client/ui/topbar.js
-var h25 = import_react35.default.createElement;
+var h26 = import_react36.default.createElement;
 function fitMenuPanel(el) {
   if (!el || typeof el.getBoundingClientRect !== "function") return;
   if (typeof el.querySelectorAll === "function") installMenuRoving(el);
@@ -27860,10 +29299,10 @@ function TopBar({
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(reveal);
     else if (typeof setTimeout === "function") setTimeout(reveal, 0);
   };
-  const menu = (id, label, items, icon) => h25(
+  const menu = (id, label, items, icon) => h26(
     "div",
     { key: id, className: `mv-menu mv-data-menu${openMenu === id ? " open" : ""}` },
-    h25(
+    h26(
       "button",
       {
         type: "button",
@@ -27879,18 +29318,18 @@ function TopBar({
           setOpenMenu(openMenu === id ? null : id);
         }
       },
-      icon ? h25("span", { className: "mv-btn-icon", "aria-hidden": true }, icon) : null,
-      h25("span", { className: "mv-btn-label" }, `${label} ▾`)
+      icon ? h26("span", { className: "mv-btn-icon", "aria-hidden": true }, icon) : null,
+      h26("span", { className: "mv-btn-label" }, `${label} ▾`)
     ),
-    openMenu === id ? h25("div", { className: "mv-menu-panel mv-glass", role: "menu", "aria-label": label, ref: fitMenuPanel, onKeyDown: onMenuKeyDown }, items) : null
+    openMenu === id ? h26("div", { className: "mv-menu-panel mv-glass", role: "menu", "aria-label": label, ref: fitMenuPanel, onKeyDown: onMenuKeyDown }, items) : null
   );
-  return h25(
+  return h26(
     "div",
     { key: "top", className: `mv-top${openMenu ? " menu-open" : ""}` },
-    panelLabel ? h25(
+    panelLabel ? h26(
       "div",
       { key: "head", className: "mv-top-head" },
-      panelDetail && typeof onBack === "function" ? h25(
+      panelDetail && typeof onBack === "function" ? h26(
         "button",
         {
           type: "button",
@@ -27901,9 +29340,9 @@ function TopBar({
         },
         "‹"
       ) : null,
-      h25("span", { key: "title", className: "mv-top-title", title: panelLabel }, panelLabel),
-      panelDetail ? h25("span", { key: "detail", className: "mv-top-detail", title: panelDetail }, `· ${panelDetail}`) : null,
-      typeof onClosePanel === "function" ? h25(
+      h26("span", { key: "title", className: "mv-top-title", title: panelLabel }, panelLabel),
+      panelDetail ? h26("span", { key: "detail", className: "mv-top-detail", title: panelDetail }, `· ${panelDetail}`) : null,
+      typeof onClosePanel === "function" ? h26(
         "button",
         {
           key: "close",
@@ -27916,52 +29355,52 @@ function TopBar({
         "✕"
       ) : null
     ) : null,
-    h25(
+    h26(
       "div",
       { ref: menuRef, className: "mv-actions" },
       menu(
         "data",
         t2("btn.add"),
-        dataMenuItems({ h: h25, MenuItem, t: t2, closeMenu, ...data }),
-        h25(GlyphIcon, { name: "add" })
+        dataMenuItems({ h: h26, MenuItem, t: t2, closeMenu, ...data }),
+        h26(GlyphIcon, { name: "add" })
       ),
-      h25("div", { key: "quick", className: "mv-quick", role: "group", "aria-label": t2("panel.title") }, h25(ToolbarQuick, { t: t2, ...quick })),
+      h26("div", { key: "quick", className: "mv-quick", role: "group", "aria-label": t2("panel.title") }, h26(ToolbarQuick, { t: t2, ...quick })),
       menu("more", t2("menu.more"), [
         // E4: section headings are not menu items — mark them presentational so
         // the role="menu" subtree only contains legal children.
-        h25("span", { key: "output-section", className: "mv-menu-section", role: "presentation" }, t2("btn.output")),
-        ...outputMenuItems({ h: h25, MenuItem, t: t2, closeMenu, ...output }),
-        h25("span", { key: "view-section", className: "mv-menu-section", role: "presentation" }, t2("btn.view")),
-        ...viewMenuItems({ h: h25, MenuItem, t: t2, closeMenu, ...view }),
-        h25("span", { key: "manage-section", className: "mv-menu-section", role: "presentation" }, t2("menu.manage")),
-        data?.agentOverlayCount > 0 && h25(MenuItem, { key: "clearAgent", danger: true, onClick: () => {
+        h26("span", { key: "output-section", className: "mv-menu-section", role: "presentation" }, t2("btn.output")),
+        ...outputMenuItems({ h: h26, MenuItem, t: t2, closeMenu, ...output }),
+        h26("span", { key: "view-section", className: "mv-menu-section", role: "presentation" }, t2("btn.view")),
+        ...viewMenuItems({ h: h26, MenuItem, t: t2, closeMenu, ...view }),
+        h26("span", { key: "manage-section", className: "mv-menu-section", role: "presentation" }, t2("menu.manage")),
+        data?.agentOverlayCount > 0 && h26(MenuItem, { key: "clearAgent", danger: true, onClick: () => {
           closeMenu();
           data.onClearAgent();
         } }, t2("menu.clearAgent")),
-        h25(
+        h26(
           "div",
           { key: "settings-pin", className: "mv-menu-pin", role: "none" },
-          h25(MenuItem, { key: "settings", onClick: () => {
+          h26(MenuItem, { key: "settings", onClick: () => {
             closeMenu();
             onOpenSettings();
           } }, t2("btn.settings"))
         )
-      ], h25("span", { "aria-hidden": true }, "•••"))
+      ], h26("span", { "aria-hidden": true }, "•••"))
     ),
-    showAddHint && !openMenu ? h25(
+    showAddHint && !openMenu ? h26(
       "aside",
       { className: "mv-add-hint mv-glass" },
       t2("panel.empty.hint"),
-      h25("button", { type: "button", className: "mv-icon-btn", onClick: dismissAddHint, "aria-label": t2("panel.empty.dismiss") }, "✕")
+      h26("button", { type: "button", className: "mv-icon-btn", onClick: dismissAddHint, "aria-label": t2("panel.empty.dismiss") }, "✕")
     ) : null
   );
 }
 
 // src/client/ui/scene-dialogs.js
-var import_react38 = __toESM(require("react"), 1);
+var import_react39 = __toESM(require("react"), 1);
 
 // src/client/ui/add-layer-dialog.js
-var import_react36 = __toESM(require("react"), 1);
+var import_react37 = __toESM(require("react"), 1);
 
 // src/client/scene/vector-errors.js
 function vectorError(message2) {
@@ -28523,7 +29962,7 @@ function isVectorDrag(dataTransfer) {
 }
 
 // src/client/ui/add-layer-dialog.js
-var h26 = import_react36.default.createElement;
+var h27 = import_react37.default.createElement;
 var OVERLAY_TYPES2 = ["wms", "xyz", "arcgis"];
 var EMPTY_DRAFT = {
   type: "wms",
@@ -28555,16 +29994,16 @@ function AddLayerDialog({
   onImportVector
 }) {
   const open = Boolean(request);
-  const [kind, setKind] = import_react36.default.useState(request?.kind ?? null);
-  const [draft, setDraft] = import_react36.default.useState(EMPTY_DRAFT);
-  const [error, setError] = import_react36.default.useState("");
-  const [vectorError2, setVectorError] = import_react36.default.useState("");
-  const [ion, setIon] = import_react36.default.useState(null);
-  const [busy, setBusy] = import_react36.default.useState(false);
-  const fileRef = import_react36.default.useRef(null);
+  const [kind, setKind] = import_react37.default.useState(request?.kind ?? null);
+  const [draft, setDraft] = import_react37.default.useState(EMPTY_DRAFT);
+  const [error, setError] = import_react37.default.useState("");
+  const [vectorError2, setVectorError] = import_react37.default.useState("");
+  const [ion, setIon] = import_react37.default.useState(null);
+  const [busy, setBusy] = import_react37.default.useState(false);
+  const fileRef = import_react37.default.useRef(null);
   const requestClose = () => onClose?.();
   const dialogRef = useDialogA11y({ open, onEscape: requestClose });
-  import_react36.default.useEffect(() => {
+  import_react37.default.useEffect(() => {
     if (!open) return;
     setKind(request?.kind ?? null);
     setDraft(EMPTY_DRAFT);
@@ -28619,14 +30058,14 @@ function AddLayerDialog({
       setBusy(false);
     }
   };
-  const field = (label, control, hint) => h26(
+  const field = (label, control, hint) => h27(
     "label",
     { className: "mv-field" },
-    h26("span", null, label),
+    h27("span", null, label),
     control,
-    hint ? h26("em", { className: "mv-field-hint" }, hint) : null
+    hint ? h27("em", { className: "mv-field-hint" }, hint) : null
   );
-  const back = () => kind === null ? null : h26(
+  const back = () => kind === null ? null : h27(
     "button",
     {
       type: "button",
@@ -28637,61 +30076,61 @@ function AddLayerDialog({
     },
     "‹"
   );
-  const kindChooser = () => h26(
+  const kindChooser = () => h27(
     "div",
     { className: "mv-add-kinds" },
     ...KINDS2.map(
-      (entry) => h26(
+      (entry) => h27(
         "button",
         { key: entry.id, type: "button", className: "mv-add-kind", onClick: () => setKind(entry.id) },
-        h26("span", { className: "mv-add-kind-icon", "aria-hidden": true }, h26(GlyphIcon, { name: entry.glyph, size: 20 })),
-        h26("b", null, entry.title(t2)),
-        h26("span", { className: "mv-add-kind-hint" }, entry.hint(t2))
+        h27("span", { className: "mv-add-kind-icon", "aria-hidden": true }, h27(GlyphIcon, { name: entry.glyph, size: 20 })),
+        h27("b", null, entry.title(t2)),
+        h27("span", { className: "mv-add-kind-hint" }, entry.hint(t2))
       )
     )
   );
-  const body3d = () => h26(
-    import_react36.default.Fragment,
+  const body3d = () => h27(
+    import_react37.default.Fragment,
     null,
-    h26("p", { className: "mv-note" }, t2("layers.add3dHint")),
-    h26(
+    h27("p", { className: "mv-note" }, t2("layers.add3dHint")),
+    h27(
       "div",
       { className: "mv-add-routes" },
-      h26(
+      h27(
         "button",
         { type: "button", className: "mv-add-route", onClick: () => {
           onClose?.();
           onOpenLocal?.();
         } },
-        h26(GlyphIcon, { name: "folder", size: 18 }),
-        h26("span", null, h26("b", null, t2("btn.openLocal")), h26("em", null, t2("menu.add3dLocalHint")))
+        h27(GlyphIcon, { name: "folder", size: 18 }),
+        h27("span", null, h27("b", null, t2("btn.openLocal")), h27("em", null, t2("menu.add3dLocalHint")))
       ),
-      h26(
+      h27(
         "button",
         { type: "button", className: "mv-add-route", onClick: () => {
           onClose?.();
           onOpenUrl?.();
         } },
-        h26(GlyphIcon, { name: "link", size: 18 }),
-        h26("span", null, h26("b", null, t2("btn.openUrl")), h26("em", null, t2("menu.add3dUrlHint")))
+        h27(GlyphIcon, { name: "link", size: 18 }),
+        h27("span", null, h27("b", null, t2("btn.openUrl")), h27("em", null, t2("menu.add3dUrlHint")))
       )
     ),
-    ion ? h26(
+    ion ? h27(
       "div",
       { className: "mv-ion-card" },
-      h26(
+      h27(
         "div",
         { className: "mv-ion-head" },
-        h26(
+        h27(
           "div",
           { className: "mv-ion-title" },
-          h26(GlyphIcon, { name: "scene", size: 17 }),
-          h26("span", null, h26("b", null, t2("ion.type")), h26("em", null, t2("ion.subtitle")))
+          h27(GlyphIcon, { name: "scene", size: 17 }),
+          h27("span", null, h27("b", null, t2("ion.type")), h27("em", null, t2("ion.subtitle")))
         ),
-        h26(
+        h27(
           "div",
           { className: "mv-ion-head-actions" },
-          onManageConnections ? h26(
+          onManageConnections ? h27(
             "button",
             {
               type: "button",
@@ -28700,7 +30139,7 @@ function AddLayerDialog({
             },
             t2("ion.manage")
           ) : null,
-          h26(
+          h27(
             "button",
             {
               type: "button",
@@ -28713,13 +30152,13 @@ function AddLayerDialog({
           )
         )
       ),
-      h26(ResourceConnectionFields, {
+      h27(ResourceConnectionFields, {
         kind: "tiles3d",
         source: ion,
         onChange: setIon,
         onManageConnections: onManageConnections ? () => onManageConnections(ion.connectionId || "ion") : void 0,
         hideManage: true,
-        primaryAction: h26(
+        primaryAction: h27(
           "button",
           {
             type: "button",
@@ -28734,22 +30173,22 @@ function AddLayerDialog({
         ),
         t: t2
       })
-    ) : h26(
+    ) : h27(
       "button",
       {
         type: "button",
         className: "mv-add-route",
         onClick: () => setIon({ type: "ion", connectionId: "ion", assetId: "", name: "" })
       },
-      h26(GlyphIcon, { name: "scene", size: 18 }),
-      h26("span", null, h26("b", null, t2("ion.load3d")), h26("em", null, t2("ion.subtitle")))
+      h27(GlyphIcon, { name: "scene", size: 18 }),
+      h27("span", null, h27("b", null, t2("ion.load3d")), h27("em", null, t2("ion.subtitle")))
     ),
-    Array.isArray(recentDirs) && recentDirs.length > 0 ? h26(
+    Array.isArray(recentDirs) && recentDirs.length > 0 ? h27(
       "div",
       { className: "mv-add-recents" },
-      h26("p", { className: "mv-menu-section" }, t2("menu.recentDirs")),
+      h27("p", { className: "mv-menu-section" }, t2("menu.recentDirs")),
       ...recentDirs.map(
-        (entry) => h26(
+        (entry) => h27(
           "button",
           {
             key: entry.dir,
@@ -28761,33 +30200,33 @@ function AddLayerDialog({
               onOpenRecent?.(entry.dir);
             }
           },
-          h26(GlyphIcon, { name: "history", size: 14 }),
-          h26("span", { className: "ellipsis" }, entry.name)
+          h27(GlyphIcon, { name: "history", size: 14 }),
+          h27("span", { className: "ellipsis" }, entry.name)
         )
       )
     ) : null
   );
-  const bodyRasterOnline = () => h26(
-    import_react36.default.Fragment,
+  const bodyRasterOnline = () => h27(
+    import_react37.default.Fragment,
     null,
     field(
       t2("layers.overlayType"),
-      h26(
+      h27(
         "select",
         { value: draft.type, onChange: (event) => patch({ type: event.target.value }) },
-        ...OVERLAY_TYPES2.map((type) => h26("option", { key: type, value: type }, type.toUpperCase()))
+        ...OVERLAY_TYPES2.map((type) => h27("option", { key: type, value: type }, type.toUpperCase()))
       )
     ),
     field(
       t2("layers.overlayName"),
-      h26("input", { value: draft.name, onChange: (event) => patch({ name: event.target.value }) })
+      h27("input", { value: draft.name, onChange: (event) => patch({ name: event.target.value }) })
     ),
     field(
       t2("layers.overlayUrl"),
-      h26("input", { value: draft.url, placeholder: "https://…", onChange: (event) => patch({ url: event.target.value }) }),
+      h27("input", { value: draft.url, placeholder: "https://…", onChange: (event) => patch({ url: event.target.value }) }),
       t2("menu.addRasterUrlHint")
     ),
-    onPickLocalTiles ? h26(
+    onPickLocalTiles ? h27(
       "button",
       {
         type: "button",
@@ -28808,11 +30247,11 @@ function AddLayerDialog({
     ) : null,
     draft.type === "wms" ? field(
       t2("layers.overlayLayers"),
-      h26("input", { value: draft.layers, placeholder: "flood:risk", onChange: (event) => patch({ layers: event.target.value }) })
+      h27("input", { value: draft.layers, placeholder: "flood:risk", onChange: (event) => patch({ layers: event.target.value }) })
     ) : null,
     field(
       t2("layers.overlayOpacity"),
-      h26("input", {
+      h27("input", {
         type: "range",
         min: 0,
         max: 100,
@@ -28822,7 +30261,7 @@ function AddLayerDialog({
     ),
     field(
       t2("rasterTime.modeLabel"),
-      h26(
+      h27(
         "select",
         {
           value: draft.timeMode,
@@ -28831,14 +30270,14 @@ function AddLayerDialog({
             setError("");
           }
         },
-        h26("option", { value: "none" }, t2("rasterTime.modeNone")),
-        h26("option", { value: "times" }, t2("rasterTime.modeTimes")),
-        h26("option", { value: "frames" }, t2("rasterTime.modeFrames"))
+        h27("option", { value: "none" }, t2("rasterTime.modeNone")),
+        h27("option", { value: "times" }, t2("rasterTime.modeTimes")),
+        h27("option", { value: "frames" }, t2("rasterTime.modeFrames"))
       )
     ),
     draft.timeMode === "times" ? field(
       t2("rasterTime.timesLabel"),
-      h26("textarea", {
+      h27("textarea", {
         value: draft.timesText,
         placeholder: t2("rasterTime.timesPlaceholder"),
         onChange: (event) => patch({ timesText: event.target.value })
@@ -28847,19 +30286,19 @@ function AddLayerDialog({
     ) : null,
     draft.timeMode === "frames" ? field(
       t2("rasterTime.framesLabel"),
-      h26("textarea", {
+      h27("textarea", {
         value: draft.framesText,
         placeholder: t2("rasterTime.framesPlaceholder"),
         onChange: (event) => patch({ framesText: event.target.value })
       })
     ) : null,
-    error ? h26("p", { className: "mv-note mv-danger" }, error) : null
+    error ? h27("p", { className: "mv-note mv-danger" }, error) : null
   );
-  const bodyVector = () => h26(
-    import_react36.default.Fragment,
+  const bodyVector = () => h27(
+    import_react37.default.Fragment,
     null,
-    h26("p", { className: "mv-note" }, t2("layers.addVectorHint")),
-    h26("input", {
+    h27("p", { className: "mv-note" }, t2("layers.addVectorHint")),
+    h27("input", {
       ref: fileRef,
       type: "file",
       accept: ".geojson,.json,.shp,.dbf,.prj,.cpg",
@@ -28870,7 +30309,7 @@ function AddLayerDialog({
         event.target.value = "";
       }
     }),
-    h26(
+    h27(
       "button",
       {
         type: "button",
@@ -28878,23 +30317,23 @@ function AddLayerDialog({
         disabled: busy,
         onClick: () => fileRef.current?.click()
       },
-      h26(GlyphIcon, { name: "import", size: 18 }),
-      h26("span", null, h26("b", null, busy ? t2("layers.importing") : t2("layers.importVector")), h26("em", null, t2("layers.importFormats")))
+      h27(GlyphIcon, { name: "import", size: 18 }),
+      h27("span", null, h27("b", null, busy ? t2("layers.importing") : t2("layers.importVector")), h27("em", null, t2("layers.importFormats")))
     ),
-    vectorError2 ? h26("p", { className: "mv-note mv-danger" }, vectorError2) : null
+    vectorError2 ? h27("p", { className: "mv-note mv-danger" }, vectorError2) : null
   );
-  const footer = kind === "raster" ? h26(
+  const footer = kind === "raster" ? h27(
     "div",
     { className: "footer" },
-    h26("div", null),
-    h26(
+    h27("div", null),
+    h27(
       "div",
       { className: "mv-dialog-actions" },
-      h26("button", { type: "button", className: "mv-cta", onClick: onClose }, t2("btn.cancel")),
-      h26("button", { type: "button", className: "mv-cta primary", onClick: submitRaster }, t2("layers.overlayAdd"))
+      h27("button", { type: "button", className: "mv-cta", onClick: onClose }, t2("btn.cancel")),
+      h27("button", { type: "button", className: "mv-cta primary", onClick: submitRaster }, t2("layers.overlayAdd"))
     )
   ) : null;
-  return h26(
+  return h27(
     "div",
     {
       className: "mv-modal mv-add-layer-modal",
@@ -28902,15 +30341,15 @@ function AddLayerDialog({
         if (event.target === event.currentTarget) requestClose();
       }
     },
-    h26(
+    h27(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-add-layer", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId },
-      h26(
+      h27(
         "header",
         null,
         back(),
-        h26("b", { id: titleId }, kind === null ? t2("layers.addTitle") : KINDS2.find((entry) => entry.id === kind).title(t2)),
-        h26(
+        h27("b", { id: titleId }, kind === null ? t2("layers.addTitle") : KINDS2.find((entry) => entry.id === kind).title(t2)),
+        h27(
           "button",
           {
             type: "button",
@@ -28922,7 +30361,7 @@ function AddLayerDialog({
           "✕"
         )
       ),
-      h26(
+      h27(
         "div",
         { className: "body" },
         kind === null ? kindChooser() : kind === "3d" ? body3d() : kind === "raster" ? bodyRasterOnline() : bodyVector()
@@ -28933,16 +30372,16 @@ function AddLayerDialog({
 }
 
 // src/client/ui/layer-properties.js
-var import_react37 = __toESM(require("react"), 1);
-var h27 = import_react37.default.createElement;
+var import_react38 = __toESM(require("react"), 1);
+var h28 = import_react38.default.createElement;
 var TABS = ["info", "look", "data"];
 function row(label, value) {
   if (value === null || value === void 0 || value === "") return null;
-  return h27(
+  return h28(
     "div",
     { key: label, className: "mv-prop-row" },
-    h27("span", { className: "mv-prop-label" }, label),
-    h27("span", { className: "mv-prop-value", title: String(value) }, String(value))
+    h28("span", { className: "mv-prop-label" }, label),
+    h28("span", { className: "mv-prop-value", title: String(value) }, String(value))
   );
 }
 function LayerProperties({
@@ -28967,13 +30406,13 @@ function LayerProperties({
 }) {
   const open = Boolean(selection);
   const dialogRef = useDialogA11y({ open, onEscape: onClose });
-  const [tab, setTab] = import_react37.default.useState("info");
+  const [tab, setTab] = import_react38.default.useState("info");
   const propTabLabel = {
     info: t2("layers.propsTab.info"),
     look: t2("layers.propsTab.look"),
     data: t2("layers.propsTab.data")
   };
-  import_react37.default.useEffect(() => {
+  import_react38.default.useEffect(() => {
     if (open) setTab("info");
   }, [open, selection?.kind, selection?.id, selection?.index]);
   if (!open) return null;
@@ -28992,7 +30431,7 @@ function LayerProperties({
     tint = shader ? shaderEntrySummary(t2, shader) : "";
     const titleId2 = "mv-prop-title";
     const tabs = TABS.map(
-      (entry) => h27(
+      (entry) => h28(
         "button",
         {
           key: entry,
@@ -29005,7 +30444,7 @@ function LayerProperties({
         propTabLabel[entry]
       )
     );
-    const body2 = tab === "info" ? h27(
+    const body2 = tab === "info" ? h28(
       "div",
       { className: "mv-prop-body" },
       row(t2("layers.propsName"), name),
@@ -29013,15 +30452,15 @@ function LayerProperties({
       row(t2("layers.propsSource"), source),
       row(t2("layers.propsShader"), tint || t2("layers.propsShaderNone")),
       row(t2("layers.propsVisible"), layer.visible ? t2("layers.propsShown") : t2("layers.propsHidden"))
-    ) : tab === "look" ? h27(
+    ) : tab === "look" ? h28(
       "div",
       { className: "mv-prop-body" },
-      h27(
+      h28(
         "button",
         { type: "button", className: "mv-cta", onClick: () => onToggleLayer?.(layer.id) },
         layer.visible ? t2("layers.propsHide") : t2("layers.propsShow")
       ),
-      h27(
+      h28(
         "button",
         {
           type: "button",
@@ -29035,11 +30474,11 @@ function LayerProperties({
         },
         t2("layers.appearance")
       )
-    ) : h27(
+    ) : h28(
       "div",
       { className: "mv-prop-body" },
-      h27("button", { type: "button", className: "mv-cta", onClick: () => onFlyLayer?.(layer.id) }, t2("btn.flyTo")),
-      h27(
+      h28("button", { type: "button", className: "mv-cta", onClick: () => onFlyLayer?.(layer.id) }, t2("btn.flyTo")),
+      h28(
         "button",
         {
           type: "button",
@@ -29052,19 +30491,19 @@ function LayerProperties({
         t2("layers.propsHealth")
       )
     );
-    return h27(
+    return h28(
       "div",
       { className: "mv-modal mv-prop-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose?.() },
-      h27(
+      h28(
         "div",
         { ref: dialogRef, className: "mv-dialog mv-props", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId2 },
-        h27(
+        h28(
           "header",
           null,
-          h27("b", { id: titleId2 }, `${t2("layers.properties")} · ${name}`),
-          h27("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
+          h28("b", { id: titleId2 }, `${t2("layers.properties")} · ${name}`),
+          h28("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
         ),
-        h27("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
+        h28("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
         body2
       )
     );
@@ -29077,7 +30516,7 @@ function LayerProperties({
     const titleId2 = "mv-prop-title";
     const frames = hasRasterTimeline(overlay) ? resolveSourceFrames(overlay) : [];
     const tabs = TABS.map(
-      (entry) => h27(
+      (entry) => h28(
         "button",
         {
           key: entry,
@@ -29090,7 +30529,7 @@ function LayerProperties({
         propTabLabel[entry]
       )
     );
-    const body2 = tab === "info" ? h27(
+    const body2 = tab === "info" ? h28(
       "div",
       { className: "mv-prop-body" },
       row(t2("layers.propsName"), overlay.name),
@@ -29098,14 +30537,14 @@ function LayerProperties({
       row(t2("layers.propsSource"), overlay.url),
       row(t2("layers.propsFrames"), frames.length > 0 ? String(frames.length) : ""),
       row(t2("layers.propsVisible"), overlay.visible === false ? t2("layers.propsHidden") : t2("layers.propsShown"))
-    ) : tab === "look" ? h27(
+    ) : tab === "look" ? h28(
       "div",
       { className: "mv-prop-body" },
-      h27(
+      h28(
         "label",
         { className: "mv-field" },
-        h27("span", null, t2("layers.overlayOpacity")),
-        h27("input", {
+        h28("span", null, t2("layers.overlayOpacity")),
+        h28("input", {
           type: "range",
           min: 0,
           max: 100,
@@ -29113,7 +30552,7 @@ function LayerProperties({
           onChange: (event) => onOverlayOpacity?.(overlay.id, Number(event.target.value) / 100)
         })
       ),
-      h27(
+      h28(
         "button",
         {
           type: "button",
@@ -29122,11 +30561,11 @@ function LayerProperties({
         },
         overlay.visible === false ? t2("layers.propsShow") : t2("layers.propsHide")
       )
-    ) : h27(
+    ) : h28(
       "div",
       { className: "mv-prop-body" },
       row(t2("layers.propsSource"), overlay.url),
-      h27(
+      h28(
         "button",
         {
           type: "button",
@@ -29138,19 +30577,19 @@ function LayerProperties({
         t2("layers.propsCopyUrl")
       )
     );
-    return h27(
+    return h28(
       "div",
       { className: "mv-modal mv-prop-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose?.() },
-      h27(
+      h28(
         "div",
         { ref: dialogRef, className: "mv-dialog mv-props", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId2 },
-        h27(
+        h28(
           "header",
           null,
-          h27("b", { id: titleId2 }, `${t2("layers.properties")} · ${overlay.name}`),
-          h27("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
+          h28("b", { id: titleId2 }, `${t2("layers.properties")} · ${overlay.name}`),
+          h28("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
         ),
-        h27("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
+        h28("div", { className: "mv-tabs", role: "tablist" }, ...tabs),
         body2
       )
     );
@@ -29159,13 +30598,13 @@ function LayerProperties({
   if (!overlayRow) return null;
   const features = Array.isArray(overlayDetails?.[selection.index]) ? overlayDetails[selection.index] : [];
   const titleId = "mv-prop-title-vector";
-  const body = h27(
+  const body = h28(
     "div",
     { className: "mv-prop-body" },
     row(t2("layers.propsName"), overlayRow.label),
     row(t2("layers.propsKind"), t2("layers.propsVector")),
     row(t2("layers.propsFeatures"), String(features.length)),
-    h27(
+    h28(
       "button",
       {
         type: "button",
@@ -29177,7 +30616,7 @@ function LayerProperties({
       },
       t2("btn.flyTo")
     ),
-    features.length > 0 && onSelectAgentFeature ? h27(
+    features.length > 0 && onSelectAgentFeature ? h28(
       "button",
       {
         type: "button",
@@ -29189,23 +30628,23 @@ function LayerProperties({
       },
       t2("layers.propsEditFeatures")
     ) : null,
-    onExportOverlay ? h27(
+    onExportOverlay ? h28(
       "button",
       { type: "button", className: "mv-cta", onClick: () => onExportOverlay(selection.index) },
       t2("layers.exportVector")
     ) : null
   );
-  return h27(
+  return h28(
     "div",
     { className: "mv-modal mv-prop-modal", onPointerDown: (event) => event.target === event.currentTarget && onClose?.() },
-    h27(
+    h28(
       "div",
       { ref: dialogRef, className: "mv-dialog mv-props", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId },
-      h27(
+      h28(
         "header",
         null,
-        h27("b", { id: titleId }, `${t2("layers.properties")} · ${overlayRow.label}`),
-        h27("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
+        h28("b", { id: titleId }, `${t2("layers.properties")} · ${overlayRow.label}`),
+        h28("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: onClose }, "✕")
       ),
       body
     )
@@ -29213,7 +30652,7 @@ function LayerProperties({
 }
 
 // src/client/ui/scene-dialogs.js
-var h28 = import_react38.default.createElement;
+var h29 = import_react39.default.createElement;
 function SceneDialogs({
   t: t2,
   request,
@@ -29241,10 +30680,10 @@ function SceneDialogs({
   onExportOverlay,
   onFlyAgentOverlay
 }) {
-  return h28(
-    import_react38.default.Fragment,
+  return h29(
+    import_react39.default.Fragment,
     null,
-    h28(AddLayerDialog, {
+    h29(AddLayerDialog, {
       key: "add-layer",
       t: t2,
       request,
@@ -29259,7 +30698,7 @@ function SceneDialogs({
       onOverlayAdd,
       onImportVector
     }),
-    selection ? h28(LayerProperties, {
+    selection ? h29(LayerProperties, {
       key: "layer-props",
       t: t2,
       selection,
@@ -29284,19 +30723,19 @@ function SceneDialogs({
 }
 
 // src/client/ui/right-stack.js
-var import_react60 = __toESM(require("react"), 1);
+var import_react64 = __toESM(require("react"), 1);
 
 // src/client/ui/layers-panel.js
-var import_react47 = __toESM(require("react"), 1);
+var import_react48 = __toESM(require("react"), 1);
 
 // src/client/ui/layers-entities.js
-var import_react43 = __toESM(require("react"), 1);
+var import_react44 = __toESM(require("react"), 1);
 
 // src/client/ui/layer-row.js
-var import_react39 = __toESM(require("react"), 1);
-var h29 = import_react39.default.createElement;
+var import_react40 = __toESM(require("react"), 1);
+var h30 = import_react40.default.createElement;
 function RowEye({ t: t2, visible, onToggle, disabled = false }) {
-  return h29(
+  return h30(
     "button",
     {
       type: "button",
@@ -29307,11 +30746,11 @@ function RowEye({ t: t2, visible, onToggle, disabled = false }) {
       disabled,
       onClick: disabled ? void 0 : onToggle
     },
-    h29(EyeIcon, { size: 17, off: !visible })
+    h30(EyeIcon, { size: 17, off: !visible })
   );
 }
 function RowDot({ color: color2 }) {
-  return h29("span", { className: "mv-row-dot", "aria-hidden": true, style: { background: color2 } });
+  return h30("span", { className: "mv-row-dot", "aria-hidden": true, style: { background: color2 } });
 }
 function LayerRow({
   t: t2,
@@ -29334,9 +30773,9 @@ function LayerRow({
   children = null
 }) {
   const label = title || name;
-  const moreRef = import_react39.default.useRef?.(null) ?? { current: null };
-  const [up, setUp] = import_react39.default.useState(false);
-  import_react39.default.useLayoutEffect?.(() => {
+  const moreRef = import_react40.default.useRef?.(null) ?? { current: null };
+  const [up, setUp] = import_react40.default.useState(false);
+  import_react40.default.useLayoutEffect?.(() => {
     if (!menuOpen) {
       setUp(false);
       return;
@@ -29349,7 +30788,7 @@ function LayerRow({
     const needed = 44 + (menu?.length ?? 0) * 34;
     setUp(listRect.bottom - rect.bottom < needed);
   }, [menuOpen, menu]);
-  return h29(
+  return h30(
     "div",
     {
       className: `mv-layer${off ? " off" : ""}${selected ? " selected" : ""}${menuOpen ? " menu-open" : ""}${className ? ` ${className}` : ""}`,
@@ -29362,9 +30801,9 @@ function LayerRow({
         onMenuToggle(null);
       } : void 0
     },
-    warn ? h29("span", { className: "mv-warn", title: warnTitle, "aria-label": warnTitle }, "⚠") : null,
+    warn ? h30("span", { className: "mv-warn", title: warnTitle, "aria-label": warnTitle }, "⚠") : null,
     lead,
-    h29(
+    h30(
       "span",
       {
         className: "name",
@@ -29377,11 +30816,11 @@ function LayerRow({
           onNameDoubleClick();
         } : void 0
       },
-      h29("span", { className: "mv-row-name" }, name),
-      meta ? h29("span", { className: "mv-row-meta" }, meta) : null
+      h30("span", { className: "mv-row-name" }, name),
+      meta ? h30("span", { className: "mv-row-meta" }, meta) : null
     ),
     trail,
-    menu && menu.length > 0 ? h29(
+    menu && menu.length > 0 ? h30(
       "button",
       {
         type: "button",
@@ -29398,13 +30837,13 @@ function LayerRow({
           onMenuToggle?.(menuOpen ? null : id);
         }
       },
-      h29(LayerActionIcon, { kind: "more", size: 17 })
+      h30(LayerActionIcon, { kind: "more", size: 17 })
     ) : null,
-    menu && menuOpen ? h29(
+    menu && menuOpen ? h30(
       "div",
       { className: `mv-row-menu mv-glass${up ? " up" : ""}`, role: "menu", "aria-label": t2("layers.more") },
       menu.map(
-        (item, index) => item?.sep ? h29("i", { key: item.key ?? `sep-${index}`, className: "mv-sep", role: "presentation" }) : h29(
+        (item, index) => item?.sep ? h30("i", { key: item.key ?? `sep-${index}`, className: "mv-sep", role: "presentation" }) : h30(
           MenuItem,
           {
             key: item.key ?? `item-${index}`,
@@ -29427,10 +30866,10 @@ function LayerRow({
 }
 
 // src/client/ui/use-row-menu.js
-var import_react41 = __toESM(require("react"), 1);
+var import_react42 = __toESM(require("react"), 1);
 
 // src/client/ui/escape-stack.js
-var import_react40 = __toESM(require("react"), 1);
+var import_react41 = __toESM(require("react"), 1);
 var layers = [];
 var listening = false;
 var ESCAPE_PRIORITIES = Object.freeze({
@@ -29479,9 +30918,9 @@ function registerEscapeLayer(handler, priority = ESCAPE_PRIORITIES.default) {
   };
 }
 function useEscapeLayer(handler, active = true, priority = ESCAPE_PRIORITIES.default) {
-  const handlerRef = import_react40.default.useRef(handler);
+  const handlerRef = import_react41.default.useRef(handler);
   handlerRef.current = handler;
-  import_react40.default.useEffect(() => {
+  import_react41.default.useEffect(() => {
     if (!active) return void 0;
     return registerEscapeLayer((event) => handlerRef.current?.(event), priority);
   }, [active, priority]);
@@ -29489,8 +30928,8 @@ function useEscapeLayer(handler, active = true, priority = ESCAPE_PRIORITIES.def
 
 // src/client/ui/use-row-menu.js
 function useRowMenu() {
-  const [openId, setOpenId] = import_react41.default.useState(null);
-  const ref = import_react41.default.useRef(null);
+  const [openId, setOpenId] = import_react42.default.useState(null);
+  const ref = import_react42.default.useRef(null);
   useEscapeLayer(
     () => {
       setOpenId(null);
@@ -29499,7 +30938,7 @@ function useRowMenu() {
     openId !== null,
     ESCAPE_PRIORITIES.menu
   );
-  import_react41.default.useEffect(() => {
+  import_react42.default.useEffect(() => {
     if (openId === null || typeof document === "undefined") return void 0;
     const close = (event) => {
       if (!ref.current?.contains(event.target)) setOpenId(null);
@@ -29511,7 +30950,7 @@ function useRowMenu() {
 }
 
 // src/client/ui/layer-group.js
-var import_react42 = __toESM(require("react"), 1);
+var import_react43 = __toESM(require("react"), 1);
 
 // src/client/ui/panel-prefs.js
 var STORAGE_PREFIX = "mv.pref.";
@@ -29537,10 +30976,10 @@ function groupOpenKey(id) {
 }
 
 // src/client/ui/layer-group.js
-var h30 = import_react42.default.createElement;
+var h31 = import_react43.default.createElement;
 function useGroupOpen(id, fallback = true) {
-  const [open, setOpen] = import_react42.default.useState(() => readPanelFlag(groupOpenKey(id), fallback));
-  const toggle = import_react42.default.useCallback(() => {
+  const [open, setOpen] = import_react43.default.useState(() => readPanelFlag(groupOpenKey(id), fallback));
+  const toggle = import_react43.default.useCallback(() => {
     setOpen((value) => {
       writePanelFlag(groupOpenKey(id), !value);
       return !value;
@@ -29554,15 +30993,15 @@ function groupCount(rows) {
   return hidden > 0 ? `${total - hidden}/${total}` : String(total);
 }
 function LayerGroup({ t: t2, id, title, count, open, onToggle, actions: actions2, empty: empty2, hint, children }) {
-  const body = children ?? (empty2 ? h30("p", { className: "mv-none" }, empty2) : null);
+  const body = children ?? (empty2 ? h31("p", { className: "mv-none" }, empty2) : null);
   const toggleLabel = open ? t2("layers.groupCollapse") : t2("layers.groupExpand");
-  return h30(
+  return h31(
     "div",
     { className: `mv-lgroup${open ? " open" : ""}`, "data-group": id },
-    h30(
+    h31(
       "div",
       { className: "mv-group" },
-      h30(
+      h31(
         "button",
         {
           type: "button",
@@ -29573,19 +31012,19 @@ function LayerGroup({ t: t2, id, title, count, open, onToggle, actions: actions2
           title: toggleLabel,
           onClick: onToggle
         },
-        h30("span", { className: `mv-group-chevron${open ? " open" : ""}`, "aria-hidden": true }, "▸"),
-        h30("span", { className: "mv-group-title" }, title),
-        count === void 0 || count === null ? null : h30("span", { className: "mv-group-count" }, `· ${count}`)
+        h31("span", { className: `mv-group-chevron${open ? " open" : ""}`, "aria-hidden": true }, "▸"),
+        h31("span", { className: "mv-group-title" }, title),
+        count === void 0 || count === null ? null : h31("span", { className: "mv-group-count" }, `· ${count}`)
       ),
-      actions2 ? h30("div", { className: "mv-group-actions" }, actions2) : null
+      actions2 ? h31("div", { className: "mv-group-actions" }, actions2) : null
     ),
-    hint ? h30("p", { className: "mv-note mv-lgroup-hint" }, hint) : null,
-    open ? h30("div", { id: `mv-lgroup-body-${id}`, className: "mv-lgroup-body" }, body) : null
+    hint ? h31("p", { className: "mv-note mv-lgroup-hint" }, hint) : null,
+    open ? h31("div", { id: `mv-lgroup-body-${id}`, className: "mv-lgroup-body" }, body) : null
   );
 }
 
 // src/client/ui/layers-entities.js
-var h31 = import_react43.default.createElement;
+var h32 = import_react44.default.createElement;
 function splitEntityRows(agentOverlays) {
   const rows = Array.isArray(agentOverlays) ? agentOverlays.filter((row2) => !row2.publication) : [];
   return {
@@ -29626,7 +31065,7 @@ function LayersEntities({
   onToggleOverlayVisible
 }) {
   const rowMenu = useRowMenu();
-  const [expanded, setExpanded] = import_react43.default.useState({});
+  const [expanded, setExpanded] = import_react44.default.useState({});
   const [openAnnotations, toggleAnnotations] = useGroupOpen("annotations");
   const [openMeasurements, toggleMeasurements] = useGroupOpen("measurements");
   const [openContent, toggleContent] = useGroupOpen("content");
@@ -29644,7 +31083,7 @@ function LayersEntities({
     const presets = Array.isArray(shader?.preset) ? shader.preset : shader?.preset ? [shader.preset] : [];
     return presets.map((preset) => t2(`shader.preset.${preset}`)).join(" + ");
   };
-  const flyButton = (row2) => onFlyAgentOverlay ? h31(
+  const flyButton = (row2) => onFlyAgentOverlay ? h32(
     "button",
     {
       type: "button",
@@ -29653,14 +31092,14 @@ function LayersEntities({
       "aria-label": t2("btn.flyTo"),
       onClick: () => onFlyAgentOverlay(row2.kind, row2.index)
     },
-    h31(LayerActionIcon, { kind: "locate", size: 15 })
+    h32(LayerActionIcon, { kind: "locate", size: 15 })
   ) : null;
-  const rowEye = (row2) => onToggleOverlayVisible ? h31(RowEye, {
+  const rowEye = (row2) => onToggleOverlayVisible ? h32(RowEye, {
     t: t2,
     visible: row2.hidden !== true,
     onToggle: () => onToggleOverlayVisible(row2.kind, row2.index, row2.hidden === true)
   }) : null;
-  const clearButton = (label, count, disabled, onClick) => h31(
+  const clearButton = (label, count, disabled, onClick) => h32(
     "button",
     {
       type: "button",
@@ -29670,12 +31109,12 @@ function LayersEntities({
       disabled,
       onClick: disabled ? void 0 : onClick
     },
-    h31(LayerActionIcon, { kind: "delete", size: 17 })
+    h32(LayerActionIcon, { kind: "delete", size: 17 })
   );
-  const action2 = (icon, label, onClick, disabled = false) => h31(
+  const action2 = (icon, label, onClick, disabled = false) => h32(
     "button",
     { type: "button", className: "mv-icon-btn", title: label, "aria-label": label, disabled, onClick: disabled ? void 0 : onClick },
-    h31(GlyphIcon, { name: icon, size: 17 })
+    h32(GlyphIcon, { name: icon, size: 17 })
   );
   const annotationRow = (row2) => {
     const features = featureList(row2);
@@ -29707,20 +31146,20 @@ function LayersEntities({
       { key: "sep", sep: true },
       { key: "remove", label: t2("layers.removeFromScene"), danger: true, onClick: () => onRemoveAgentOverlay?.(row2.kind, row2.index) }
     ].filter(Boolean);
-    return h31(
+    return h32(
       "div",
       { key: row2.id, className: "mv-lgroup-item" },
-      h31(LayerRow, {
+      h32(LayerRow, {
         t: t2,
         id: rowId(row2),
         name: row2.label,
         meta: row2.detail,
         off: row2.hidden === true,
-        lead: h31(
-          import_react43.default.Fragment,
+        lead: h32(
+          import_react44.default.Fragment,
           null,
           rowEye(row2),
-          hasFeatures ? h31(
+          hasFeatures ? h32(
             "button",
             {
               type: "button",
@@ -29732,12 +31171,12 @@ function LayersEntities({
             },
             isOpen ? "▾" : "▸"
           ) : null,
-          h31(RowDot, { color: dotColor(row2) })
+          h32(RowDot, { color: dotColor(row2) })
         ),
-        trail: h31(
-          import_react43.default.Fragment,
+        trail: h32(
+          import_react44.default.Fragment,
           null,
-          canExtrude ? h31(
+          canExtrude ? h32(
             "button",
             {
               type: "button",
@@ -29756,14 +31195,14 @@ function LayersEntities({
         onMenuToggle: rowMenu.setOpenId,
         onNameClick: () => onFlyAgentOverlay?.(row2.kind, row2.index)
       }),
-      features.length > 0 && isOpen ? h31(
+      features.length > 0 && isOpen ? h32(
         "div",
         { className: "mv-overlay-features" },
         ...features.map(
-          (feat) => h31(
+          (feat) => h32(
             "div",
             { key: feat.featureId || `${row2.id}-${feat.featureIndex}`, className: "mv-overlay-feature" },
-            h31(
+            h32(
               "button",
               {
                 type: "button",
@@ -29771,20 +31210,20 @@ function LayersEntities({
                 title: t2("layers.featureSelectHint"),
                 onClick: () => onSelectAgentFeature?.(row2.index, feat.featureIndex)
               },
-              h31("span", {
+              h32("span", {
                 className: "mv-overlay-feature-dot",
                 "aria-hidden": true,
                 style: { background: VECTOR_COLORS[feat.style] ?? VECTOR_COLORS.accent }
               }),
-              h31("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
-              feat.heightM != null ? h31(
+              h32("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
+              feat.heightM != null ? h32(
                 "span",
                 { className: "mv-overlay-feature-meta" },
                 `≈${Math.round(feat.heightM)}m${feat.estFloors != null ? `/${t2("annotation.floorCount", { n: feat.estFloors })}` : ""}`
               ) : null,
-              h31("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
+              h32("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
             ),
-            onFlyAgentFeature ? h31(
+            onFlyAgentFeature ? h32(
               "button",
               {
                 type: "button",
@@ -29793,9 +31232,9 @@ function LayersEntities({
                 "aria-label": t2("btn.flyTo"),
                 onClick: () => onFlyAgentFeature(row2.index, feat.featureIndex)
               },
-              h31(LayerActionIcon, { kind: "locate", size: 15 })
+              h32(LayerActionIcon, { kind: "locate", size: 15 })
             ) : null,
-            onRemoveAgentFeature ? h31(
+            onRemoveAgentFeature ? h32(
               "button",
               {
                 type: "button",
@@ -29804,25 +31243,25 @@ function LayersEntities({
                 "aria-label": t2("btn.delete"),
                 onClick: () => onRemoveAgentFeature(row2.index, feat.featureIndex)
               },
-              h31(LayerActionIcon, { kind: "delete", size: 15 })
+              h32(LayerActionIcon, { kind: "delete", size: 15 })
             ) : null
           )
         )
       ) : null
     );
   };
-  const measureRow = (row2) => h31(LayerRow, {
+  const measureRow = (row2) => h32(LayerRow, {
     key: row2.id,
     t: t2,
     id: rowId(row2),
     name: row2.label,
     meta: row2.detail,
     off: row2.hidden === true,
-    lead: h31(
-      import_react43.default.Fragment,
+    lead: h32(
+      import_react44.default.Fragment,
       null,
       rowEye(row2),
-      h31(RowDot, { color: VECTOR_COLORS.accent })
+      h32(RowDot, { color: VECTOR_COLORS.accent })
     ),
     trail: flyButton(row2),
     menu: [
@@ -29850,7 +31289,7 @@ function LayersEntities({
     const is3dgs = layer.kind === "3dgs";
     const summary = shader ? shaderEntrySummary(t2, shader) : "";
     const swipeOn = (swipeState?.kind === "3d" || swipeState?.kind === "split") && swipeState?.id === layer.id || swipeState?.kind === "pair" && (swipeState?.leftId === layer.id || swipeState?.rightId === layer.id);
-    return h31(LayerRow, {
+    return h32(LayerRow, {
       key: layer.id,
       t: t2,
       id: `layer-${layer.id}`,
@@ -29861,15 +31300,15 @@ function LayersEntities({
       warnTitle: t2("layers.georefWarning"),
       off: !layer.visible,
       className: shader ? "has-shader" : "",
-      lead: h31(RowEye, {
+      lead: h32(RowEye, {
         t: t2,
         visible: layer.visible,
         onToggle: () => onToggleLayer(layer.id)
       }),
-      trail: h31(
-        import_react43.default.Fragment,
+      trail: h32(
+        import_react44.default.Fragment,
         null,
-        h31(
+        h32(
           "button",
           {
             type: "button",
@@ -29882,9 +31321,9 @@ function LayersEntities({
               onEditLayerShader(layer, shader);
             }
           },
-          h31(LayerActionIcon, { kind: "shader", size: 17 })
+          h32(LayerActionIcon, { kind: "shader", size: 17 })
         ),
-        h31(
+        h32(
           "button",
           {
             type: "button",
@@ -29893,7 +31332,7 @@ function LayersEntities({
             "aria-label": t2("btn.flyTo"),
             onClick: () => onFlyLayer(layer.id)
           },
-          h31(LayerActionIcon, { kind: "locate", size: 17 })
+          h32(LayerActionIcon, { kind: "locate", size: 17 })
         )
       ),
       menu: [
@@ -29919,7 +31358,7 @@ function LayersEntities({
   const overlayGroupEye = (rows) => {
     const anyVisible = rows.some((row2) => row2.hidden !== true);
     const disabled = rows.length === 0 || !onToggleOverlayVisible;
-    return h31(RowEye, {
+    return h32(RowEye, {
       t: t2,
       visible: rows.length === 0 ? true : anyVisible,
       disabled,
@@ -29935,7 +31374,7 @@ function LayersEntities({
   };
   const contentLayers = Array.isArray(layers2) ? layers2 : [];
   const anyContentVisible = contentLayers.some((layer) => layer.visible !== false);
-  const contentGroupEye = h31(RowEye, {
+  const contentGroupEye = h32(RowEye, {
     t: t2,
     visible: contentLayers.length === 0 ? true : anyContentVisible,
     disabled: contentLayers.length === 0 || !onToggleLayer,
@@ -29948,10 +31387,10 @@ function LayersEntities({
       }
     }
   });
-  return h31(
+  return h32(
     "div",
     { key: "list-3d", className: "mv-layer-list", ref: rowMenu.ref },
-    h31(
+    h32(
       LayerGroup,
       {
         t: t2,
@@ -29960,8 +31399,8 @@ function LayersEntities({
         count: groupCount(annotations),
         open: openAnnotations,
         onToggle: toggleAnnotations,
-        actions: h31(
-          import_react43.default.Fragment,
+        actions: h32(
+          import_react44.default.Fragment,
           null,
           overlayGroupEye(annotations),
           onQuickAnnotate ? action2("pen", t2("annotation.quickDraw"), onQuickAnnotate) : null,
@@ -29971,7 +31410,7 @@ function LayersEntities({
       },
       annotations.length > 0 ? annotations.map(annotationRow) : null
     ),
-    h31(
+    h32(
       LayerGroup,
       {
         t: t2,
@@ -29980,8 +31419,8 @@ function LayersEntities({
         count: groupCount(measurements),
         open: openMeasurements,
         onToggle: toggleMeasurements,
-        actions: h31(
-          import_react43.default.Fragment,
+        actions: h32(
+          import_react44.default.Fragment,
           null,
           overlayGroupEye(measurements),
           onOpenMeasure ? action2("ruler", t2("btn.measure"), onOpenMeasure) : null,
@@ -29991,7 +31430,7 @@ function LayersEntities({
       },
       measurements.length > 0 ? measurements.map(measureRow) : null
     ),
-    h31(
+    h32(
       LayerGroup,
       {
         t: t2,
@@ -30000,8 +31439,8 @@ function LayersEntities({
         count: groupCount(contentLayers),
         open: openContent,
         onToggle: toggleContent,
-        actions: h31(
-          import_react43.default.Fragment,
+        actions: h32(
+          import_react44.default.Fragment,
           null,
           contentGroupEye,
           contentLayers.length > 0 ? action2("frame", t2("layers.frameAll"), onFrameAll) : null,
@@ -30015,11 +31454,11 @@ function LayersEntities({
 }
 
 // src/client/ui/layers-surface.js
-var import_react45 = __toESM(require("react"), 1);
+var import_react46 = __toESM(require("react"), 1);
 
 // src/client/ui/raster-timeline.js
-var import_react44 = __toESM(require("react"), 1);
-var h32 = import_react44.default.createElement;
+var import_react45 = __toESM(require("react"), 1);
+var h33 = import_react45.default.createElement;
 var PLAYBACK_SPEEDS = [
   { label: "0.5×", ms: 2e3 },
   { label: "1×", ms: 1e3 },
@@ -30034,8 +31473,8 @@ function nextRasterFrameIndex(index, total) {
   return (base + 1) % count;
 }
 function useDocumentHidden() {
-  const [hidden, setHidden] = import_react44.default.useState(false);
-  import_react44.default.useEffect(() => {
+  const [hidden, setHidden] = import_react45.default.useState(false);
+  import_react45.default.useEffect(() => {
     if (typeof document === "undefined" || typeof document.addEventListener !== "function") return void 0;
     const sync = () => setHidden(document.visibilityState === "hidden");
     sync();
@@ -30045,19 +31484,19 @@ function useDocumentHidden() {
   return hidden;
 }
 function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSelectFrame }) {
-  const frames = import_react44.default.useMemo(() => resolveSourceFrames(source), [source]);
-  const [playing, setPlaying] = import_react44.default.useState(false);
-  const [speedIdx, setSpeedIdx] = import_react44.default.useState(1);
+  const frames = import_react45.default.useMemo(() => resolveSourceFrames(source), [source]);
+  const [playing, setPlaying] = import_react45.default.useState(false);
+  const [speedIdx, setSpeedIdx] = import_react45.default.useState(1);
   const hidden = useDocumentHidden();
   const current = clampFrameIndex(frameIndex, frames);
-  const currentRef = import_react44.default.useRef(current);
+  const currentRef = import_react45.default.useRef(current);
   currentRef.current = current;
-  const selectRef = import_react44.default.useRef(onSelectFrame);
+  const selectRef = import_react45.default.useRef(onSelectFrame);
   selectRef.current = onSelectFrame;
-  import_react44.default.useEffect(() => {
+  import_react45.default.useEffect(() => {
     if ((disabled || frames.length < 2) && playing) setPlaying(false);
   }, [disabled, frames.length, playing]);
-  import_react44.default.useEffect(() => {
+  import_react45.default.useEffect(() => {
     if (!rasterPlaybackRunning({ playing, hidden, disabled, frameCount: frames.length })) return void 0;
     const intervalMs = PLAYBACK_SPEEDS[speedIdx]?.ms ?? 1e3;
     const timer = setInterval(() => {
@@ -30076,7 +31515,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
     const next = (current + delta + frames.length) % frames.length;
     onSelectFrame?.(source.id, next);
   };
-  return h32(
+  return h33(
     "div",
     {
       className: `mv-rtime${disabled ? " dim" : ""}`,
@@ -30084,19 +31523,19 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
       role: "region",
       "aria-label": t2("rasterTime.sliderLabel", { name: source.name })
     },
-    h32(
+    h33(
       "div",
       { className: "mv-rtime-head" },
-      h32("span", { className: "mv-rtime-tag" }, t2("rasterTime.title")),
-      h32(
+      h33("span", { className: "mv-rtime-tag" }, t2("rasterTime.title")),
+      h33(
         "span",
         { className: "mv-rtime-current", title: valueText },
-        h32("span", { className: "mv-rtime-label" }, active.label),
-        showDate ? h32("span", { className: "mv-rtime-date" }, active.time) : null
+        h33("span", { className: "mv-rtime-label" }, active.label),
+        showDate ? h33("span", { className: "mv-rtime-date" }, active.time) : null
       ),
-      h32("span", { className: "mv-rtime-count" }, `${current + 1}/${frames.length}`)
+      h33("span", { className: "mv-rtime-count" }, `${current + 1}/${frames.length}`)
     ),
-    h32("input", {
+    h33("input", {
       type: "range",
       className: "mv-rtime-range",
       min: 0,
@@ -30115,16 +31554,16 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         onSelectFrame?.(source.id, Number(event.target.value));
       }
     }),
-    h32(
+    h33(
       "div",
       { className: "mv-rtime-bounds", "aria-hidden": true },
-      h32("span", null, first.time || first.label),
-      h32("span", null, last.time || last.label)
+      h33("span", null, first.time || first.label),
+      h33("span", null, last.time || last.label)
     ),
-    h32(
+    h33(
       "div",
       { className: "mv-rtime-controls" },
-      h32(
+      h33(
         "button",
         {
           type: "button",
@@ -30135,7 +31574,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         },
         "⏮"
       ),
-      h32(
+      h33(
         "button",
         {
           type: "button",
@@ -30146,7 +31585,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         },
         playing ? `⏸ ${t2("rasterTime.pause")}` : `▶ ${t2("rasterTime.play")}`
       ),
-      h32(
+      h33(
         "button",
         {
           type: "button",
@@ -30157,7 +31596,7 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
         },
         "⏭"
       ),
-      h32(
+      h33(
         "button",
         {
           type: "button",
@@ -30174,15 +31613,15 @@ function RasterTimeline({ t: t2, source, frameIndex = 0, disabled = false, onSel
 
 // src/client/ui/layers-surface.js
 function SurfaceActions(props) {
-  const rows = import_react45.default.useSyncExternalStore(defaultExtensionRegistry.subscribeSurfaceActions, defaultExtensionRegistry.getSurfaceActions, defaultExtensionRegistry.getSurfaceActions);
-  return rows?.map((row2) => h33(row2.component, { ...props, key: row2.id })) ?? null;
+  const rows = import_react46.default.useSyncExternalStore(defaultExtensionRegistry.subscribeSurfaceActions, defaultExtensionRegistry.getSurfaceActions, defaultExtensionRegistry.getSurfaceActions);
+  return rows?.map((row2) => h34(row2.component, { ...props, key: row2.id })) ?? null;
 }
-var h33 = import_react45.default.createElement;
+var h34 = import_react46.default.createElement;
 var OVERLAY_KIND_LABEL = { wms: "WMS", xyz: "XYZ", arcgis: "ArcGIS" };
 var SWITCH_PENDING_MS = 8e3;
 var OFF_TARGET = "__off__";
 function useSwitchPending({ onSelectImagery, onSelectTerrain, imageryActive, terrainActive }) {
-  const [pending, setPending] = import_react45.default.useState({ imagery: null, terrain: null });
+  const [pending, setPending] = import_react46.default.useState({ imagery: null, terrain: null });
   const mark = (kind, id) => setPending((cur) => cur[kind] === id ? cur : { ...cur, [kind]: id });
   const pickImagery = (id) => {
     mark("imagery", id == null ? OFF_TARGET : id);
@@ -30192,13 +31631,13 @@ function useSwitchPending({ onSelectImagery, onSelectTerrain, imageryActive, ter
     mark("terrain", id == null ? OFF_TARGET : id);
     onSelectTerrain?.(id);
   };
-  import_react45.default.useEffect(() => {
+  import_react46.default.useEffect(() => {
     setPending((cur) => cur.imagery == null ? cur : { ...cur, imagery: null });
   }, [imageryActive]);
-  import_react45.default.useEffect(() => {
+  import_react46.default.useEffect(() => {
     setPending((cur) => cur.terrain == null ? cur : { ...cur, terrain: null });
   }, [terrainActive]);
-  import_react45.default.useEffect(() => {
+  import_react46.default.useEffect(() => {
     if (pending.imagery == null && pending.terrain == null) return void 0;
     const timer = globalThis.setTimeout?.(() => setPending({ imagery: null, terrain: null }), SWITCH_PENDING_MS);
     return () => globalThis.clearTimeout?.(timer);
@@ -30206,7 +31645,7 @@ function useSwitchPending({ onSelectImagery, onSelectTerrain, imageryActive, ter
   return { pending, pickImagery, pickTerrain };
 }
 function choiceRow(key, label, active, onClick, busy = false) {
-  return h33(
+  return h34(
     "button",
     {
       key,
@@ -30216,17 +31655,17 @@ function choiceRow(key, label, active, onClick, busy = false) {
       "aria-busy": busy || void 0,
       onClick
     },
-    h33("span", { className: "name" }, h33("span", { className: "mv-row-name" }, label)),
-    h33("span", { className: "tick", "aria-hidden": true }, active ? "✓" : ""),
-    busy ? h33("span", { className: "mv-btn-dot is-busy", "aria-hidden": true }) : null
+    h34("span", { className: "name" }, h34("span", { className: "mv-row-name" }, label)),
+    h34("span", { className: "tick", "aria-hidden": true }, active ? "✓" : ""),
+    busy ? h34("span", { className: "mv-btn-dot is-busy", "aria-hidden": true }) : null
   );
 }
 function surfaceLists(config, importedOverlays) {
-  const overlays = Array.isArray(config?.rasterOverlays) ? config.rasterOverlays : [];
+  const overlays2 = Array.isArray(config?.rasterOverlays) ? config.rasterOverlays : [];
   const imports = Array.isArray(importedOverlays) ? importedOverlays : [];
   const imagerySources = Array.isArray(config?.imagery) ? config.imagery : [];
   const terrainSources2 = Array.isArray(config?.terrain) ? config.terrain : [];
-  return { overlays, imports, imagerySources, terrainSources: terrainSources2 };
+  return { overlays: overlays2, imports, imagerySources, terrainSources: terrainSources2 };
 }
 function LayersSurface({
   surfaceId,
@@ -30269,23 +31708,23 @@ function LayersSurface({
   onAddLayer
 }) {
   const rowMenu = useRowMenu();
-  const [expanded, setExpanded] = import_react45.default.useState({});
+  const [expanded, setExpanded] = import_react46.default.useState({});
   const [openVector, toggleVector] = useGroupOpen("vector");
   const [openRaster, toggleRaster] = useGroupOpen("raster");
   const [openImagery, toggleImagery] = useGroupOpen("imagery", false);
   const [openTerrain, toggleTerrain] = useGroupOpen("terrain");
-  const { overlays, imports, imagerySources, terrainSources: terrainSources2 } = surfaceLists(config, importedOverlays);
+  const { overlays: overlays2, imports, imagerySources, terrainSources: terrainSources2 } = surfaceLists(config, importedOverlays);
   const activeImagerySource = settings?.imagery != null ? imagerySources.find((source) => source.id === settings.imagery) ?? null : null;
   const imagerySummary = settings?.imagery == null ? t2("layers.imageryNone") : activeImagerySource?.name ?? String(settings.imagery);
   const activeTerrainSource = terrainActive == null ? null : terrainSources2.find((source) => source.id === terrainActive) ?? null;
   const terrainSummary = terrainActive == null ? t2("layers.terrainNone") : activeTerrainSource?.name ?? String(terrainActive);
-  const lastImageryRef = import_react45.default.useRef?.(null) ?? { current: null };
-  const lastTerrainRef = import_react45.default.useRef?.(null) ?? { current: null };
+  const lastImageryRef = import_react46.default.useRef?.(null) ?? { current: null };
+  const lastTerrainRef = import_react46.default.useRef?.(null) ?? { current: null };
   if (settings?.imagery != null) lastImageryRef.current = settings.imagery;
   if (terrainActive != null) lastTerrainRef.current = terrainActive;
   else if (settings?.terrain != null) lastTerrainRef.current = settings.terrain;
   const anyImportsVisible = imports.some((row2) => row2.hidden !== true);
-  const vectorGroupEye = h33(RowEye, {
+  const vectorGroupEye = h34(RowEye, {
     t: t2,
     visible: imports.length === 0 ? true : anyImportsVisible,
     disabled: imports.length === 0 || !onToggleOverlayVisible,
@@ -30298,14 +31737,14 @@ function LayersSurface({
       }
     }
   });
-  const anyRasterVisible = overlays.some((overlay) => overlay.visible !== false);
-  const rasterGroupEye = h33(RowEye, {
+  const anyRasterVisible = overlays2.some((overlay) => overlay.visible !== false);
+  const rasterGroupEye = h34(RowEye, {
     t: t2,
-    visible: overlays.length === 0 ? true : anyRasterVisible,
-    disabled: overlays.length === 0 || !onOverlayVisible,
+    visible: overlays2.length === 0 ? true : anyRasterVisible,
+    disabled: overlays2.length === 0 || !onOverlayVisible,
     onToggle: () => {
       const nextVisible = !anyRasterVisible;
-      for (const overlay of overlays) {
+      for (const overlay of overlays2) {
         if (overlay.visible !== false !== nextVisible) {
           onOverlayVisible?.(overlay.id, nextVisible);
         }
@@ -30320,7 +31759,7 @@ function LayersSurface({
   });
   const imageryVisible = settings?.imagery != null;
   const fallbackImageryId = lastImageryRef.current ?? imagerySources[0]?.id ?? null;
-  const imageryGroupEye = h33(RowEye, {
+  const imageryGroupEye = h34(RowEye, {
     t: t2,
     visible: imageryVisible,
     disabled: !onSelectImagery || !imageryVisible && fallbackImageryId === null,
@@ -30335,7 +31774,7 @@ function LayersSurface({
   });
   const terrainVisible = terrainActive !== null && terrainActive !== void 0;
   const fallbackTerrainId = lastTerrainRef.current ?? terrainSources2[0]?.id ?? null;
-  const terrainGroupEye = h33(RowEye, {
+  const terrainGroupEye = h34(RowEye, {
     t: t2,
     visible: terrainVisible,
     disabled: !onSelectTerrain || !terrainVisible && fallbackTerrainId === null,
@@ -30348,12 +31787,12 @@ function LayersSurface({
       }
     }
   });
-  const action2 = (icon, label, onClick, disabled = false) => h33(
+  const action2 = (icon, label, onClick, disabled = false) => h34(
     "button",
     { type: "button", className: "mv-icon-btn", title: label, "aria-label": label, disabled, onClick: disabled ? void 0 : onClick },
-    h33(GlyphIcon, { name: icon, size: 17 })
+    h34(GlyphIcon, { name: icon, size: 17 })
   );
-  const clearButton = (label, count, onClick) => h33(
+  const clearButton = (label, count, onClick) => h34(
     "button",
     {
       type: "button",
@@ -30363,16 +31802,16 @@ function LayersSurface({
       disabled: count === 0,
       onClick: count === 0 ? void 0 : onClick
     },
-    h33(LayerActionIcon, { kind: "delete", size: 17 })
+    h34(LayerActionIcon, { kind: "delete", size: 17 })
   );
   const featureCount = (row2) => {
     const features = Array.isArray(overlayDetails?.[row2.index]) ? overlayDetails[row2.index] : [];
     return features.length;
   };
-  const featureRow = (row2, feat) => h33(
+  const featureRow = (row2, feat) => h34(
     "div",
     { key: feat.featureId || `${row2.id}-${feat.featureIndex}`, className: "mv-overlay-feature" },
-    h33(
+    h34(
       "button",
       {
         type: "button",
@@ -30380,15 +31819,15 @@ function LayersSurface({
         title: t2("layers.featureSelectHint"),
         onClick: () => onSelectAgentFeature?.(row2.index, feat.featureIndex)
       },
-      h33("span", {
+      h34("span", {
         className: "mv-overlay-feature-dot",
         "aria-hidden": true,
         style: { background: VECTOR_COLORS[feat.style] ?? VECTOR_COLORS.accent }
       }),
-      h33("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
-      h33("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
+      h34("span", { className: "mv-overlay-feature-name" }, feat.name ?? t2("layers.featureUnnamed", { n: feat.featureIndex + 1 })),
+      h34("span", { className: "mv-overlay-feature-tag" }, feat.geometryType)
     ),
-    onFlyAgentFeature ? h33(
+    onFlyAgentFeature ? h34(
       "button",
       {
         type: "button",
@@ -30397,9 +31836,9 @@ function LayersSurface({
         "aria-label": t2("btn.flyTo"),
         onClick: () => onFlyAgentFeature(row2.index, feat.featureIndex)
       },
-      h33(LayerActionIcon, { kind: "locate", size: 17 })
+      h34(LayerActionIcon, { kind: "locate", size: 17 })
     ) : null,
-    onRemoveAgentFeature ? h33(
+    onRemoveAgentFeature ? h34(
       "button",
       {
         type: "button",
@@ -30408,7 +31847,7 @@ function LayersSurface({
         "aria-label": t2("btn.delete"),
         onClick: () => onRemoveAgentFeature(row2.index, feat.featureIndex)
       },
-      h33(LayerActionIcon, { kind: "delete", size: 15 })
+      h34(LayerActionIcon, { kind: "delete", size: 15 })
     ) : null
   );
   const importRow = (row2) => {
@@ -30417,24 +31856,24 @@ function LayersSurface({
     const isOpen = Boolean(expanded[`import-${row2.id}`]);
     const color2 = VECTOR_COLORS[features[0]?.style] ?? VECTOR_COLORS.accent;
     const rowId = `import-${row2.id}`;
-    return h33(
+    return h34(
       "div",
       { key: row2.id, className: "mv-lgroup-item" },
-      h33(LayerRow, {
+      h34(LayerRow, {
         t: t2,
         id: rowId,
         name: row2.label,
         meta: count > 0 ? `${count} ${t2("layers.propsFeaturesUnit")}` : row2.detail,
         off: row2.hidden === true,
-        lead: h33(
-          import_react45.default.Fragment,
+        lead: h34(
+          import_react46.default.Fragment,
           null,
-          h33(RowEye, {
+          h34(RowEye, {
             t: t2,
             visible: row2.hidden !== true,
             onToggle: () => onToggleOverlayVisible?.(row2.kind, row2.index, row2.hidden === true)
           }),
-          features.length > 0 ? h33(
+          features.length > 0 ? h34(
             "button",
             {
               type: "button",
@@ -30446,9 +31885,9 @@ function LayersSurface({
             },
             isOpen ? "▾" : "▸"
           ) : null,
-          h33(RowDot, { color: color2 })
+          h34(RowDot, { color: color2 })
         ),
-        trail: onFlyAgentOverlay ? h33(
+        trail: onFlyAgentOverlay ? h34(
           "button",
           {
             type: "button",
@@ -30457,7 +31896,7 @@ function LayersSurface({
             "aria-label": t2("btn.flyTo"),
             onClick: () => onFlyAgentOverlay?.(row2.kind, row2.index)
           },
-          h33(LayerActionIcon, { kind: "locate", size: 17 })
+          h34(LayerActionIcon, { kind: "locate", size: 17 })
         ) : null,
         menu: [
           { key: "fly", label: t2("btn.flyTo"), onClick: () => onFlyAgentOverlay?.(row2.kind, row2.index) },
@@ -30477,7 +31916,7 @@ function LayersSurface({
         onNameClick: () => onFlyAgentOverlay?.(row2.kind, row2.index),
         onNameDoubleClick: () => onOpenLayerProperties?.({ kind: "vector", index: row2.index })
       }),
-      features.length > 0 && isOpen ? h33(
+      features.length > 0 && isOpen ? h34(
         "div",
         { className: "mv-overlay-features" },
         ...features.map((feat) => featureRow(row2, feat))
@@ -30488,25 +31927,25 @@ function LayersSurface({
     const percent = Math.round((overlay.opacity ?? 1) * 100);
     const swipeOn = swipeState?.kind === "raster" && swipeState?.id === overlay.id;
     const kid = `raster-${overlay.id}`;
-    return h33(
+    return h34(
       "div",
       { key: overlay.id, className: "mv-lgroup-item" },
-      h33(LayerRow, {
+      h34(LayerRow, {
         t: t2,
         id: kid,
         name: overlay.name,
         meta: `${OVERLAY_KIND_LABEL[overlay.type] ?? String(overlay.type).toUpperCase()} · ${percent}%${hasRasterTimeline(overlay) ? ` · ${t2("rasterTime.badge")}` : ""}`,
         title: overlay.url,
         off: overlay.visible === false,
-        lead: h33(RowEye, {
+        lead: h34(RowEye, {
           t: t2,
           visible: overlay.visible !== false,
           onToggle: () => onOverlayVisible?.(overlay.id, overlay.visible === false)
         }),
-        trail: h33(
-          import_react45.default.Fragment,
+        trail: h34(
+          import_react46.default.Fragment,
           null,
-          h33(
+          h34(
             "button",
             {
               type: "button",
@@ -30516,25 +31955,25 @@ function LayersSurface({
               disabled: index === 0,
               onClick: index === 0 ? void 0 : () => onOverlayMove?.(overlay.id, -1)
             },
-            h33(LayerActionIcon, { kind: "up", size: 14 })
+            h34(LayerActionIcon, { kind: "up", size: 14 })
           ),
-          h33(
+          h34(
             "button",
             {
               type: "button",
               className: "mv-icon-btn mv-row-order",
               title: t2("layers.overlayDown"),
               "aria-label": t2("layers.overlayDown"),
-              disabled: index === overlays.length - 1,
-              onClick: index === overlays.length - 1 ? void 0 : () => onOverlayMove?.(overlay.id, 1)
+              disabled: index === overlays2.length - 1,
+              onClick: index === overlays2.length - 1 ? void 0 : () => onOverlayMove?.(overlay.id, 1)
             },
-            h33(LayerActionIcon, { kind: "down", size: 14 })
+            h34(LayerActionIcon, { kind: "down", size: 14 })
           )
         ),
         menu: [
           { key: "props", label: t2("layers.properties"), onClick: () => onOpenLayerProperties?.({ kind: "raster", id: overlay.id }) },
           { key: "up", label: t2("layers.overlayUp"), disabled: index === 0, onClick: () => onOverlayMove?.(overlay.id, -1) },
-          { key: "down", label: t2("layers.overlayDown"), disabled: index === overlays.length - 1, onClick: () => onOverlayMove?.(overlay.id, 1) },
+          { key: "down", label: t2("layers.overlayDown"), disabled: index === overlays2.length - 1, onClick: () => onOverlayMove?.(overlay.id, 1) },
           onOverlaySwipe ? {
             key: "swipe",
             label: t2("swipe.toggle"),
@@ -30548,7 +31987,7 @@ function LayersSurface({
         menuOpen: rowMenu.openId === kid,
         onMenuToggle: rowMenu.setOpenId
       }),
-      hasRasterTimeline(overlay) ? h33(RasterTimeline, {
+      hasRasterTimeline(overlay) ? h34(RasterTimeline, {
         t: t2,
         source: overlay,
         frameIndex: rasterFrames?.[overlay.id] ?? 0,
@@ -30557,10 +31996,10 @@ function LayersSurface({
       }) : null
     );
   };
-  return h33(
+  return h34(
     "div",
     { key: "list-surface", className: "mv-layer-list", ref: rowMenu.ref },
-    h33(
+    h34(
       LayerGroup,
       {
         t: t2,
@@ -30569,12 +32008,12 @@ function LayersSurface({
         count: groupCount(imports),
         open: openVector,
         onToggle: toggleVector,
-        actions: h33(
-          import_react45.default.Fragment,
+        actions: h34(
+          import_react46.default.Fragment,
           null,
           vectorGroupEye,
           onAddLayer ? action2("import", t2("layers.importVector"), () => onAddLayer("vector")) : null,
-          vectorExport ? h33(
+          vectorExport ? h34(
             "button",
             {
               type: "button",
@@ -30592,26 +32031,26 @@ function LayersSurface({
       },
       imports.length > 0 ? imports.map(importRow) : null
     ),
-    h33(
+    h34(
       LayerGroup,
       {
         t: t2,
         id: "raster",
         title: t2("layers.raster"),
-        count: groupCount(overlays),
+        count: groupCount(overlays2),
         open: openRaster,
         onToggle: toggleRaster,
-        actions: h33(
-          import_react45.default.Fragment,
+        actions: h34(
+          import_react46.default.Fragment,
           null,
           rasterGroupEye,
           onAddLayer ? action2("add", t2("layers.addLayer"), () => onAddLayer("raster")) : null
         ),
         empty: t2("layers.emptyRaster")
       },
-      overlays.length > 0 ? overlays.map(overlayRow) : null
+      overlays2.length > 0 ? overlays2.map(overlayRow) : null
     ),
-    h33(
+    h34(
       LayerGroup,
       {
         t: t2,
@@ -30623,26 +32062,26 @@ function LayersSurface({
         actions: imageryGroupEye,
         hint: openImagery ? null : `${t2("layers.imageryCurrent")} ${imagerySummary}`
       },
-      h33(
-        import_react45.default.Fragment,
+      h34(
+        import_react46.default.Fragment,
         null,
         choiceRow("i-off", t2("menu.none"), settings?.imagery == null, () => pickImagery(null), pending.imagery === OFF_TARGET),
         imagerySources.map(
           (source) => choiceRow(`i-${source.id}`, source.name, settings?.imagery === source.id, () => pickImagery(source.id), pending.imagery === source.id)
         ),
-        h33("p", { className: "mv-none mv-imagery-hint" }, t2("layers.imageryCoverageHint"))
+        h34("p", { className: "mv-none mv-imagery-hint" }, t2("layers.imageryCoverageHint"))
       )
     ),
     // The active multi-period basemap keeps its timeline outside the fold: frame
     // switching is the reason the layer exists, not a detail of its group.
-    activeImagerySource && hasRasterTimeline(activeImagerySource) ? h33(RasterTimeline, {
+    activeImagerySource && hasRasterTimeline(activeImagerySource) ? h34(RasterTimeline, {
       t: t2,
       source: activeImagerySource,
       frameIndex: rasterFrames?.[activeImagerySource.id] ?? 0,
       onSelectFrame: onSelectRasterFrame
     }) : null,
-    h33(SurfaceActions, { surfaceId, sessionId, docked, t: t2, openTool }),
-    h33(
+    h34(SurfaceActions, { surfaceId, sessionId, docked, t: t2, openTool }),
+    h34(
       LayerGroup,
       {
         t: t2,
@@ -30650,22 +32089,22 @@ function LayersSurface({
         title: t2("layers.terrain"),
         open: openTerrain,
         onToggle: toggleTerrain,
-        actions: h33(
-          import_react45.default.Fragment,
+        actions: h34(
+          import_react46.default.Fragment,
           null,
-          onTerrainStyle && h33("button", {
+          onTerrainStyle && h34("button", {
             type: "button",
             className: "mv-cta mv-terrain-style",
             onClick: onTerrainStyle,
             "aria-label": t2("shader.surfaceStyle"),
             title: terrainStyle ? t2("shader.preset." + terrainStyle) : t2("shader.surfaceStyle")
-          }, h33(ToolEntryIcon, { kind: "effects" }), h33("span", null, t2("shader.surfaceStyle"))),
+          }, h34(ToolEntryIcon, { kind: "effects" }), h34("span", null, t2("shader.surfaceStyle"))),
           terrainGroupEye
         ),
         hint: openTerrain ? null : `${t2("layers.terrainCurrent")} ${terrainSummary}`
       },
-      h33(
-        import_react45.default.Fragment,
+      h34(
+        import_react46.default.Fragment,
         null,
         choiceRow("t-off", t2("menu.terrainOff"), terrainActive === null, () => pickTerrain(null), pending.terrain === OFF_TARGET),
         terrainSources2.map(
@@ -30673,11 +32112,11 @@ function LayersSurface({
         )
       )
     ),
-    terrainError ? h33(
+    terrainError ? h34(
       "div",
       { className: "mv-none mv-terrain-error" },
-      h33("span", null, terrainError),
-      h33(
+      h34("span", null, terrainError),
+      h34(
         "button",
         { type: "button", className: "mv-icon-btn", title: t2("terrain.retry"), "aria-label": t2("terrain.retry"), onClick: onRetryTerrain },
         "↻"
@@ -30687,32 +32126,32 @@ function LayersSurface({
 }
 
 // src/client/ui/work-layers.js
-var import_react46 = __toESM(require("react"), 1);
-var h34 = import_react46.default.createElement;
+var import_react47 = __toESM(require("react"), 1);
+var h35 = import_react47.default.createElement;
 function action(label, onClick, key) {
-  return h34("button", { type: "button", className: "mv-cta", key, onClick }, label);
+  return h35("button", { type: "button", className: "mv-cta", key, onClick }, label);
 }
 function WorkLayer({ row: row2, t: t2 }) {
   const [expanded, toggle] = useGroupOpen(row2.key, false);
   const open = (id) => row2.open && action(t2("layers.workOpen"), () => row2.open(id));
-  if (row2.detached) return h34(LayerRow, {
+  if (row2.detached) return h35(LayerRow, {
     t: t2,
     name: row2.name,
     off: true,
     meta: t2("layers.workDetached"),
     trail: action(t2("layers.workRestore"), row2.detach)
   });
-  return h34(
+  return h35(
     "div",
     { className: "mv-work-layer" },
-    h34(LayerRow, {
+    h35(LayerRow, {
       t: t2,
       name: row2.name,
       off: !row2.shown,
       meta: row2.visible + " / " + row2.total,
-      lead: h34(RowEye, { t: t2, visible: row2.shown, onToggle: row2.toggle }),
+      lead: h35(RowEye, { t: t2, visible: row2.shown, onToggle: row2.toggle }),
       onNameClick: row2.open ? () => row2.open() : toggle,
-      trail: h34(import_react46.default.Fragment, null, open(), h34("button", {
+      trail: h35(import_react47.default.Fragment, null, open(), h35("button", {
         type: "button",
         className: "mv-icon-btn",
         "aria-expanded": expanded,
@@ -30721,34 +32160,34 @@ function WorkLayer({ row: row2, t: t2 }) {
         onClick: toggle
       }, expanded ? "▾" : "▸"))
     }),
-    expanded && h34(
+    expanded && h35(
       "div",
       { className: "mv-work-detail" },
-      h34(
+      h35(
         "div",
         { className: "mv-work-actions" },
         row2.locate && action(t2("btn.flyTo"), row2.locate),
         row2.actions.map((a) => action(a.label, a.run, a.id))
       ),
-      row2.classes.map((item) => h34(LayerRow, {
+      row2.classes.map((item) => h35(LayerRow, {
         key: item.id,
         t: t2,
         name: item.name,
         meta: String(item.count),
         off: !item.visible || !row2.shown,
-        lead: h34(RowEye, { t: t2, visible: item.visible, onToggle: () => row2.toggleClass(item.id) }),
+        lead: h35(RowEye, { t: t2, visible: item.visible, onToggle: () => row2.toggleClass(item.id) }),
         onNameClick: row2.open ? () => row2.open(item.id) : void 0,
-        trail: h34(
-          import_react46.default.Fragment,
+        trail: h35(
+          import_react47.default.Fragment,
           null,
-          item.custom && h34("button", {
+          item.custom && h35("button", {
             type: "button",
             className: "mv-icon-btn",
             title: t2("layers.workResetColor"),
             "aria-label": t2("layers.workResetColor"),
             onClick: () => row2.setColor(item.id, null)
           }, "↺"),
-          h34("input", {
+          h35("input", {
             type: "color",
             value: item.color ?? "#38bdf8",
             title: t2("layers.workColor"),
@@ -30763,21 +32202,21 @@ function WorkLayer({ row: row2, t: t2 }) {
   );
 }
 function PublishedLayer({ row: row2, t: t2, openTool, onToggleOverlayVisible, onFlyAgentOverlay, onRemoveAgentOverlay, onExportOverlay }) {
-  const [expanded, toggle] = import_react46.default.useState(false);
+  const [expanded, toggle] = import_react47.default.useState(false);
   const { toolId, layerId } = row2.publication;
   const history = toolId && openTool && (() => openTool(toolId, { edition: layerId }));
   const locate = () => onFlyAgentOverlay?.(row2.kind, row2.index);
-  return h34(
+  return h35(
     "div",
     { className: "mv-published-layer" },
-    h34(LayerRow, {
+    h35(LayerRow, {
       t: t2,
       name: row2.label,
       meta: t2("layers.editionReadOnly"),
       off: row2.hidden,
-      lead: h34(RowEye, { t: t2, visible: !row2.hidden, onToggle: () => onToggleOverlayVisible?.(row2.kind, row2.index, row2.hidden) }),
+      lead: h35(RowEye, { t: t2, visible: !row2.hidden, onToggle: () => onToggleOverlayVisible?.(row2.kind, row2.index, row2.hidden) }),
       onNameClick: history || locate,
-      trail: h34(import_react46.default.Fragment, null, history && action(t2("layers.editionOpen"), history), h34("button", {
+      trail: h35(import_react47.default.Fragment, null, history && action(t2("layers.editionOpen"), history), h35("button", {
         type: "button",
         className: "mv-icon-btn",
         "aria-expanded": expanded,
@@ -30786,7 +32225,7 @@ function PublishedLayer({ row: row2, t: t2, openTool, onToggleOverlayVisible, on
         onClick: toggle
       }, expanded ? "▾" : "▸"))
     }),
-    expanded && h34(
+    expanded && h35(
       "div",
       { className: "mv-work-actions" },
       action(t2("btn.flyTo"), locate),
@@ -30798,20 +32237,20 @@ function PublishedLayer({ row: row2, t: t2, openTool, onToggleOverlayVisible, on
 function WorkLayers(props) {
   const { t: t2, surfaceId, sessionId, agentOverlays } = props;
   const snapshot = () => workTree(surfaceId, sessionId);
-  const rows = import_react46.default.useSyncExternalStore(subscribeWorkTree, snapshot, snapshot) ?? snapshot();
+  const rows = import_react47.default.useSyncExternalStore(subscribeWorkTree, snapshot, snapshot) ?? snapshot();
   const [open, toggle] = useGroupOpen("work");
   const [shown, togglePublished] = useGroupOpen("published");
   const editions = (agentOverlays ?? []).filter((row2) => row2.publication);
   if (!rows.length && !editions.length) return null;
-  return h34(
+  return h35(
     "div",
     { className: "mv-work-tree" },
-    !!rows.length && h34(
+    !!rows.length && h35(
       LayerGroup,
       { id: "work", t: t2, title: t2("layers.work"), count: rows.length, open, onToggle: toggle },
-      rows.map((row2) => h34(WorkLayer, { key: row2.key, row: row2, t: t2 }))
+      rows.map((row2) => h35(WorkLayer, { key: row2.key, row: row2, t: t2 }))
     ),
-    !!editions.length && h34(
+    !!editions.length && h35(
       LayerGroup,
       {
         id: "published",
@@ -30821,13 +32260,13 @@ function WorkLayers(props) {
         open: shown,
         onToggle: togglePublished
       },
-      editions.map((row2) => h34(PublishedLayer, { ...props, key: row2.id, row: row2 }))
+      editions.map((row2) => h35(PublishedLayer, { ...props, key: row2.id, row: row2 }))
     )
   );
 }
 
 // src/client/ui/layers-panel.js
-var h35 = import_react47.default.createElement;
+var h36 = import_react48.default.createElement;
 var nextTabsId = 0;
 var TAB_KEY = "layers.tab.surface";
 function LayersPanel({
@@ -30886,8 +32325,8 @@ function LayersPanel({
   forceFloat = false,
   onFloatingChange
 }) {
-  const [tab, setTab] = import_react47.default.useState(() => readPanelFlag(TAB_KEY, false) ? "surface" : "3d");
-  const selectTab = import_react47.default.useCallback((next) => {
+  const [tab, setTab] = import_react48.default.useState(() => readPanelFlag(TAB_KEY, false) ? "surface" : "3d");
+  const selectTab = import_react48.default.useCallback((next) => {
     setTab(next);
     writePanelFlag(TAB_KEY, next === "surface");
   }, []);
@@ -30909,11 +32348,11 @@ function LayersPanel({
     restoreSaved: false,
     hasExplicitWidth: Boolean(resize.size.width)
   });
-  import_react47.default.useEffect(() => {
+  import_react48.default.useEffect(() => {
     onFloatingChange?.(floating.moved);
   }, [floating.moved, onFloatingChange]);
-  const tabsId = import_react47.default.useMemo(() => `mv-data-${++nextTabsId}`, []);
-  const tabsRef = import_react47.default.useRef(null);
+  const tabsId = import_react48.default.useMemo(() => `mv-data-${++nextTabsId}`, []);
+  const tabsRef = import_react48.default.useRef(null);
   const onTabKey = (event) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
@@ -30928,7 +32367,7 @@ function LayersPanel({
   const entitiesCount = layers2.length + annotations.length + measurements.length;
   const surfaceCount = imports.length + overlayCount;
   const panelStyle = embedded ? void 0 : floating.moved ? { ...floating.style, ...resize.style } : { ...floating.style, height: resize.style?.height, maxHeight: resize.style?.maxHeight };
-  const tabButton = (value, label, count) => h35(
+  const tabButton = (value, label, count) => h36(
     "button",
     {
       type: "button",
@@ -30943,7 +32382,7 @@ function LayersPanel({
     },
     `${label}${count > 0 ? ` · ${count}` : ""}`
   );
-  return h35(
+  return h36(
     "div",
     {
       className: `mv-layers mv-glass ${floating.className}${embedded ? " in-dock" : ""}`,
@@ -30951,16 +32390,16 @@ function LayersPanel({
       style: panelStyle,
       ...floating.panelProps
     },
-    h35(
+    h36(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h35("span", { className: "title" }, t2("layers.title")),
-      h35(
+      h36("span", { className: "title" }, t2("layers.title")),
+      h36(
         "div",
         { className: "mv-head-actions" },
         floating.resetButton,
-        h35(
+        h36(
           "button",
           {
             type: "button",
@@ -30971,7 +32410,7 @@ function LayersPanel({
           },
           "＋"
         ),
-        h35(
+        h36(
           "button",
           {
             type: "button",
@@ -30982,7 +32421,7 @@ function LayersPanel({
           },
           "ⓘ"
         ),
-        h35(
+        h36(
           "button",
           {
             type: "button",
@@ -30996,7 +32435,7 @@ function LayersPanel({
       )
     ),
     floating.liveRegion,
-    h35(WorkLayers, {
+    h36(WorkLayers, {
       t: t2,
       surfaceId,
       sessionId,
@@ -31007,7 +32446,7 @@ function LayersPanel({
       onRemoveAgentOverlay,
       onExportOverlay
     }),
-    h35(
+    h36(
       "div",
       {
         key: "layer-tabs",
@@ -31020,10 +32459,10 @@ function LayersPanel({
       tabButton("3d", t2("layers.tab.3d"), entitiesCount),
       tabButton("surface", t2("layers.tab.surface"), surfaceCount)
     ),
-    h35(
+    h36(
       "div",
       { id: `${tabsId}-panel`, role: "tabpanel", "aria-labelledby": `${tabsId}-${tab}`, className: "mv-data-panel" },
-      tab === "3d" ? h35(LayersEntities, {
+      tab === "3d" ? h36(LayersEntities, {
         t: t2,
         layers: layers2,
         shaderActive,
@@ -31053,7 +32492,7 @@ function LayersPanel({
         canSend,
         onClearAnnotations,
         onClearMeasurements
-      }) : h35(LayersSurface, {
+      }) : h36(LayersSurface, {
         surfaceId,
         sessionId,
         docked,
@@ -31092,13 +32531,13 @@ function LayersPanel({
         onAddLayer
       })
     ),
-    h35(ResizeHandle, resizeHandleProps(resize, "height", t2("resize.height"))),
-    floating.moved ? h35(ResizeHandle, resizeHandleProps(resize, "corner", t2("resize.size"))) : null
+    h36(ResizeHandle, resizeHandleProps(resize, "height", t2("resize.height"))),
+    floating.moved ? h36(ResizeHandle, resizeHandleProps(resize, "corner", t2("resize.size"))) : null
   );
 }
 
 // src/client/ui/place-search.js
-var import_react48 = __toESM(require("react"), 1);
+var import_react52 = __toESM(require("react"), 1);
 
 // src/shared/place-text.js
 function placeQuery(value) {
@@ -31108,73 +32547,1049 @@ function placeQuery(value) {
   return (quoted ? cleanEnd((quoted[1] ?? quoted[2]).trimStart()) : query).normalize("NFC");
 }
 
-// src/client/ui/place-results.js
-function placeKey(row2) {
-  return row2.poiId ? `${row2.source?.id ?? ""}:${row2.poiId}` : JSON.stringify([row2.name, row2.region, row2.adcode, row2.lon, row2.lat, row2.address, row2.detail]);
+// src/client/ui/place-children.js
+var import_react49 = __toESM(require("react"), 1);
+var h37 = import_react49.default.createElement;
+var childKey = (item) => item.wikidata_id ?? item.query;
+function PlaceRelatedResults({ t: t2, page, parent, selectedKey, onChoose, onSearch }) {
+  if (!page?.relatedPlaces || (page.relatedParentKey ? page.relatedParentKey !== placeKey(parent) : page.relatedTo !== parent.name)) return null;
+  const verified = new Map(page.relatedPlaces.map((row2) => [row2.related_query ?? placeKey(row2), row2]));
+  const chips = (page.relatedSuggestions ?? []).map(({ name, query }) => {
+    const row2 = verified.get(query);
+    verified.delete(query);
+    return { name, query, row: row2 };
+  });
+  for (const row2 of verified.values()) chips.push({ name: row2.related_label ?? row2.name, row: row2 });
+  return h37(
+    "section",
+    { className: "mv-place-related mv-place-child-chips", "aria-label": t2("places.relatedResults", { name: parent.name }) },
+    chips.map(({ name, query, row: row2 }) => h37("button", {
+      key: query ?? placeKey(row2),
+      type: "button",
+      className: "mv-place-chip",
+      title: !row2 ? t2("places.searchSuggestion") : void 0,
+      "aria-pressed": row2 ? placeKey(row2) === selectedKey : void 0,
+      onClick: () => row2 ? onChoose(row2) : onSearch(query)
+    }, name))
+  );
 }
-function placePage(response, request) {
-  const rows = Array.isArray(response.results) ? response.results : [];
-  const named = (list) => [...new Map(list.filter((row2) => row2?.name).map((row2) => [placeKey(row2), row2])).values()];
-  const total = Number.isSafeInteger(response.total) && response.total >= 0 ? response.total : null;
-  const maxResults = Number.isSafeInteger(response.maxResults) && response.maxResults > 0 ? response.maxResults : null;
-  const available = Math.min(total ?? 0, maxResults ?? Infinity);
-  const totalPages = response.pagination === "pages" && total > 0 && Number.isInteger(response.pageSize) && response.pageSize > 0 ? Math.ceil(available / response.pageSize) : null;
-  return {
-    rows: named(rows),
-    request,
-    total,
-    totalPages,
-    maxResults,
-    pageNumber: response.page ?? request.page ?? 1,
-    fallback: response.fallback,
-    fallbackReason: response.fallbackReason,
-    ...Array.isArray(response.candidates) && { candidates: named(response.candidates), pageSize: response.pageSize ?? 8 },
-    limited: response.pagination === "limited",
-    nextPage: response.nextPage > (request.page || 1) ? response.nextPage : null
-  };
+function placeDetails(t2, row2) {
+  const coordinates = row2.coordinates ?? ([row2.lon, row2.lat].every(Number.isFinite) ? [row2.lon, row2.lat] : null);
+  const box = row2.bbox;
+  const bounds = row2.bounds ?? (box ? [box.west, box.south, box.east, box.north] : coordinates && [...coordinates, ...coordinates]);
+  const crossing = row2.reference_point === "mapped_crossing";
+  const town = ["town_anchor", "town_office"].includes(row2.reference_point);
+  const coordinateLabel = row2.reference_point === "town_office" ? t2("places.localityOfficeAnchor") : town ? t2("places.localityAnchor") : crossing ? t2("places.crossingCoords") : row2.reference_point === "monitoring" ? t2("places.monitoringCoords") : row2.coordinate_system ?? "WGS84";
+  return h37(
+    "div",
+    { className: "mv-place-details" },
+    row2.detail && row2.detail !== placeDetail(row2) && h37("span", null, row2.detail),
+    coordinates && h37("span", null, `${coordinateLabel} · ${coordinates.map((n) => n.toFixed(crossing ? 5 : 6)).join(", ")}`),
+    !crossing && !town && bounds && h37("span", null, `${box ? t2("places.bounds") : t2("places.pointBounds")} ${bounds.map((n) => n.toFixed(6)).join(", ")}`),
+    town && row2.sourceUrl && h37("a", { className: "mv-place-link", href: row2.sourceUrl, target: "_blank", rel: "noreferrer" }, t2("places.placeReference")),
+    crossing && h37(
+      "div",
+      { className: "mv-place-actions" },
+      h37("a", { className: "mv-place-link", href: row2.sourceUrl, target: "_blank", rel: "noreferrer" }, t2("places.crossingSource")),
+      h37("a", { className: "mv-place-link", href: row2.geometryUrl, target: "_blank", rel: "noreferrer" }, t2("places.crossingGeometry"))
+    )
+  );
 }
-function placePageRows(page, source, localPage) {
-  if (!page) return { rows: [], number: 1, pages: null };
-  const filtered = (page.candidates ?? page.rows).filter((row2) => !source || (row2.source?.id ?? page.request.provider) === source);
-  if (!page.candidates) return {
-    rows: filtered,
-    number: page.pageNumber,
-    pages: page.totalPages,
-    total: page.total,
-    prev: page.pageNumber > 1 ? page.pageNumber - 1 : null,
-    next: page.nextPage
-  };
-  const pages = Math.max(1, Math.ceil(filtered.length / page.pageSize));
-  const number = Math.max(1, Math.min(localPage, pages));
-  return {
-    rows: filtered.slice((number - 1) * page.pageSize, number * page.pageSize),
-    number,
-    pages,
-    total: filtered.length,
-    prev: number > 1 ? number - 1 : null,
-    next: number < pages ? number + 1 : null
-  };
-}
-function placeScope(mode, selection) {
-  if (mode === "text") return void 0;
-  if (mode === "around") {
-    return selection?.kind === "point" && [selection.lon, selection.lat].every(Number.isFinite) ? { mode, center: [selection.lon, selection.lat], radius: 1e3 } : null;
+function PlaceChildren({ t: t2, url, provider, language, row: row2, selected, enhanced, onLocate }) {
+  const [linked, setLinked] = import_react49.default.useState([]);
+  const [spatial, setSpatial] = import_react49.default.useState(null);
+  const [active, setActive] = import_react49.default.useState(null);
+  const lookup = import_react49.default.useRef(null);
+  const discovery = import_react49.default.useRef(null);
+  const childIds = row2.childIds;
+  import_react49.default.useEffect(() => {
+    setActive(null);
+    setSpatial(null);
+    return () => {
+      lookup.current?.abort();
+      discovery.current?.abort();
+    };
+  }, [selected]);
+  import_react49.default.useEffect(() => {
+    setLinked([]);
+    if (!childIds?.length) return;
+    const controller = new AbortController();
+    placeRequest(url, "POST", { mode: "children", ids: childIds, language }, controller.signal).then((data) => {
+      if (!controller.signal.aborted) setLinked(data.results);
+    }).catch(() => {
+    });
+    return () => controller.abort();
+  }, [url, language, childIds]);
+  async function choose(item) {
+    lookup.current?.abort();
+    const controller = new AbortController();
+    lookup.current = controller;
+    const key = childKey(item);
+    let match = canLocate(item) ? item : null;
+    if (!match) {
+      setActive({ key, busy: true });
+      const result = await placeRequest(url, "POST", { mode: "listedChild", query: item.query, provider, language }, controller.signal).catch(() => null);
+      if (result?.located) match = result.results[0];
+    }
+    if (controller.signal.aborted) return;
+    setActive(match && onLocate(match) ? { key, match } : { key, error: true });
   }
-  if (mode === "polygon") {
-    return selection?.ring?.length >= 3 && !["screen", "objects", "point"].includes(selection.kind) && selection.ring.every((point) => Array.isArray(point) && point.length >= 2 && point.slice(0, 2).every(Number.isFinite)) ? { mode, ring: selection.ring.map((point) => point.slice(0, 2)) } : null;
+  const canDiscover = enhanced && (row2.childQueries?.length || row2.bbox && row2.bbox.east > row2.bbox.west && row2.bbox.east - row2.bbox.west <= 1 && row2.bbox.north - row2.bbox.south <= 1);
+  async function discover() {
+    const controller = new AbortController();
+    discovery.current = controller;
+    setSpatial({ busy: true });
+    const { name, lon, lat, bounds, city, childQueries: queries } = row2;
+    const result = await placeRequest(url, "POST", {
+      mode: "spatialChildren",
+      provider,
+      language,
+      parent: { name, lon, lat, bounds, city, queries }
+    }, controller.signal).catch(() => null);
+    if (!controller.signal.aborted) setSpatial({ rows: result?.results ?? [] });
   }
-  return { mode };
+  const listed = row2.children ?? [];
+  const scenic = listed.filter((item) => item.group !== "water");
+  const waters = listed.filter((item) => item.group === "water");
+  const rendered = new Set([...listed, ...linked].map((item) => item.name));
+  const discovered = (spatial?.rows ?? []).filter((item) => !rendered.has(item.name));
+  if (!listed.length && !linked.length && !canDiscover) return null;
+  function group(label, items, source) {
+    return items.length > 0 && h37(
+      import_react49.default.Fragment,
+      { key: label },
+      h37("strong", null, t2(label)),
+      h37("div", { className: "mv-place-actions" }, items.map((item) => h37("button", {
+        key: childKey(item),
+        type: "button",
+        className: "mv-place-chip",
+        "aria-pressed": active?.key === childKey(item),
+        onClick: () => void choose(item)
+      }, item.name))),
+      source && h37("a", { className: "mv-place-link", href: source, target: "_blank", rel: "noreferrer" }, t2("places.childSource"))
+    );
+  }
+  return h37(
+    "div",
+    { className: "mv-place-details" },
+    group("places.scenicChildren", scenic, scenic[0]?.sourceUrl),
+    group("places.waterChildren", waters, waters[0]?.sourceUrl),
+    group("places.children", linked),
+    canDiscover && h37("div", { className: "mv-place-actions" }, h37("button", {
+      type: "button",
+      className: "mv-place-chip",
+      disabled: spatial?.busy,
+      onClick: () => void discover()
+    }, t2(spatial?.busy ? "places.busy" : "places.findChildren"))),
+    group("places.spatialChildren", discovered),
+    spatial?.rows && !discovered.length && h37("span", { role: "status" }, t2("places.noChildren")),
+    active?.match && placeDetails(t2, active.match),
+    active?.busy && h37("span", { role: "status" }, t2("places.busy")),
+    active?.error && h37("span", { role: "status" }, t2("places.childUnavailable"))
+  );
 }
-function canLocate(row2) {
-  const box = row2?.bbox;
-  return [row2?.lon, row2?.lat].every(Number.isFinite) || Boolean(box && [box.west, box.south, box.east, box.north].every(Number.isFinite));
+
+// src/client/ui/place-model.js
+var import_react50 = __toESM(require("react"), 1);
+var h38 = import_react50.default.createElement;
+var optionKey = (provider, model) => JSON.stringify([provider, model]);
+var followDSH = optionKey("dsh-default", "auto");
+function usePlaceModel(url, enabled) {
+  const [data, setData] = import_react50.default.useState(null);
+  const [saving, setSaving] = import_react50.default.useState(false);
+  const [error, setError] = import_react50.default.useState("");
+  const [revision, setRevision] = import_react50.default.useState(0);
+  import_react50.default.useEffect(() => {
+    if (!enabled || !url) return;
+    const controller = new AbortController();
+    const directoryUrl = `${url}${url.includes("?") ? "&" : "?"}models=1`;
+    placeRequest(directoryUrl, "GET", null, controller.signal).then((result) => {
+      if (!controller.signal.aborted) {
+        setData(result);
+        setError((current) => current === "save" ? current : "");
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setError("load");
+    });
+    return () => controller.abort();
+  }, [url, enabled, revision]);
+  async function persistSelection(selection) {
+    const result = await placeRequest(url, "POST", { mode: "setAiModel", selection });
+    setData((current) => ({ groups: [], ...current, selected: result.selected }));
+  }
+  async function choose(selection) {
+    if (saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      await persistSelection(selection);
+    } catch {
+      setError("save");
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function add(draft) {
+    setSaving(true);
+    setError("");
+    try {
+      const { selection } = await placeRequest(url, "POST", { mode: "saveExternalPlaceModel", model: draft });
+      if (selection) await persistSelection(selection).catch(() => setError("save"));
+      setRevision((n) => n + 1);
+    } finally {
+      setSaving(false);
+    }
+  }
+  return { data, saving, error, choose, add };
 }
-function placeDetail(row2) {
-  return row2.regionLabel || row2.city || row2.district || row2.detail || row2.address || "";
+function PlaceModelPicker({ t: t2, model, busy }) {
+  const { data, saving, error, choose } = model;
+  const groups = data?.groups ?? [];
+  const selected = data?.selected;
+  const value = selected ? optionKey(selected.provider, selected.model) : "";
+  const available = selected && groups.some((group) => group.id === selected.provider && group.models.some((item) => item.id === selected.model));
+  const empty2 = error === "load" ? t2("places.aiModelsFailed") : data ? t2("places.aiModelsEmpty") : t2("places.aiModelsLoading");
+  return h38(
+    import_react50.default.Fragment,
+    null,
+    h38("label", { className: "mv-place-control" }, t2("places.aiModel"), h38(
+      "select",
+      {
+        value,
+        disabled: busy || saving || !data,
+        onChange: (event) => {
+          const [provider, model2] = JSON.parse(event.target.value);
+          void choose({ provider, model: model2 });
+        }
+      },
+      !value && h38("option", { value: "", disabled: true }, empty2),
+      h38("option", { value: followDSH }, t2("places.followDshModel")),
+      value && value !== followDSH && !available && h38("option", { value, disabled: true }, selected.model),
+      groups.map((group) => h38("optgroup", { key: group.id, label: group.name }, group.models.map((item) => {
+        const key = optionKey(group.id, item.id);
+        return h38("option", { key, value: key }, item.name);
+      })))
+    )),
+    error === "save" && h38("span", { role: "status", className: "mv-places-status" }, t2("places.aiModelSaveFailed"))
+  );
+}
+function PlaceModelControls({ t: t2, enabled, onChange, model, busy }) {
+  const disabled = busy || model.saving;
+  return h38(
+    "div",
+    { className: "mv-place-ai" },
+    h38(
+      "label",
+      { className: "mv-place-actions", title: t2("places.aiHelp") },
+      h38("input", { className: "mv-switch", type: "checkbox", role: "switch", checked: enabled, disabled, onChange }),
+      t2("places.aiToggle")
+    ),
+    enabled && h38(PlaceQuickModelAdd, { t: t2, disabled, onSave: model.add }, h38(PlaceModelPicker, { t: t2, model, busy }))
+  );
+}
+function placeQueryTrace(t2, { query, returned, verified }) {
+  const response = returned === null ? t2("places.aiMapFailed") : t2("places.aiMapReturned", { n: returned });
+  return [query, response, returned !== null && verified !== void 0 && t2("places.aiMatchedCount", { n: verified })].filter(Boolean).join(" · ");
+}
+function PlaceAiDetails({ t: t2, ai, source, query, onQuery }) {
+  const model = ai.modelName || t2("places.aiModel");
+  if (ai.status === "fallback") {
+    const messages = {
+      timeout: t2("places.aiFallback.timeout", { model }),
+      unavailable: t2("places.aiFallback.unavailable"),
+      format: t2("places.aiFallback.format", { model }),
+      failed: t2("places.aiFallback.failed", { model })
+    };
+    return h38(
+      "details",
+      { className: "mv-place-details" },
+      h38("summary", null, t2("places.aiTrace")),
+      h38("div", null, messages[ai.reason] || messages.failed)
+    );
+  }
+  const impact = ai.added ? t2("places.aiAdded", { n: ai.added }) : ai.queried?.some((item) => item.verified > 0) ? t2("places.aiExistingMatch") : t2("places.aiNoAddition");
+  const terms = [...new Set(ai.suggestions ?? [])];
+  const region = [...new Set([ai.regionHint?.city, ai.regionHint?.region, ai.regionHint?.countryCode].filter(Boolean))];
+  const details = h38(
+    "details",
+    { className: "mv-place-details" },
+    h38("summary", null, `${t2("places.aiTrace")} · ${model} · ${impact}${ai.topChanged ? ` · ${t2("places.aiChangedFirst")}` : ""}`),
+    h38("div", null, ai.status === "cached" ? t2("places.aiCached") : t2("places.aiElapsed", { ms: ai.elapsedMs ?? 0 })),
+    ai.review !== void 0 && h38("div", null, ai.review ? t2("places.aiReviewCount", { n: ai.review }) : t2("places.aiReviewIncomplete")),
+    ai.interpretation && h38("div", null, t2("places.aiInterpretation", { interpretation: ai.interpretation })),
+    ai.answerKind === "recommendation" && h38("div", null, t2("places.aiRecommendations")),
+    ai.targetType === "city" && h38("div", null, t2("places.aiTargetCity")),
+    region.length > 0 && h38("div", null, t2("places.aiRegion", { region: region.join(" · ") })),
+    ai.queried?.length ? h38(
+      "div",
+      null,
+      t2("places.aiVerifiedBy", { source }),
+      h38("ul", null, ai.queried.map((item, index) => h38("li", { key: index }, placeQueryTrace(t2, item))))
+    ) : h38("div", null, t2("places.aiNoExtraQuery"))
+  );
+  return h38(
+    import_react50.default.Fragment,
+    null,
+    terms.length > 0 && h38(
+      "div",
+      { className: "mv-place-actions", role: "group", "aria-label": t2("places.aiSuggestionLabel") },
+      terms.map((term) => h38("button", { key: term, type: "button", className: "mv-place-chip", onClick: () => onQuery(term) }, term))
+    ),
+    details,
+    ai.intent === "resolve" && h38(
+      "details",
+      { className: "mv-place-details" },
+      h38("summary", null, t2("places.aiSources")),
+      h38("div", null, t2("places.aiSourceMap", { source })),
+      h38("div", null, t2("places.aiSourceUnverified")),
+      query && h38("a", { href: `https://www.bing.com/search?q=${encodeURIComponent(query)}`, target: "_blank", rel: "noreferrer" }, t2("places.aiSourceLookup"))
+    )
+  );
+}
+
+// src/client/ui/place-nearby.js
+var import_react51 = __toESM(require("react"), 1);
+
+// src/client/nearby-water-audit.js
+function distanceToRiverMeters(point, line) {
+  if (!point || !Array.isArray(line) || line.length < 2) return null;
+  const [lon, lat] = point;
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+  const cosLat = Math.max(0.05, Math.cos(lat * Math.PI / 180));
+  const toXY = ([x, y]) => [(x - lon) * 111320 * cosLat, (y - lat) * 110574];
+  let best = Infinity;
+  for (let i = 0; i < line.length - 1; i += 1) {
+    const [ax, ay] = toXY(line[i]);
+    const [bx, by] = toXY(line[i + 1]);
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    const t2 = lenSq > 0 ? Math.max(0, Math.min(1, (-ax * dx - ay * dy) / lenSq)) : 0;
+    const px = ax + t2 * dx;
+    const py = ay + t2 * dy;
+    const dist = Math.hypot(px, py);
+    if (dist < best) best = dist;
+  }
+  return Number.isFinite(best) ? Math.round(best) : null;
+}
+function buildRiverCorridorRing(line, halfWidthMeters = 800, extendMeters = 1200) {
+  if (!Array.isArray(line) || line.length < 2) return null;
+  const start = line[0];
+  const end = line[line.length - 1];
+  const midLon = (start[0] + end[0]) / 2;
+  const midLat = (start[1] + end[1]) / 2;
+  const cosLat = Math.max(0.05, Math.cos(midLat * Math.PI / 180));
+  const sx = (start[0] - midLon) * 111320 * cosLat;
+  const sy = (start[1] - midLat) * 110574;
+  const ex = (end[0] - midLon) * 111320 * cosLat;
+  const ey = (end[1] - midLat) * 110574;
+  const vx = ex - sx;
+  const vy = ey - sy;
+  const len = Math.hypot(vx, vy);
+  if (len < 1) return null;
+  const ux = vx / len;
+  const uy = vy / len;
+  const nx = -uy;
+  const ny = ux;
+  const a = [sx - ux * extendMeters, sy - uy * extendMeters];
+  const b = [ex + ux * extendMeters, ey + uy * extendMeters];
+  const toLonLat = ([x, y]) => [
+    Number((midLon + x / (111320 * cosLat)).toFixed(6)),
+    Number((midLat + y / 110574).toFixed(6))
+  ];
+  return [
+    toLonLat([a[0] + nx * halfWidthMeters, a[1] + ny * halfWidthMeters]),
+    toLonLat([b[0] + nx * halfWidthMeters, b[1] + ny * halfWidthMeters]),
+    toLonLat([b[0] - nx * halfWidthMeters, b[1] - ny * halfWidthMeters]),
+    toLonLat([a[0] - nx * halfWidthMeters, a[1] - ny * halfWidthMeters])
+  ];
+}
+function formatElevationDiff(t2, deltaH) {
+  if (!Number.isFinite(deltaH)) return null;
+  if (deltaH >= 1.5) return { kind: "up", text: t2("places.nearbyElevHigh", { n: `+${deltaH.toFixed(1)}` }) };
+  if (deltaH <= -1.5) return { kind: "down", text: t2("places.nearbyElevLow", { n: deltaH.toFixed(1) }) };
+  return { kind: "flat", text: t2("places.nearbyElevFlat") };
+}
+function buildNearbySpatialBrief({ title, center, areaLabel, rows, starredIds, elevations, riverLine, compassOf, groupLabelOf, en = false }) {
+  const starredSet = starredIds ?? /* @__PURE__ */ new Set();
+  const ranked = rows.map((item) => ({
+    item,
+    starred: starredSet.has(item.id),
+    riverMeters: distanceToRiverMeters([item.lon, item.lat], riverLine),
+    deltaH: elevations?.get(item.id)
+  })).sort((a, b) => {
+    if (a.starred !== b.starred) return Number(b.starred) - Number(a.starred);
+    if (Number.isFinite(a.riverMeters) && Number.isFinite(b.riverMeters)) return a.riverMeters - b.riverMeters;
+    return (a.item.meters ?? Infinity) - (b.item.meters ?? Infinity);
+  });
+  const sample = ranked.slice(0, 18);
+  const coordText = Array.isArray(center) ? `${center[0].toFixed(5)}, ${center[1].toFixed(5)} (WGS84)` : "—";
+  if (en) {
+    return [
+      `[Nearby Spatial Features Summary]`,
+      `Reference location: ${title} · ${coordText}`,
+      `Scope: ${areaLabel} · ${rows.length} visible features${starredSet.size ? ` (${starredSet.size} manually marked for follow-up)` : ""}`,
+      "",
+      "Objective spatial proximity list (public map POIs & terrain relief):",
+      ...sample.map(({ item, starred, riverMeters, deltaH }, i) => {
+        const dist = item.meters >= 1e3 ? `${(item.meters / 1e3).toFixed(1)} km` : `${item.meters} m`;
+        const river = Number.isFinite(riverMeters) ? `, ${riverMeters} m to river` : "";
+        const elev = Number.isFinite(deltaH) ? `, Δh ${deltaH >= 0 ? "+" : ""}${deltaH.toFixed(1)} m` : "";
+        const tag = item.category || groupLabelOf(item.group);
+        return `${i + 1}. ${starred ? "[Marked] " : ""}[${tag}] ${item.name || tag} (${dist} ${compassOf(item.bearing)}${river}${elev}) — ${item.detail || item.source}`;
+      }),
+      "",
+      "Note: These entries reflect spatial proximity from public map sources only and contain no discharge, permit, or pipe-network evidence. Please do not infer wrongdoing for any entity; help organize follow-up public-record checks and field/hydrologic observation priorities."
+    ].join("\n");
+  }
+  return [
+    `【周边地物客观空间分布摘要】`,
+    `参考位置：${title}（${coordText}）`,
+    `分析范围：${areaLabel} · 当前显示 ${rows.length} 条${starredSet.size ? `（人工标记待核查 ${starredSet.size} 条）` : ""}`,
+    "",
+    "按空间邻近关系整理的周边地物（来源：公开地图 POI 与地形高程）：",
+    ...sample.map(({ item, starred, riverMeters, deltaH }, i) => {
+      const dist = item.meters >= 1e3 ? `${(item.meters / 1e3).toFixed(1)} km` : `${item.meters} m`;
+      const river = Number.isFinite(riverMeters) ? ` · 距河 ${riverMeters} m` : "";
+      const elev = Number.isFinite(deltaH) ? ` · 高程差 ${deltaH >= 0 ? "+" : ""}${deltaH.toFixed(1)} m` : "";
+      const tag = item.category || groupLabelOf(item.group);
+      return `${i + 1}. ${starred ? "★[待核查] " : ""}[${tag}] ${item.name || tag}（${dist} ${compassOf(item.bearing)}${river}${elev}）｜${item.detail || item.source}`;
+    }),
+    "",
+    "说明：以上仅为公开地图空间邻近信息与相对高程差，不包含工艺、排污许可或排放证据，请勿据此推定任何具体企业存在排污问题。请协助梳理公开资料核查建议与水文采样/现场观察优先方向。"
+  ].join("\n");
+}
+
+// src/client/ui/place-nearby.js
+var h39 = import_react51.default.createElement;
+function sourceSummary(t2, source, info) {
+  const name = source === "osm" ? "OSM" : providerLabel(t2, "amap");
+  const messages = {
+    ok: "places.nearbyCount",
+    partial: "places.nearbyPartial",
+    unavailable: "places.nearbyUnavailable",
+    unconfigured: "places.nearbyUnconfigured"
+  };
+  return t2(messages[info.status], { source: name, n: info.count });
+}
+function presetEnabledGroups(rows, presetId) {
+  const present = new Set(rows.map((row2) => row2.group));
+  const config = nearbyPresetConfig(presetId);
+  const preferred2 = new Set([...present].filter((group) => config.defaultVisible.has(group)));
+  return preferred2.size > 0 ? preferred2 : present;
+}
+function presetOpenBuckets(presetId) {
+  const config = nearbyPresetConfig(presetId);
+  return Object.fromEntries(config.buckets.map((bucket) => [bucket.id, bucket.defaultOpen]));
+}
+function itemDisplayName(t2, item, presetId) {
+  const { label } = nearbyAppearance(item.group, presetId);
+  return item.name || `${t2("places.nearbyFeature")} · ${item.category || label(t2)}`;
+}
+function itemSourceText(t2, item) {
+  const amap = providerLabel(t2, "amap");
+  if (item.mergedSources?.length === 2) return `${amap} + OSM`;
+  return item.source === "osm" ? "OSM" : amap;
+}
+function exportNearbyCsv(t2, title, rows, presetId, { starredIds, elevations, riverLine }) {
+  const esc = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  const isRiver = presetId === "water";
+  const header = isRiver ? ["名称", "待核查标记", "类别", "行业/子类型", "直线距离(m)", "方位", "距河距离(m)", "高程差Δh(m)", "WGS84经度", "WGS84纬度", "地址", "来源", "链接"] : ["名称", "类别", "行业/子类型", "直线距离(m)", "方位角(°)", "方位", "WGS84经度", "WGS84纬度", "地址", "来源", "链接"];
+  const lines = [header.map(esc).join(","), ...rows.map((item) => {
+    const name = itemDisplayName(t2, item, presetId);
+    const groupLabel = nearbyAppearance(item.group, presetId).label(t2);
+    const compass = nearbyCompass(t2, item.bearing);
+    if (isRiver) {
+      const riverDist = distanceToRiverMeters([item.lon, item.lat], riverLine);
+      const deltaH = elevations?.get(item.id);
+      const marked = starredIds?.has(item.id) ? "★" : "";
+      return [
+        name,
+        marked,
+        groupLabel,
+        item.category || "",
+        item.meters ?? "",
+        compass,
+        riverDist ?? "",
+        deltaH ?? "",
+        item.lon,
+        item.lat,
+        item.detail || "",
+        itemSourceText(t2, item),
+        item.sourceUrl || ""
+      ].map(esc).join(",");
+    }
+    return [
+      name,
+      groupLabel,
+      item.category || "",
+      item.meters ?? "",
+      item.bearing ?? "",
+      compass,
+      item.lon,
+      item.lat,
+      item.detail || "",
+      itemSourceText(t2, item),
+      item.sourceUrl || ""
+    ].map(esc).join(",");
+  })];
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const href = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = `${(title || "nearby").replace(/[\\/:*?"<>|]+/g, "_")}_${isRiver ? "沿河地物" : "周边地物"}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(href), 1e3);
+}
+function NearbySkeleton() {
+  return h39(
+    "div",
+    { className: "mv-nearby-skeleton", "aria-hidden": true },
+    [0, 1, 2, 3, 4].map((index) => h39(
+      "div",
+      { key: index, className: "mv-nearby-skel-card" },
+      h39("span", { className: "mv-nearby-skel-line is-title" }),
+      h39("span", { className: "mv-nearby-skel-line is-sub" })
+    ))
+  );
+}
+function NearbyRow({ t: t2, entry, presetId, selected, starred, regionLabel, onLocate, onToggleStar }) {
+  const { item, riverMeters, deltaH } = entry;
+  const isRiver = presetId === "water";
+  const { color: color2, short } = nearbyAppearance(item.group, presetId);
+  const name = itemDisplayName(t2, item, presetId);
+  const compass = nearbyCompass(t2, item.bearing);
+  const dist = [nearbyDistanceText(item.meters), compass].filter(Boolean).join(" · ");
+  const subType = item.category || short(t2);
+  const addr = shortNearbyAddress(item.detail, regionLabel);
+  const sub = [addr, itemSourceText(t2, item), item.centerPoint && t2("places.nearbyApprox")].filter(Boolean).join(" · ");
+  const bearingTitle = item.bearing != null ? t2("places.nearbyBearing", { n: item.bearing }) : void 0;
+  const elevBadge = isRiver ? formatElevationDiff(t2, deltaH) : null;
+  const showSpatialRow = isRiver && (Number.isFinite(riverMeters) || elevBadge);
+  return h39(
+    "li",
+    {
+      className: `mv-nearby-entry${selected ? " is-selected" : ""}`,
+      style: { "--mv-swatch": color2 },
+      "data-nearby-id": item.id
+    },
+    h39("span", { className: "mv-nearby-swatch", "aria-hidden": true }),
+    h39(
+      "button",
+      {
+        type: "button",
+        className: "mv-nearby-card",
+        title: [item.detail, bearingTitle].filter(Boolean).join(" · ") || void 0,
+        "aria-current": selected ? "location" : void 0,
+        onClick: () => onLocate({ ...item, name })
+      },
+      h39(
+        "div",
+        { className: "mv-nearby-card-top" },
+        h39("strong", null, name),
+        h39("span", { className: "mv-nearby-dist", title: bearingTitle }, dist)
+      ),
+      h39(
+        "div",
+        { className: "mv-nearby-card-sub" },
+        h39("span", { className: "mv-nearby-tag" }, subType),
+        sub && h39("span", null, sub)
+      ),
+      showSpatialRow && h39(
+        "div",
+        { className: "mv-nearby-audit-row" },
+        Number.isFinite(riverMeters) && h39(
+          "span",
+          { className: "mv-nearby-badge is-river" },
+          t2("places.nearbyRiverDist", { dist: nearbyDistanceText(riverMeters) })
+        ),
+        elevBadge && h39("span", { className: `mv-nearby-badge is-${elevBadge.kind === "up" ? "up" : "down"}` }, elevBadge.text)
+      )
+    ),
+    isRiver && h39("button", {
+      type: "button",
+      className: "mv-nearby-star",
+      "aria-pressed": starred,
+      title: t2(starred ? "places.nearbyUnstar" : "places.nearbyStar"),
+      "aria-label": `${t2(starred ? "places.nearbyUnstar" : "places.nearbyStar")} · ${name}`,
+      onClick: () => onToggleStar(item.id)
+    }, starred ? "★" : "☆"),
+    item.sourceUrl && h39("a", {
+      className: "mv-nearby-ext",
+      href: item.sourceUrl,
+      target: "_blank",
+      rel: "noreferrer",
+      title: t2("places.nearbyFeatureSource"),
+      "aria-label": `${t2("places.nearbyFeatureSource")} · ${name}`
+    }, "↗")
+  );
+}
+function NearbyList({ t: t2, entries, totalCount, hiddenByGroup, presetId, sortMode, openBuckets, onToggleBucket, selected, starredIds, regionLabel, onLocate, onToggleStar, onShowAll }) {
+  if (!totalCount) return h39("div", { className: "mv-nearby-empty", role: "status" }, t2("places.nearbyEmpty"));
+  if (!entries.length) {
+    return h39(
+      "div",
+      { className: "mv-nearby-empty", role: "status" },
+      h39("span", null, t2("places.nearbyFilterEmpty")),
+      hiddenByGroup > 0 && h39(
+        "button",
+        { type: "button", className: "mv-nearby-tool", onClick: onShowAll },
+        t2("places.nearbyShowAllGroups")
+      )
+    );
+  }
+  const sortEntry = (a, b) => {
+    if (sortMode === "river" && Number.isFinite(a.riverMeters) && Number.isFinite(b.riverMeters)) {
+      return a.riverMeters - b.riverMeters;
+    }
+    return a.item.meters - b.item.meters;
+  };
+  if (sortMode === "distance" || sortMode === "river") {
+    const ordered = [...entries].sort(sortEntry);
+    return h39(
+      "ul",
+      { className: "mv-nearby-list", "aria-label": t2("places.nearby") },
+      ordered.map((entry) => h39(NearbyRow, {
+        key: entry.item.id,
+        t: t2,
+        entry,
+        presetId,
+        selected: selected === entry.item.id,
+        starred: starredIds.has(entry.item.id),
+        regionLabel,
+        onLocate,
+        onToggleStar
+      }))
+    );
+  }
+  const buckets = nearbyPresetConfig(presetId).buckets;
+  return h39(import_react51.default.Fragment, null, buckets.map((bucket) => {
+    const bucketEntries = entries.filter((entry) => bucket.groups.includes(entry.item.group));
+    if (!bucketEntries.length) return null;
+    const expanded = openBuckets[bucket.id] ?? bucket.defaultOpen;
+    return h39(
+      "div",
+      { key: bucket.id, className: "mv-nearby-bucket" },
+      h39("button", {
+        type: "button",
+        className: "mv-nearby-bucket-head",
+        "aria-expanded": expanded,
+        onClick: () => onToggleBucket(bucket.id)
+      }, bucket.label(t2), h39("span", null, `${bucketEntries.length} ${expanded ? "▾" : "▸"}`)),
+      expanded && h39(
+        "ul",
+        { className: "mv-nearby-list", "aria-label": bucket.label(t2) },
+        bucketEntries.map((entry) => h39(NearbyRow, {
+          key: entry.item.id,
+          t: t2,
+          entry,
+          presetId,
+          selected: selected === entry.item.id,
+          starred: starredIds.has(entry.item.id),
+          regionLabel,
+          onLocate,
+          onToggleStar
+        }))
+      )
+    );
+  }));
+}
+function NearbyPlaces({
+  t: t2,
+  url,
+  row: row2,
+  scope,
+  provider,
+  language,
+  onBack,
+  onLocate,
+  onNearbyMarkers,
+  onSubscribeNearbyPick,
+  onSampleElevations,
+  onAskNearby,
+  onTianditu,
+  basemap
+}) {
+  const initialPreset = defaultNearbyPreset(row2);
+  const [preset, setPreset] = import_react51.default.useState(initialPreset);
+  const [radius, setRadius] = import_react51.default.useState(3e3);
+  const [state, setState] = import_react51.default.useState({ busy: true });
+  const [selected, setSelected] = import_react51.default.useState(null);
+  const [sortMode, setSortMode] = import_react51.default.useState("group");
+  const [filterText, setFilterText] = import_react51.default.useState("");
+  const [starredIds, setStarredIds] = import_react51.default.useState(() => /* @__PURE__ */ new Set());
+  const [starredOnly, setStarredOnly] = import_react51.default.useState(false);
+  const [enabledGroups, setEnabledGroups] = import_react51.default.useState(() => /* @__PURE__ */ new Set());
+  const [openBuckets, setOpenBuckets] = import_react51.default.useState(() => presetOpenBuckets(initialPreset));
+  const [elevations, setElevations] = import_react51.default.useState(() => /* @__PURE__ */ new Map());
+  const [infoOpen, setInfoOpen] = import_react51.default.useState(false);
+  const [imagery, setImagery] = import_react51.default.useState(null);
+  const active = import_react51.default.useRef(null);
+  const bodyRef = import_react51.default.useRef(null);
+  const markers = import_react51.default.useRef(onNearbyMarkers);
+  markers.current = onNearbyMarkers;
+  const presetRef = import_react51.default.useRef(preset);
+  presetRef.current = preset;
+  const fitPending = import_react51.default.useRef(true);
+  const userTouchedGroups = import_react51.default.useRef(false);
+  const en = language === "en";
+  const isRiver = preset === "water";
+  const riverLine = Array.isArray(row2?.reference_line) && row2.reference_line.length >= 2 ? row2.reference_line : null;
+  const corridorRing = import_react51.default.useMemo(() => riverLine ? buildRiverCorridorRing(riverLine, 800, 1200) : null, [riverLine]);
+  const title = row2?.name || t2(scope?.mode === "polygon" ? "places.nearbyAreaTitle" : "places.nearbyPointTitle");
+  const centerPoint = scope?.center ?? row2?.coordinates;
+  const area = import_react51.default.useMemo(() => {
+    if (scope?.mode === "polygon") return { ring: scope.ring };
+    if (radius === "corridor" && corridorRing) return { ring: corridorRing };
+    return { center: centerPoint, radius: typeof radius === "number" ? radius : 3e3 };
+  }, [scope, centerPoint, radius, corridorRing]);
+  const areaKey = JSON.stringify(area);
+  const runSearch = import_react51.default.useCallback(async () => {
+    if (!area.ring && !area.center) return;
+    active.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    setSelected(null);
+    setElevations(/* @__PURE__ */ new Map());
+    setState({ busy: true });
+    fitPending.current = true;
+    userTouchedGroups.current = false;
+    try {
+      const data = await placeRequest(
+        url,
+        "POST",
+        { mode: "nearbyAnalysis", preview: true, ...area, provider, language },
+        controller.signal,
+        (partial) => {
+          if (controller.signal.aborted) return;
+          if (!userTouchedGroups.current) setEnabledGroups(presetEnabledGroups(partial.rows, presetRef.current));
+          setState({ data: partial, streaming: true });
+        }
+      );
+      if (controller.signal.aborted) return;
+      if (!userTouchedGroups.current) setEnabledGroups(presetEnabledGroups(data.rows, presetRef.current));
+      setState({ data, streaming: false });
+    } catch {
+      if (!controller.signal.aborted) {
+        markers.current?.([], { area: null });
+        setState({ failed: true });
+      }
+    }
+  }, [url, areaKey, provider, language]);
+  import_react51.default.useEffect(() => {
+    void runSearch();
+    return () => {
+      active.current?.abort();
+    };
+  }, [runSearch]);
+  import_react51.default.useEffect(() => () => {
+    active.current?.abort();
+    markers.current?.([], { area: null });
+  }, []);
+  const allRows = state.data?.rows ?? [];
+  import_react51.default.useEffect(() => {
+    if (!isRiver || state.streaming || !allRows.length || !centerPoint || !onSampleElevations) return;
+    let cancelled = false;
+    const targets = allRows.filter((item) => ["outfall", "waste", "industrial", "farm", "water"].includes(item.group));
+    if (!targets.length) return;
+    void onSampleElevations(centerPoint, targets).then((map) => {
+      if (!cancelled && map?.size) setElevations(map);
+    }).catch(() => {
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isRiver, state.streaming, allRows, centerPoint, onSampleElevations]);
+  const presetConfig = nearbyPresetConfig(preset);
+  const groupCounts = import_react51.default.useMemo(() => {
+    const map = /* @__PURE__ */ new Map();
+    for (const item of allRows) map.set(item.group, 1 + (map.get(item.group) ?? 0));
+    return presetConfig.order.filter((g) => map.has(g)).map((g) => [g, map.get(g)]);
+  }, [allRows, presetConfig]);
+  const enrichedAll = import_react51.default.useMemo(() => allRows.map((item) => ({
+    item,
+    riverMeters: isRiver ? distanceToRiverMeters([item.lon, item.lat], riverLine) : null,
+    deltaH: isRiver ? elevations.get(item.id) : void 0
+  })), [allRows, isRiver, riverLine, elevations]);
+  const filteredEntries = import_react51.default.useMemo(() => {
+    const needle = filterText.trim().toLowerCase();
+    return enrichedAll.filter(({ item }) => {
+      if (!enabledGroups.has(item.group)) return false;
+      if (starredOnly && !starredIds.has(item.id)) return false;
+      if (!needle) return true;
+      const hay = `${item.name ?? ""} ${item.category ?? ""} ${item.detail ?? ""} ${nearbyAppearance(item.group, preset).label(t2)}`.toLowerCase();
+      return hay.includes(needle);
+    });
+  }, [enrichedAll, enabledGroups, starredOnly, starredIds, filterText, preset, t2]);
+  const filteredRows = import_react51.default.useMemo(() => filteredEntries.map((e) => e.item), [filteredEntries]);
+  import_react51.default.useEffect(() => {
+    if (!state.data) return;
+    const fit = fitPending.current && (filteredRows.length > 0 || !state.streaming);
+    if (fit) fitPending.current = false;
+    markers.current?.(filteredRows, { area, fit, preset });
+  }, [state.data, state.streaming, filteredRows, areaKey, preset]);
+  import_react51.default.useEffect(() => onSubscribeNearbyPick?.((id) => {
+    const match = allRows.find((item) => item.id === id);
+    if (!match) return;
+    setSelected(id);
+    setStarredOnly(false);
+    setEnabledGroups((prev) => prev.has(match.group) ? prev : /* @__PURE__ */ new Set([...prev, match.group]));
+    const bucket = nearbyPresetConfig(presetRef.current).buckets.find((b) => b.groups.includes(match.group));
+    if (bucket) setOpenBuckets((prev) => ({ ...prev, [bucket.id]: true }));
+    requestAnimationFrame(() => {
+      bodyRef.current?.querySelector(`[data-nearby-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }), [onSubscribeNearbyPick, allRows]);
+  function changePreset(nextId) {
+    if (nextId === preset) return;
+    setPreset(nextId);
+    setStarredOnly(false);
+    if (nextId !== "water" && radius === "corridor") setRadius(3e3);
+    if (nextId !== "water" && sortMode === "river") setSortMode("group");
+    setOpenBuckets(presetOpenBuckets(nextId));
+    if (allRows.length) setEnabledGroups(presetEnabledGroups(allRows, nextId));
+  }
+  async function showImagery() {
+    setImagery("busy");
+    const center = scope?.ring ? [0, 1].map((index) => {
+      const axis = scope.ring.map((point) => point[index]);
+      return (Math.min(...axis) + Math.max(...axis)) / 2;
+    }) : centerPoint;
+    setImagery(await onTianditu(center));
+  }
+  const toggleGroup = (group) => {
+    userTouchedGroups.current = true;
+    setEnabledGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(group)) next.delete(group);
+      else next.add(group);
+      return next;
+    });
+  };
+  const toggleStar = (id) => setStarredIds((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    if (next.size === 0) setStarredOnly(false);
+    return next;
+  });
+  const showAllGroups = () => {
+    setStarredOnly(false);
+    setEnabledGroups(new Set(groupCounts.map(([group]) => group)));
+  };
+  const hiddenByGroup = allRows.filter((item) => !enabledGroups.has(item.group)).length;
+  const isTianditu = Boolean(basemap && /天地图|tianditu/iu.test(basemap));
+  const osmUsable = state.data?.sources?.osm?.status === "ok";
+  const anySourceWarn = state.data && Object.values(state.data.sources).some((info) => info.status !== "ok");
+  const areaLabel = scope?.mode === "polygon" ? t2("places.nearbyAreaTitle") : radius === "corridor" ? t2("places.nearbyCorridorTitle") : `${radius / 1e3} km`;
+  return h39(
+    "section",
+    { className: "mv-nearby-view", "aria-label": t2("places.nearby") },
+    h39(
+      "div",
+      { className: "mv-nearby-head" },
+      h39(
+        "div",
+        { className: "mv-nearby-top" },
+        onBack && h39("button", { type: "button", className: "mv-nearby-tool", onClick: onBack }, `← ${t2("places.nearbyBack")}`),
+        h39("span", { className: "mv-nearby-title", title }, title),
+        h39(
+          "div",
+          { className: "mv-nearby-top-actions" },
+          filteredRows.length > 0 && onNearbyMarkers && h39("button", {
+            type: "button",
+            className: "mv-nearby-tool",
+            onClick: () => {
+              setSelected(null);
+              onNearbyMarkers(filteredRows, { area, fit: true, preset });
+            }
+          }, t2("places.nearbyOverview")),
+          h39("button", {
+            type: "button",
+            className: "mv-nearby-tool is-icon",
+            "aria-expanded": infoOpen,
+            title: t2("places.nearbyInfo"),
+            "aria-label": t2("places.nearbyInfo"),
+            onClick: () => setInfoOpen((open) => !open)
+          }, "ⓘ")
+        )
+      ),
+      infoOpen && h39(
+        "div",
+        { className: "mv-nearby-info" },
+        row2 && placeDetails(t2, row2),
+        h39("span", null, t2("places.nearbyCaution")),
+        state.data?.limited && h39("span", { className: "mv-nearby-warn" }, t2("places.nearbyLimitedHint")),
+        osmUsable && h39(
+          "a",
+          { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" },
+          t2("places.nearbyAttribution")
+        )
+      ),
+      h39(
+        "div",
+        { className: "mv-nearby-row" },
+        scope?.mode !== "polygon" && h39(
+          "div",
+          { className: "mv-nearby-seg", role: "group", "aria-label": t2("places.nearbyRadius") },
+          [1e3, 3e3, 5e3].map((value) => h39("button", {
+            key: value,
+            type: "button",
+            "aria-pressed": radius === value,
+            disabled: state.busy,
+            onClick: () => setRadius(value)
+          }, `${value / 1e3}km`)),
+          isRiver && corridorRing && h39("button", {
+            key: "corridor",
+            type: "button",
+            "aria-pressed": radius === "corridor",
+            disabled: state.busy,
+            title: t2("places.nearbyCorridorTitle"),
+            onClick: () => setRadius("corridor")
+          }, t2("places.nearbyCorridor"))
+        ),
+        h39(
+          "div",
+          { className: "mv-nearby-seg is-primary", role: "group", "aria-label": t2("places.nearbyPresetLabel") },
+          Object.values(NEARBY_PRESETS).map((item) => h39("button", {
+            key: item.id,
+            type: "button",
+            "aria-pressed": preset === item.id,
+            onClick: () => changePreset(item.id)
+          }, item.label(t2)))
+        )
+      ),
+      h39(
+        "div",
+        { className: "mv-nearby-row" },
+        h39("input", {
+          type: "search",
+          className: "mv-nearby-filter",
+          value: filterText,
+          placeholder: t2("places.nearbyFilterPlaceholder"),
+          "aria-label": t2("places.nearbyFilterPlaceholder"),
+          onChange: (event) => setFilterText(event.target.value)
+        }),
+        h39(
+          "div",
+          { className: "mv-nearby-seg", role: "group" },
+          h39("button", { type: "button", "aria-pressed": sortMode === "group", onClick: () => setSortMode("group") }, t2("places.nearbySortGroup")),
+          isRiver && riverLine ? h39("button", { type: "button", "aria-pressed": sortMode === "river", onClick: () => setSortMode("river") }, t2("places.nearbySortRiver")) : h39("button", { type: "button", "aria-pressed": sortMode === "distance", onClick: () => setSortMode("distance") }, t2("places.nearbySortDistance"))
+        )
+      ),
+      groupCounts.length > 0 && h39(
+        "div",
+        { className: "mv-nearby-chips", role: "group", "aria-label": t2("places.nearbyLegend") },
+        groupCounts.map(([group, count]) => {
+          const { color: color2, short, label } = nearbyAppearance(group, preset);
+          const activeGroup = enabledGroups.has(group);
+          return h39("button", {
+            key: group,
+            type: "button",
+            className: "mv-nearby-chip",
+            style: { "--mv-swatch": color2 },
+            "aria-pressed": activeGroup,
+            title: label(t2),
+            onClick: () => toggleGroup(group)
+          }, h39("i", { "aria-hidden": true }), short(t2), h39("b", null, count));
+        }),
+        isRiver && starredIds.size > 0 && h39("button", {
+          type: "button",
+          className: "mv-nearby-chip",
+          style: { "--mv-swatch": "#d97706" },
+          "aria-pressed": starredOnly,
+          onClick: () => setStarredOnly((flag) => !flag)
+        }, "★ ", t2("places.nearbyStarredFilter", { n: starredIds.size }))
+      ),
+      h39(
+        "div",
+        { className: "mv-nearby-status", role: "status" },
+        h39(
+          "div",
+          { className: "mv-nearby-status-meta" },
+          state.busy && h39("span", null, t2("places.busy")),
+          state.streaming && h39("span", null, t2("places.nearbyStreaming")),
+          state.failed && h39("span", { className: "mv-nearby-warn" }, t2("places.nearbyFailed")),
+          state.data && Object.entries(state.data.sources).map(([source, info]) => h39("span", {
+            key: source,
+            className: info.status !== "ok" ? "mv-nearby-warn" : void 0
+          }, sourceSummary(t2, source, info))),
+          state.data?.limited && h39("span", { className: "mv-nearby-warn", title: t2("places.nearbyLimitedHint") }, `⚠ ${t2("places.nearbyLimited")}`),
+          (state.failed || anySourceWarn) && h39(
+            "button",
+            { type: "button", className: "mv-place-link", disabled: state.busy || state.streaming, onClick: () => void runSearch() },
+            t2("places.nearbySearch")
+          )
+        ),
+        onTianditu && h39("button", {
+          type: "button",
+          className: "mv-place-link",
+          disabled: imagery === "busy" || isTianditu,
+          title: [basemap && t2("places.nearbyBasemap", { name: basemap }), t2("places.nearbyImageryDate")].filter(Boolean).join(" · "),
+          onClick: showImagery
+        }, imagery === "busy" ? t2("places.busy") : ["unavailable", "missing"].includes(imagery) ? t2("places.nearbyImageryUnavailable") : isTianditu ? t2("places.nearbyImageryActive") : t2("places.nearbyImagery"))
+      )
+    ),
+    h39(
+      "div",
+      { className: "mv-nearby-body", ref: bodyRef },
+      state.busy && h39(NearbySkeleton),
+      !state.busy && state.data && h39(NearbyList, {
+        t: t2,
+        entries: filteredEntries,
+        totalCount: allRows.length,
+        hiddenByGroup,
+        presetId: preset,
+        sortMode,
+        openBuckets,
+        onToggleBucket: (id) => setOpenBuckets((prev) => ({ ...prev, [id]: !(prev[id] ?? true) })),
+        selected,
+        starredIds,
+        regionLabel: row2?.regionLabel,
+        onLocate: (item) => {
+          setSelected(item.id);
+          onLocate(item);
+        },
+        onToggleStar: toggleStar,
+        onShowAll: showAllGroups
+      })
+    ),
+    state.data && allRows.length > 0 && h39(
+      "div",
+      { className: "mv-nearby-foot" },
+      h39(
+        "div",
+        { className: "mv-nearby-top-actions" },
+        isRiver && onAskNearby && filteredRows.length > 0 && h39("button", {
+          type: "button",
+          className: "mv-nearby-tool is-accent",
+          onClick: () => onAskNearby(buildNearbySpatialBrief({
+            title,
+            center: centerPoint,
+            areaLabel,
+            rows: filteredRows,
+            starredIds,
+            elevations,
+            riverLine,
+            compassOf: (bearing) => nearbyCompass(t2, bearing),
+            groupLabelOf: (g) => nearbyAppearance(g, preset).label(t2),
+            en
+          }))
+        }, t2("places.nearbyAskAi")),
+        filteredRows.length > 0 && h39("button", {
+          type: "button",
+          className: "mv-nearby-tool",
+          onClick: () => exportNearbyCsv(t2, title, filteredRows, preset, { starredIds, elevations, riverLine })
+        }, t2("places.nearbyExportCsv")),
+        (hiddenByGroup > 0 || starredOnly) && h39("button", { type: "button", className: "mv-place-link", onClick: showAllGroups }, t2("places.nearbyShowAllGroups"))
+      ),
+      h39("span", null, hiddenByGroup > 0 ? t2("places.nearbyHiddenNote", { n: hiddenByGroup }) : `${filteredRows.length} / ${allRows.length}`)
+    )
+  );
 }
 
 // src/client/ui/place-search.js
-var h36 = import_react48.default.createElement;
+var h40 = import_react52.default.createElement;
 var pref = "dsh-digital-earth.place-provider";
 var enhancedPref = "dsh-digital-earth.place-enhanced";
 var permits = (entry) => !(entry.needsKey ?? placeTypeMeta(entry.type).needsKey) || entry.configured;
@@ -31183,7 +33598,7 @@ function highlightPlace(text2, terms) {
     if (!term) continue;
     const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const parts = text2.split(new RegExp(`(${escaped})`, "iu"));
-    if (parts.length > 1) return parts.map((part2, i) => i % 2 ? h36("mark", { key: i }, part2) : part2);
+    if (parts.length > 1) return parts.map((part2, i) => i % 2 ? h40("mark", { key: i }, part2) : part2);
   }
   return text2;
 }
@@ -31194,55 +33609,181 @@ function preferred() {
     return "";
   }
 }
-function placeDetails(t2, row2) {
-  const coordinates = row2.coordinates ?? ([row2.lon, row2.lat].every(Number.isFinite) ? [row2.lon, row2.lat] : null);
-  const box = row2.bbox;
-  const bounds = row2.bounds ?? (box ? [box.west, box.south, box.east, box.north] : coordinates && [...coordinates, ...coordinates]);
-  return h36(
+function preferredAi() {
+  try {
+    const stored = localStorage.getItem(enhancedPref);
+    return stored === "ai" || stored === "on";
+  } catch {
+    return false;
+  }
+}
+function renderPlaceRow(t2, row2, keyword, source) {
+  const tag = row2.saved_alias ? "saved" : row2.match_kind;
+  const terms = [keyword, row2.match_term];
+  const title = highlightPlace(row2.related_label ?? row2.name, terms);
+  const alias = row2.saved_alias || row2.match_text;
+  const match = row2.locality_match === "historical" ? t2("places.historicalSeat") : row2.locality_match === "correction" ? t2("places.localityCorrection") : row2.matched_rewrite ? t2("places.matchedRewrite", { name: row2.matched_rewrite }) : row2.searchOnly ? t2("places.searchSuggestion") : row2.alternateNameMatch ? t2("places.alternateNameMatch") : typeof title === "string" && alias && alias !== row2.name ? highlightPlace(t2("places.matchText", { name: alias }), terms) : ["fragment", "possible", "alias", "saved", "semantic"].includes(tag) && t2(`places.match.${tag}`);
+  return [h40("strong", { key: "name" }, title), h40(
+    "span",
+    { key: "detail", className: "mv-place-summary" },
+    [placeDetail(row2), row2.placeType === "city" && t2("places.city"), source, match].filter(Boolean).flatMap((value, i) => i ? [" · ", value] : [value])
+  )];
+}
+function PendingLocations({ t: t2, page, keyword }) {
+  if (!page?.pending?.length) return null;
+  const reasons = {
+    amap_invalid_key: t2("places.amapOverseasInvalidKey"),
+    amap_key_daily_limit: t2("places.amapKeyDailyLimit"),
+    amap_account_daily_limit: t2("places.amapAccountDailyLimit"),
+    amap_overseas_daily_limit: t2("places.amapOverseasDailyLimit"),
+    amap_overseas_balance: t2("places.amapOverseasBalance"),
+    amap_overseas_denied: t2("places.amapOverseasDenied"),
+    rate: t2("places.pendingRate"),
+    timeout: t2("places.pendingTimeout"),
+    provider: t2("places.pendingProvider"),
+    denied: t2("places.denied"),
+    empty: t2("places.pendingEmpty"),
+    unverified: t2("places.pendingUnverified")
+  };
+  const first = page.pending[0].reason;
+  const shared = page.pending.every((item) => item.reason === first) && reasons[first];
+  return h40(
     "div",
     { className: "mv-place-details" },
-    row2.detail && row2.detail !== placeDetail(row2) && h36("span", null, row2.detail),
-    coordinates && h36("span", null, `${row2.coordinate_system ?? "WGS84"} · ${coordinates.map((n) => n.toFixed(6)).join(", ")}`),
-    bounds && h36("span", null, `${box ? t2("places.bounds") : t2("places.pointBounds")} ${bounds.map((n) => n.toFixed(6)).join(", ")}`)
+    h40("div", null, t2("places.pendingLocations")),
+    shared && h40("div", null, shared),
+    h40("ul", null, page.pending.map(({ name, where, country, reason, sourceUrl }) => h40(
+      "li",
+      { key: `${name}:${where}:${country}` },
+      highlightPlace(name, [keyword]),
+      where && ` · ${where}`,
+      !shared && reasons[reason] && ` · ${reasons[reason]}`,
+      sourceUrl && [" · ", h40("a", { key: "source", className: "mv-place-link", href: sourceUrl, target: "_blank", rel: "noreferrer" }, t2("places.placeReference"))]
+    )))
   );
 }
-function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPickScope, onSelectionChange, placeFocus, settingsOpen, visible = true }) {
-  const [config, setConfig] = import_react48.default.useState(null);
-  const [provider, setProvider] = import_react48.default.useState(preferred);
-  const [enhanced, setEnhanced] = import_react48.default.useState(() => {
-    try {
-      return localStorage.getItem(enhancedPref) !== "off";
-    } catch {
-      return true;
-    }
+var placeModeLabels = (t2) => ({
+  text: t2("places.mode.text"),
+  address: t2("places.mode.address"),
+  around: t2("places.pickPoint"),
+  polygon: t2("places.pickArea"),
+  district: t2("places.mode.district")
+});
+var searchFeedback = (t2, page) => t2(page?.searchStage === "ai" ? "places.aiSearching" : page?.rows.length ? "places.refining" : "places.busy");
+function usePlaceSelection(onSelectionChange, selectedMode, selectionChanged, reset) {
+  import_react52.default.useEffect(() => onSelectionChange?.((event) => {
+    if (selectedMode !== "around" && selectedMode !== "polygon") return;
+    selectionChanged((n) => n + 1);
+    if (event?.type === "commit" || event?.type === "clear") reset();
+  }), [onSelectionChange, selectedMode]);
+}
+function PlacePagination({ t: t2, page, resultPage, rows, busy, pageTo }) {
+  if (!page || !(page.rows.length > 0 || page.nextPage)) return null;
+  return h40(
+    "div",
+    { className: "mv-place-pagination" },
+    h40(
+      "span",
+      null,
+      resultPage.total !== null ? t2("places.resultTotal", { n: rows.length, total: resultPage.total }) : page.limited ? t2("places.resultLimited", { n: rows.length }) : t2("places.resultCount", { n: rows.length }),
+      page.maxResults && page.total > page.maxResults ? " · " + t2("places.resultCap", { n: page.maxResults }) : ""
+    ),
+    (resultPage.prev || resultPage.next) && h40(
+      "div",
+      { className: "mv-place-actions", role: "group", "aria-label": t2("places.pages") },
+      h40("button", {
+        type: "button",
+        className: "mv-place-chip",
+        disabled: busy || !resultPage.prev,
+        onClick: () => pageTo(resultPage.prev)
+      }, t2("places.previousPage")),
+      h40("span", null, resultPage.pages ? t2("places.pageProgress", { page: resultPage.number, pages: resultPage.pages }) : t2("places.pageNumber", { page: resultPage.number })),
+      h40("button", {
+        type: "button",
+        className: "mv-place-chip",
+        disabled: busy || !resultPage.next,
+        onClick: () => pageTo(resultPage.next)
+      }, t2("places.nextPage"))
+    )
+  );
+}
+function startNearbyPrefetch(ref, url, area, provider, language) {
+  const key = JSON.stringify([area, provider, language]);
+  if (!provider || ref.current.key === key) return;
+  ref.current.ctrl?.abort();
+  const ctrl = new AbortController();
+  ref.current = { key, ctrl };
+  void placeRequest(url, "POST", { mode: "nearbyAnalysis", ...area, provider, language }, ctrl.signal).catch(() => {
   });
-  const [query, setQuery] = import_react48.default.useState("");
-  const [mode, setMode] = import_react48.default.useState("text");
-  const [region, setRegion] = import_react48.default.useState(null);
-  const [page, setPage] = import_react48.default.useState(null);
-  const [localPage, setLocalPage] = import_react48.default.useState(1);
-  const [sourceFilter, setSourceFilter] = import_react48.default.useState("");
-  const [busy, setBusy] = import_react48.default.useState(false);
-  const [error, setError] = import_react48.default.useState("");
-  const [access, setAccess] = import_react48.default.useState("");
-  const [editing, setEditing] = import_react48.default.useState(false);
-  const [composing, setComposing] = import_react48.default.useState(false);
-  const [tips, setTips] = import_react48.default.useState([]);
-  const [focused, setFocused] = import_react48.default.useState(-1);
-  const [selected, setSelected] = import_react48.default.useState(null);
-  const [related, setRelated] = import_react48.default.useState([]);
-  const [alias, setAlias] = import_react48.default.useState(null);
-  const [aliasBusy, setAliasBusy] = import_react48.default.useState(false);
-  const [notice, setNotice] = import_react48.default.useState("");
-  const [, selectionChanged] = import_react48.default.useState(0);
-  const listId = import_react48.default.useId();
-  const input = import_react48.default.useRef(null);
-  const active = import_react48.default.useRef(null);
-  const pendingTips = import_react48.default.useRef(null);
-  const relatedLookup = import_react48.default.useRef(null);
-  const choiceSequence = import_react48.default.useRef(0);
-  const pickCleanup = import_react48.default.useRef(null);
-  import_react48.default.useEffect(() => {
+}
+function PlaceNearbyTrigger({ t: t2, area, onWarm, onOpen }) {
+  return h40(
+    "div",
+    { className: "mv-place-actions" },
+    h40(
+      "button",
+      { type: "button", className: "mv-places-submit", onPointerEnter: () => onWarm(area), onClick: onOpen },
+      `${t2("places.nearbyOpen")} →`
+    )
+  );
+}
+function PlaceAliasControl({ t: t2, row: row2, alias, aliasBusy, setAlias, saveAlias }) {
+  if (!row2.coordinates) return null;
+  if (alias === null) {
+    return h40(
+      "div",
+      { className: "mv-place-related" },
+      h40("button", { type: "button", className: "mv-place-link", onClick: () => setAlias("") }, t2("places.addAlias")),
+      row2.saved_alias && h40("button", { type: "button", className: "mv-place-link", disabled: aliasBusy, onClick: () => void saveAlias(row2, true) }, t2("places.removeAlias"))
+    );
+  }
+  return h40(
+    "form",
+    { className: "mv-places-query", onSubmit: (event) => {
+      event.preventDefault();
+      void saveAlias(row2);
+    } },
+    h40("input", { type: "text", "aria-label": t2("places.aliasInput"), placeholder: t2("places.aliasInput"), value: alias, maxLength: 80, onChange: (event) => setAlias(event.target.value) }),
+    h40("button", { type: "submit", className: "mv-places-submit", disabled: aliasBusy || !alias.trim() }, t2("places.saveAlias")),
+    h40("button", { type: "button", className: "mv-place-link", onClick: () => setAlias(null) }, t2("btn.cancel"))
+  );
+}
+function PlaceSearchPanel({ t: t2, url, onFly, onClearMarker, onConfigure, getSelection, onPickScope, onSelectionChange, placeFocus, getViewport, sessionId, settingsOpen, basemap, onTianditu, onNearbyMarkers, onLocateNearby, onSubscribeNearbyPick, onSampleElevations, onAskNearby, visible = true }) {
+  const [config, setConfig] = import_react52.default.useState(null);
+  const [provider, setProvider] = import_react52.default.useState(preferred);
+  const [aiEnabled, setAiEnabled] = import_react52.default.useState(preferredAi);
+  const [query, setQuery] = import_react52.default.useState("");
+  const [mode, setMode] = import_react52.default.useState("text");
+  const [region, setRegion] = import_react52.default.useState(null);
+  const [page, setPage] = import_react52.default.useState(null);
+  const [localPage, setLocalPage] = import_react52.default.useState(1);
+  const [sourceFilter, setSourceFilter] = import_react52.default.useState("");
+  const [busy, setBusy] = import_react52.default.useState(false);
+  const [error, setError] = import_react52.default.useState("");
+  const [access, setAccess] = import_react52.default.useState("");
+  const [editing, setEditing] = import_react52.default.useState(false);
+  const [composing, setComposing] = import_react52.default.useState(false);
+  const [tips, setTips] = import_react52.default.useState([]);
+  const [focused, setFocused] = import_react52.default.useState(-1);
+  const [selected, setSelected] = import_react52.default.useState(null);
+  const [nearbyTarget, setNearbyTarget] = import_react52.default.useState(null);
+  const [related, setRelated] = import_react52.default.useState([]);
+  const [childLocated, setChildLocated] = import_react52.default.useState(false);
+  const [alias, setAlias] = import_react52.default.useState(null);
+  const [aliasBusy, setAliasBusy] = import_react52.default.useState(false);
+  const [notice, setNotice] = import_react52.default.useState("");
+  const [, selectionChanged] = import_react52.default.useState(0);
+  const listId = import_react52.default.useId();
+  const input = import_react52.default.useRef(null);
+  const active = import_react52.default.useRef(null);
+  const pendingTips = import_react52.default.useRef(null);
+  const relatedLookup = import_react52.default.useRef(null);
+  const lastLocation = import_react52.default.useRef(null);
+  const choiceSequence = import_react52.default.useRef(0);
+  const pickCleanup = import_react52.default.useRef(null);
+  const prefetch = import_react52.default.useRef({ key: "", ctrl: null });
+  const warmNearby = (area) => startNearbyPrefetch(prefetch, url, area, usable, language);
+  import_react52.default.useEffect(() => {
     if (!placeFocus) return;
     reset();
     setRegion(null);
@@ -31259,10 +33800,11 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
   const scopes = entry?.scopes ?? [];
   const modes = ["text", ...["address", "around", "polygon", "district"].filter((id) => scopes.includes(id))];
   const selectedMode = modes.includes(mode) ? mode : "text";
+  const model = usePlaceModel(url, Boolean(usable) && visible && aiEnabled && selectedMode === "text" && !settingsOpen);
   const scope = placeScope(selectedMode, getSelection?.(selectedMode));
   const visibleTips = editing && !composing && tips.length > 0;
-  const hasTips = Boolean(usable) && selectedMode === "text" && (scopes.includes("tips") || enhanced && !region);
-  const ready = Boolean(usable && (selectedMode === "text" || !needsSetup) && scope !== null && query.trim());
+  const hasTips = Boolean(usable) && selectedMode === "text" && (scopes.includes("tips") || !region);
+  const ready = Boolean(usable && !model.saving && (selectedMode === "text" || !needsSetup) && scope !== null && query.trim());
   const language = isChinese() ? "zh" : "en";
   function hideTips() {
     pendingTips.current?.abort();
@@ -31280,24 +33822,22 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     setBusy(false);
     setError("");
     setSelected(null);
+    setNearbyTarget(null);
     setRelated([]);
     setAlias(null);
     setNotice("");
   }
-  import_react48.default.useEffect(() => () => {
+  import_react52.default.useEffect(() => () => {
     active.current?.abort();
     relatedLookup.current?.abort();
   }, []);
-  import_react48.default.useEffect(() => onSelectionChange?.((event) => {
-    if (selectedMode !== "around" && selectedMode !== "polygon") return;
-    selectionChanged((n) => n + 1);
-    if (event?.type === "commit" || event?.type === "clear") reset();
-  }), [onSelectionChange, selectedMode]);
-  import_react48.default.useEffect(() => () => {
+  const selectedKey = selected && placeKey(selected);
+  usePlaceSelection(onSelectionChange, selectedMode, selectionChanged, reset);
+  import_react52.default.useEffect(() => () => {
     pickCleanup.current?.();
     pickCleanup.current = null;
   }, [usable, settingsOpen, visible]);
-  import_react48.default.useEffect(() => {
+  import_react52.default.useEffect(() => {
     if (settingsOpen) {
       reset();
       return;
@@ -31315,7 +33855,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     });
     return () => controller.abort();
   }, [url, settingsOpen]);
-  import_react48.default.useEffect(() => {
+  import_react52.default.useEffect(() => {
     const text2 = query.trim();
     const minLength = new RegExp("\\p{Script=Han}", "u").test(text2) ? 2 : 3;
     if (!visible || !editing || composing || !hasTips || settingsOpen || text2.length < minLength || region && needsSetup) return;
@@ -31323,8 +33863,8 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     pendingTips.current = controller;
     const timer = setTimeout(async () => {
       try {
-        const options = region || !enhanced ? { region: region?.code, scope: { mode: "tips" } } : { suggest: true };
-        const data = await placeRequest(url, "POST", { provider: usable, query: text2, language, enhanced, ...options }, controller.signal);
+        const options = region ? { region: region.code, scope: { mode: "tips" } } : { suggest: true, nearby: lastLocation.current, viewport: getViewport?.() ?? null };
+        const data = await placeRequest(url, "POST", { provider: usable, query: text2, language, enhanced: true, ...options }, controller.signal);
         if (!controller.signal.aborted) setTips(data.results);
       } catch {
         if (!controller.signal.aborted) setTips([]);
@@ -31334,8 +33874,8 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       clearTimeout(timer);
       controller.abort();
     };
-  }, [url, visible, editing, composing, hasTips, needsSetup, settingsOpen, query, usable, region, language, enhanced]);
-  import_react48.default.useEffect(() => {
+  }, [url, visible, editing, composing, hasTips, needsSetup, settingsOpen, query, usable, region, language]);
+  import_react52.default.useEffect(() => {
     if (visibleTips && focused >= 0) document.getElementById(listId + "-" + focused)?.scrollIntoView({ block: "nearest" });
   }, [focused, visibleTips, listId]);
   function chooseProvider(id) {
@@ -31359,13 +33899,13 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     setQuery(value);
     setEditing(true);
   }
-  function changeEnhanced(event) {
+  function changeAi(event) {
     const checked = event.target.checked;
     reset();
     setAccess("");
-    setEnhanced(checked);
+    setAiEnabled(checked);
     try {
-      localStorage.setItem(enhancedPref, checked ? "on" : "off");
+      localStorage.setItem(enhancedPref, checked ? "ai" : "rules");
     } catch {
     }
   }
@@ -31382,17 +33922,23 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       pickCleanup.current = typeof cancel === "function" ? cancel : null;
     } else input.current?.focus();
   }
+  function moveTo(row2, child = false) {
+    if (!onFly?.(row2)) return false;
+    if (Number.isFinite(row2.lon) && Number.isFinite(row2.lat)) lastLocation.current = [row2.lon, row2.lat];
+    setChildLocated(child);
+    return true;
+  }
   function locate(row2) {
     if (!canLocate(row2)) {
       setError("coordinates");
       return;
     }
-    if (!onFly?.(row2)) {
+    if (!moveTo(row2)) {
       setError("camera");
       return;
     }
     relatedLookup.current?.abort();
-    setSelected(row2);
+    setSelected({ ...row2 });
     setAlias(null);
     setNotice("");
     setError("");
@@ -31441,13 +33987,31 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
     setAlias(null);
     setRelated([]);
     setNotice("");
-    if (!paging && !exact) setPage(null);
+    if (!paging && !exact) {
+      setPage(null);
+      onClearMarker?.();
+    }
     if (!paging) {
       setSourceFilter("");
       setLocalPage(1);
     }
     try {
-      const data = await placeRequest(url, "POST", { ...request, enhanced, candidatePool: enhanced }, controller.signal);
+      const preview = !paging && !exact && !request.scope;
+      const data = await placeRequest(
+        url,
+        "POST",
+        {
+          ...request,
+          enhanced: true,
+          candidatePool: true,
+          preview,
+          deferChildren: preview,
+          ai: aiEnabled && preview,
+          ...preview && { viewport: getViewport?.() ?? null, ...aiEnabled && sessionId && { sessionId } }
+        },
+        controller.signal,
+        preview ? (value) => setPage({ ...placePage(value, request), provisional: true }) : void 0
+      );
       if (controller.signal.aborted) return;
       if (exact) {
         const match = data.results?.find((row2) => row2.poiId === request.poiId);
@@ -31471,7 +34035,15 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
   }
   function search(text2 = query, code = region?.code) {
     if (!usable || needsSetup && selectedMode !== "text" || scope === null || !text2.trim()) return;
-    void run({ provider: usable, query: text2.trim(), language, scope, region: code, page: 1 });
+    void run({
+      provider: usable,
+      query: text2.trim(),
+      language,
+      scope,
+      region: code,
+      page: 1,
+      ...!scope && !code && lastLocation.current && { nearby: lastLocation.current }
+    });
   }
   function choose(row2, suggestion = false) {
     hideTips();
@@ -31522,47 +34094,50 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
   }
   const fallbackSource = page?.fallback && providerLabel(t2, page.fallback);
   const fallbackNotice = !fallbackSource ? "" : page.fallbackReason === "tiandituBlocked" ? t2("places.tiandituBlockedFallback", { source: fallbackSource }) : t2("places.fallbackSource", { preferred: providerLabel(t2, entry), source: fallbackSource });
-  const feedback = notice || (error === "coordinates" ? t2("places.noCoordinates") : error === "exact" ? t2("places.exactMissing") : error ? placeErrorMessage(t2, error, entry) : busy ? t2("places.busy") : !config ? "" : !usable ? t2("places.noneEnabled") : needsSetup ? entry.type === "amap" && access !== "denied" ? t2("places.amapKeyRequired") : placeErrorMessage(t2, access || "key", entry) : scope === null ? t2(selectedMode === "around" ? "places.needPoint" : "places.needArea") : page && !page.rows.length ? t2(page.nextPage ? "places.pageEmpty" : "places.empty") : fallbackNotice);
+  const feedback = notice || (error === "coordinates" ? t2("places.noCoordinates") : error === "exact" ? t2("places.exactMissing") : error ? placeErrorMessage(t2, error, entry) : busy ? searchFeedback(t2, page) : !config ? "" : !usable ? t2("places.noneEnabled") : needsSetup ? entry.type === "amap" && access !== "denied" ? t2("places.amapKeyRequired") : placeErrorMessage(t2, access || "key", entry) : scope === null ? t2(selectedMode === "around" ? "places.needPoint" : "places.needArea") : page?.clarification || (page && !page.rows.length && !page.pending?.length ? t2(page.nextPage ? "places.pageEmpty" : page.targetType === "city" ? "places.noVerifiedCity" : page.unresolved ? "places.unresolved" : "places.empty") : fallbackNotice));
   const resultPage = placePageRows(page, sourceFilter, localPage);
+  const wikiRetry = page?.request.provider === "wikidata" && usable !== "wikidata";
   const rows = visibleTips ? tips : resultPage.rows;
   const sourceOf = (row2) => row2.source || entry;
   const sourceLabel = (source) => source.id === "wikidata" ? t2("places.provider.wikidata") : providerLabel(t2, source);
   const sources = [...new Map((page?.candidates ?? page?.rows ?? []).map(sourceOf).filter(Boolean).map((source) => [source.id, sourceLabel(source)])).entries()];
   const keyword = placeQuery(visibleTips ? query : page?.request.query ?? query);
-  const rowContent = (row2) => {
-    const tag = row2.saved_alias ? "saved" : row2.match_kind;
-    const source = sourceOf(row2) && sourceLabel(sourceOf(row2));
-    const terms = [keyword, row2.match_term];
-    const title = highlightPlace(row2.name, terms);
-    const alias2 = row2.saved_alias || row2.match_text;
-    const match = typeof title === "string" && alias2 && alias2 !== row2.name ? highlightPlace(t2("places.matchText", { name: alias2 }), terms) : ["fragment", "possible", "alias", "saved"].includes(tag) && t2(`places.match.${tag}`);
-    return [h36("strong", { key: "name" }, title), h36(
-      "span",
-      { key: "detail", className: "mv-place-summary" },
-      [placeDetail(row2), source, match].filter(Boolean).flatMap((value, i) => i ? [" · ", value] : [value])
-    )];
-  };
-  const modeLabels = {
-    text: t2("places.mode.text"),
-    address: t2("places.mode.address"),
-    around: t2("places.pickPoint"),
-    polygon: t2("places.pickArea"),
-    district: t2("places.mode.district")
-  };
-  const modeIcons = { text: "search", address: "folder", around: "view", polygon: "frame", district: "scene" };
-  return h36(
+  const rowContent = (row2) => renderPlaceRow(t2, row2, keyword, sourceOf(row2) && sourceLabel(sourceOf(row2)));
+  const modeLabels = placeModeLabels(t2);
+  if (nearbyTarget) {
+    return h40(
+      "div",
+      { className: "mv-places is-nearby", "aria-label": t2("places.title") },
+      h40(NearbyPlaces, {
+        ...nearbyTarget,
+        t: t2,
+        url,
+        provider: usable,
+        language,
+        basemap,
+        onTianditu,
+        onNearbyMarkers,
+        onSubscribeNearbyPick,
+        onSampleElevations,
+        onAskNearby,
+        onBack: () => setNearbyTarget(null),
+        onLocate: onLocateNearby ?? ((item) => moveTo(item, true))
+      })
+    );
+  }
+  return h40(
     "div",
     { className: "mv-places", "aria-label": t2("places.title") },
-    h36(
+    h40(
       "form",
       { onSubmit: (event) => {
         event.preventDefault();
         if (ready && !busy && !composing) search();
       } },
-      h36(
+      h40(
         "div",
         { className: "mv-places-query" },
-        h36("input", {
+        h40("input", {
           type: "search",
           ref: input,
           maxLength: 160,
@@ -31588,62 +34163,63 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
           onBlur: hideTips,
           onChange: (event) => type(event.target.value)
         }),
-        h36("button", { type: "submit", className: "mv-places-submit", disabled: busy || !ready || composing }, t2("places.search"))
+        h40("button", { type: "submit", className: "mv-places-submit", disabled: busy || !ready || composing }, t2("places.search"))
       ),
-      usable ? h36(
+      usable ? h40(
         "label",
         { className: "mv-place-control" },
-        enhanced && selectedMode === "text" && !region ? t2("places.primarySource") : t2("places.source"),
-        h36("select", { value: usable, onChange: (e) => chooseProvider(e.target.value) }, enabled.map((item) => h36("option", { key: item.id, value: item.id }, providerLabel(t2, item))))
+        t2("places.source"),
+        h40("select", { value: usable, onChange: (e) => chooseProvider(e.target.value) }, enabled.map((item) => h40("option", { key: item.id, value: item.id }, providerLabel(t2, item))))
       ) : null,
-      usable && h36(
+      modes.length > 1 && h40(
         "label",
-        { className: "mv-place-enhanced" },
-        h36("input", { type: "checkbox", checked: enhanced, onChange: changeEnhanced }),
-        t2("places.enhanced")
+        { className: "mv-place-control" },
+        t2("places.scope"),
+        h40(
+          "select",
+          { value: selectedMode, onChange: (event) => chooseMode(event.target.value) },
+          modes.map((id) => h40("option", { value: id, key: id }, modeLabels[id]))
+        )
       ),
-      modes.length > 1 && h36(
-        "div",
-        { className: "mv-place-actions", role: "group", "aria-label": t2("places.scope") },
-        modes.map((id) => h36(
-          "button",
-          {
-            key: id,
-            type: "button",
-            className: "mv-place-chip",
-            "aria-pressed": selectedMode === id,
-            onClick: () => chooseMode(id)
-          },
-          h36(GlyphIcon, { name: modeIcons[id], size: 12 }),
-          modeLabels[id]
-        ))
-      ),
-      region && h36(
+      region && h40(
         "div",
         { className: "mv-region-filter" },
         t2("places.within", { name: region.name }),
-        h36("button", { type: "button", className: "mv-place-link", onClick: () => {
+        h40("button", { type: "button", className: "mv-place-link", onClick: () => {
           reset();
           setRegion(null);
         } }, t2("places.clearRegion"))
       )
     ),
-    h36("div", { role: "status", "aria-live": "polite", className: "mv-places-status" }, feedback),
-    needsSetup ? h36(
+    usable && selectedMode === "text" && h40(PlaceModelControls, { t: t2, enabled: aiEnabled, onChange: changeAi, model, busy }),
+    h40("div", { role: "status", "aria-live": "polite", className: "mv-places-status" }, feedback),
+    !visibleTips && wikiRetry && h40("p", { className: "mv-note" }, t2("places.wikidataResults")),
+    !visibleTips && page?.ai && h40(PlaceAiDetails, { t: t2, ai: page.ai, query: page.request.query, source: providerLabel(t2, wikiRetry ? "wikidata" : entry), onQuery: (term) => {
+      setQuery(term);
+      void run({ ...page.request, query: term, page: 1 });
+    } }),
+    !visibleTips && h40(PendingLocations, { t: t2, page, keyword }),
+    !selected && ["around", "polygon"].includes(selectedMode) && scope && h40(PlaceNearbyTrigger, {
+      t: t2,
+      area: scope.mode === "polygon" ? { ring: scope.ring } : { center: scope.center, radius: 3e3 },
+      onWarm: warmNearby,
+      onOpen: () => setNearbyTarget({ scope })
+    }),
+    needsSetup ? h40(
       "div",
       { className: "mv-place-recovery" },
-      h36("button", { type: "button", className: "mv-place-link", onClick: () => onConfigure?.(usable) }, t2("places.configure", { name: providerLabel(t2, entry) })),
-      other && h36(
+      h40("button", { type: "button", className: "mv-place-link", onClick: () => onConfigure?.(usable) }, t2("places.configure", { name: providerLabel(t2, entry) })),
+      other && h40(
         "button",
         { type: "button", className: "mv-place-link", onClick: () => chooseProvider(other.id) },
         t2("places.switchSource", { name: providerLabel(t2, other) })
       )
     ) : null,
-    !usable && config && h36("button", { type: "button", className: "mv-place-link", onClick: () => onConfigure?.("") }, t2("settings.tab.places")),
-    page && !visibleTips && sources.length > 1 && h36(
+    !usable && config && h40("button", { type: "button", className: "mv-place-link", onClick: () => onConfigure?.("") }, t2("settings.tab.places")),
+    page && !visibleTips && sources.length > 1 && h40(
       "div",
       { className: "mv-place-actions", role: "group", "aria-label": t2("places.filterSource") },
-      [["", t2("places.allSources")], ...sources].map(([id, name]) => h36("button", {
+      [["", t2("places.allSources")], ...sources].map(([id, name]) => h40("button", {
         key: id,
         type: "button",
         className: "mv-place-chip",
@@ -31655,11 +34231,11 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
         }
       }, name))
     ),
-    rows?.length > 0 && h36("ul", {
+    rows?.length > 0 && h40("ul", {
       role: visibleTips ? "listbox" : "list",
       id: listId,
       "aria-label": t2(visibleTips ? "places.suggestions" : "places.results")
-    }, rows.map((row2, i) => visibleTips ? h36("li", {
+    }, rows.map((row2, i) => visibleTips ? h40("li", {
       key: placeKey(row2),
       id: listId + "-" + i,
       role: "option",
@@ -31667,90 +34243,62 @@ function PlaceSearchPanel({ t: t2, url, onFly, onConfigure, getSelection, onPick
       className: "mv-places-row",
       onPointerDown: (e) => e.preventDefault(),
       onClick: () => choose(row2, true)
-    }, rowContent(row2)) : h36(
+    }, rowContent(row2)) : h40(
       "li",
       { key: placeKey(row2) },
-      h36("button", {
+      h40("button", {
         type: "button",
         className: "mv-places-row",
-        disabled: busy || !(canLocate(row2) || row2.region || row2.poiId && entry?.resolvePoi),
-        "aria-current": row2 === selected ? "location" : void 0,
-        "aria-expanded": canLocate(row2) ? row2 === selected : void 0,
+        disabled: busy && !page?.provisional || !(canLocate(row2) || row2.region || row2.poiId && entry?.resolvePoi),
+        "aria-current": placeKey(row2) === selectedKey && !childLocated ? "location" : void 0,
+        "aria-expanded": canLocate(row2) ? placeKey(row2) === selectedKey : void 0,
         title: row2.region ? t2("places.refine") : void 0,
         onClick: () => choose(row2)
       }, rowContent(row2)),
-      row2 === selected && h36(
+      h40(PlaceRelatedResults, { t: t2, page, parent: row2, selectedKey, onChoose: choose, onSearch: (term) => {
+        setQuery(term);
+        search(term);
+      } }),
+      placeKey(row2) === selectedKey && h40(
         "div",
         { className: "mv-place-related" },
         placeDetails(t2, row2),
-        related.map((item) => h36("button", { key: item.query, type: "button", className: "mv-place-link", onClick: () => {
+        row2.coordinates && h40(PlaceNearbyTrigger, {
+          t: t2,
+          area: { center: row2.coordinates, radius: 3e3 },
+          onWarm: warmNearby,
+          onOpen: () => setNearbyTarget({ row: row2 })
+        }),
+        related.map((item) => h40("button", { key: item.query, type: "button", className: "mv-place-link", onClick: () => {
           reset();
           setMode("text");
           setRegion(null);
           setQuery(item.query);
           void run({ provider: usable, query: item.query, language, page: 1 });
         } }, `${t2(`places.relation.${item.relation}`)} · ${item.name}`)),
-        row2.coordinates && (alias === null ? h36(
-          "div",
-          { className: "mv-place-related" },
-          h36("button", { type: "button", className: "mv-place-link", onClick: () => setAlias("") }, t2("places.addAlias")),
-          row2.saved_alias && h36("button", { type: "button", className: "mv-place-link", disabled: aliasBusy, onClick: () => void saveAlias(row2, true) }, t2("places.removeAlias"))
-        ) : h36(
-          "form",
-          { className: "mv-places-query", onSubmit: (event) => {
-            event.preventDefault();
-            void saveAlias(row2);
-          } },
-          h36("input", { type: "text", "aria-label": t2("places.aliasInput"), placeholder: t2("places.aliasInput"), value: alias, maxLength: 80, onChange: (event) => setAlias(event.target.value) }),
-          h36("button", { type: "submit", className: "mv-places-submit", disabled: aliasBusy || !alias.trim() }, t2("places.saveAlias")),
-          h36("button", { type: "button", className: "mv-place-link", onClick: () => setAlias(null) }, t2("btn.cancel"))
-        ))
+        (!page?.sourceOnly || row2.children?.length > 0) && h40(PlaceChildren, { t: t2, url, provider: usable, language, row: row2, selected, enhanced: !page?.sourceOnly, onLocate: (child) => moveTo(child, true) }),
+        h40(PlaceAliasControl, { t: t2, row: row2, alias, aliasBusy, setAlias, saveAlias })
       ),
-      selectedMode === "district" && row2.adcode && h36(
+      selectedMode === "district" && row2.adcode && h40(
         "button",
         { type: "button", className: "mv-place-link", onClick: () => within(row2) },
         t2("places.searchDistrict")
       )
     ))),
-    page && (page.rows.length > 0 || page.nextPage) && !visibleTips && h36(
-      "div",
-      { className: "mv-place-pagination" },
-      h36(
-        "span",
-        null,
-        resultPage.total !== null ? t2("places.resultTotal", { n: rows.length, total: resultPage.total }) : page.limited ? t2("places.resultLimited", { n: rows.length }) : t2("places.resultCount", { n: rows.length }),
-        page.maxResults && page.total > page.maxResults ? " · " + t2("places.resultCap", { n: page.maxResults }) : ""
-      ),
-      (resultPage.prev || resultPage.next) && h36(
-        "div",
-        { className: "mv-place-actions", role: "group", "aria-label": t2("places.pages") },
-        h36("button", {
-          type: "button",
-          className: "mv-place-chip",
-          disabled: busy || !resultPage.prev,
-          onClick: () => pageTo(resultPage.prev)
-        }, t2("places.previousPage")),
-        h36("span", null, resultPage.pages ? t2("places.pageProgress", { page: resultPage.number, pages: resultPage.pages }) : t2("places.pageNumber", { page: resultPage.number })),
-        h36("button", {
-          type: "button",
-          className: "mv-place-chip",
-          disabled: busy || !resultPage.next,
-          onClick: () => pageTo(resultPage.next)
-        }, t2("places.nextPage"))
-      )
-    ),
-    meta.osm && usable || rows?.some((row2) => ["photon", "nominatim", "osm"].includes(row2.source?.type)) ? h36(
+    !visibleTips && h40(PlacePagination, { t: t2, page, resultPage, rows, busy, pageTo }),
+    meta.osm && usable || rows?.some((row2) => ["photon", "nominatim", "osm"].includes(row2.source?.type)) ? h40(
       "footer",
       null,
-      h36("a", { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" }, t2("places.attribution")),
-      meta.policy && h36("a", { href: meta.policy, target: "_blank", rel: "noreferrer" }, t2("places.policy"))
-    ) : null
+      h40("a", { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" }, t2("places.attribution")),
+      meta.policy && h40("a", { href: meta.policy, target: "_blank", rel: "noreferrer" }, t2("places.policy"))
+    ) : null,
+    !busy && page && !page.request.scope && !page.request.region && !region && !visibleTips && !wikiRetry && entry?.type !== "wikidata" && enabled.some((item) => item.id === "wikidata") && h40("button", { type: "button", className: "mv-place-link", onClick: () => void run({ provider: "wikidata", query: page.request.query, language, page: 1 }) }, t2("places.wikidataRetry"))
   );
 }
 
 // src/client/ui/tools-panel.js
-var import_react49 = __toESM(require("react"), 1);
-var h37 = import_react49.default.createElement;
+var import_react53 = __toESM(require("react"), 1);
+var h41 = import_react53.default.createElement;
 function ToolsPanel({
   t: t2,
   openWindows = [],
@@ -31783,10 +34331,10 @@ function ToolsPanel({
     restoreSaved: false,
     hasExplicitWidth: Boolean(resize.size.width)
   });
-  import_react49.default.useEffect(() => {
+  import_react53.default.useEffect(() => {
     onFloatingChange?.(floating.moved);
   }, [floating.moved, onFloatingChange]);
-  const [indexMinimizedState, setIndexMinimized] = import_react49.default.useState(() => readPanelFlag(TOOLS_MINIMIZED_KEY, false));
+  const [indexMinimizedState, setIndexMinimized] = import_react53.default.useState(() => readPanelFlag(TOOLS_MINIMIZED_KEY, false));
   const indexMinimized = embedded ? false : indexMinimizedState;
   const activeEntries = (Array.isArray(openWindows) ? openWindows : []).map((win) => toolEntry(typeof win === "string" ? win : win?.id)).filter(Boolean);
   const openSet = new Set(activeEntries.map((item) => item.id));
@@ -31799,7 +34347,7 @@ function ToolsPanel({
   };
   const row2 = (item) => {
     const active = openSet.has(item.id);
-    return h37(
+    return h41(
       "button",
       {
         key: item.id,
@@ -31822,13 +34370,13 @@ function ToolsPanel({
           onSelectTool?.(item.id);
         }
       },
-      h37("span", { className: "mv-tool-entry-icon" }, h37(ToolEntryIcon, { kind: item.icon })),
-      h37("span", { className: "mv-tool-entry-name" }, toolText(item, "label", t2)),
-      active ? h37("span", { className: "mv-tool-entry-dot", "aria-hidden": true }) : null
+      h41("span", { className: "mv-tool-entry-icon" }, h41(ToolEntryIcon, { kind: item.icon })),
+      h41("span", { className: "mv-tool-entry-name" }, toolText(item, "label", t2)),
+      active ? h41("span", { className: "mv-tool-entry-dot", "aria-hidden": true }) : null
     );
   };
   const panelStyle = embedded ? void 0 : indexMinimized ? floating.moved ? floating.style : { zIndex: floating.zIndex } : floating.moved ? { ...floating.style, ...resize.style } : { ...floating.style, height: resize.style?.height, maxHeight: resize.style?.maxHeight };
-  return h37(
+  return h41(
     "div",
     {
       className: `mv-tools mv-glass ${floating.className}${indexMinimized ? " minimized" : ""}${embedded ? " in-dock" : ""}`,
@@ -31836,17 +34384,17 @@ function ToolsPanel({
       style: panelStyle,
       ...floating.panelProps
     },
-    h37(
+    h41(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h37(
+      h41(
         "span",
         { className: "mv-tools-title" },
-        h37("span", null, t2("tools.title")),
-        activeEntries.length > 0 && !indexMinimized ? h37("span", { className: "mv-tools-count" }, t2("tools.openCount", { n: activeEntries.length })) : null,
+        h41("span", null, t2("tools.title")),
+        activeEntries.length > 0 && !indexMinimized ? h41("span", { className: "mv-tools-count" }, t2("tools.openCount", { n: activeEntries.length })) : null,
         indexMinimized ? activeEntries.map(
-          (entry) => h37(
+          (entry) => h41(
             "button",
             {
               key: entry.id,
@@ -31858,13 +34406,13 @@ function ToolsPanel({
           )
         ) : null
       ),
-      h37(
+      h41(
         "div",
         { className: "mv-head-actions" },
         floating.resetButton,
         // A8: in the dock the index cannot be minimized (the dock already renders
         // it at panel height), so the ▾ button wrote a flag that changed nothing.
-        embedded ? null : h37(
+        embedded ? null : h41(
           "button",
           {
             type: "button",
@@ -31878,7 +34426,7 @@ function ToolsPanel({
         ),
         // A8: the ✕ is a real "collapse this panel" action and must only appear
         // when a handler exists — in the dock it used to render a dead button.
-        typeof onCollapse === "function" ? h37(
+        typeof onCollapse === "function" ? h41(
           "button",
           {
             type: "button",
@@ -31892,27 +34440,27 @@ function ToolsPanel({
       )
     ),
     floating.liveRegion,
-    indexMinimized ? null : h37(
+    indexMinimized ? null : h41(
       "div",
       { className: "mv-tool-index-wrap" },
-      h37(
+      h41(
         "div",
         { className: "mv-tool-index", role: "navigation", "aria-label": t2("tools.index") },
         ...toolGroups().flatMap((group) => [
-          h37("div", { key: `group:${group.titleKey}`, className: "mv-tool-group-title" }, t2(group.titleKey)),
+          h41("div", { key: `group:${group.titleKey}`, className: "mv-tool-group-title" }, t2(group.titleKey)),
           ...group.entries.map(row2)
         ])
       ),
-      h37(ToolsExtensionHost, { key: "extension", surfaceId, sessionId, docked, t: t2 })
+      h41(ToolsExtensionHost, { key: "extension", surfaceId, sessionId, docked, t: t2 })
     ),
-    indexMinimized ? null : h37(ResizeHandle, resizeHandleProps(resize, "height", t2("resize.height"))),
-    indexMinimized || !floating.moved ? null : h37(ResizeHandle, resizeHandleProps(resize, "corner", t2("resize.size")))
+    indexMinimized ? null : h41(ResizeHandle, resizeHandleProps(resize, "height", t2("resize.height"))),
+    indexMinimized || !floating.moved ? null : h41(ResizeHandle, resizeHandleProps(resize, "corner", t2("resize.size")))
   );
 }
 
 // src/client/ui/tool-window.js
-var import_react50 = __toESM(require("react"), 1);
-var h38 = import_react50.default.createElement;
+var import_react54 = __toESM(require("react"), 1);
+var h42 = import_react54.default.createElement;
 function ToolWindow({
   t: t2,
   entry,
@@ -31951,7 +34499,7 @@ function ToolWindow({
     restoreSaved: false,
     hasExplicitWidth: Boolean(resize.size.width)
   });
-  import_react50.default.useEffect(() => {
+  import_react54.default.useEffect(() => {
     onFloatingChange?.(floating.moved);
   }, [floating.moved, onFloatingChange]);
   if (!entry) return null;
@@ -31960,7 +34508,7 @@ function ToolWindow({
   const dockedResize = embedded ? void 0 : { height: resize.style?.height, maxHeight: resize.style?.maxHeight };
   const baseStyle = floating.moved ? { ...floating.style, ...resize.style } : { ...floating.style, ...dockedResize };
   const bodyStyle = embedded ? void 0 : minimized ? floating.moved ? floating.style : void 0 : expanded ? { ...baseStyle, height: "min(480px, 60vh)", maxHeight: "none", flex: "0 0 auto" } : baseStyle;
-  return h38(
+  return h42(
     "section",
     {
       className: `mv-toolwin mv-glass ${floating.className}${minimized ? " minimized" : ""}${expanded && !minimized ? " expanded" : ""}${embedded ? " in-dock" : ""}`,
@@ -31969,21 +34517,21 @@ function ToolWindow({
       "aria-label": label,
       ...floating.panelProps
     },
-    h38(
+    h42(
       "header",
       floating.headerProps,
       floating.dragHandle,
-      h38(
+      h42(
         "span",
         { className: "mv-toolwin-title" },
-        h38("span", { className: "mv-toolwin-badge" }, h38(ToolEntryIcon, { kind: entry.icon, size: 14 })),
-        h38("span", null, label)
+        h42("span", { className: "mv-toolwin-badge" }, h42(ToolEntryIcon, { kind: entry.icon, size: 14 })),
+        h42("span", null, label)
       ),
-      h38(
+      h42(
         "div",
         { className: "mv-head-actions" },
         floating.resetButton,
-        typeof onToggleExpand === "function" ? h38(
+        typeof onToggleExpand === "function" ? h42(
           "button",
           {
             type: "button",
@@ -31995,7 +34543,7 @@ function ToolWindow({
           },
           expanded && !minimized ? "⤡" : "⤢"
         ) : null,
-        h38(
+        h42(
           "button",
           {
             type: "button",
@@ -32007,7 +34555,7 @@ function ToolWindow({
           },
           minimized ? "▸" : "▾"
         ),
-        h38(
+        h42(
           "button",
           {
             type: "button",
@@ -32021,32 +34569,32 @@ function ToolWindow({
       )
     ),
     floating.liveRegion,
-    minimized && !embedded ? null : h38("div", { className: "mv-toolwin-body" }, children),
+    minimized && !embedded ? null : h42("div", { className: "mv-toolwin-body" }, children),
     // A10: a docked window is sized by the rail, so it exposes no height handle
     // (that handle was the writer of the shared slot).
-    embedded || minimized || expanded ? null : h38(ResizeHandle, resizeHandleProps(resize, "height", t2("resize.height"))),
-    embedded || minimized || expanded || !floating.moved ? null : h38(ResizeHandle, resizeHandleProps(resize, "corner", t2("resize.size")))
+    embedded || minimized || expanded ? null : h42(ResizeHandle, resizeHandleProps(resize, "height", t2("resize.height"))),
+    embedded || minimized || expanded || !floating.moved ? null : h42(ResizeHandle, resizeHandleProps(resize, "corner", t2("resize.size")))
   );
 }
 
 // src/client/ui/tool-windows.js
-var import_react57 = __toESM(require("react"), 1);
+var import_react61 = __toESM(require("react"), 1);
 
 // src/client/ui/earthwork-tool.js
-var import_react51 = __toESM(require("react"), 1);
-var h39 = import_react51.default.createElement;
+var import_react55 = __toESM(require("react"), 1);
+var h43 = import_react55.default.createElement;
 var completeRing = (selection) => selection?.complete && selection.ring?.length >= 3 ? selection.ring : null;
 function EarthworkTool({ t: t2, active, getViewer, getCesium, getEarthworkSites, getSceneLayers, getTerrainActive, onActivateSelection, runAnalysis, showToast }) {
   const viewer = getViewer?.();
-  const [ring, setRing] = import_react51.default.useState(() => completeRing(peekSelection(viewer)));
-  const [holes, setHoles] = import_react51.default.useState([]);
-  const [siteId, setSiteId] = import_react51.default.useState("");
+  const [ring, setRing] = import_react55.default.useState(() => completeRing(peekSelection(viewer)));
+  const [holes, setHoles] = import_react55.default.useState([]);
+  const [siteId, setSiteId] = import_react55.default.useState("");
   const sites = getEarthworkSites?.() ?? [];
-  const [height, setHeight] = import_react51.default.useState("");
-  const [busy, setBusy] = import_react51.default.useState(false);
-  const [mode, setMode] = import_react51.default.useState("");
-  const owned = import_react51.default.useRef(null);
-  import_react51.default.useEffect(() => {
+  const [height, setHeight] = import_react55.default.useState("");
+  const [busy, setBusy] = import_react55.default.useState(false);
+  const [mode, setMode] = import_react55.default.useState("");
+  const owned = import_react55.default.useRef(null);
+  import_react55.default.useEffect(() => {
     if (!viewer || !active) return;
     setMode("");
     const unsubscribe = subscribeSelection(viewer, ({ type, selection }) => {
@@ -32076,7 +34624,7 @@ function EarthworkTool({ t: t2, active, getViewer, getCesium, getEarthworkSites,
       owned.current = null;
     };
   }, [viewer, active]);
-  import_react51.default.useEffect(() => {
+  import_react55.default.useEffect(() => {
     if (!active || !viewer || !ring) return;
     const C = getCesium();
     const outlines = [ring, ...holes].map((boundary) => {
@@ -32135,56 +34683,56 @@ function EarthworkTool({ t: t2, active, getViewer, getCesium, getEarthworkSites,
     }
   }
   const siteBadgeText = ring ? t2("spatial.status.siteReady", { n: ring.length }) + (holes.length > 0 ? ` · ${t2("spatial.status.holesCount", { n: holes.length })}` : "") : t2("spatial.status.siteEmpty");
-  return h39(
+  return h43(
     "div",
     { className: "mv-sp" },
-    h39("p", { className: "mv-sp-lead" }, terrain ? t2("tools.earthworkHint") : t2("earthwork.needTerrain")),
-    h39(
+    h43("p", { className: "mv-sp-lead" }, terrain ? t2("tools.earthworkHint") : t2("earthwork.needTerrain")),
+    h43(
       "div",
       { className: "mv-sp-card" },
-      h39(
+      h43(
         "div",
         { className: "mv-sp-card-head" },
-        h39("span", { className: "mv-sp-card-title" }, t2("spatial.section.site")),
-        h39("span", { className: `mv-sp-status ${ring ? "is-ready" : ""}` }, siteBadgeText)
+        h43("span", { className: "mv-sp-card-title" }, t2("spatial.section.site")),
+        h43("span", { className: `mv-sp-status ${ring ? "is-ready" : ""}` }, siteBadgeText)
       ),
-      sites.length > 0 ? h39(
+      sites.length > 0 ? h43(
         "label",
         { className: "mv-sp-field" },
-        h39("span", null, t2("earthwork.site")),
-        h39(
+        h43("span", null, t2("earthwork.site")),
+        h43(
           "select",
           { value: siteId, disabled: busy || !!mode, onChange: (e) => selectSite(e.target.value) },
-          h39("option", { value: "" }, t2("earthwork.drawSite")),
-          sites.map((site) => h39("option", { key: site.id, value: site.id }, site.name))
+          h43("option", { value: "" }, t2("earthwork.drawSite")),
+          sites.map((site) => h43("option", { key: site.id, value: site.id }, site.name))
         )
       ) : null,
-      h39(
+      h43(
         "div",
         { className: ring ? "mv-sp-actions" : void 0 },
-        h39("button", { type: "button", className: "mv-cta", style: ring ? void 0 : { width: "100%" }, disabled: busy, onClick: () => pick("polygon") }, ring ? t2("earthwork.redraw") : t2("selection.polygon")),
-        ring ? h39("button", { type: "button", className: "mv-cta", disabled: busy, onClick: () => pick("hole") }, t2("earthwork.addHole")) : null
+        h43("button", { type: "button", className: "mv-cta", style: ring ? void 0 : { width: "100%" }, disabled: busy, onClick: () => pick("polygon") }, ring ? t2("earthwork.redraw") : t2("selection.polygon")),
+        ring ? h43("button", { type: "button", className: "mv-cta", disabled: busy, onClick: () => pick("hole") }, t2("earthwork.addHole")) : null
       ),
-      holes.length > 0 ? h39("button", { type: "button", className: "mv-cta", disabled: busy || !!mode, onClick: () => setHoles((previous) => previous.slice(0, -1)) }, t2("earthwork.undoHole", { n: holes.length })) : null,
-      mode === "polygon" || mode === "hole" ? h39("p", { className: "mv-sp-hint-inline", role: "status" }, t2("earthwork.finish")) : null
+      holes.length > 0 ? h43("button", { type: "button", className: "mv-cta", disabled: busy || !!mode, onClick: () => setHoles((previous) => previous.slice(0, -1)) }, t2("earthwork.undoHole", { n: holes.length })) : null,
+      mode === "polygon" || mode === "hole" ? h43("p", { className: "mv-sp-hint-inline", role: "status" }, t2("earthwork.finish")) : null
     ),
-    h39(
+    h43(
       "div",
       { className: "mv-sp-card" },
-      h39(
+      h43(
         "div",
         { className: "mv-sp-card-head" },
-        h39("span", { className: "mv-sp-card-title" }, t2("spatial.section.elevation")),
-        h39("span", { className: `mv-sp-status ${terrain ? "is-ready" : "is-warn"}` }, terrain ? t2("spatial.status.terrainReady") : t2("spatial.status.terrainEmpty"))
+        h43("span", { className: "mv-sp-card-title" }, t2("spatial.section.elevation")),
+        h43("span", { className: `mv-sp-status ${terrain ? "is-ready" : "is-warn"}` }, terrain ? t2("spatial.status.terrainReady") : t2("spatial.status.terrainEmpty"))
       ),
-      h39(
+      h43(
         "div",
         { className: "mv-sp-inline" },
-        h39(
+        h43(
           "label",
           { className: "mv-sp-field" },
-          h39("span", null, t2("earthwork.design")),
-          h39("input", {
+          h43("span", null, t2("earthwork.design")),
+          h43("input", {
             type: "number",
             step: "any",
             value: height,
@@ -32192,11 +34740,11 @@ function EarthworkTool({ t: t2, active, getViewer, getCesium, getEarthworkSites,
             onChange: (e) => setHeight(e.target.value)
           })
         ),
-        h39("button", { type: "button", className: "mv-cta", style: { alignSelf: "flex-end" }, disabled: busy, onClick: () => pick("point") }, t2("earthwork.pickHeight"))
+        h43("button", { type: "button", className: "mv-cta", style: { alignSelf: "flex-end" }, disabled: busy, onClick: () => pick("point") }, t2("earthwork.pickHeight"))
       ),
-      mode === "point" ? h39("p", { className: "mv-sp-hint-inline", role: "status" }, t2("earthwork.pickHint")) : null
+      mode === "point" ? h43("p", { className: "mv-sp-hint-inline", role: "status" }, t2("earthwork.pickHint")) : null
     ),
-    h39(
+    h43(
       "button",
       {
         type: "button",
@@ -32210,8 +34758,8 @@ function EarthworkTool({ t: t2, active, getViewer, getCesium, getEarthworkSites,
 }
 
 // src/client/ui/spatial-tool.js
-var import_react52 = __toESM(require("react"), 1);
-var h40 = import_react52.default.createElement;
+var import_react56 = __toESM(require("react"), 1);
+var h44 = import_react56.default.createElement;
 function regionSummary(region) {
   if (!region) return "";
   const f = (n) => Number(n).toFixed(4);
@@ -32219,19 +34767,19 @@ function regionSummary(region) {
 }
 function SpatialTool({ operation, t: t2, getViewer, getCesium, getLayers, getTerrainActive, getSceneLayers, onActivateSelection, runAnalysis, showToast, active }) {
   const viewer = getViewer?.();
-  const [selection, setSelection] = import_react52.default.useState(() => peekSelection(viewer));
-  const [height, setHeight] = import_react52.default.useState("");
-  const [bearing, setBearing] = import_react52.default.useState(() => String(Math.round((viewer?.camera?.heading ?? 0) * 180 / Math.PI + 360) % 360));
-  const [distance, setDistance] = import_react52.default.useState("300");
+  const [selection, setSelection] = import_react56.default.useState(() => peekSelection(viewer));
+  const [height, setHeight] = import_react56.default.useState("");
+  const [bearing, setBearing] = import_react56.default.useState(() => String(Math.round((viewer?.camera?.heading ?? 0) * 180 / Math.PI + 360) % 360));
+  const [distance, setDistance] = import_react56.default.useState("300");
   const sources = heightSourceOptions(getLayers?.() ?? [], t2);
-  const [chosen, setSource] = import_react52.default.useState(() => getTerrainActive?.() ? "terrain" : "");
+  const [chosen, setSource] = import_react56.default.useState(() => getTerrainActive?.() ? "terrain" : "");
   const source = sources.find(([id, , disabled]) => !disabled && id === chosen)?.[0] ?? sources[0][0];
   const sampling = heightSourceArgs(source);
-  const [target, setTarget] = import_react52.default.useState("");
-  const [keep, setKeep] = import_react52.default.useState("below");
-  const [busy, setBusy] = import_react52.default.useState(false);
-  const ownsPick = import_react52.default.useRef(false);
-  import_react52.default.useEffect(() => {
+  const [target, setTarget] = import_react56.default.useState("");
+  const [keep, setKeep] = import_react56.default.useState("below");
+  const [busy, setBusy] = import_react56.default.useState(false);
+  const ownsPick = import_react56.default.useRef(false);
+  import_react56.default.useEffect(() => {
     if (!active || !viewer) return;
     setSelection(peekSelection(viewer));
     const unsubscribe = subscribeSelection(viewer, ({ selection: value }) => setSelection(value));
@@ -32261,17 +34809,17 @@ function SpatialTool({ operation, t: t2, getViewer, getCesium, getLayers, getTer
       setBusy(false);
     }
   };
-  const numberField = (label, value, setter, placeholder) => h40(
+  const numberField = (label, value, setter, placeholder) => h44(
     "label",
     { className: "mv-sp-field" },
-    h40("span", null, t2(label)),
-    h40("input", { type: "number", step: "any", value, placeholder, onChange: (e) => setter(e.target.value) })
+    h44("span", null, t2(label)),
+    h44("input", { type: "number", step: "any", value, placeholder, onChange: (e) => setter(e.target.value) })
   );
-  const selectField = (label, value, setter, options) => h40(
+  const selectField = (label, value, setter, options) => h44(
     "label",
     { className: "mv-sp-field" },
-    h40("span", null, t2(label)),
-    h40("select", { value, onChange: (e) => setter(e.target.value) }, options.map(([id, text2, disabled]) => h40("option", { key: id, value: id, disabled }, text2)))
+    h44("span", null, t2(label)),
+    h44("select", { value, onChange: (e) => setter(e.target.value) }, options.map(([id, text2, disabled]) => h44("option", { key: id, value: id, disabled }, text2)))
   );
   const pick = () => {
     if (!viewer) return;
@@ -32281,49 +34829,49 @@ function SpatialTool({ operation, t: t2, getViewer, getCesium, getLayers, getTer
   const targetBadge = operation === "skyline" ? observer ? t2("spatial.status.pointReady") : t2("spatial.status.pointEmpty") : region ? t2("spatial.status.rectReady") : t2("spatial.status.rectEmpty");
   const targetReady = operation === "skyline" ? Boolean(observer) : Boolean(region);
   const targetBtnText = operation === "skyline" ? t2("selection.point") : t2("selection.rect");
-  const targetSection = operation === "clip" ? h40(
+  const targetSection = operation === "clip" ? h44(
     "div",
     { className: "mv-sp-card" },
-    h40(
+    h44(
       "div",
       { className: "mv-sp-card-head" },
-      h40("span", { className: "mv-sp-card-title" }, t2("spatial.section.mesh")),
-      h40("span", { className: `mv-sp-status ${layer ? "is-ready" : "is-warn"}` }, layer ? t2("spatial.status.meshReady") : t2("spatial.status.meshEmpty"))
+      h44("span", { className: "mv-sp-card-title" }, t2("spatial.section.mesh")),
+      h44("span", { className: `mv-sp-status ${layer ? "is-ready" : "is-warn"}` }, layer ? t2("spatial.status.meshReady") : t2("spatial.status.meshEmpty"))
     ),
     selectField("tools.targetMesh", layer?.id ?? "", setTarget, meshes.map((item) => [item.id, item.name]))
-  ) : h40(
+  ) : h44(
     "div",
     { className: "mv-sp-card" },
-    h40(
+    h44(
       "div",
       { className: "mv-sp-card-head" },
-      h40("span", { className: "mv-sp-card-title" }, t2("spatial.section.target")),
-      h40("span", { className: `mv-sp-status ${targetReady ? "is-ready" : ""}` }, targetBadge)
+      h44("span", { className: "mv-sp-card-title" }, t2("spatial.section.target")),
+      h44("span", { className: `mv-sp-status ${targetReady ? "is-ready" : ""}` }, targetBadge)
     ),
-    operation === "skyline" && observer ? h40("p", { className: "mv-sp-meta" }, `${observer[0].toFixed(5)}, ${observer[1].toFixed(5)}`) : operation === "flood" && region ? h40("p", { className: "mv-sp-meta" }, regionSummary(region)) : null,
-    h40("button", { className: "mv-cta", type: "button", onClick: pick }, targetBtnText)
+    operation === "skyline" && observer ? h44("p", { className: "mv-sp-meta" }, `${observer[0].toFixed(5)}, ${observer[1].toFixed(5)}`) : operation === "flood" && region ? h44("p", { className: "mv-sp-meta" }, regionSummary(region)) : null,
+    h44("button", { className: "mv-cta", type: "button", onClick: pick }, targetBtnText)
   );
-  const paramsSection = h40(
+  const paramsSection = h44(
     "div",
     { className: "mv-sp-card" },
-    h40("div", { className: "mv-sp-card-head" }, h40("span", { className: "mv-sp-card-title" }, t2("spatial.section.params"))),
-    operation === "flood" ? h40(
+    h44("div", { className: "mv-sp-card-head" }, h44("span", { className: "mv-sp-card-title" }, t2("spatial.section.params"))),
+    operation === "flood" ? h44(
       "div",
       { className: "mv-sp-grid" },
       selectField("profile.sourceLabel", source, setSource, sources),
       numberField("tools.heightInput", height, setHeight, Number.isFinite(defaultHeight) ? String(defaultHeight) : "")
-    ) : operation === "clip" ? h40(
-      import_react52.default.Fragment,
+    ) : operation === "clip" ? h44(
+      import_react56.default.Fragment,
       null,
-      h40(
+      h44(
         "div",
         { className: "mv-sp-field" },
-        h40("span", null, t2("analysis.clipKeep")),
-        h40(
+        h44("span", null, t2("analysis.clipKeep")),
+        h44(
           "div",
           { className: "mv-sp-seg", role: "group", "aria-label": t2("analysis.clipKeep") },
           [["below", t2("analysis.clipKeepBelow")], ["above", t2("analysis.clipKeepAbove")]].map(
-            ([id, text2]) => h40("button", {
+            ([id, text2]) => h44("button", {
               key: id,
               type: "button",
               className: `mv-sp-seg-btn${keep === id ? " on" : ""}`,
@@ -32334,11 +34882,11 @@ function SpatialTool({ operation, t: t2, getViewer, getCesium, getLayers, getTer
         )
       ),
       numberField("tools.heightInput", height, setHeight, "")
-    ) : h40(
-      import_react52.default.Fragment,
+    ) : h44(
+      import_react56.default.Fragment,
       null,
       selectField("profile.sourceLabel", source, setSource, sources),
-      h40(
+      h44(
         "div",
         { className: "mv-sp-grid" },
         numberField("tools.bearing", bearing, setBearing),
@@ -32346,18 +34894,18 @@ function SpatialTool({ operation, t: t2, getViewer, getCesium, getLayers, getTer
       )
     )
   );
-  return h40(
+  return h44(
     "div",
     { className: "mv-sp" },
-    h40("p", { className: "mv-sp-lead" }, t2(`tools.${operation}Hint`)),
+    h44("p", { className: "mv-sp-lead" }, t2(`tools.${operation}Hint`)),
     targetSection,
     paramsSection,
-    h40("button", { type: "button", className: "mv-cta primary mv-sp-run", disabled: !ready || busy, onClick: run }, t2("tools.runAnalysis"))
+    h44("button", { type: "button", className: "mv-cta primary mv-sp-run", disabled: !ready || busy, onClick: run }, t2("tools.runAnalysis"))
   );
 }
 
 // src/client/ui/sun-timeline.js
-var import_react53 = __toESM(require("react"), 1);
+var import_react57 = __toESM(require("react"), 1);
 
 // src/client/scene/sun-sky-fx.js
 var SUN_SKY_STAGE_NAME = "czm_dsh_sun_sky_fx";
@@ -33056,7 +35604,7 @@ function createSunTimeline({ getCesium, getViewer, getLayers }) {
 }
 
 // src/client/ui/sun-timeline.js
-var h41 = import_react53.default.createElement;
+var h45 = import_react57.default.createElement;
 var ZONE_MODES = ["scene", "browser", "utc"];
 var PLAYBACK_SPEEDS2 = [15, 60, 180];
 var SUN_MINUTES_PER_DAY = 1440;
@@ -33076,8 +35624,8 @@ function shouldApplySunStep({ now, lastSceneMs, advancedMinutes }) {
   return (Number.isFinite(advancedMinutes) ? advancedMinutes : 0) >= SUN_MIN_ADVANCE_MINUTES;
 }
 function useDocumentHidden2() {
-  const [hidden, setHidden] = import_react53.default.useState(false);
-  import_react53.default.useEffect(() => {
+  const [hidden, setHidden] = import_react57.default.useState(false);
+  import_react57.default.useEffect(() => {
     if (typeof document === "undefined" || typeof document.addEventListener !== "function") return void 0;
     const sync = () => setHidden(document.visibilityState === "hidden");
     sync();
@@ -33095,20 +35643,20 @@ function translate(t2, key, vars) {
   }
 }
 function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, active }) {
-  const [enabled, setEnabled] = import_react53.default.useState(false);
-  const [zoneMode, setZoneMode] = import_react53.default.useState("scene");
-  const [day, setDay] = import_react53.default.useState(sunTodayInput);
-  const [minutes, setMinutes] = import_react53.default.useState(10 * 60);
-  const [shadows, setShadows] = import_react53.default.useState(true);
-  const [effects, setEffects] = import_react53.default.useState(true);
-  const [playing, setPlaying] = import_react53.default.useState(false);
-  const [speed, setSpeed] = import_react53.default.useState(60);
-  const [readout, setReadout] = import_react53.default.useState(null);
-  const [failed, setFailed] = import_react53.default.useState(null);
-  const sunRef = import_react53.default.useRef(null);
-  const exactMinutesRef = import_react53.default.useRef(10 * 60);
+  const [enabled, setEnabled] = import_react57.default.useState(false);
+  const [zoneMode, setZoneMode] = import_react57.default.useState("scene");
+  const [day, setDay] = import_react57.default.useState(sunTodayInput);
+  const [minutes, setMinutes] = import_react57.default.useState(10 * 60);
+  const [shadows, setShadows] = import_react57.default.useState(true);
+  const [effects, setEffects] = import_react57.default.useState(true);
+  const [playing, setPlaying] = import_react57.default.useState(false);
+  const [speed, setSpeed] = import_react57.default.useState(60);
+  const [readout, setReadout] = import_react57.default.useState(null);
+  const [failed, setFailed] = import_react57.default.useState(null);
+  const sunRef = import_react57.default.useRef(null);
+  const exactMinutesRef = import_react57.default.useRef(10 * 60);
   const hidden = useDocumentHidden2();
-  const layersRef = import_react53.default.useRef(getLayers);
+  const layersRef = import_react57.default.useRef(getLayers);
   layersRef.current = getLayers;
   if (!sunRef.current) {
     sunRef.current = createSunTimeline({ getCesium, getViewer, getLayers: () => layersRef.current?.() });
@@ -33176,7 +35724,7 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
     setZoneMode(next);
     if (enabled) apply2(day, exactMinutesRef.current, shadows, next, effects);
   };
-  import_react53.default.useEffect(() => {
+  import_react57.default.useEffect(() => {
     if (!enabled || !playing || hidden || typeof requestAnimationFrame !== "function") return void 0;
     let frameId = 0;
     let lastTime = performance.now();
@@ -33211,10 +35759,10 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
     frameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frameId);
   }, [enabled, playing, speed, day, zoneMode, shadows, effects, hidden]);
-  import_react53.default.useEffect(() => {
+  import_react57.default.useEffect(() => {
     if (active === false && playing) setPlaying(false);
   }, [active, playing]);
-  import_react53.default.useEffect(
+  import_react57.default.useEffect(
     () => () => {
       sunRef.current?.restore();
     },
@@ -33231,40 +35779,40 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
   };
   const notes = [];
   if (failed) {
-    notes.push(h41("p", { key: "failed", className: "mv-sun-note mv-sun-alert" }, failureText()));
+    notes.push(h45("p", { key: "failed", className: "mv-sun-note mv-sun-alert" }, failureText()));
   } else if (readout?.night) {
-    notes.push(h41("p", { key: "night", className: "mv-sun-note mv-sun-night" }, translate(t2, "sun.nightHint")));
+    notes.push(h45("p", { key: "night", className: "mv-sun-note mv-sun-night" }, translate(t2, "sun.nightHint")));
   }
-  notes.push(h41("p", { key: "tz", className: "mv-sun-note" }, translate(t2, "sun.timezoneHint")));
+  notes.push(h45("p", { key: "tz", className: "mv-sun-note" }, translate(t2, "sun.timezoneHint")));
   if (readout) {
-    notes.push(h41("p", { key: "sky", className: "mv-sun-note" }, translate(t2, effects ? "sun.fxHint" : "sun.skyHint")));
+    notes.push(h45("p", { key: "sky", className: "mv-sun-note" }, translate(t2, effects ? "sun.fxHint" : "sun.skyHint")));
   }
-  return h41(
+  return h45(
     "div",
     { className: "mv-sun" },
-    h41(
+    h45(
       "div",
       { className: "mv-sun-hero" },
-      h41(
+      h45(
         "div",
         { className: "mv-sun-hero-left" },
-        h41("b", null, t2("sun.title")),
-        enabled ? h41("span", { className: "mv-sun-clock" }, sunClockLabel(minutes)) : null
+        h45("b", null, t2("sun.title")),
+        enabled ? h45("span", { className: "mv-sun-clock" }, sunClockLabel(minutes)) : null
       ),
-      h41(
+      h45(
         "label",
         { className: "mv-sun-toggle" },
-        h41("input", { type: "checkbox", checked: enabled, onChange: (event) => toggle(event.target.checked) }),
+        h45("input", { type: "checkbox", checked: enabled, onChange: (event) => toggle(event.target.checked) }),
         t2("sun.enable")
       )
     ),
-    enabled ? h41(
-      import_react53.default.Fragment,
+    enabled ? h45(
+      import_react57.default.Fragment,
       null,
-      h41(
+      h45(
         "div",
         { className: "mv-sp-card" },
-        h41("input", {
+        h45("input", {
           className: "mv-sun-range",
           type: "range",
           min: 0,
@@ -33274,10 +35822,10 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
           "aria-label": t2("sun.time"),
           onChange: (event) => changeMinutes(Number(event.target.value))
         }),
-        h41(
+        h45(
           "div",
           { className: "mv-sun-playback" },
-          h41(
+          h45(
             "button",
             {
               type: "button",
@@ -33286,11 +35834,11 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
             },
             playing ? `⏸ ${translate(t2, "sun.pause") || "Pause"}` : `▶ ${translate(t2, "sun.play") || "Play"}`
           ),
-          h41(
+          h45(
             "div",
             { className: "mv-sun-speeds" },
             ...PLAYBACK_SPEEDS2.map(
-              (value) => h41(
+              (value) => h45(
                 "button",
                 {
                   key: value,
@@ -33304,77 +35852,77 @@ function SunTimeline({ t: t2, getCesium, getViewer, getLayers, onBeforeEnable, a
           )
         )
       ),
-      h41(
+      h45(
         "div",
         { className: "mv-sp-card" },
-        h41(
+        h45(
           "div",
           { className: "mv-sp-grid" },
-          h41(
+          h45(
             "label",
             { className: "mv-sp-field" },
-            h41("span", null, t2("sun.date")),
-            h41("input", { type: "date", value: day, "aria-label": t2("sun.date"), onChange: (event) => changeDay(event.target.value) })
+            h45("span", null, t2("sun.date")),
+            h45("input", { type: "date", value: day, "aria-label": t2("sun.date"), onChange: (event) => changeDay(event.target.value) })
           ),
-          h41(
+          h45(
             "label",
             { className: "mv-sp-field" },
-            h41("span", null, t2("sun.zone")),
-            h41(
+            h45("span", null, t2("sun.zone")),
+            h45(
               "select",
               { value: zoneMode, "aria-label": t2("sun.zone"), onChange: (event) => changeZone(event.target.value) },
-              ...ZONE_MODES.map((mode) => h41("option", { key: mode, value: mode }, translate(t2, `sun.zone.${mode}`)))
+              ...ZONE_MODES.map((mode) => h45("option", { key: mode, value: mode }, translate(t2, `sun.zone.${mode}`)))
             )
           )
         ),
-        h41("div", { className: "mv-sun-zone", title: zoneLabel }, zoneLabel)
+        h45("div", { className: "mv-sun-zone", title: zoneLabel }, zoneLabel)
       ),
-      h41(
+      h45(
         "div",
         { className: "mv-sun-metrics" },
-        h41(
+        h45(
           "div",
           { className: "mv-sun-metric" },
-          h41("span", null, t2("sun.altitude")),
-          h41("b", null, readout ? `${readout.altitude.toFixed(1)}°` : "—")
+          h45("span", null, t2("sun.altitude")),
+          h45("b", null, readout ? `${readout.altitude.toFixed(1)}°` : "—")
         ),
-        h41(
+        h45(
           "div",
           { className: "mv-sun-metric" },
-          h41("span", null, t2("sun.azimuth")),
-          h41("b", null, readout ? `${readout.azimuth.toFixed(1)}°` : "—")
+          h45("span", null, t2("sun.azimuth")),
+          h45("b", null, readout ? `${readout.azimuth.toFixed(1)}°` : "—")
         )
       ),
-      h41(
+      h45(
         "div",
         { className: "mv-sun-checks" },
-        h41(
+        h45(
           "label",
           { className: "mv-sun-check" },
-          h41("input", { type: "checkbox", checked: shadows, onChange: (event) => changeShadows(event.target.checked) }),
+          h45("input", { type: "checkbox", checked: shadows, onChange: (event) => changeShadows(event.target.checked) }),
           t2("sun.shadows")
         ),
-        h41(
+        h45(
           "label",
           { className: "mv-sun-check" },
-          h41("input", { type: "checkbox", checked: effects, onChange: (event) => changeEffects(event.target.checked) }),
+          h45("input", { type: "checkbox", checked: effects, onChange: (event) => changeEffects(event.target.checked) }),
           translate(t2, "sun.effects") || "Sky & sun FX"
         )
       ),
       notes
-    ) : h41("p", { className: "mv-sp-lead" }, t2("sun.hint"))
+    ) : h45("p", { className: "mv-sp-lead" }, t2("sun.hint"))
   );
 }
 
 // src/client/ui/tools-bookmarks.js
-var import_react54 = __toESM(require("react"), 1);
-var h42 = import_react54.default.createElement;
+var import_react58 = __toESM(require("react"), 1);
+var h46 = import_react58.default.createElement;
 function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast }) {
-  const [bookmarks, setBookmarks] = import_react54.default.useState(() => loadBookmarks());
-  const [notice, setNotice] = import_react54.default.useState("");
-  const [activeId, setActiveId] = import_react54.default.useState(null);
-  const [editingId, setEditingId] = import_react54.default.useState(null);
-  const [draftName, setDraftName] = import_react54.default.useState("");
+  const [bookmarks, setBookmarks] = import_react58.default.useState(() => loadBookmarks());
+  const [notice, setNotice] = import_react58.default.useState("");
+  const [activeId, setActiveId] = import_react58.default.useState(null);
+  const [editingId, setEditingId] = import_react58.default.useState(null);
+  const [draftName, setDraftName] = import_react58.default.useState("");
   const persist = (next) => {
     setBookmarks(next);
     setNotice(saveBookmarks(next) ? "" : t2("bookmarks.saveFailed"));
@@ -33436,14 +35984,14 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
     setBookmarks(next);
     saveBookmarks(next);
   };
-  return h42(
-    import_react54.default.Fragment,
+  return h46(
+    import_react58.default.Fragment,
     null,
-    h42(
+    h46(
       "div",
       { className: "mv-group-actions" },
-      h42("button", { type: "button", className: "mv-cta", onClick: saveCurrent }, t2("bookmarks.save")),
-      h42(
+      h46("button", { type: "button", className: "mv-cta", onClick: saveCurrent }, t2("bookmarks.save")),
+      h46(
         "button",
         {
           type: "button",
@@ -33457,31 +36005,31 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
         t2("tour.start")
       )
     ),
-    bookmarks.length >= 2 ? h42(
+    bookmarks.length >= 2 ? h46(
       "div",
       { className: "mv-bm-bar" },
-      h42("span", { className: "mv-bm-bar-text" }, t2("bookmarks.tourOrder", { n: bookmarks.length })),
-      h42(
+      h46("span", { className: "mv-bm-bar-text" }, t2("bookmarks.tourOrder", { n: bookmarks.length })),
+      h46(
         "button",
         { type: "button", className: "mv-bm-bar-btn", title: t2("bookmarks.reverseHint"), onClick: reverseAll },
         t2("bookmarks.reverse")
       )
     ) : null,
-    notice !== "" ? h42("div", { className: "mv-none" }, notice) : null,
-    bookmarks.length === 0 ? h42("div", { className: "mv-none" }, t2("bookmarks.empty")) : h42(
+    notice !== "" ? h46("div", { className: "mv-none" }, notice) : null,
+    bookmarks.length === 0 ? h46("div", { className: "mv-none" }, t2("bookmarks.empty")) : h46(
       "div",
       { className: "mv-bm-list" },
       ...bookmarks.map((item, index) => {
         const meta = formatBookmarkMeta(item.view);
         const isEditing = editingId === item.id;
         const isActive = activeId === item.id;
-        return h42(
+        return h46(
           "div",
           { key: item.id, className: `mv-bookmark${isActive ? " active" : ""}` },
-          h42(
+          h46(
             "div",
             { className: "mv-bm-main" },
-            h42(
+            h46(
               "button",
               {
                 type: "button",
@@ -33489,21 +36037,21 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                 title: t2("bookmarks.flyHint"),
                 onClick: () => flyTo(item)
               },
-              item.thumb ? h42("img", { src: item.thumb, alt: item.name }) : h42(
+              item.thumb ? h46("img", { src: item.thumb, alt: item.name }) : h46(
                 "span",
                 { className: "mv-bm-thumb-ph" },
-                h42("strong", null, meta?.alt ?? "3D"),
-                h42("small", null, meta ? `${meta.compass}` : "")
+                h46("strong", null, meta?.alt ?? "3D"),
+                h46("small", null, meta ? `${meta.compass}` : "")
               ),
-              h42("span", { className: "mv-bm-index" }, String(index + 1))
+              h46("span", { className: "mv-bm-index" }, String(index + 1))
             ),
-            h42(
+            h46(
               "div",
               { className: "mv-bm-info" },
-              h42(
+              h46(
                 "div",
                 { className: "mv-bm-title-row" },
-                isEditing ? h42("input", {
+                isEditing ? h46("input", {
                   className: "mv-bm-rename",
                   value: draftName,
                   maxLength: 60,
@@ -33515,7 +36063,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     if (event.key === "Enter") commitRename(item.id);
                     else if (event.key === "Escape") setEditingId(null);
                   }
-                }) : h42(
+                }) : h46(
                   "button",
                   {
                     type: "button",
@@ -33526,10 +36074,10 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                   },
                   item.name
                 ),
-                h42(
+                h46(
                   "div",
                   { className: "mv-bm-ops" },
-                  h42(
+                  h46(
                     "button",
                     {
                       type: "button",
@@ -33541,7 +36089,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "↑"
                   ),
-                  h42(
+                  h46(
                     "button",
                     {
                       type: "button",
@@ -33553,7 +36101,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "↓"
                   ),
-                  h42(
+                  h46(
                     "button",
                     {
                       type: "button",
@@ -33564,7 +36112,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "✎"
                   ),
-                  h42(
+                  h46(
                     "button",
                     {
                       type: "button",
@@ -33575,7 +36123,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                     },
                     "↻"
                   ),
-                  h42(
+                  h46(
                     "button",
                     {
                       type: "button",
@@ -33588,7 +36136,7 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                   )
                 )
               ),
-              meta ? h42(
+              meta ? h46(
                 "div",
                 { className: "mv-bm-meta", title: meta.coords },
                 t2("bookmarks.metaLine", {
@@ -33598,10 +36146,10 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
                   compass: meta.compass
                 })
               ) : null,
-              meta ? h42("div", { className: "mv-bm-coords" }, meta.coords) : null
+              meta ? h46("div", { className: "mv-bm-coords" }, meta.coords) : null
             )
           ),
-          h42("input", {
+          h46("input", {
             className: "mv-caption",
             value: item.caption ?? "",
             placeholder: t2("bookmarks.captionPlaceholder"),
@@ -33620,8 +36168,8 @@ function ToolsBookmarks({ t: t2, getCurrentView, getViewer, onFlyView, onStartTo
 }
 
 // src/client/ui/selection-tool.js
-var import_react55 = __toESM(require("react"), 1);
-var h43 = import_react55.default.createElement;
+var import_react59 = __toESM(require("react"), 1);
+var h47 = import_react59.default.createElement;
 function summaryText(t2, selection) {
   if (selection.kind === "screen") return t2("selection.surfaceUnavailable");
   if (selection.kind === "objects") {
@@ -33636,9 +36184,9 @@ function summaryText(t2, selection) {
   return `${t2("selection.area")}: ${area}; ${t2("selection.perimeter")}: ${perimeter}; ${t2("selection.vertices")}: ${verts}`;
 }
 function SelectionTool({ t: t2, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, surfaceId, sessionId, openTool }) {
-  const [selection, setSelection] = import_react55.default.useState(null);
-  const [activeMode, setActiveMode] = import_react55.default.useState(null);
-  const toolRef = import_react55.default.useRef(null);
+  const [selection, setSelection] = import_react59.default.useState(null);
+  const [activeMode, setActiveMode] = import_react59.default.useState(null);
+  const toolRef = import_react59.default.useRef(null);
   const viewer = typeof getViewer === "function" ? getViewer() : null;
   const commit = () => {
     setSelection(toolRef.current?.getSelection() ?? null);
@@ -33660,11 +36208,11 @@ function SelectionTool({ t: t2, getCesium, getViewer, showToast, runAnalysis, ge
       }
     });
   }
-  import_react55.default.useEffect(() => {
+  import_react59.default.useEffect(() => {
     setSelection(toolRef.current?.getSelection() ?? null);
     setActiveMode(toolRef.current?.isActive() ? toolRef.current?.getMode?.() ?? null : null);
   }, [viewer]);
-  import_react55.default.useEffect(() => {
+  import_react59.default.useEffect(() => {
     const session = toolRef.current;
     return () => session?.cancel();
   }, [viewer]);
@@ -33766,112 +36314,112 @@ function SelectionTool({ t: t2, getCesium, getViewer, showToast, runAnalysis, ge
   if (isObjects) {
     const rows = Array.isArray(selection.rows) ? selection.rows : [];
     stats.push(
-      h43("div", { key: "count", className: "stat" }, h43("span", null, t2("selection.objectsSelected")), h43("b", null, String(rows.length))),
+      h47("div", { key: "count", className: "stat" }, h47("span", null, t2("selection.objectsSelected")), h47("b", null, String(rows.length))),
       ...rows.slice(0, 8).map(
-        (row2, index) => h43(
+        (row2, index) => h47(
           "div",
           { key: `row-${index}-${row2.kind}-${row2.index}`, className: "stat" },
-          h43("span", null, row2.label ?? `${row2.kind} ${row2.index + 1}`),
-          h43("b", null, row2.detail ?? "")
+          h47("span", null, row2.label ?? `${row2.kind} ${row2.index + 1}`),
+          h47("b", null, row2.detail ?? "")
         )
       )
     );
   } else if (selection?.kind === "point") {
     stats.push(
-      h43("div", { key: "lon", className: "stat" }, h43("span", null, t2("selection.lon")), h43("b", null, selection.lon.toFixed(6))),
-      h43("div", { key: "lat", className: "stat" }, h43("span", null, t2("selection.lat")), h43("b", null, selection.lat.toFixed(6))),
-      h43(
+      h47("div", { key: "lon", className: "stat" }, h47("span", null, t2("selection.lon")), h47("b", null, selection.lon.toFixed(6))),
+      h47("div", { key: "lat", className: "stat" }, h47("span", null, t2("selection.lat")), h47("b", null, selection.lat.toFixed(6))),
+      h47(
         "div",
         { key: "height", className: "stat" },
-        h43("span", null, t2("selection.height")),
-        h43("b", null, selection.height === null ? "—" : formatHeight(selection.height))
+        h47("span", null, t2("selection.height")),
+        h47("b", null, selection.height === null ? "—" : formatHeight(selection.height))
       )
     );
   } else if (selection && !isScreen) {
     stats.push(
-      h43("div", { key: "area", className: "stat" }, h43("span", null, t2("selection.area")), h43("b", null, formatArea(selection.area_m2))),
-      h43("div", { key: "perimeter", className: "stat" }, h43("span", null, t2("selection.perimeter")), h43("b", null, formatDistance(selection.perimeter_m))),
-      selection.heightRange ? h43(
+      h47("div", { key: "area", className: "stat" }, h47("span", null, t2("selection.area")), h47("b", null, formatArea(selection.area_m2))),
+      h47("div", { key: "perimeter", className: "stat" }, h47("span", null, t2("selection.perimeter")), h47("b", null, formatDistance(selection.perimeter_m))),
+      selection.heightRange ? h47(
         "div",
         { key: "height", className: "stat" },
-        h43("span", null, t2("selection.heightRange")),
-        h43("b", null, `${formatHeight(selection.heightRange.min)} – ${formatHeight(selection.heightRange.max)}`)
+        h47("span", null, t2("selection.heightRange")),
+        h47("b", null, `${formatHeight(selection.heightRange.min)} – ${formatHeight(selection.heightRange.max)}`)
       ) : null,
-      h43("div", { key: "verts", className: "stat" }, h43("span", null, t2("selection.vertices")), h43("b", null, `${Math.max(0, selection.ring.length - 1)}`))
+      h47("div", { key: "verts", className: "stat" }, h47("span", null, t2("selection.vertices")), h47("b", null, `${Math.max(0, selection.ring.length - 1)}`))
     );
   }
-  return h43(
+  return h47(
     "div",
     { className: "mv-selection" },
-    h43(
+    h47(
       "div",
       { className: "mv-selection-actions mv-selection-modes" },
-      h43(
+      h47(
         "button",
         { type: "button", className: `mv-cta${activeMode === "point" ? " primary" : ""}`, "aria-pressed": activeMode === "point", onClick: () => start("point") },
         t2(activeMode === "point" ? "selection.pointActive" : "selection.point")
       ),
-      h43(
+      h47(
         "button",
         { type: "button", className: `mv-cta${activeMode === "polygon" ? " primary" : ""}`, "aria-pressed": activeMode === "polygon", onClick: () => start("polygon") },
         t2(activeMode === "polygon" ? "selection.polygonActive" : "selection.polygon")
       ),
-      h43(
+      h47(
         "button",
         { type: "button", className: `mv-cta${activeMode === "rect" ? " primary" : ""}`, "aria-pressed": activeMode === "rect", onClick: () => start("rect") },
         t2(activeMode === "rect" ? "selection.rectActive" : "selection.rect")
       ),
-      h43(
+      h47(
         "button",
         { type: "button", className: `mv-cta${activeMode === "objects" ? " primary" : ""}`, "aria-pressed": activeMode === "objects", onClick: () => start("objects") },
         t2(activeMode === "objects" ? "selection.objectsActive" : "selection.objects")
       )
     ),
-    h43(
+    h47(
       "p",
       { className: "mv-none" },
       t2(
         activeMode === "point" ? "selection.pointHint" : activeMode === "polygon" ? "selection.polygonHint" : activeMode === "objects" ? "selection.objectsHint" : activeMode === "rect" ? "selection.dragHint" : "selection.hint"
       )
     ),
-    selection ? h43(
-      import_react55.default.Fragment,
+    selection ? h47(
+      import_react59.default.Fragment,
       null,
-      h43("button", { type: "button", className: "mv-cta primary", onClick: () => onAskSelection?.(selection) }, t2("draft.add")),
+      h47("button", { type: "button", className: "mv-cta primary", onClick: () => onAskSelection?.(selection) }, t2("draft.add")),
       ...stats,
-      selection.approximate && !isScreen ? h43("p", { key: "approx", className: "mv-none" }, t2(selection.kind === "vision" ? "vision.selectionApproximate" : selection.source === "screen-visible-surface" ? "selection.surfaceApproximate" : "selection.approximate")) : null,
-      selection.complete ? null : h43("p", { key: "partial", className: "mv-none" }, t2(isScreen ? "selection.surfaceUnavailable" : "selection.partial")),
-      isScreen ? null : isObjects ? h43(
+      selection.approximate && !isScreen ? h47("p", { key: "approx", className: "mv-none" }, t2(selection.kind === "vision" ? "vision.selectionApproximate" : selection.source === "screen-visible-surface" ? "selection.surfaceApproximate" : "selection.approximate")) : null,
+      selection.complete ? null : h47("p", { key: "partial", className: "mv-none" }, t2(isScreen ? "selection.surfaceUnavailable" : "selection.partial")),
+      isScreen ? null : isObjects ? h47(
         "div",
         { className: "mv-selection-actions" },
-        selection.rows?.some((row2) => !row2.readOnly) && h43("button", { type: "button", className: "mv-cta", onClick: removeObjects }, t2("selection.objectsRemove")),
-        selection.rows?.some((row2) => row2.readOnly) && h43("span", { className: "mv-note" }, t2("layers.editionReadOnly")),
-        h43("button", { type: "button", className: "mv-cta", onClick: exportObjects }, t2("selection.objectsExport")),
-        h43("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.objectsCopy"))
-      ) : isPoint ? h43(
+        selection.rows?.some((row2) => !row2.readOnly) && h47("button", { type: "button", className: "mv-cta", onClick: removeObjects }, t2("selection.objectsRemove")),
+        selection.rows?.some((row2) => row2.readOnly) && h47("span", { className: "mv-note" }, t2("layers.editionReadOnly")),
+        h47("button", { type: "button", className: "mv-cta", onClick: exportObjects }, t2("selection.objectsExport")),
+        h47("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.objectsCopy"))
+      ) : isPoint ? h47(
         "div",
         { className: "mv-selection-actions" },
-        h43("button", { type: "button", className: "mv-cta", onClick: () => void skyline() }, t2("selection.skyline")),
-        h43("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
-      ) : h43(
+        h47("button", { type: "button", className: "mv-cta", onClick: () => void skyline() }, t2("selection.skyline")),
+        h47("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
+      ) : h47(
         "div",
         { className: "mv-selection-actions" },
-        h43(ContextActions, { location: "selection", surfaceId, sessionId, selection, openTool, t: t2 }),
-        h43("button", { type: "button", className: "mv-cta", title: t2("selection.floodBounds"), onClick: () => void flood() }, t2("selection.flood")),
-        h43("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
+        h47(ContextActions, { location: "selection", surfaceId, sessionId, selection, openTool, t: t2 }),
+        h47("button", { type: "button", className: "mv-cta", title: t2("selection.floodBounds"), onClick: () => void flood() }, t2("selection.flood")),
+        h47("button", { type: "button", className: "mv-cta", onClick: exportGeoJSON }, t2("selection.export"))
       ),
-      h43(
+      h47(
         "div",
         { className: "mv-selection-actions" },
-        isObjects ? null : h43("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.copy")),
-        h43("button", { type: "button", className: "mv-cta", onClick: clear }, t2("selection.clear"))
+        isObjects ? null : h47("button", { type: "button", className: "mv-cta", onClick: copySummary }, t2("selection.copy")),
+        h47("button", { type: "button", className: "mv-cta", onClick: clear }, t2("selection.clear"))
       )
     ) : null
   );
 }
 
 // src/client/ui/compare-panel.js
-var import_react56 = __toESM(require("react"), 1);
+var import_react60 = __toESM(require("react"), 1);
 
 // src/client/scene/compare-session.js
 function splitDirectionValues(Cesium) {
@@ -34215,7 +36763,7 @@ async function exportComparisonBundle({ getViewer, getCesium, getLayers, getMeta
       rightLayer.tileset.splitDirection = dirs.RIGHT;
     }
     viewer.scene.splitPosition = ratio;
-    const overlay = includeDivider || includeLabels ? (ctx, w, h61) => drawSplitFigureOverlay(ctx, w, h61, {
+    const overlay = includeDivider || includeLabels ? (ctx, w, h65) => drawSplitFigureOverlay(ctx, w, h65, {
       ratio,
       includeDivider,
       includeLabels,
@@ -34272,11 +36820,11 @@ async function exportComparisonBundle({ getViewer, getCesium, getLayers, getMeta
     camera,
     left: leftMeta,
     right: rightMeta,
-    files: shots.map(({ role, filename, width: w, height: h61, format: fmt }) => ({
+    files: shots.map(({ role, filename, width: w, height: h65, format: fmt }) => ({
       role,
       filename,
       width: w,
-      height: h61,
+      height: h65,
       format: fmt
     }))
   };
@@ -34317,7 +36865,7 @@ async function downloadComparisonBundle(bundle, { delayMs = 120 } = {}) {
 }
 
 // src/client/ui/compare-panel.js
-var h44 = import_react56.default.createElement;
+var h48 = import_react60.default.createElement;
 var SSE_PRESETS = [1, 4, 16, 32];
 var EXPORT_WIDTHS = [1280, 1920, 2560];
 function legacyCopyText(text2) {
@@ -34368,36 +36916,36 @@ function ComparePanel({
   const list = Array.isArray(layers2) ? layers2 : [];
   const swipeState = swipe?.state ?? null;
   const isActive = Boolean(swipeState && swipeState.kind !== "raster");
-  const [leftId, setLeftId] = import_react56.default.useState(() => {
+  const [leftId, setLeftId] = import_react60.default.useState(() => {
     if (swipeState?.kind === "pair") return swipeState.leftId;
     if (swipeState?.kind === "split" || swipeState?.kind === "3d") return swipeState.id;
     return (list.find((item) => item.visible !== false) ?? list[0])?.id ?? "";
   });
-  const [rightId, setRightId] = import_react56.default.useState(() => {
+  const [rightId, setRightId] = import_react60.default.useState(() => {
     if (swipeState?.kind === "pair") return swipeState.rightId;
     const initLeft = (list.find((item) => item.visible !== false) ?? list[0])?.id ?? "";
     return initLeft ? pickInitialRight(list, initLeft) : "";
   });
-  const [inspectId, setInspectId] = import_react56.default.useState(() => {
+  const [inspectId, setInspectId] = import_react60.default.useState(() => {
     const preferred2 = list.find((item) => item.visible !== false && item.kind !== "3dgs") ?? list[0];
     return preferred2?.id ?? "";
   });
-  const [draftRatio, setDraftRatio] = import_react56.default.useState(0.5);
-  const [diagRev, setDiagRev] = import_react56.default.useState(0);
-  const [poseOpen, setPoseOpen] = import_react56.default.useState(false);
-  const [poseText, setPoseText] = import_react56.default.useState("");
-  const [statusMsg, setStatusMsg] = import_react56.default.useState("");
-  const lastStatusRef = import_react56.default.useRef("");
-  const [exportDivider, setExportDivider] = import_react56.default.useState(true);
-  const [exportLabels, setExportLabels] = import_react56.default.useState(false);
-  const [exportWidth, setExportWidth] = import_react56.default.useState(1920);
-  const [exporting, setExporting] = import_react56.default.useState(false);
-  const announce = import_react56.default.useCallback((message2) => {
+  const [draftRatio, setDraftRatio] = import_react60.default.useState(0.5);
+  const [diagRev, setDiagRev] = import_react60.default.useState(0);
+  const [poseOpen, setPoseOpen] = import_react60.default.useState(false);
+  const [poseText, setPoseText] = import_react60.default.useState("");
+  const [statusMsg, setStatusMsg] = import_react60.default.useState("");
+  const lastStatusRef = import_react60.default.useRef("");
+  const [exportDivider, setExportDivider] = import_react60.default.useState(true);
+  const [exportLabels, setExportLabels] = import_react60.default.useState(false);
+  const [exportWidth, setExportWidth] = import_react60.default.useState(1920);
+  const [exporting, setExporting] = import_react60.default.useState(false);
+  const announce = import_react60.default.useCallback((message2) => {
     const next = message2 === lastStatusRef.current ? `${message2} ` : message2;
     lastStatusRef.current = message2;
     setStatusMsg(next);
   }, []);
-  import_react56.default.useEffect(() => {
+  import_react60.default.useEffect(() => {
     if (swipeState?.kind === "pair") {
       setLeftId(swipeState.leftId);
       setRightId(swipeState.rightId);
@@ -34422,7 +36970,7 @@ function ComparePanel({
       setRightId(pickInitialRight(list, nextLeft));
     }
   }, [list, swipeState, leftId, rightId]);
-  import_react56.default.useEffect(() => {
+  import_react60.default.useEffect(() => {
     if (list.length === 0) {
       if (inspectId !== "") setInspectId("");
       return;
@@ -34432,14 +36980,14 @@ function ComparePanel({
       setInspectId(preferred2?.id ?? "");
     }
   }, [list, inspectId]);
-  import_react56.default.useEffect(() => {
+  import_react60.default.useEffect(() => {
     if (list.length === 0) return void 0;
     const timer = setInterval(() => setDiagRev((n) => n + 1), 1e3);
     return () => clearInterval(timer);
   }, [list.length]);
   const runtimeLayers = typeof getLayers === "function" ? getLayers() : [];
   const inspectLayer = runtimeLayers.find((item) => item.id === inspectId) ?? null;
-  const diag = import_react56.default.useMemo(() => {
+  const diag = import_react60.default.useMemo(() => {
     void diagRev;
     return inspectLayer ? readTilesetDiagnostics(inspectLayer) : null;
   }, [inspectLayer, diagRev, swipeState]);
@@ -34581,54 +37129,54 @@ function ComparePanel({
     }
   };
   const is3dgsInspect = diag ? !diag.supportsWireframe : inspectLayer?.kind === "3dgs";
-  return h44(
+  return h48(
     "div",
     { className: "mv-compare" },
     // ---- Section 1: Dual-layer split comparison ----
-    h44(
+    h48(
       "section",
       { className: "mv-compare-sec" },
-      h44(
+      h48(
         "div",
         { className: "mv-compare-sec-head" },
-        h44("span", { className: "mv-compare-sec-title" }, t2("compare.sectionSplit"))
+        h48("span", { className: "mv-compare-sec-title" }, t2("compare.sectionSplit"))
       ),
-      list.length === 0 ? h44("p", { className: "mv-none" }, t2("compare.noLayers")) : h44(
-        import_react56.default.Fragment,
+      list.length === 0 ? h48("p", { className: "mv-none" }, t2("compare.noLayers")) : h48(
+        import_react60.default.Fragment,
         null,
-        h44(
+        h48(
           "label",
           { className: "mv-compare-field" },
-          h44("span", null, t2("compare.leftLayer")),
-          h44(
+          h48("span", null, t2("compare.leftLayer")),
+          h48(
             "select",
             {
               value: leftId,
               "aria-label": t2("compare.leftLayer"),
               onChange: (event) => handleLeftChange(event.target.value)
             },
-            ...list.map((layer) => h44("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
+            ...list.map((layer) => h48("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
           )
         ),
-        h44(
+        h48(
           "label",
           { className: "mv-compare-field" },
-          h44("span", null, t2("compare.rightLayer")),
-          h44(
+          h48("span", null, t2("compare.rightLayer")),
+          h48(
             "select",
             {
               value: rightId,
               "aria-label": t2("compare.rightLayer"),
               onChange: (event) => handleRightChange(event.target.value)
             },
-            h44("option", { value: "" }, t2("compare.rightNone")),
-            ...list.filter((layer) => layer.id !== leftId).map((layer) => h44("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
+            h48("option", { value: "" }, t2("compare.rightNone")),
+            ...list.filter((layer) => layer.id !== leftId).map((layer) => h48("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
           )
         ),
-        h44(
+        h48(
           "div",
           { className: "mv-compare-row" },
-          h44(
+          h48(
             "button",
             {
               type: "button",
@@ -34639,7 +37187,7 @@ function ComparePanel({
             },
             isActive ? t2("compare.stop") : t2("compare.start")
           ),
-          h44(
+          h48(
             "button",
             {
               type: "button",
@@ -34649,7 +37197,7 @@ function ComparePanel({
             },
             t2("compare.swap")
           ),
-          h44(
+          h48(
             "button",
             {
               type: "button",
@@ -34659,11 +37207,11 @@ function ComparePanel({
             t2("compare.center")
           )
         ),
-        h44(
+        h48(
           "label",
           { className: "mv-compare-slider-row" },
-          h44("span", null, t2("compare.ratio")),
-          h44("input", {
+          h48("span", null, t2("compare.ratio")),
+          h48("input", {
             type: "range",
             min: 5,
             max: 95,
@@ -34671,42 +37219,42 @@ function ComparePanel({
             "aria-label": t2("compare.ratio"),
             onChange: (event) => handleRatio(Number(event.target.value) / 100)
           }),
-          h44("b", null, `${pct}%`)
+          h48("b", null, `${pct}%`)
         )
       )
     ),
     // ---- Section 2: Mesh topology & LOD inspection ----
-    list.length > 0 ? h44(
+    list.length > 0 ? h48(
       "section",
       { className: "mv-compare-sec" },
-      h44(
+      h48(
         "div",
         { className: "mv-compare-sec-head" },
-        h44("span", { className: "mv-compare-sec-title" }, t2("compare.sectionInspect")),
-        h44(
+        h48("span", { className: "mv-compare-sec-title" }, t2("compare.sectionInspect")),
+        h48(
           "button",
           { type: "button", className: "mv-compare-sse-pill", disabled: !diag, onClick: handleResetInspect },
           t2("compare.resetInspect")
         )
       ),
-      h44(
+      h48(
         "label",
         { className: "mv-compare-field" },
-        h44("span", null, t2("compare.inspectTarget")),
-        h44(
+        h48("span", null, t2("compare.inspectTarget")),
+        h48(
           "select",
           {
             value: inspectId,
             "aria-label": t2("compare.inspectTarget"),
             onChange: (event) => setInspectId(event.target.value)
           },
-          ...list.map((layer) => h44("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
+          ...list.map((layer) => h48("option", { key: layer.id, value: layer.id }, formatLayerOption(t2, layer)))
         )
       ),
-      h44(
+      h48(
         "div",
         { className: "mv-compare-toggles" },
-        h44(
+        h48(
           "button",
           {
             type: "button",
@@ -34718,7 +37266,7 @@ function ComparePanel({
           },
           `${diag?.wireframe ? "☑" : "☐"} ${t2("compare.wireframe")}`
         ),
-        h44(
+        h48(
           "button",
           {
             type: "button",
@@ -34731,13 +37279,13 @@ function ComparePanel({
           `${diag?.clay ? "☑" : "☐"} ${t2("compare.clay")}`
         )
       ),
-      is3dgsInspect ? h44("p", { className: "mv-compare-warn" }, t2("compare.wireframe3dgsHint")) : null,
-      h44(
+      is3dgsInspect ? h48("p", { className: "mv-compare-warn" }, t2("compare.wireframe3dgsHint")) : null,
+      h48(
         "div",
         { className: "mv-compare-sse-row", title: t2("compare.sseHint") },
-        h44("span", { className: "mv-compare-sec-title" }, t2("compare.sse")),
+        h48("span", { className: "mv-compare-sec-title" }, t2("compare.sse")),
         ...SSE_PRESETS.map(
-          (preset) => h44(
+          (preset) => h48(
             "button",
             {
               key: preset,
@@ -34749,7 +37297,7 @@ function ComparePanel({
             String(preset)
           )
         ),
-        h44("input", {
+        h48("input", {
           type: "number",
           className: "mv-compare-sse-input",
           min: 0.25,
@@ -34764,29 +37312,29 @@ function ComparePanel({
           }
         })
       ),
-      diag ? h44(
+      diag ? h48(
         "div",
         { className: "mv-compare-stats" },
-        h44("span", null, t2("compare.statTiles"), h44("b", null, String(diag.statistics.selectedTiles))),
-        h44("span", null, t2("compare.statTriangles"), h44("b", null, formatCount2(diag.statistics.triangles))),
-        h44("span", null, t2("compare.statMemory"), h44("b", null, formatDiagnosticBytes(diag.statistics.totalMemoryBytes))),
-        h44("span", null, t2("compare.statPending"), h44("b", null, String(diag.statistics.pendingRequests)))
+        h48("span", null, t2("compare.statTiles"), h48("b", null, String(diag.statistics.selectedTiles))),
+        h48("span", null, t2("compare.statTriangles"), h48("b", null, formatCount2(diag.statistics.triangles))),
+        h48("span", null, t2("compare.statMemory"), h48("b", null, formatDiagnosticBytes(diag.statistics.totalMemoryBytes))),
+        h48("span", null, t2("compare.statPending"), h48("b", null, String(diag.statistics.pendingRequests)))
       ) : null
     ) : null,
     // ---- Section 3: Exact camera pose & multi-frame figure export ----
-    h44(
+    h48(
       "section",
       { className: "mv-compare-sec" },
-      h44(
+      h48(
         "div",
         { className: "mv-compare-sec-head" },
-        h44("span", { className: "mv-compare-sec-title" }, t2("compare.sectionPoseExport"))
+        h48("span", { className: "mv-compare-sec-title" }, t2("compare.sectionPoseExport"))
       ),
-      h44(
+      h48(
         "div",
         { className: "mv-compare-row" },
-        h44("button", { type: "button", className: "mv-cta", onClick: handleCopyPose }, t2("compare.copyPose")),
-        h44(
+        h48("button", { type: "button", className: "mv-cta", onClick: handleCopyPose }, t2("compare.copyPose")),
+        h48(
           "button",
           {
             type: "button",
@@ -34797,64 +37345,64 @@ function ComparePanel({
           poseOpen ? t2("compare.cancelPose") : t2("compare.pastePose")
         )
       ),
-      poseOpen ? h44(
+      poseOpen ? h48(
         "div",
         { className: "mv-compare-pose-box" },
-        h44("textarea", {
+        h48("textarea", {
           value: poseText,
           placeholder: t2("compare.posePlaceholder"),
           "aria-label": t2("compare.pastePose"),
           onChange: (event) => setPoseText(event.target.value)
         }),
-        h44(
+        h48(
           "div",
           { className: "mv-compare-row" },
-          h44("button", { type: "button", className: "mv-cta primary", onClick: handleApplyPose }, t2("compare.applyPose")),
-          h44("button", { type: "button", className: "mv-cta", onClick: () => setPoseOpen(false) }, t2("compare.cancelPose"))
+          h48("button", { type: "button", className: "mv-cta primary", onClick: handleApplyPose }, t2("compare.applyPose")),
+          h48("button", { type: "button", className: "mv-cta", onClick: () => setPoseOpen(false) }, t2("compare.cancelPose"))
         )
       ) : null,
-      list.length > 0 ? h44(
-        import_react56.default.Fragment,
+      list.length > 0 ? h48(
+        import_react60.default.Fragment,
         null,
-        h44(
+        h48(
           "div",
           { className: "mv-compare-checks" },
-          h44(
+          h48(
             "label",
             { className: "mv-compare-check" },
-            h44("input", {
+            h48("input", {
               type: "checkbox",
               checked: exportDivider,
               onChange: (event) => setExportDivider(event.target.checked)
             }),
-            h44("span", null, t2("compare.exportDivider"))
+            h48("span", null, t2("compare.exportDivider"))
           ),
-          h44(
+          h48(
             "label",
             { className: "mv-compare-check" },
-            h44("input", {
+            h48("input", {
               type: "checkbox",
               checked: exportLabels,
               onChange: (event) => setExportLabels(event.target.checked)
             }),
-            h44("span", null, t2("compare.exportLabels"))
+            h48("span", null, t2("compare.exportLabels"))
           )
         ),
-        h44(
+        h48(
           "label",
           { className: "mv-compare-field" },
-          h44("span", null, t2("compare.exportWidth")),
-          h44(
+          h48("span", null, t2("compare.exportWidth")),
+          h48(
             "select",
             {
               value: String(exportWidth),
               "aria-label": t2("compare.exportWidth"),
               onChange: (event) => setExportWidth(Number(event.target.value) || 1920)
             },
-            ...EXPORT_WIDTHS.map((w) => h44("option", { key: w, value: String(w) }, `${w} px`))
+            ...EXPORT_WIDTHS.map((w) => h48("option", { key: w, value: String(w) }, `${w} px`))
           )
         ),
-        h44(
+        h48(
           "button",
           {
             type: "button",
@@ -34864,35 +37412,35 @@ function ComparePanel({
           },
           exporting ? t2("compare.exporting") : t2("compare.exportBtn")
         ),
-        h44("p", { className: "mv-none" }, t2("compare.exportHint"))
+        h48("p", { className: "mv-none" }, t2("compare.exportHint"))
       ) : null,
-      h44("div", { className: "mv-compare-status", role: "status" }, statusMsg)
+      h48("div", { className: "mv-compare-status", role: "status" }, statusMsg)
     )
   );
 }
 
 // src/client/ui/tool-windows.js
-var h45 = import_react57.default.createElement;
+var h49 = import_react61.default.createElement;
 var MEASURE_TOOLS = [
   ["distance", "tool.distance"],
   ["area", "tool.area"],
   ["height", "tool.height"]
 ];
 function MeasureBody({ t: t2, tool, onStartTool, onClearMeasure, measureBasis }) {
-  const [bases, setBases] = import_react57.default.useState({ distance: "geodesic", area: "horizontal" });
+  const [bases, setBases] = import_react61.default.useState({ distance: "geodesic", area: "horizontal" });
   const options = tool === "distance" ? ["geodesic", "spatial"] : tool === "area" ? ["horizontal", "face", "ellipsoid"] : [];
   const changeBasis = (basis) => {
     setBases((current) => ({ ...current, [tool]: basis }));
     onStartTool(tool, basis);
   };
-  return h45(
-    import_react57.default.Fragment,
+  return h49(
+    import_react61.default.Fragment,
     null,
-    h45(
+    h49(
       "div",
       { className: "mv-tool-grid" },
       ...MEASURE_TOOLS.map(
-        ([mode, labelKey]) => h45(
+        ([mode, labelKey]) => h49(
           "button",
           {
             key: mode,
@@ -34905,18 +37453,18 @@ function MeasureBody({ t: t2, tool, onStartTool, onClearMeasure, measureBasis })
         )
       )
     ),
-    options.length ? h45(
+    options.length ? h49(
       "label",
       { className: "mv-field" },
       t2("measure.basis"),
-      h45(
+      h49(
         "select",
         { value: measureBasis ?? bases[tool], onChange: (e) => changeBasis(e.target.value) },
-        ...options.map((basis) => h45("option", { value: basis, key: basis }, t2(`measure.${basis}`)))
+        ...options.map((basis) => h49("option", { value: basis, key: basis }, t2(`measure.${basis}`)))
       )
     ) : null,
-    h45("button", { type: "button", className: "mv-cta", onClick: onClearMeasure }, t2("tool.clear")),
-    h45("p", { className: "mv-none" }, t2("tools.measureHint"))
+    h49("button", { type: "button", className: "mv-cta", onClick: onClearMeasure }, t2("tool.clear")),
+    h49("p", { className: "mv-none" }, t2("tools.measureHint"))
   );
 }
 function SelectBody({
@@ -34935,51 +37483,51 @@ function SelectBody({
   sessionId,
   openTool
 }) {
-  return h45(
-    import_react57.default.Fragment,
+  return h49(
+    import_react61.default.Fragment,
     null,
-    h45(SelectionTool, { t: t2, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, surfaceId, sessionId, openTool }),
+    h49(SelectionTool, { t: t2, getCesium, getViewer, showToast, runAnalysis, getTerrainActive, getOverlayRows, onRemoveOverlayRows, onActivateSelection, onAskSelection, getSceneLayers, surfaceId, sessionId, openTool }),
     // Ask Agent lives in the top toolbar only: one entry point for "hand the view
     // to the conversation", instead of a second one hiding inside the toolbox.
-    h45("p", { className: "mv-none" }, t2("tools.selectHint"))
+    h49("p", { className: "mv-none" }, t2("tools.selectHint"))
   );
 }
 function ProfileBody({ t: t2, analysis, onStartProfile, onClearAnalysis, getTerrainActive, getLayers, openRequest, runAnalysis, showToast }) {
   const sources = heightSourceOptions(getLayers?.() ?? [], t2);
-  const [target, setSource] = import_react57.default.useState("");
+  const [target, setSource] = import_react61.default.useState("");
   const source = sources.find(([id, , disabled]) => !disabled && id === target)?.[0] ?? sources[0][0];
   const sampling = heightSourceArgs(source);
-  const [samples, setSamples] = import_react57.default.useState("auto");
-  return h45(
+  const [samples, setSamples] = import_react61.default.useState("auto");
+  return h49(
     "div",
     { className: "mv-sp" },
-    h45("p", { className: "mv-sp-lead" }, t2("profile.subtitle")),
-    h45(
+    h49("p", { className: "mv-sp-lead" }, t2("profile.subtitle")),
+    h49(
       "div",
       { className: "mv-sp-card" },
-      h45("div", { className: "mv-sp-card-head" }, h45("span", { className: "mv-sp-card-title" }, t2("spatial.section.params"))),
-      h45(
+      h49("div", { className: "mv-sp-card-head" }, h49("span", { className: "mv-sp-card-title" }, t2("spatial.section.params"))),
+      h49(
         "div",
         { className: "mv-sp-grid" },
-        h45(
+        h49(
           "label",
           { className: "mv-sp-field" },
-          h45("span", null, t2("profile.sourceLabel")),
-          h45(
+          h49("span", null, t2("profile.sourceLabel")),
+          h49(
             "select",
             {
               value: source,
               "aria-label": t2("profile.sourceLabel"),
               onChange: (event) => setSource(event.target.value)
             },
-            sources.map(([id, label, disabled]) => h45("option", { key: id, value: id, disabled }, label))
+            sources.map(([id, label, disabled]) => h49("option", { key: id, value: id, disabled }, label))
           )
         ),
-        h45(
+        h49(
           "label",
           { className: "mv-sp-field" },
-          h45("span", null, t2("profile.samplesLabel")),
-          h45(
+          h49("span", null, t2("profile.samplesLabel")),
+          h49(
             "select",
             {
               value: String(samples),
@@ -34989,17 +37537,17 @@ function ProfileBody({ t: t2, analysis, onStartProfile, onClearAnalysis, getTerr
                 setSamples(value === "auto" ? "auto" : Number(value) || "auto");
               }
             },
-            h45("option", { value: "auto" }, t2("profile.samplesAuto")),
-            h45("option", { value: "64" }, t2("profile.samplesOption", { n: 64 })),
-            h45("option", { value: "128" }, t2("profile.samplesOption", { n: 128 })),
-            h45("option", { value: "256" }, t2("profile.samplesOption", { n: 256 })),
-            h45("option", { value: "512" }, t2("profile.samplesOption", { n: 512 }))
+            h49("option", { value: "auto" }, t2("profile.samplesAuto")),
+            h49("option", { value: "64" }, t2("profile.samplesOption", { n: 64 })),
+            h49("option", { value: "128" }, t2("profile.samplesOption", { n: 128 })),
+            h49("option", { value: "256" }, t2("profile.samplesOption", { n: 256 })),
+            h49("option", { value: "512" }, t2("profile.samplesOption", { n: 512 }))
           )
         )
       )
     ),
-    h45("button", { type: "button", className: "mv-cta primary mv-sp-run", onClick: () => onStartProfile({ ...sampling, samples: samples === "auto" ? void 0 : samples }) }, t2("profile.draw")),
-    Array.isArray(openRequest?.path) && h45("button", { type: "button", className: "mv-cta mv-sp-run", onClick: async () => {
+    h49("button", { type: "button", className: "mv-cta primary mv-sp-run", onClick: () => onStartProfile({ ...sampling, samples: samples === "auto" ? void 0 : samples }) }, t2("profile.draw")),
+    Array.isArray(openRequest?.path) && h49("button", { type: "button", className: "mv-cta mv-sp-run", onClick: async () => {
       const path = openRequest.path;
       try {
         await runAnalysis({
@@ -35014,15 +37562,15 @@ function ProfileBody({ t: t2, analysis, onStartProfile, onClearAnalysis, getTerr
         showToast?.(error.message ?? String(error));
       }
     } }, t2("profile.useLine")),
-    analysis?.operation === "profile" ? h45(
+    analysis?.operation === "profile" ? h49(
       "div",
       { className: "mv-sp-active-row" },
-      h45(
+      h49(
         "span",
         { className: "name" },
         `${typeof analysis.operation === "string" && analysis.operation !== "" ? t2(`analysis.title.${analysis.operation}`) : t2("layers.analysis")}${typeof analysis.layerName === "string" && analysis.layerName !== "" ? ` · ${analysis.layerName}` : ""}`
       ),
-      h45("button", { type: "button", className: "mv-icon-btn", title: t2("layers.analysisClear"), "aria-label": t2("layers.analysisClear"), onClick: onClearAnalysis }, "✕")
+      h49("button", { type: "button", className: "mv-icon-btn", title: t2("layers.analysisClear"), "aria-label": t2("layers.analysisClear"), onClick: onClearAnalysis }, "✕")
     ) : null
   );
 }
@@ -35030,7 +37578,7 @@ function SunBody({ t: t2, analysis, onClearAnalysis, getCesium, getViewer, getLa
   const beforeEnable = () => {
     if (analysis?.operation === "sunlight") onClearAnalysis();
   };
-  return h45(SunTimeline, { t: t2, getCesium, getViewer, getLayers, onBeforeEnable: beforeEnable, active });
+  return h49(SunTimeline, { t: t2, getCesium, getViewer, getLayers, onBeforeEnable: beforeEnable, active });
 }
 function EffectsBody({ t: t2, shaderActive, onOpenShader, onResetAllShaders }) {
   const list = Array.isArray(shaderActive) ? shaderActive : [];
@@ -35044,43 +37592,43 @@ function EffectsBody({ t: t2, shaderActive, onOpenShader, onResetAllShaders }) {
       return translated && translated !== key ? translated : String(item);
     }).join(" + ");
   };
-  return h45(
-    import_react57.default.Fragment,
+  return h49(
+    import_react61.default.Fragment,
     null,
-    list.length > 0 && typeof onResetAllShaders === "function" ? h45(
+    list.length > 0 && typeof onResetAllShaders === "function" ? h49(
       "div",
       { className: "mv-tool-grid" },
-      h45("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
-      h45("button", { type: "button", className: "mv-cta", onClick: onResetAllShaders }, t2("shader.resetAll"))
-    ) : h45("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
-    list.length > 0 ? h45(
+      h49("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
+      h49("button", { type: "button", className: "mv-cta", onClick: onResetAllShaders }, t2("shader.resetAll"))
+    ) : h49("button", { type: "button", className: "mv-cta primary", onClick: onOpenShader }, t2("btn.shaderShow")),
+    list.length > 0 ? h49(
       "div",
       { className: "mv-tool-effects-list" },
       ...list.slice(0, 6).map(
-        (entry) => h45(
+        (entry) => h49(
           "div",
           { key: entry.layerId ?? entry.layer, className: "mv-layer has-shader" },
-          h45("span", { className: "name", title: entry.layer }, entry.layer),
-          h45("span", { className: "mv-tools-active-pill" }, formatEffect(entry))
+          h49("span", { className: "name", title: entry.layer }, entry.layer),
+          h49("span", { className: "mv-tools-active-pill" }, formatEffect(entry))
         )
       )
     ) : null,
-    h45("p", { className: "mv-none" }, list.length > 0 ? t2("tools.effectsActive", { n: list.length }) : t2("tools.effectsEmpty"))
+    h49("p", { className: "mv-none" }, list.length > 0 ? t2("tools.effectsActive", { n: list.length }) : t2("tools.effectsEmpty"))
   );
 }
 function ViewBody({ t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast }) {
-  return h45(ToolsBookmarks, { t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast });
+  return h49(ToolsBookmarks, { t: t2, getCurrentView, getViewer, onFlyView, onStartTour, showToast });
 }
 function AnnotationBody({ t: t2, onStartAnnotation }) {
-  const [style, setStyle] = import_react57.default.useState("accent");
-  return h45(
-    import_react57.default.Fragment,
+  const [style, setStyle] = import_react61.default.useState("accent");
+  return h49(
+    import_react61.default.Fragment,
     null,
-    h45(
+    h49(
       "div",
       { className: "mv-tool-grid" },
       ...["point", "line", "area", "note"].map(
-        (kind) => h45(
+        (kind) => h49(
           "button",
           {
             key: kind,
@@ -35092,15 +37640,15 @@ function AnnotationBody({ t: t2, onStartAnnotation }) {
         )
       )
     ),
-    h45(
+    h49(
       "div",
       { className: "mv-anno-palette", role: "radiogroup", "aria-label": t2("annotation.styleLabel") },
-      h45("span", { className: "mv-anno-palette-label" }, t2("annotation.styleLabel")),
-      h45(
+      h49("span", { className: "mv-anno-palette-label" }, t2("annotation.styleLabel")),
+      h49(
         "div",
         { className: "mv-swatch-row" },
         ...ANNOTATION_STYLES.map(
-          (preset) => h45("button", {
+          (preset) => h49("button", {
             key: preset,
             type: "button",
             className: `mv-swatch${style === preset ? " on" : ""}`,
@@ -35114,29 +37662,29 @@ function AnnotationBody({ t: t2, onStartAnnotation }) {
         )
       )
     ),
-    h45("p", { className: "mv-none" }, t2("annotation.drawHint"))
+    h49("p", { className: "mv-none" }, t2("annotation.drawHint"))
   );
 }
 function ToolBody({ entryId, ...rest }) {
-  if (entryId === "measure") return h45(MeasureBody, rest);
-  if (entryId === "select") return h45(SelectBody, rest);
-  if (entryId === "annotation") return h45(AnnotationBody, rest);
-  if (entryId === "profile") return h45(ProfileBody, rest);
-  if (entryId === "sunlight") return h45(SunBody, rest);
-  if (["clip", "skyline", "flood"].includes(entryId)) return h45(SpatialTool, { key: entryId, operation: entryId, ...rest });
-  if (entryId === "earthwork") return h45(EarthworkTool, rest);
-  if (entryId === "compare") return h45(ComparePanel, rest);
-  if (entryId === "effects") return h45(EffectsBody, rest);
-  if (entryId === "view") return h45(ViewBody, rest);
+  if (entryId === "measure") return h49(MeasureBody, rest);
+  if (entryId === "select") return h49(SelectBody, rest);
+  if (entryId === "annotation") return h49(AnnotationBody, rest);
+  if (entryId === "profile") return h49(ProfileBody, rest);
+  if (entryId === "sunlight") return h49(SunBody, rest);
+  if (["clip", "skyline", "flood"].includes(entryId)) return h49(SpatialTool, { key: entryId, operation: entryId, ...rest });
+  if (entryId === "earthwork") return h49(EarthworkTool, rest);
+  if (entryId === "compare") return h49(ComparePanel, rest);
+  if (entryId === "effects") return h49(EffectsBody, rest);
+  if (entryId === "view") return h49(ViewBody, rest);
   const component = toolEntry(entryId)?.component;
   if (!component) return null;
   const { surfaceId, sessionId, docked, t: t2, active, openRequest, showToast } = rest;
-  return h45(component, { surfaceId, sessionId, docked, t: t2, active, openRequest, showToast });
+  return h49(component, { surfaceId, sessionId, docked, t: t2, active, openRequest, showToast });
 }
 
 // src/client/ui/panel-rail.js
-var import_react58 = __toESM(require("react"), 1);
-var h46 = import_react58.default.createElement;
+var import_react62 = __toESM(require("react"), 1);
+var h50 = import_react62.default.createElement;
 function tabLabel(t2, tabId) {
   if (tabId === "layers") return t2("panel.tab.layers");
   if (tabId === "tools") return t2("panel.tab.tools");
@@ -35163,9 +37711,9 @@ function PanelRail({
     minWidth: 280,
     maxWidth: 720
   });
-  const railRef = import_react58.default.useRef(null);
-  const lastReportedWidth = import_react58.default.useRef(null);
-  import_react58.default.useEffect(() => {
+  const railRef = import_react62.default.useRef(null);
+  const lastReportedWidth = import_react62.default.useRef(null);
+  import_react62.default.useEffect(() => {
     const next = resize.size.width;
     if (Number.isFinite(next) && next !== lastReportedWidth.current) {
       lastReportedWidth.current = next;
@@ -35178,7 +37726,7 @@ function PanelRail({
     if (!isCollapsed && Number.isFinite(value)) chrome.style.setProperty("--mv-console-width", `${Math.round(value) + 1}px`);
     else chrome.style.removeProperty("--mv-console-width");
   };
-  import_react58.default.useEffect(() => {
+  import_react62.default.useEffect(() => {
     syncConsoleWidth(railRef.current, resize.size.width, collapsed);
   }, [resize.size.width, collapsed]);
   const railRefCallback = (node) => {
@@ -35195,7 +37743,7 @@ function PanelRail({
     return true;
   }, !collapsed);
   if (!tabs.length) return null;
-  return h46(
+  return h50(
     "div",
     {
       className: `mv-right mv-dock${collapsed ? " is-collapsed" : ""}`,
@@ -35206,12 +37754,12 @@ function PanelRail({
       style: collapsed ? void 0 : { width: "100%" },
       "aria-label": ariaLabel ?? void 0
     },
-    collapsed ? null : h46(ResizeHandle, resizeHandleProps(resize, "width", t2("resize.width"))),
-    h46(
+    collapsed ? null : h50(ResizeHandle, resizeHandleProps(resize, "width", t2("resize.width"))),
+    h50(
       "div",
       { className: "mv-dock-body" },
       ...panels.map(
-        (panel) => h46(
+        (panel) => h50(
           "div",
           {
             key: panel.id,
@@ -35229,19 +37777,19 @@ function PanelRail({
 }
 
 // src/client/ui/report-preview.js
-var import_react59 = __toESM(require("react"), 1);
-var h47 = import_react59.default.createElement;
+var import_react63 = __toESM(require("react"), 1);
+var h51 = import_react63.default.createElement;
 function ReportPreview({ t: t2, report, onClose }) {
   if (!report?.html) return null;
   const title = typeof report.title === "string" && report.title ? report.title : t2("menu.report");
-  return h47(
+  return h51(
     "div",
     { className: "mv-report-preview" },
-    h47(
+    h51(
       "header",
       { className: "mv-report-preview-head" },
-      h47("span", { className: "mv-report-preview-title", title }, title),
-      h47(
+      h51("span", { className: "mv-report-preview-title", title }, title),
+      h51(
         "button",
         {
           type: "button",
@@ -35253,7 +37801,7 @@ function ReportPreview({ t: t2, report, onClose }) {
         "✕"
       )
     ),
-    h47("iframe", {
+    h51("iframe", {
       className: "mv-report-preview-frame",
       title,
       srcDoc: report.html,
@@ -35463,13 +38011,13 @@ function writePanelState(state, storage = globalThis.localStorage) {
 }
 
 // src/client/ui/right-stack.js
-var h48 = import_react60.default.createElement;
+var h52 = import_react64.default.createElement;
 function ResultEmpty({ t: t2 }) {
-  return h48(
+  return h52(
     "div",
     { className: "mv-panel-empty" },
-    h48("h3", null, t2("panel.result.emptyTitle")),
-    h48("p", null, t2("panel.result.emptyBody"))
+    h52("h3", null, t2("panel.result.emptyTitle")),
+    h52("p", null, t2("panel.result.emptyBody"))
   );
 }
 function RightStack({
@@ -35514,47 +38062,47 @@ function RightStack({
     return true;
   });
   const availableSignature = available.join("|");
-  const [state, setState] = import_react60.default.useState(
+  const [state, setState] = import_react64.default.useState(
     () => panelReducer(readPanelState(), { type: "prune", available })
   );
-  const dispatch = import_react60.default.useCallback((action2) => setState((current) => panelReducer(current, action2)), []);
-  import_react60.default.useEffect(() => {
+  const dispatch = import_react64.default.useCallback((action2) => setState((current) => panelReducer(current, action2)), []);
+  import_react64.default.useEffect(() => {
     dispatch({ type: "prune", available });
   }, [availableSignature]);
-  import_react60.default.useEffect(() => {
+  import_react64.default.useEffect(() => {
     writePanelState(state);
   }, [state]);
-  import_react60.default.useEffect(() => {
+  import_react64.default.useEffect(() => {
     onActiveTab?.(state.collapsed ? null : state.activeTab);
   }, [state.activeTab, state.collapsed, onActiveTab]);
-  import_react60.default.useEffect(() => {
+  import_react64.default.useEffect(() => {
     onUnread?.(state.unread);
   }, [state.unread.result, state.unread.object, onUnread]);
-  const prevResultRef = import_react60.default.useRef(analysis?.result);
+  const prevResultRef = import_react64.default.useRef(analysis?.result);
   const detailToolId = !showToolIndex ? activeToolId : null;
   const lockedByTool = Boolean(detailToolId) && state.activeTab === "tools";
   const analysisInitiator = detailToolId === analysis?.operation;
-  import_react60.default.useEffect(() => {
+  import_react64.default.useEffect(() => {
     const result = analysis?.result;
     if (result && result !== prevResultRef.current) {
       dispatch({ type: "resultArrived", busy: !analysisInitiator && (busy || lockedByTool) });
     }
     prevResultRef.current = result;
   }, [analysis?.result, busy, lockedByTool, analysisInitiator]);
-  const prevObjectRef = import_react60.default.useRef(objectPanel?.key);
-  import_react60.default.useEffect(() => {
+  const prevObjectRef = import_react64.default.useRef(objectPanel?.key);
+  import_react64.default.useEffect(() => {
     const key = objectPanel?.key;
     if (key && key !== prevObjectRef.current) dispatch({ type: "objectArrived", busy: busy || lockedByTool });
     else if (!key) dispatch({ type: "objectCleared" });
     prevObjectRef.current = key;
   }, [objectPanel?.key, busy, lockedByTool]);
-  const prevReportRef = import_react60.default.useRef(null);
-  import_react60.default.useEffect(() => {
+  const prevReportRef = import_react64.default.useRef(null);
+  import_react64.default.useEffect(() => {
     const key = reportPreview?.key;
     if (key && key !== prevReportRef.current) dispatch({ type: "activate", tabId: "result" });
     prevReportRef.current = key;
   }, [reportPreview?.key, dispatch]);
-  import_react60.default.useEffect(() => {
+  import_react64.default.useEffect(() => {
     const kind = dockRequest?.kind;
     if (!kind) return;
     if (!["layers", "tools", "places", "result", "object"].includes(kind)) return;
@@ -35569,7 +38117,7 @@ function RightStack({
   if (showLayers) {
     panels.push({
       id: "layers",
-      node: h48(LayersPanel, { key: "layers", t: t2, surfaceId, sessionId, docked, ...layersPanel ?? {}, openTool: toolsPanel?.openTool, embedded: true })
+      node: h52(LayersPanel, { key: "layers", t: t2, surfaceId, sessionId, docked, ...layersPanel ?? {}, openTool: toolsPanel?.openTool, embedded: true })
     });
   }
   if (showTools || activeToolId) {
@@ -35577,10 +38125,10 @@ function RightStack({
     const detail = activeToolId && entry && !showToolIndex;
     panels.push({
       id: "tools",
-      node: detail ? h48(
+      node: detail ? h52(
         "div",
         { key: "tools", className: "mv-panel-detail" },
-        h48(
+        h52(
           ToolWindow,
           {
             t: t2,
@@ -35591,7 +38139,7 @@ function RightStack({
               onCloseToolWindow?.(activeToolId);
             }
           },
-          h48(ToolBody, {
+          h52(ToolBody, {
             t: t2,
             surfaceId,
             sessionId,
@@ -35602,7 +38150,7 @@ function RightStack({
             openRequest: toolsPanel?.openRequest?.id === activeToolId ? toolsPanel.openRequest : null
           })
         )
-      ) : h48(ToolsPanel, {
+      ) : h52(ToolsPanel, {
         key: "tools",
         t: t2,
         surfaceId,
@@ -35621,17 +38169,17 @@ function RightStack({
     });
   }
   if (placesPanel) {
-    panels.push({ id: "places", node: h48(PlaceSearchPanel, { key: "places", t: t2, ...placesPanel, visible: state.activeTab === "places" && !state.collapsed }) });
+    panels.push({ id: "places", node: h52(PlaceSearchPanel, { key: "places", t: t2, ...placesPanel, visible: state.activeTab === "places" && !state.collapsed }) });
   }
   if (reportPreview?.html) {
     panels.push({
       id: "result",
-      node: h48(ReportPreview, { key: "report-preview", t: t2, report: reportPreview, onClose: onCloseReport })
+      node: h52(ReportPreview, { key: "report-preview", t: t2, report: reportPreview, onClose: onCloseReport })
     });
   } else if (hasResult) {
     panels.push({
       id: "result",
-      node: h48(AnalysisCard, {
+      node: h52(AnalysisCard, {
         key: "result",
         state: analysis,
         t: t2,
@@ -35643,12 +38191,12 @@ function RightStack({
       })
     });
   } else {
-    panels.push({ id: "result", node: h48(ResultEmpty, { key: "result", t: t2 }) });
+    panels.push({ id: "result", node: h52(ResultEmpty, { key: "result", t: t2 }) });
   }
   if (hasObject) {
-    panels.push({ id: "object", node: h48("div", { key: "object", className: "mv-panel-object" }, objectPanel.node) });
+    panels.push({ id: "object", node: h52("div", { key: "object", className: "mv-panel-object" }, objectPanel.node) });
   }
-  return h48(PanelRail, {
+  return h52(PanelRail, {
     t: t2,
     tabs: available.map((id) => ({ id })),
     activeTab: state.activeTab,
@@ -35663,11 +38211,11 @@ function RightStack({
 }
 
 // src/client/ui/chrome-visibility.js
-var import_react61 = __toESM(require("react"), 1);
-var h49 = import_react61.default.createElement;
+var import_react65 = __toESM(require("react"), 1);
+var h53 = import_react65.default.createElement;
 var CHROME_HIDDEN_KEY = "chrome.hidden";
 function ChromeShell({ hidden, children }) {
-  return h49(
+  return h53(
     "div",
     {
       className: `mv-chrome${hidden ? " is-hidden" : ""}`,
@@ -35684,11 +38232,11 @@ function ChromeA11y({ t: t2, status, hidden, onShow }) {
       if (typeof document !== "undefined") document.querySelector(".mv-chrome-hide")?.focus?.();
     }, 0);
   };
-  return h49(
-    import_react61.default.Fragment,
+  return h53(
+    import_react65.default.Fragment,
     null,
-    h49("span", { className: "mv-sr-only", role: "status", "aria-live": "polite" }, status),
-    hidden ? h49(
+    h53("span", { className: "mv-sr-only", role: "status", "aria-live": "polite" }, status),
+    hidden ? h53(
       "button",
       {
         type: "button",
@@ -35700,7 +38248,7 @@ function ChromeA11y({ t: t2, status, hidden, onShow }) {
         autoFocus: true,
         onClick: show
       },
-      h49(GlyphIcon, { name: "view" })
+      h53(GlyphIcon, { name: "view" })
     ) : null
   );
 }
@@ -35715,12 +38263,12 @@ function isChromeShortcut(event, target, dialogOpen = false) {
   return !dialogOpen;
 }
 function useChromeVisibility() {
-  const [hidden, setHidden] = import_react61.default.useState(() => readPanelFlag(CHROME_HIDDEN_KEY, false));
-  const toggle = import_react61.default.useCallback(() => setHidden((value) => !value), []);
-  import_react61.default.useEffect(() => {
+  const [hidden, setHidden] = import_react65.default.useState(() => readPanelFlag(CHROME_HIDDEN_KEY, false));
+  const toggle = import_react65.default.useCallback(() => setHidden((value) => !value), []);
+  import_react65.default.useEffect(() => {
     writePanelFlag(CHROME_HIDDEN_KEY, hidden);
   }, [hidden]);
-  import_react61.default.useEffect(() => {
+  import_react65.default.useEffect(() => {
     const onKeyDown2 = (event) => {
       const dialogOpen = typeof document !== "undefined" && typeof document.querySelector === "function" && Boolean(document.querySelector('[role="dialog"]'));
       if (!isChromeShortcut(event, event.target, dialogOpen)) return;
@@ -35734,7 +38282,7 @@ function useChromeVisibility() {
 }
 
 // src/client/ui/tool-workspace.js
-var import_react62 = __toESM(require("react"), 1);
+var import_react66 = __toESM(require("react"), 1);
 var TOOL_WINDOWS_KEY = "mv.toolwin.v2";
 var TOOL_WINDOWS_VERSION = 2;
 function normalizeWindows(list) {
@@ -35812,40 +38360,40 @@ function applyToolClick(windows, id) {
   return [{ id: next.openTool, minimized: false, expanded: false }];
 }
 function useToolWorkspace(openRequest, storage = globalThis.localStorage) {
-  const [windows, setWindows] = import_react62.default.useState(() => {
+  const [windows, setWindows] = import_react66.default.useState(() => {
     const saved = readToolWindows(storage);
     return saved === null ? migrateLegacyOpenTool(storage) : saved;
   });
-  const lastSeqRef = import_react62.default.useRef(0);
-  const extensions = import_react62.default.useSyncExternalStore(toolExtensions.subscribe, toolExtensions.snapshot, toolExtensions.snapshot);
-  import_react62.default.useEffect(() => {
+  const lastSeqRef = import_react66.default.useRef(0);
+  const extensions = import_react66.default.useSyncExternalStore(toolExtensions.subscribe, toolExtensions.snapshot, toolExtensions.snapshot);
+  import_react66.default.useEffect(() => {
     if (windows.some((item) => !toolEntry(item.id))) setWindows((prev) => normalizeWindows(prev));
   }, [extensions, windows]);
-  import_react62.default.useEffect(() => {
+  import_react66.default.useEffect(() => {
     writeToolWindows(windows, storage);
   }, [windows, storage]);
-  import_react62.default.useEffect(() => {
+  import_react66.default.useEffect(() => {
     const seq = openRequest?.seq ?? 0;
     if (!openRequest?.id || seq <= lastSeqRef.current) return;
     lastSeqRef.current = seq;
     setWindows((prev) => openWorkspaceTool(prev, openRequest.id, { toggleIfOpen: false }));
     focusFloatingWindow(`toolwin.${openRequest.id}`);
   }, [openRequest?.id, openRequest?.seq]);
-  const selectTool = import_react62.default.useCallback((id) => {
+  const selectTool = import_react66.default.useCallback((id) => {
     setWindows((prev) => applyToolClick(prev, id));
     focusFloatingWindow(`toolwin.${id}`);
   }, []);
-  const openTool = import_react62.default.useCallback((id) => {
+  const openTool = import_react66.default.useCallback((id) => {
     setWindows((prev) => openWorkspaceTool(prev, id, { toggleIfOpen: false }));
     focusFloatingWindow(`toolwin.${id}`);
   }, []);
-  const closeTool = import_react62.default.useCallback((id) => {
+  const closeTool = import_react66.default.useCallback((id) => {
     setWindows((prev) => closeWorkspaceTool(prev, id));
   }, []);
-  const toggleMinimize = import_react62.default.useCallback((id) => {
+  const toggleMinimize = import_react66.default.useCallback((id) => {
     setWindows((prev) => toggleMinimizeWorkspaceTool(prev, id));
   }, []);
-  const toggleExpand = import_react62.default.useCallback((id) => {
+  const toggleExpand = import_react66.default.useCallback((id) => {
     setWindows((prev) => toggleExpandWorkspaceTool(prev, id));
     focusFloatingWindow(`toolwin.${id}`);
   }, []);
@@ -35900,8 +38448,8 @@ function consoleCloseAction({
 }
 
 // src/client/ui/profile-bar.js
-var import_react63 = __toESM(require("react"), 1);
-var h50 = import_react63.default.createElement;
+var import_react67 = __toESM(require("react"), 1);
+var h54 = import_react67.default.createElement;
 function ProfileBar({ t: t2, analysis, hidden = false, resultOpen = false, onOpenResult, onRedraw, onClear }) {
   if (hidden || analysis?.operation !== "profile" || !analysis?.result) return null;
   const result = analysis.result;
@@ -35909,22 +38457,22 @@ function ProfileBar({ t: t2, analysis, hidden = false, resultOpen = false, onOpe
     length: formatDistance(result.length_m ?? 0),
     relief: formatHeight(result.stats?.relief_m ?? 0)
   });
-  return h50(
+  return h54(
     "div",
     { className: "mv-measure mv-profile-bar mv-glass", role: "region", "aria-label": t2("analysis.title.profile") },
-    h50("span", { className: "text" }, summary),
-    h50(
+    h54("span", { className: "text" }, summary),
+    h54(
       "div",
       { className: "mv-measure-actions" },
-      !resultOpen && typeof onOpenResult === "function" ? h50("button", { type: "button", className: "mv-measure-end", onClick: onOpenResult }, t2("profile.viewChart")) : null,
-      typeof onRedraw === "function" ? h50("button", { type: "button", className: "mv-measure-end", onClick: onRedraw }, t2("analysis.redrawProfile")) : null,
-      typeof onClear === "function" ? h50("button", { type: "button", className: "mv-measure-end danger", onClick: onClear }, t2("profile.clear")) : null
+      !resultOpen && typeof onOpenResult === "function" ? h54("button", { type: "button", className: "mv-measure-end", onClick: onOpenResult }, t2("profile.viewChart")) : null,
+      typeof onRedraw === "function" ? h54("button", { type: "button", className: "mv-measure-end", onClick: onRedraw }, t2("analysis.redrawProfile")) : null,
+      typeof onClear === "function" ? h54("button", { type: "button", className: "mv-measure-end danger", onClick: onClear }, t2("profile.clear")) : null
     )
   );
 }
 
 // src/client/ui/loading-globe.js
-var import_react64 = __toESM(require("react"), 1);
+var import_react68 = __toESM(require("react"), 1);
 
 // src/client/ui/earth-mask.js
 var EARTH_MASK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAEACAYAAADFkM5nAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAABUQSURBVHhe7dmLjuW2siDR8/8/PQPbt+zqSD1I8U1GAAuNm5uiKO2qds+c//3vf//7f5Ik6ThhIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBluYprJEnTCQMpWU68dga94v14DkkaIAykJCnxmhZWjc8hSZ2FgfSv3/+xuovXtNAr3leSNhYG0r/e4voWWsZ7SdJBwkD6w+//UI76j+dTXPu2/ne8TpIOEgbSEp7+A87/wF/937xGkg4TBtJ2+A8ASVIcSEv7+Q89/1/8/gNAqustrtd0wkBa2lNcK+mb0rifhggDaQtXcY10ulHxHBoiDJTJH+j53MV10qlGxDNouDBQhre4Xn0xfi6dYrZ4Pg0RBsrw1NVaztQW4+fSF6v8LO0Qn+nu+fiZkoSBMqX88L3F9Tl7t/IU185s1XNLX50c34UehYE6SonX9JASr5kZ4+fSSIyf362z+/juUuXG6xcTBuooJ17b2l1ctwLGz6VR7kpdZ8/xPf68y17vlPf+ff8JhEFTJXGvWXw925e4x8xmOu+q7/AUT3Htbu5KWWNrx5+FAcKgup7x3iUYP+cafpbi7vqnuEeq0utzMX7e21Vco7ZqxD1Xd1fKGtsv/nw0FgbVWIzvqBfGz+/krqe7uK4Xxs9VX894756+9HRdjf3Nnmr6D4C/WIzv6M3X6672YFx3dw0/y3EX17VyFdeojZHxLF+MbKaz2J49/lTxB7DU7u34nPwOSzB+XttdXKf6Zopno5mb/Xy2dv/+/wA8xV+Yr3Zut2fl89TUev8fd3Gd6pkxnnH285r1qsn/BGBr9fOd8Xus4SmubeEurlO53Equ/YlnuGNmsSb/APiLrRG/t9re4voWruKakZ7i2lnlVnr977gXmdl1zf4BQDZn/J5auoprWmL8fCTGz2f1pRp7mFl+/N3zHwCHxu+nF8bPexl57x18rdY+ZpYff/+a/wPA5orfj5TrSzX2MLPv8Xfw/4RBNTZP/G6kXF/jPiV7mVl6/L27EAbV2Dzxu2lp1H3VRmnc7+ueJdeazRR/H6gk7vUiDKqqEfdMYf/Fd9PKW1yv+dWIe37d/8s1ZrPF34E7ufH6RGHQxJe4R4mT47toITVep7mVxv2emO0ef+YnEAZNpcbrajoxvoPacuK1mldp3O+J2ezxZ3YDYdAV4+etnRSfvabceL3mVRL3umM2a/xZ3UwYHOek+Ow11Yx7a05vcf0Vsxnjz2lLV3FNI2FwpJPis9dSO+6vb1q/07u4LuUasxniz2sLb3F9I2FwtJPis5dqEe+hPFdxTam7uC7lGrOR8ee0lZR4TSNhoMQvaLf4DnK1ivdRuqu45ounuPaK2WzxZ7Slt7i+oTBQwhd0Qnwnd3rEeyrdVVyT4ymuvWI2Y/w5bekprm0sDPR/7L/4bka8J95Xf2Jvn/8V17xJ6cs1ZqPjz21LT3FtY2GgX+y/+G5meD88z6mu+rLmjtkp8We/hau4ppMwENh/zfZueJ5TXfX2+U/cK+UasxP6/bvA348SV/cYJAx0wf5ptvfC85zs6b28xfUp15jtHn8X+DtSovZ+H4WBbth88TvStbdy1pqdEn8n+Hu1gTDQAxsbvw+lu+pubmb+A0AXrH58x+rLzP7s6veDvzcbCAMlsLrx/b4puVZ/MrPY1e8If3c2EAbKYPXiu71zFdcoMrO07n53ON9AGCjDDvGZRj4Xz3HlKq5RZGZp8XdnY2GgDKvH5xn5bLy/2jCz+/j7srkwUIYd4jONfD7eX/WZ2X38fdlcGCjDrvE5Rzwv7616Vu7p/E+fpcZ3tcM7s/T4vW8uDJThhEY9M++relrUat+/4vmvnuNunhP3L93P1orf+wHCQBlOqeUz852qvdr12jvHl7jH131snfh9U87aBYWBMuzW3TPVfGa+Q/X3padra+x/F/fOkROv/bKHrRW/6yuMny8uDJRht1o/F9+f6qoR9+I9+PnvuOZuXWrc66vUeF3u9TZ/P98nv+M7jJ8vLgyUwdLju1N9pXG/N4yf361LjfuUSInX5F5vc8bvMlfNvSYTBspgafG9qb4acc8UjJ8/rU2Je3yVGq/7sofNEb8/BWGgDPYe35naKIl7ffW235dy9uDalGuu4vVf97Fx8bvTpTBQBnuO70vtfIl71PC0/1Upa3rHM810NnuP35tuhYEy2H18V2rrS9yjhqf9GT+/W9c7nmems50Yv4O374Nrvqi518TCQBnsOr4ntfcl7tFD6v1HxrPMcq7T4ru/w/j5F7X3m1QYKJP9Gd+P+vgS9+gl5Qwj41lmONOp8Tu4chXX5GD8fCNhoA/sn/he1E9OvLa3lHOMjGeZ4Uz2T/xOnr4brklVY49FhIE+sH/ie1Ffb3F9rlr7pBrdTGexf+LPyNN3xM+fXMU1GwoDfWRH/MIsI+U7KYl7jWLnxO+eGD+/cxfXbSgMVODk+C40v9K43yi2f/zO7+RecxfXbSoMVOjE+A40Xut4v9Fs3/hdl3iL6zcXBqrgpPjsGq9HvOdotnf8vr+4i+sOEgaqaOf4rBqvd7z/KHZG/N5VLAxU2Y7xGTXe6HienuyM+L2rWBiogZ3is2kOs8RzEePnueys+P2rSBiokR3iM2keM8Wz5Z6R192x8+LPgIqEgTqYrdQz8Tk0B7NT4s++ioSBOpkhnulK7nr1Z3Xync4ff/ZVJAzUSY94z69a7Kk6rF6+27nj96NiYaAOesR7lmi1r8pY3fh+fcdzxe9GxcJAHfAHukW8Z6mWeyuftfn94Xuuvb99i9+JqggDDVA77l9D6/2Vxv6r1XvhO29xD8uL34WqCAMNVCvuW0vr/fXM/qzl++HeT6xtfN+qJgw0WI24p/ZgsZbvh+//jbWJ71nVhIEmUBr30/rsupbviXvXZu/xnamqMNAkSuJeWp/d1/Jdce/f+3Oey+7ju1ITYaCJfIl7aH32HN/XiHfG+6eyGN+RmgkDTSY3Xq+1WVp8byPeHe+fyv6L70ZNhYEmlBOvbaHnvU5n6Y1+d7x/qhGNvv9PfBfqKgw0oZx4bQu973cqy2v0++P9c/SK9219/7u9eX8NEQaaVE689g7j5ymu4hp9Z+nx3fV8f7xvqRbxHlS7q/0501BhoEnlxGuvXMU1KUqu1TvLi++vxzvk/WqoHfe/UyvuqymFgSaWE69924PrariKa/TM8uL7a/0Oea9aasV939SIe2paYaDJ5ZRzLdfWcBXX6Jnlx3fY6j3yHrWVxv1S1Yh7akphoIXUjHtrDvYtvsfa75J7t1AS98pRK+5bqsWehwsDLaZW3FdzsG/xPdZ6l9yzpa9xn1y14r6lWux5uDDQgmrFfTWWlVXzfXKvXnLitV9xz5K491ct9lQcaGE1497qz8qq9T65T28p8ZpS3LMk7v1F7f30tzDQxnLj9erLyit5p7x2lJR4TQslca8vau6lv4WBNpcbr1c/Vqecd8rvYAZvcX0rJXGvL2rto3+FgQ70FNeqH6vb03vlu5/JW1zfSkncS1MIAx3sLq5TH1a3q/fKdz6jt7i+Fd4zJ+6lKYSBDnYV16gvqx/f8Qqe4tpWru6XGvfSFMJAh7uKa3LV2udEVj++4xU8xbWt3N0vJV6jKYSBxN/d8PmT1Hidnln/+B2MdhfXjXAX12kqYSD97csvca24r/5h/eN3MNJVXDMS4+c1td7/EGEg/SHnF6123P901je+/xkwfn6K05+/kjCQLr39srWM9zqV9Y3vfxYjzzfqvvQ7fqZkYSBl6RnvfSLrE9/7zFY8c6lVv6vJhIGUpXe8/4msfXznM1vxzLWc+tyVhIGUZUQ8w4msXXzXsxtx7t73UxNhIGUbFc9xmpq12nfF+J4V+b62EAZStpni2U7xJe5Rut8O8T2c7u6dtHhnjJ+rujCQss0Wz6dvTovPr/v/eYHx8xx3cZ2qCwMp24zxjKpj5/is+sfd+6nx7p7iWlUXBlK2GeMZVc+O8Rn1n7v3dDdP9RbXq7owkLLMHM+qOnaLz6foLa5/kxKvUXVhICWbPZ5XdewSn0vPnuLaOznxWlUXBlKSVeK5VW6X+Fx69hTXXsmN16u6MJBerRTPrjI7xGdSuru4jr7EPVRdGEivVovn13czVHIWPo/yXcU1V3Lj9aouDKRHu8TnUpoZ+noWPou+u4prKCdeqybCQHq0U3w2vZuhr2fhs+i7p7g29bqfnq7hZ1/c7VPzHosIA+nRjvEZ9WzV+Bwq8xTXpl73V2/r+Xku7vEUr91MGEiPTorPrv+sEs+tuu7iujuMn6euyfE17rOBMJAenRafX/+ZPZ5XbVzFNSUYP//ia9xncWEgPTo5vovTzR7PqzYYP6+l1f5f4h6LCgPp0enxfZxu5nhWtbPDe8+N1y8oDKRXp8f3cbKZ41nVx6rvPzdev6AwkF6dHt/H6WaN51Q/q34HX+M+iwgDKcnJ8V2cbtZ4To3H+PlIpXG/BYSBlOzU+B5ON2s8p8Zi/HwGbz2t414LCAMp2cnxXZxu1nhOKRXj57/XcL6IMJCynBjfgeb9OeA5Jf0rDKQsp8Xn1z9mjmeV9LcwkLKdEJ9Zf5o5nlXS38JA+mT3+Lz608zxrJL+FgbSZ7vG51Q0czyrznMX113JWbuYMJA+2zU+p/40ezyvzvIU11LO2gWFgfTZrvE59afZ43nvMH6u9bzF9cT4+eLCQCqyW3w+RbPH8165ims0r6vvLTXudbfv29oFhYFUbKf4bPrTCvHMdBfXaU6lcb+3vblmYWEgVbFDfCZFK8Qzp5yf6zSfmnHvp3twzcLCQGpixfgMimaP5009O9dqPi1KvQfXLSoMpGZWi+dXNGs8Jz3FtZpPy1LvwTMtKAykZlaL51c0Wzzflbe4XnOZJZ5rQWEgNbNaPL+uzRLPdectrtc8ZopnW1AYSE2tFM+uazPEMz15i+s1hxnjGRcTBlJTq8Rz697oeJ43b3G9xlohnnkRYSA1tUI8s96NjGd58xTXqr9V43MsIAykplaIZ9a7kfEsb57iWvWzenyeBYSB1MwK8cxKNyqe481TXKs+donPNbkwkJqZMZ5R342K53jzFNeqvd3i800sDKRmZopnUx0j4hne3MV16mPH+IyTCgOpmVniuVTPiHiGN3dxnfrYNT7nhMJAamaGeCbV1TveP1WNPVTHrvE5JxQGUjOj43nURq94X61p5/iskwkDqZmR8Sxqp0e8p9a1e3zeiYSB1MToeB610zreT2vbPT7vRMJAamJkPIvaah3vp7XtHp93ImEgNTEynkXttYz30vp2js86kTCQmhgVz6F+WsR7aA87x2edSBhI1Y2MZ1E/LeI9tIed47NOJAyk6kbFc6i/mnFv7WXX+JwTCQOpuhHxDBqnNO6nPe0Yn3EyYSBV1zveX2OVxL20r5q12PNLfMbJhIFUXc94b41XEvfSvr7GfVL0iPecUBhI1fWK99UcvsZ9tLfceH2u1vF+EwoDqbpe8b6aj9+V7jzFtbW0iveZVBhIVbWO95O0LsbPW6oV951YGEhVtYr3kaRSNeKeEwsDqZqW8V6SVENp3G9iYSBV0zLeS5JqKIl7TS4MpGpaxntJUi1f4h6zeDhfGEjVtIj3kKRW+HfPan8PMXweL5BqqRX3lSS9Y/g8XiDVUhr3kySle/m7NAykakriXpKkqsJAquZL3EOSZjPz31kZ5woDqZrceL0kzYjx8xE+nCcMpGpy4/WSNKPZ/t76eJ4wkKrJjddL0qxm+XuL8fMHYSBVkxOvlSTdu4prXoSBVE1OvFaSdI/x8wRhIFWRGq+TJL2r8PdoGEhVpMRrJElpKvw9GgZSsZx4rSSpizCQiuXEayVJXYSBVCw1XidJ6iYMpGKp8TpJUjdhIFXxFtdLkroKA6mKt7hektRVGEjV3MV1kqTuwkCq5i6ukyR1FwZSNXdxnSSpuzCQqmL8XJI0RBhIkqT9hYEkSdpfGEjN+T8HSNJwYSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSZL2FwaSJGl/YSBJkvYXBpIkaX9hIEmS9hcGkiRpf2EgSbrwO362o7e4fjZvcf2BwkAaxl9MzeYprl1Ny3ivmmrFfVOVXDuZMJCGqfHLKaXqFe/byqzxnDzzzGd/is+yoDCQhmD8XKplVDxHDSu18tlz47NOKgyk7q7iGqnEDPFMNazWquduEb/LAcJA6uourpNyzBbPd3VOfka2Z/yeOwoDqZmceK3qK437tbJ6fJ6dns3qxZ+NDsJAaiI3Xq97P+9rtfgcKz7DU3y2HLZGP9/V7z9TfIl7VBAGUnVf4h6KbM74PX1lc8fvK0dp3O+jMNBiKv4wNJMbr9efbI5+fx/8jmqxM+PPQSNhoIXkxGt/X895TbnxeuW/Q+sTv6fa7Lz4M9BYGGghreJ9SrXce1c2V/x+WusV75tjlXjuWc/OM3YQBscpiXv1Nks8l76zNeL3VkvPeO8aZoxnnPGsPFsnYXCUGeMZn/To7T48k8r0jPfOdXp8HyVGxDPUNDKe5U5qP2t//1lTiz0ThcFydo/Pe6VFvMfd/fiZyvH9tor3zWX943fA74Gf/f6c89Zqxr0pZ+3ddYxrW+l9v1/CYHq94n1bSI3Xpfh9XWrco5Yv97iKa05n/8V3QzOWej4+yypqxD1n8hbX32H8vKEwmFLLeK+eUuN1d77GfWr7cp+f9W/xutOcHt/Hk1Xjc6yiRtxzJm9x/RPGzxsJA00g5wegRtxT6zg5vosUV93NW8ZzrWpkPMspKj57GChTSdzri5K4l9YzMp5FZxkdz7O7Bs8eBpI28tTP51/+lEbH8+zqKq75KAwkLaTBXwpSsp+fu95/nuYqrvkgDCRJ0v7CQJIk7S8MtJDSuJ8knaI07regMNBCSuN+u2L8XNJ5avWzV86fkwgDLaQ07reTlHjNinZ5DumLleOzDBAGuvHzhU3yxf2tNO63gxH93Lf3n+yvuXSSnfp5Hj5jMzxAbmHDBf08B5/n9/wu7pXrhPjMNVlZfJ/q7+d7yP2zFu6b+ucMrKyl3+BMPwA/Z8n902z1+DPd88/V1epnr9w/a8V9e/1pZfkWzczMDsx/AJiZmR2Y/wAwMzM7MP8BYGZmdmD/H2qz0FAxQljGAAAAAElFTkSuQmCC";
@@ -35978,8 +38526,8 @@ function renderGlobePixels(projection, texture, elapsed = 0) {
 
 // src/client/ui/loading-globe.js
 function LoadingGlobe() {
-  const canvasRef = import_react64.default.useRef(null);
-  import_react64.default.useEffect(() => {
+  const canvasRef = import_react68.default.useRef(null);
+  import_react68.default.useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!context) return;
@@ -36030,15 +38578,15 @@ function LoadingGlobe() {
       document.removeEventListener("visibilitychange", resume);
     };
   }, []);
-  return import_react64.default.createElement(
+  return import_react68.default.createElement(
     "div",
     { className: "mv-spinner", "aria-hidden": true },
-    import_react64.default.createElement("canvas", { ref: canvasRef, className: "mv-loading-globe" })
+    import_react68.default.createElement("canvas", { ref: canvasRef, className: "mv-loading-globe" })
   );
 }
 
 // src/client/ui/selection-actions.js
-var import_react65 = __toESM(require("react"), 1);
+var import_react69 = __toESM(require("react"), 1);
 function selectionLabel(selection, t2) {
   if (selection.kind === "point") {
     return [selection.lon, selection.lat].every(Number.isFinite) ? `${selection.lon.toFixed(5)}°, ${selection.lat.toFixed(5)}°` : t2("selection.point");
@@ -36047,8 +38595,8 @@ function selectionLabel(selection, t2) {
   return Number.isFinite(selection.area_m2) ? formatArea(selection.area_m2) : t2("tools.select");
 }
 function SelectionActions({ viewer, t: t2, onAdd, onDetails }) {
-  const [selection, setSelection] = import_react65.default.useState(null);
-  import_react65.default.useEffect(() => {
+  const [selection, setSelection] = import_react69.default.useState(null);
+  import_react69.default.useEffect(() => {
     setSelection(peekSelection(viewer));
     if (!viewer) return;
     const off = subscribeSelection(viewer, (event) => setSelection(event.type === "commit" ? event.selection : null));
@@ -36063,7 +38611,7 @@ function SelectionActions({ viewer, t: t2, onAdd, onDetails }) {
   const left = Math.min(...ring.map((point) => point[0])) * 100;
   const top = Math.max(...ring.map((point) => point[1])) * 100;
   const label = selectionLabel(selection, t2);
-  return import_react65.default.createElement(
+  return import_react69.default.createElement(
     "div",
     {
       className: "mv-selection-strip",
@@ -36071,10 +38619,10 @@ function SelectionActions({ viewer, t: t2, onAdd, onDetails }) {
       "aria-label": t2("tools.select"),
       style: { left: `clamp(6px, ${left}%, max(6px, 100% - 275px))`, top: `clamp(6px, calc(${top}% + 6px), 100% - 44px)` }
     },
-    import_react65.default.createElement("span", null, label),
-    import_react65.default.createElement("button", { type: "button", className: "mv-cta primary", onClick: () => onAdd(selection) }, t2("draft.add")),
-    import_react65.default.createElement("button", { type: "button", className: "mv-cta", onClick: onDetails }, t2("draft.details")),
-    import_react65.default.createElement("button", {
+    import_react69.default.createElement("span", null, label),
+    import_react69.default.createElement("button", { type: "button", className: "mv-cta primary", onClick: () => onAdd(selection) }, t2("draft.add")),
+    import_react69.default.createElement("button", { type: "button", className: "mv-cta", onClick: onDetails }, t2("draft.details")),
+    import_react69.default.createElement("button", {
       type: "button",
       className: "mv-icon-btn",
       title: t2("selection.clear"),
@@ -36088,7 +38636,7 @@ function SelectionActions({ viewer, t: t2, onAdd, onDetails }) {
 }
 
 // src/client/ui/selection-overlay.js
-var import_react66 = __toESM(require("react"), 1);
+var import_react70 = __toESM(require("react"), 1);
 
 // src/client/scene/identify-place.js
 function identifyType(card, place) {
@@ -36182,7 +38730,7 @@ async function resolvePointContext({ controller, card, anchor, signal, names, fo
 }
 
 // src/client/ui/selection-overlay.js
-var h51 = import_react66.default.createElement;
+var h55 = import_react70.default.createElement;
 var TITLE_KEY = {
   tile_feature: "selection.unnamed",
   tileset: "selection.unnamed.tileset",
@@ -36201,7 +38749,7 @@ function numberParts(value, digits = 0) {
   return { num: String(rounded), unit: "m" };
 }
 function reading(label, value) {
-  return h51("div", { className: "mv-sel-reading" }, h51("span", null, label), h51("strong", null, value));
+  return h55("div", { className: "mv-sel-reading" }, h55("span", null, label), h55("strong", null, value));
 }
 function surfaceReading(point, surface, surfParts, t2) {
   const elevationLabel = point?.height_reference === "scene_surface" ? t2("selection.modelElevation") : point?.height_source && point.height_reference !== "WGS84_ellipsoid" ? t2("selection.terrainElevation") : t2("selection.kpiElevation");
@@ -36211,7 +38759,7 @@ function heightSourceDetails(point, t2) {
   if (!point?.height_source) return null;
   const datum = point.height_reference === "orthometric" ? t2("selection.datum.orthometric") : point.height_reference === "WGS84_ellipsoid" ? t2("selection.datum.WGS84_ellipsoid") : t2("selection.datum.source_native");
   const level = Number.isInteger(point.height_level) && "L" + point.height_level;
-  return h51("p", null, [point.height_source, datum, level].filter(Boolean).join(" · "));
+  return h55("p", null, [point.height_source, datum, level].filter(Boolean).join(" · "));
 }
 function copyCoordinates(lonLat, t2, showToast) {
   if (lonLat === "") return;
@@ -36227,13 +38775,13 @@ function copyCoordinates(lonLat, t2, showToast) {
   showToast(t2("selection.copyFailed"));
 }
 function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, renderSnapshot, t: t2, showToast, onMeasure, onPlaces, onProfile, onArea, onConfigure, onEditOutline, onExportGeoJson, onAskAgent }) {
-  const [card, setCard] = import_react66.default.useState(null);
-  const [busy, setBusy] = import_react66.default.useState(false);
-  const [errorLine, setErrorLine] = import_react66.default.useState("");
-  const [exporting, setExporting] = import_react66.default.useState(false);
-  const [showAllProps, setShowAllProps] = import_react66.default.useState(false);
-  const [showMore, setShowMore] = import_react66.default.useState(false);
-  const [prefs, setPrefs] = import_react66.default.useState(() => {
+  const [card, setCard] = import_react70.default.useState(null);
+  const [busy, setBusy] = import_react70.default.useState(false);
+  const [errorLine, setErrorLine] = import_react70.default.useState("");
+  const [exporting, setExporting] = import_react70.default.useState(false);
+  const [showAllProps, setShowAllProps] = import_react70.default.useState(false);
+  const [showMore, setShowMore] = import_react70.default.useState(false);
+  const [prefs, setPrefs] = import_react70.default.useState(() => {
     const defaults = { names: false, onlineOutlines: false, footprints: true };
     try {
       return { ...defaults, ...JSON.parse(localStorage.getItem("earth.identify") || "{}") };
@@ -36241,8 +38789,8 @@ function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, re
       return defaults;
     }
   });
-  const [unresolved, setUnresolved] = import_react66.default.useState(false);
-  const lastPosition = import_react66.default.useRef(null);
+  const [unresolved, setUnresolved] = import_react70.default.useState(false);
+  const lastPosition = import_react70.default.useRef(null);
   function preference(key, value) {
     const next = { ...prefs, [key]: value };
     setPrefs(next);
@@ -36255,14 +38803,14 @@ function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, re
       setReverseState((s) => ({ ...s, loading: false }));
     }
   }
-  const [reverseState, setReverseState] = import_react66.default.useState({ loading: false, place: null });
-  const anchorRef = import_react66.default.useRef(null);
-  const bracketRef = import_react66.default.useRef(null);
-  const chipRef = import_react66.default.useRef(null);
-  const requestRef = import_react66.default.useRef(null);
-  const reverseRef = import_react66.default.useRef(null);
-  const validityRef = import_react66.default.useRef(null);
-  const dismiss = import_react66.default.useCallback(() => {
+  const [reverseState, setReverseState] = import_react70.default.useState({ loading: false, place: null });
+  const anchorRef = import_react70.default.useRef(null);
+  const bracketRef = import_react70.default.useRef(null);
+  const chipRef = import_react70.default.useRef(null);
+  const requestRef = import_react70.default.useRef(null);
+  const reverseRef = import_react70.default.useRef(null);
+  const validityRef = import_react70.default.useRef(null);
+  const dismiss = import_react70.default.useCallback(() => {
     setUnresolved(false);
     requestRef.current?.abort();
     requestRef.current = null;
@@ -36279,7 +38827,7 @@ function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, re
     setShowMore(false);
     setReverseState({ loading: false, place: null });
   }, [controller]);
-  const identify = import_react66.default.useCallback(
+  const identify = import_react70.default.useCallback(
     async (position, manual = false, skipActions = false) => {
       lastPosition.current = position;
       if (!controller) return;
@@ -36354,7 +38902,7 @@ function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, re
     },
     [controller, t2, dismiss, prefs]
   );
-  import_react66.default.useEffect(() => {
+  import_react70.default.useEffect(() => {
     if (!apiRef) return void 0;
     identify.cancel = dismiss;
     apiRef.current = active ? identify : null;
@@ -36362,17 +38910,17 @@ function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, re
       if (apiRef) apiRef.current = null;
     };
   }, [apiRef, active, identify, dismiss]);
-  import_react66.default.useEffect(() => {
+  import_react70.default.useEffect(() => {
     if (active) return;
     dismiss();
   }, [active, dismiss]);
-  import_react66.default.useEffect(() => () => {
+  import_react70.default.useEffect(() => () => {
     requestRef.current?.abort();
     reverseRef.current?.abort();
     controller?.clearHighlight?.();
     if (bracketRef.current) bracketRef.current.style.display = "none";
   }, [controller]);
-  import_react66.default.useEffect(() => {
+  import_react70.default.useEffect(() => {
     if (!active || !card) return void 0;
     const viewer = controller?.getViewer?.();
     const Cesium = controller?.getCesium?.();
@@ -36409,7 +38957,7 @@ function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, re
       }
     };
   }, [active, card, controller, dismiss]);
-  import_react66.default.useEffect(() => {
+  import_react70.default.useEffect(() => {
     if (!active) return void 0;
     const onKey = (event) => {
       if (event?.key !== "Escape" && event?.key !== "Esc") return;
@@ -36520,58 +39068,58 @@ function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, re
       onPlaces(card.point);
     } };
   }
-  const preferences2 = h51(
+  const preferences2 = h55(
     "details",
     { className: "mv-sel-details" },
-    h51("summary", null, t2("identify.prefs")),
-    h51("div", { className: "mv-sel-details-body" }, [["names", t2("identify.names")], ["footprints", t2("identify.footprints")], ["onlineOutlines", t2("identify.onlineOutlines")]].map(([key, label]) => h51(
+    h55("summary", null, t2("identify.prefs")),
+    h55("div", { className: "mv-sel-details-body" }, [["names", t2("identify.names")], ["footprints", t2("identify.footprints")], ["onlineOutlines", t2("identify.onlineOutlines")]].map(([key, label]) => h55(
       "label",
       { key, style: { display: "block" } },
-      h51("input", { type: "checkbox", checked: prefs[key], onChange: (e) => preference(key, e.target.checked) }),
+      h55("input", { type: "checkbox", checked: prefs[key], onChange: (e) => preference(key, e.target.checked) }),
       label
     )))
   );
-  return h51(
-    import_react66.default.Fragment,
+  return h55(
+    import_react70.default.Fragment,
     null,
-    h51(
+    h55(
       "div",
       { ref: bracketRef, className: "mv-sel-anchor", style: { display: "none" }, "aria-hidden": true },
-      h51("i", { className: "c tl" }),
-      h51("i", { className: "c tr" }),
-      h51("i", { className: "c bl" }),
-      h51("i", { className: "c br" }),
-      h51("span", { className: "leader" }),
-      h51("b", { ref: chipRef, className: "chip" }, Number.isFinite(surface?.value) ? `${surfParts.num} m` : t2("selection.noHeight"))
+      h55("i", { className: "c tl" }),
+      h55("i", { className: "c tr" }),
+      h55("i", { className: "c bl" }),
+      h55("i", { className: "c br" }),
+      h55("span", { className: "leader" }),
+      h55("b", { ref: chipRef, className: "chip" }, Number.isFinite(surface?.value) ? `${surfParts.num} m` : t2("selection.noHeight"))
     ),
-    busy ? h51("div", { className: "mv-select mv-select-loading mv-glass", role: "status" }, h51("div", { className: "mv-spinner" }), h51("span", null, t2("selection.reading"))) : null,
-    errorLine !== "" ? h51("div", { className: "mv-select mv-glass" }, h51("div", { className: "mv-select-error" }, h51("span", null, errorLine))) : null,
-    card ? h51(
+    busy ? h55("div", { className: "mv-select mv-select-loading mv-glass", role: "status" }, h55("div", { className: "mv-spinner" }), h55("span", null, t2("selection.reading"))) : null,
+    errorLine !== "" ? h55("div", { className: "mv-select mv-glass" }, h55("div", { className: "mv-select-error" }, h55("span", null, errorLine))) : null,
+    card ? h55(
       "div",
       { className: "mv-select mv-glass", role: "region", "aria-label": t2("selection.resultLabel") },
-      h51(
+      h55(
         "div",
         { className: "mv-sel-top" },
-        h51(
+        h55(
           "div",
           { className: "mv-sel-badges" },
-          h51("span", { className: "mv-sel-badge" }, t2(card.footprintSource === "model_estimate" && !card.objectType ? "identify.possibleBuilding" : "identify." + type))
+          h55("span", { className: "mv-sel-badge" }, t2(card.footprintSource === "model_estimate" && !card.objectType ? "identify.possibleBuilding" : "identify." + type))
         ),
-        h51(
+        h55(
           "button",
           { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: dismiss },
           "✕"
         )
       ),
-      h51(
+      h55(
         "div",
         { className: "mv-sel-hero" },
-        h51("h3", null, heroTitle),
-        h51(
+        h55("h3", null, heroTitle),
+        h55(
           "div",
           { className: "mv-sel-sub" },
-          h51("span", { className: "mv-sel-addr", title: addrLine }, addrLine || addressStatus),
-          lonLat !== "" ? h51(
+          h55("span", { className: "mv-sel-addr", title: addrLine }, addrLine || addressStatus),
+          lonLat !== "" ? h55(
             "button",
             {
               type: "button",
@@ -36587,46 +39135,46 @@ function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, re
       ),
       surfaceReading(point, surface, surfParts, t2),
       preferences2,
-      locationOnly ? h51("p", { className: "footnote" }, t2("selection.ellipsoidHint")) : null,
+      locationOnly ? h55("p", { className: "footnote" }, t2("selection.ellipsoidHint")) : null,
       geometry && reading(t2(geometry.key), geometry.value + " " + geometry.unit),
-      card.footprintSource && h51("small", null, t2(card.footprintSource === "ai" ? "identify.aiOutline" : "identify." + card.footprintSource)),
+      card.footprintSource && h55("small", null, t2(card.footprintSource === "ai" ? "identify.aiOutline" : "identify." + card.footprintSource)),
       buildingHeight !== null && reading(t2("identify.height"), buildingHeight + " m"),
-      h51(
+      h55(
         "details",
         { className: "mv-sel-details" },
-        h51("summary", null, t2("selection.sourceDetails")),
-        h51(
+        h55("summary", null, t2("selection.sourceDetails")),
+        h55(
           "div",
           { className: "mv-sel-details-body" },
           heightSourceDetails(point, t2),
-          card.layer?.name ? h51("p", null, card.layer.name) : !locationOnly && !point?.height_source && h51("p", null, t2("selection.unknownLayer")),
-          providerTag ? h51(
+          card.layer?.name ? h55("p", null, card.layer.name) : !locationOnly && !point?.height_source && h55("p", null, t2("selection.unknownLayer")),
+          providerTag ? h55(
             "p",
             null,
             t2("selection.addressSource", { provider: providerTag }),
-            (["photon", "nominatim", "osm-footprints"].includes(place?.providerType) || place?.footprintSource === "osm_containing_building") && h51("a", { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" }, " © OpenStreetMap")
+            (["photon", "nominatim", "osm-footprints"].includes(place?.providerType) || place?.footprintSource === "osm_containing_building") && h55("a", { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" }, " © OpenStreetMap")
           ) : null,
-          place?.address && addrLine !== place.address ? h51("p", null, place.address) : null,
-          featureId != null ? h51("p", null, t2("selection.featureId", { id: featureId })) : null,
-          Number.isFinite(evidence.above_neighbor_min_m) ? h51("p", null, t2("selection.kpiHeight") + " " + objParts.num + " m") : null,
-          Number.isFinite(evidence.above_neighbor_median_m) ? h51("p", null, t2("selection.kpiRelief") + " " + reliefVal + " m") : null,
-          properties.length > 0 ? h51(
+          place?.address && addrLine !== place.address ? h55("p", null, place.address) : null,
+          featureId != null ? h55("p", null, t2("selection.featureId", { id: featureId })) : null,
+          Number.isFinite(evidence.above_neighbor_min_m) ? h55("p", null, t2("selection.kpiHeight") + " " + objParts.num + " m") : null,
+          Number.isFinite(evidence.above_neighbor_median_m) ? h55("p", null, t2("selection.kpiRelief") + " " + reliefVal + " m") : null,
+          properties.length > 0 ? h55(
             "div",
             { className: "props" },
-            h51(
+            h55(
               "span",
               { className: "props-title" },
               propertyInfo.hidden > 0 ? t2("selection.propertiesCount", { shown: properties.length, total: propertyInfo.total }) : t2("selection.properties")
             ),
             ...properties.map(
-              (property, index) => h51(
+              (property, index) => h55(
                 "div",
                 { key: `${property.name}-${index}`, className: "mv-sel-prop" },
-                h51("span", { title: property.name }, property.name),
-                h51("b", { title: property.value }, property.value)
+                h55("span", { title: property.name }, property.name),
+                h55("b", { title: property.value }, property.value)
               )
             ),
-            propertyInfo.hidden > 0 ? h51(
+            propertyInfo.hidden > 0 ? h55(
               "button",
               {
                 type: "button",
@@ -36638,17 +39186,17 @@ function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, re
               showAllProps ? t2("selection.propertiesCollapse", { shown: propertyInfo.shown.length }) : t2("selection.propertiesShowAll", { total: propertyInfo.total })
             ) : null
           ) : null,
-          !locationOnly && h51("p", null, detailsSummary),
-          samplingMin != null && samplingMax != null ? h51("p", { className: "sampling" }, t2("selection.neighborBand", { min: Math.round(samplingMin), max: Math.round(samplingMax), spread: Math.round(samplingSpread ?? 0) })) : null,
-          !locationOnly && h51("p", { className: "sampling", title: t2("selection.samplingHint") }, t2("selection.sampling", { count: card.sampling?.count ?? 0, radii: radii.join("/") })),
-          groundSourceFact ? h51("p", { className: "sampling" }, t2(groundSourceLabelKey(groundSourceFact.value))) : null,
-          showFootnote ? h51("p", { className: "footnote" }, t2("selection.footnote")) : null
+          !locationOnly && h55("p", null, detailsSummary),
+          samplingMin != null && samplingMax != null ? h55("p", { className: "sampling" }, t2("selection.neighborBand", { min: Math.round(samplingMin), max: Math.round(samplingMax), spread: Math.round(samplingSpread ?? 0) })) : null,
+          !locationOnly && h55("p", { className: "sampling", title: t2("selection.samplingHint") }, t2("selection.sampling", { count: card.sampling?.count ?? 0, radii: radii.join("/") })),
+          groundSourceFact ? h55("p", { className: "sampling" }, t2(groundSourceLabelKey(groundSourceFact.value))) : null,
+          showFootnote ? h55("p", { className: "footnote" }, t2("selection.footnote")) : null
         )
       ),
-      h51(
+      h55(
         "div",
         { className: "mv-sel-actions" },
-        card.point && h51(ContextActions, {
+        card.point && h55(ContextActions, {
           key: card.id,
           location: "identify",
           t: t2,
@@ -36673,38 +39221,38 @@ function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, re
             return true;
           }
         }),
-        h51(
+        h55(
           "div",
           { className: "mv-sel-action-bar" },
-          h51("button", {
+          h55("button", {
             className: "mv-sel-more",
             type: "button",
             "aria-expanded": showMore,
             onClick: () => setShowMore((open) => !open)
           }, t2("layers.more")),
-          h51(
+          h55(
             "div",
             { className: "mv-sel-actions-main" },
-            contextAction && h51("button", { type: "button", className: "mv-cta", onClick: contextAction.run }, t2(contextAction.label)),
-            typeof onAskAgent === "function" ? h51("button", { type: "button", className: "mv-cta mv-sel-primary", title: t2("selection.askAgentHint"), onClick: sendToChat }, t2("selection.askAgent")) : null
+            contextAction && h55("button", { type: "button", className: "mv-cta", onClick: contextAction.run }, t2(contextAction.label)),
+            typeof onAskAgent === "function" ? h55("button", { type: "button", className: "mv-cta mv-sel-primary", title: t2("selection.askAgentHint"), onClick: sendToChat }, t2("selection.askAgent")) : null
           )
         ),
-        showMore && h51(
+        showMore && h55(
           "div",
           { className: "mv-sel-more-items" },
-          h51(
+          h55(
             "div",
             { className: "mv-sel-action-grid" },
-            h51("button", { type: "button", onClick: () => identify(lastPosition.current, true) }, t2("identify.retry")),
-            contextAction?.run !== flyNear && h51("button", { type: "button", onClick: flyNear, title: t2("selection.flyHint") }, t2("selection.fly")),
-            onMeasure && !locationOnly && contextAction?.run !== measure && h51("button", { type: "button", onClick: measure, title: t2("selection.measureHint") }, t2("selection.measure")),
-            !place && onConfigure && h51("button", { type: "button", onClick: onConfigure }, t2("identify.connections"))
+            h55("button", { type: "button", onClick: () => identify(lastPosition.current, true) }, t2("identify.retry")),
+            contextAction?.run !== flyNear && h55("button", { type: "button", onClick: flyNear, title: t2("selection.flyHint") }, t2("selection.fly")),
+            onMeasure && !locationOnly && contextAction?.run !== measure && h55("button", { type: "button", onClick: measure, title: t2("selection.measureHint") }, t2("selection.measure")),
+            !place && onConfigure && h55("button", { type: "button", onClick: onConfigure }, t2("identify.connections"))
           ),
-          h51(
+          h55(
             "div",
             { className: "mv-sel-action-grid mv-sel-export" },
-            onExportGeoJson && h51("button", { type: "button", onClick: exportGeoJson, title: t2("selection.exportGeoJsonHint") }, t2("selection.exportGeoJson")),
-            h51(
+            onExportGeoJson && h55("button", { type: "button", onClick: exportGeoJson, title: t2("selection.exportGeoJsonHint") }, t2("selection.exportGeoJson")),
+            h55(
               "button",
               { type: "button", disabled: exporting, onClick: takeAway, title: t2("selection.exportHint") },
               exporting ? t2("selection.exporting") : t2("selection.takeAway")
@@ -36717,8 +39265,8 @@ function SelectionOverlay({ surfaceId, sessionId, active, apiRef, controller, re
 }
 
 // src/client/ui/vector-card.js
-var import_react67 = __toESM(require("react"), 1);
-var h52 = import_react67.default.createElement;
+var import_react71 = __toESM(require("react"), 1);
+var h56 = import_react71.default.createElement;
 function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, onExport, onProfile, onSendToChat, t: t2, embedded = false }) {
   const feature = selection?.feature ?? null;
   const command = selection?.command ?? null;
@@ -36735,30 +39283,30 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
   const savedNote = feature?.properties?.note ?? "";
   const savedStyle = annotationStyleOf(feature, command?.style ?? "accent");
   const savedExtrusion = annotationExtrusionOf(feature);
-  const savedAttrs = import_react67.default.useMemo(() => extractCustomAttributes(feature), [feature]);
+  const savedAttrs = import_react71.default.useMemo(() => extractCustomAttributes(feature), [feature]);
   const hasZ = (positions) => Array.isArray(positions) && positions.length > 0 && (Array.isArray(positions[0]) ? positions.every(hasZ) : Number.isFinite(positions[2]));
   const savedMode = feature?.properties?.height_mode ?? (feature?.properties?.mode3d && hasZ(feature?.geometry?.coordinates) ? "absolute" : "legacy_ground");
   const savedOffset = feature?.properties?.terrain_offset_m ?? 0;
-  const [heightMode, setHeightMode] = import_react67.default.useState(savedMode);
-  const [offsetInput, setOffsetInput] = import_react67.default.useState(String(savedOffset));
-  const [name, setName] = import_react67.default.useState("");
-  const [note, setNote] = import_react67.default.useState("");
-  const [style, setStyle] = import_react67.default.useState("accent");
-  const [extruded, setExtruded] = import_react67.default.useState(false);
-  const [heightInput, setHeightInput] = import_react67.default.useState("15");
-  const [lonInput, setLonInput] = import_react67.default.useState("");
-  const [latInput, setLatInput] = import_react67.default.useState("");
-  const nextAttrId = import_react67.default.useRef(1);
-  const [attrs, setAttrs] = import_react67.default.useState([]);
-  const [attrsOpen, setAttrsOpen] = import_react67.default.useState(false);
-  const [busy, setBusy] = import_react67.default.useState(false);
+  const [heightMode, setHeightMode] = import_react71.default.useState(savedMode);
+  const [offsetInput, setOffsetInput] = import_react71.default.useState(String(savedOffset));
+  const [name, setName] = import_react71.default.useState("");
+  const [note, setNote] = import_react71.default.useState("");
+  const [style, setStyle] = import_react71.default.useState("accent");
+  const [extruded, setExtruded] = import_react71.default.useState(false);
+  const [heightInput, setHeightInput] = import_react71.default.useState("15");
+  const [lonInput, setLonInput] = import_react71.default.useState("");
+  const [latInput, setLatInput] = import_react71.default.useState("");
+  const nextAttrId = import_react71.default.useRef(1);
+  const [attrs, setAttrs] = import_react71.default.useState([]);
+  const [attrsOpen, setAttrsOpen] = import_react71.default.useState(false);
+  const [busy, setBusy] = import_react71.default.useState(false);
   const floating = useFloatingWindow({
     storageKey: "vector-card",
     title: selection?.title || t2("vector.selection"),
     t: t2,
     restoreSaved: false
   });
-  import_react67.default.useEffect(() => {
+  import_react71.default.useEffect(() => {
     setHeightMode(savedMode);
     setOffsetInput(String(savedOffset));
     setName(savedName);
@@ -36860,7 +39408,7 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
   const removeAttrRow = (id) => {
     setAttrs((prev) => prev.filter((item) => item.id !== id));
   };
-  return h52(
+  return h56(
     "section",
     {
       className: `mv-vector-card${embedded ? " in-dock" : ""} ${embedded ? "" : floating.className}`,
@@ -36869,18 +39417,18 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
       "aria-label": t2("vector.selection"),
       ...embedded ? {} : floating.panelProps
     },
-    h52(
+    h56(
       "header",
       embedded ? { className: "mv-dock-card-head" } : floating.headerProps,
       embedded ? null : floating.dragHandle,
-      h52(
+      h56(
         "div",
         null,
-        h52("span", { className: "eyebrow" }, selection.kind),
-        h52("h3", null, selection.title)
+        h56("span", { className: "eyebrow" }, selection.kind),
+        h56("h3", null, selection.title)
       ),
       embedded ? null : floating.resetButton,
-      h52(
+      h56(
         "button",
         {
           type: "button",
@@ -36893,16 +39441,16 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
       )
     ),
     embedded ? null : floating.liveRegion,
-    selection.summary ? h52("p", { className: "summary" }, selection.summary) : null,
-    editable ? h52(
+    selection.summary ? h56("p", { className: "summary" }, selection.summary) : null,
+    editable ? h56(
       "div",
       { className: "mv-vector-edit" },
-      h52("label", null, h52("span", null, t2("annotation.heightMode")), h52(
+      h56("label", null, h56("span", null, t2("annotation.heightMode")), h56(
         "select",
         { value: heightMode, onChange: (e) => setHeightMode(e.target.value) },
-        ...(savedMode === "legacy_ground" ? ["legacy_ground", "absolute", "terrain", "terrain_offset"] : ["absolute", "terrain", "terrain_offset"]).map((mode) => h52("option", { key: mode, value: mode, disabled: mode === "absolute" && !hasZ(feature.geometry.coordinates) }, t2(`annotation.${mode}`)))
+        ...(savedMode === "legacy_ground" ? ["legacy_ground", "absolute", "terrain", "terrain_offset"] : ["absolute", "terrain", "terrain_offset"]).map((mode) => h56("option", { key: mode, value: mode, disabled: mode === "absolute" && !hasZ(feature.geometry.coordinates) }, t2(`annotation.${mode}`)))
       )),
-      !hasZ(feature.geometry.coordinates) && onSampleTerrain ? h52("button", { type: "button", className: "mv-cta", disabled: busy || dirty, onClick: async () => {
+      !hasZ(feature.geometry.coordinates) && onSampleTerrain ? h56("button", { type: "button", className: "mv-cta", disabled: busy || dirty, onClick: async () => {
         setBusy(true);
         try {
           await onSampleTerrain(feature.geometry);
@@ -36910,36 +39458,36 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
           setBusy(false);
         }
       } }, t2("annotation.sampleTerrain")) : null,
-      heightMode === "terrain_offset" ? h52("label", null, h52("span", null, t2("annotation.offset")), h52("input", { type: "number", value: offsetInput, onChange: (e) => setOffsetInput(e.target.value) })) : null,
-      h52(
+      heightMode === "terrain_offset" ? h56("label", null, h56("span", null, t2("annotation.offset")), h56("input", { type: "number", value: offsetInput, onChange: (e) => setOffsetInput(e.target.value) })) : null,
+      h56(
         "label",
         null,
-        h52("span", null, t2("annotation.name")),
-        h52("input", {
+        h56("span", null, t2("annotation.name")),
+        h56("input", {
           value: name,
           maxLength: 80,
           placeholder: t2("annotation.namePlaceholder"),
           onChange: (event) => setName(event.target.value)
         })
       ),
-      h52(
+      h56(
         "div",
         { className: "mv-vector-row-2" },
-        h52(
+        h56(
           "div",
           { className: "mv-vector-field" },
-          h52("span", { className: "mv-vector-field-label" }, t2("annotation.kindLabel")),
-          h52("output", null, geomType)
+          h56("span", { className: "mv-vector-field-label" }, t2("annotation.kindLabel")),
+          h56("output", null, geomType)
         ),
-        h52(
+        h56(
           "div",
           { className: "mv-vector-field" },
-          h52("span", { className: "mv-vector-field-label" }, t2("annotation.styleLabel")),
-          h52(
+          h56("span", { className: "mv-vector-field-label" }, t2("annotation.styleLabel")),
+          h56(
             "div",
             { className: "mv-swatch-row", role: "radiogroup", "aria-label": t2("annotation.styleLabel") },
             ...ANNOTATION_STYLES.map(
-              (preset) => h52("button", {
+              (preset) => h56("button", {
                 key: preset,
                 type: "button",
                 className: `mv-swatch${style === preset ? " on" : ""}`,
@@ -36954,24 +39502,24 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
           )
         )
       ),
-      isPolygon ? h52(
+      isPolygon ? h56(
         "div",
         { className: "mv-extrude-box" },
-        h52(
+        h56(
           "label",
           { className: "mv-extrude-toggle" },
-          h52("input", {
+          h56("input", {
             type: "checkbox",
             checked: extruded,
             onChange: (event) => setExtruded(Boolean(event.target.checked))
           }),
-          h52("span", null, t2("annotation.extrude3d"))
+          h56("span", null, t2("annotation.extrude3d"))
         ),
-        extruded ? h52(
+        extruded ? h56(
           "label",
           { className: "mv-extrude-height" },
-          h52("span", null, t2("annotation.extrudeHeight")),
-          h52("input", {
+          h56("span", null, t2("annotation.extrudeHeight")),
+          h56("input", {
             type: "number",
             min: 0.5,
             max: ANNOTATION_MAX_HEIGHT_M,
@@ -36980,20 +39528,20 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
             "aria-label": t2("annotation.extrudeHeight"),
             onChange: (event) => setHeightInput(event.target.value)
           })
-        ) : h52("span", { className: "mv-extrude-hint" }, t2("annotation.extrudeHint"))
+        ) : h56("span", { className: "mv-extrude-hint" }, t2("annotation.extrudeHint"))
       ) : null,
-      isPoint ? h52(
+      isPoint ? h56(
         "div",
         { className: "mv-vector-field" },
-        h52("span", { className: "mv-vector-field-label" }, t2("annotation.pointCoords")),
-        h52(
+        h56("span", { className: "mv-vector-field-label" }, t2("annotation.pointCoords")),
+        h56(
           "div",
           { className: "mv-point-coords" },
-          h52(
+          h56(
             "label",
             null,
-            h52("span", null, t2("annotation.lon")),
-            h52("input", {
+            h56("span", null, t2("annotation.lon")),
+            h56("input", {
               type: "number",
               step: "0.000001",
               min: -180,
@@ -37003,11 +39551,11 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
               onChange: (event) => setLonInput(event.target.value)
             })
           ),
-          h52(
+          h56(
             "label",
             null,
-            h52("span", null, t2("annotation.lat")),
-            h52("input", {
+            h56("span", null, t2("annotation.lat")),
+            h56("input", {
               type: "number",
               step: "0.000001",
               min: -90,
@@ -37019,11 +39567,11 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
           )
         )
       ) : null,
-      h52(
+      h56(
         "label",
         null,
-        h52("span", null, t2("annotation.note")),
-        h52("textarea", {
+        h56("span", null, t2("annotation.note")),
+        h56("textarea", {
           value: note,
           maxLength: 280,
           rows: 2,
@@ -37031,13 +39579,13 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
           onChange: (event) => setNote(event.target.value)
         })
       ),
-      h52(
+      h56(
         "div",
         { className: "mv-attr-box" },
-        h52(
+        h56(
           "div",
           { className: "mv-attr-head" },
-          h52(
+          h56(
             "button",
             {
               type: "button",
@@ -37046,23 +39594,23 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
               "aria-label": t2(attrsOpen ? "annotation.attributesCollapse" : "annotation.attributesExpand"),
               onClick: () => setAttrsOpen((open) => !open)
             },
-            h52("span", { "aria-hidden": true }, attrsOpen ? "▾" : "▸"),
-            h52("span", null, `${t2("annotation.attributes")}${attrs.length ? ` (${attrs.length})` : ""}`)
+            h56("span", { "aria-hidden": true }, attrsOpen ? "▾" : "▸"),
+            h56("span", null, `${t2("annotation.attributes")}${attrs.length ? ` (${attrs.length})` : ""}`)
           ),
-          h52(
+          h56(
             "button",
             { type: "button", className: "mv-attr-add", onClick: addAttrRow },
             t2("annotation.addAttribute")
           )
         ),
-        attrsOpen && attrs.length > 0 ? h52(
+        attrsOpen && attrs.length > 0 ? h56(
           "div",
           { className: "mv-attr-list" },
           ...attrs.map(
-            (item) => h52(
+            (item) => h56(
               "div",
               { key: item.id, className: "mv-attr-row" },
-              h52("input", {
+              h56("input", {
                 type: "text",
                 maxLength: ANNOTATION_MAX_ATTR_KEY,
                 value: item.key,
@@ -37071,7 +39619,7 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
                 "aria-label": t2("annotation.attrKeyPlaceholder"),
                 onChange: (event) => updateAttrRow(item.id, "key", event.target.value)
               }),
-              item.preserveObject ? h52("span", { className: "mv-attr-json", title: item.value }, item.value) : h52("input", {
+              item.preserveObject ? h56("span", { className: "mv-attr-json", title: item.value }, item.value) : h56("input", {
                 type: "text",
                 maxLength: ANNOTATION_MAX_ATTR_VALUE,
                 value: item.value,
@@ -37079,7 +39627,7 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
                 "aria-label": item.key || t2("annotation.attrValuePlaceholder"),
                 onChange: (event) => updateAttrRow(item.id, "value", event.target.value)
               }),
-              h52(
+              h56(
                 "button",
                 {
                   type: "button",
@@ -37093,21 +39641,21 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
             )
           )
         ) : null,
-        attrsOpen && complexAttrCount > 0 ? h52("span", { className: "mv-attr-hint" }, t2("annotation.attrsComplexHint", { n: complexAttrCount })) : null
+        attrsOpen && complexAttrCount > 0 ? h56("span", { className: "mv-attr-hint" }, t2("annotation.attrsComplexHint", { n: complexAttrCount })) : null
       )
     ) : null,
-    rows.length ? h52(
+    rows.length ? h56(
       "dl",
       null,
       rows.map(
-        ([itemName, value], index) => h52("div", { key: index }, h52("dt", null, itemName), h52("dd", null, value))
+        ([itemName, value], index) => h56("div", { key: index }, h56("dt", null, itemName), h56("dd", null, value))
       )
     ) : null,
-    shapeEditable ? h52("p", { className: "mv-vector-shortcuts" }, t2("annotation.shortcutHint")) : null,
-    editable ? h52(
+    shapeEditable ? h56("p", { className: "mv-vector-shortcuts" }, t2("annotation.shortcutHint")) : null,
+    editable ? h56(
       "footer",
       { className: "mv-vector-actions" },
-      h52(
+      h56(
         "button",
         {
           type: "button",
@@ -37117,7 +39665,7 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
         },
         t2("annotation.save")
       ),
-      h52(
+      h56(
         "button",
         {
           type: "button",
@@ -37127,8 +39675,8 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
         },
         t2("annotation.export")
       ),
-      geomType === "LineString" && typeof onProfile === "function" && h52("button", { type: "button", className: "mv-btn", onClick: () => onProfile(feature.geometry.coordinates) }, t2("analysis.title.profile")),
-      typeof onSendToChat === "function" ? h52(
+      geomType === "LineString" && typeof onProfile === "function" && h56("button", { type: "button", className: "mv-btn", onClick: () => onProfile(feature.geometry.coordinates) }, t2("analysis.title.profile")),
+      typeof onSendToChat === "function" ? h56(
         "button",
         {
           type: "button",
@@ -37139,7 +39687,7 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
         },
         t2("annotation.sendToChat")
       ) : null,
-      h52(
+      h56(
         "button",
         {
           type: "button",
@@ -37150,12 +39698,12 @@ function VectorCard({ selection, onClose, onChange, onSampleTerrain, onDelete, o
         t2("annotation.delete")
       )
     ) : null,
-    h52("footer", null, command?.publication ? t2("layers.editionReadOnly") : editable ? t2("annotation.editHint") : t2("vector.selectedHint"))
+    h56("footer", null, command?.publication ? t2("layers.editionReadOnly") : editable ? t2("annotation.editHint") : t2("vector.selectedHint"))
   );
 }
 
 // src/client/ui/tour-bar.js
-var import_react68 = __toESM(require("react"), 1);
+var import_react72 = __toESM(require("react"), 1);
 
 // src/client/scene/tour.js
 var TOUR_MIN_DURATION = 1.6;
@@ -37202,16 +39750,16 @@ function tourDuration(fromView, toView) {
 }
 
 // src/client/ui/tour-bar.js
-var h53 = import_react68.default.createElement;
+var h57 = import_react72.default.createElement;
 function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
-  const [state, setState] = import_react68.default.useState(null);
-  const barRef = import_react68.default.useRef(null);
-  const apiRef = import_react68.default.useRef({});
+  const [state, setState] = import_react72.default.useState(null);
+  const barRef = import_react72.default.useRef(null);
+  const apiRef = import_react72.default.useRef({});
   apiRef.current = { t: t2, showToast, getCurrentView, onFlyView, onFinish };
-  const stop = import_react68.default.useCallback(() => {
+  const stop = import_react72.default.useCallback(() => {
     setState(null);
   }, []);
-  const start = import_react68.default.useCallback(
+  const start = import_react72.default.useCallback(
     (bookmarks) => {
       const stops = buildTour(bookmarks);
       if (stops.length < TOUR_MIN_STOPS) {
@@ -37223,7 +39771,7 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
     },
     [showToast, t2]
   );
-  import_react68.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (!state || !state.playing) return void 0;
     const api = apiRef.current;
     const current2 = state.stops[state.index];
@@ -37243,7 +39791,7 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
     }, Math.round(duration * 1e3) + TOUR_DWELL_MS);
     return () => clearTimeout(timer);
   }, [state]);
-  import_react68.default.useEffect(() => {
+  import_react72.default.useEffect(() => {
     if (!state || !state.playing) return void 0;
     const onPointerDown = (event) => {
       const bar = barRef.current;
@@ -37258,28 +39806,28 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
     return true;
   }, Boolean(state));
   const current = state ? state.stops[state.index] : null;
-  const element = state ? h53(
+  const element = state ? h57(
     "div",
     { ref: barRef, className: "mv-tour mv-glass", role: "region", "aria-label": t2("tour.title") },
-    h53(
+    h57(
       "div",
       { className: "mv-tour-head" },
-      h53("b", null, t2("tour.title")),
-      current?.name ? h53("span", { className: "mv-tour-stop-name" }, current.name) : null,
-      h53("span", { className: "mv-tour-progress" }, t2("tour.progress", { index: state.index + 1, total: state.stops.length })),
-      h53("button", { type: "button", className: "mv-icon-btn", title: t2("tour.exit"), "aria-label": t2("tour.exit"), onClick: stop }, "✕")
+      h57("b", null, t2("tour.title")),
+      current?.name ? h57("span", { className: "mv-tour-stop-name" }, current.name) : null,
+      h57("span", { className: "mv-tour-progress" }, t2("tour.progress", { index: state.index + 1, total: state.stops.length })),
+      h57("button", { type: "button", className: "mv-icon-btn", title: t2("tour.exit"), "aria-label": t2("tour.exit"), onClick: stop }, "✕")
     ),
-    h53(
+    h57(
       "div",
       { className: "mv-tour-body" },
-      current?.thumb ? h53("img", { className: "mv-tour-thumb", src: current.thumb, alt: current.name || t2("tour.title") }) : null,
-      h53("p", { className: "mv-tour-caption" }, stopCaption(current, state.index, t2))
+      current?.thumb ? h57("img", { className: "mv-tour-thumb", src: current.thumb, alt: current.name || t2("tour.title") }) : null,
+      h57("p", { className: "mv-tour-caption" }, stopCaption(current, state.index, t2))
     ),
-    h53(
+    h57(
       "div",
       { className: "mv-tour-actions" },
-      h53("button", { type: "button", className: "mv-icon-btn", title: t2("tour.prev"), "aria-label": t2("tour.prev"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, -1, previous.stops.length), playing: true } : null) }, "⏮"),
-      h53(
+      h57("button", { type: "button", className: "mv-icon-btn", title: t2("tour.prev"), "aria-label": t2("tour.prev"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, -1, previous.stops.length), playing: true } : null) }, "⏮"),
+      h57(
         "button",
         {
           type: "button",
@@ -37288,15 +39836,15 @@ function useTour({ t: t2, showToast, getCurrentView, onFlyView, onFinish }) {
         },
         state.playing ? t2("tour.pause") : t2("tour.play")
       ),
-      h53("button", { type: "button", className: "mv-icon-btn", title: t2("tour.next"), "aria-label": t2("tour.next"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, 1, previous.stops.length), playing: true } : null) }, "⏭")
+      h57("button", { type: "button", className: "mv-icon-btn", title: t2("tour.next"), "aria-label": t2("tour.next"), onClick: () => setState((previous) => previous ? { ...previous, index: stepIndex(previous.index, 1, previous.stops.length), playing: true } : null) }, "⏭")
     ),
-    h53("p", { className: "mv-tour-hint" }, t2("tour.hint"))
+    h57("p", { className: "mv-tour-hint" }, t2("tour.hint"))
   ) : null;
   return { start, stop, element };
 }
 
 // src/client/ui/swipe-bar.js
-var import_react69 = __toESM(require("react"), 1);
+var import_react73 = __toESM(require("react"), 1);
 
 // src/client/scene/swipe.js
 var clampSwipeRatio = (value) => {
@@ -37632,7 +40180,7 @@ function createSwipeSession({ getCesium, getViewer, getLayers, getOverlayLayers 
     requestRender();
     return getState();
   }
-  function reconcile({ layers: layers2 = [], overlays = [] } = {}) {
+  function reconcile({ layers: layers2 = [], overlays: overlays2 = [] } = {}) {
     if (!active) return false;
     if (active.kind === "3d") {
       const found = layers2.find((item) => item.id === active.id);
@@ -37646,7 +40194,7 @@ function createSwipeSession({ getCesium, getViewer, getLayers, getOverlayLayers 
         return true;
       }
     } else if (active.kind === "raster") {
-      const found = overlays.find((item) => item.id === active.id);
+      const found = overlays2.find((item) => item.id === active.id);
       if (!found || found.visible === false) {
         stop();
         return true;
@@ -37684,7 +40232,7 @@ function createSwipeSession({ getCesium, getViewer, getLayers, getOverlayLayers 
 }
 
 // src/client/ui/swipe-bar.js
-var h54 = import_react69.default.createElement;
+var h58 = import_react73.default.createElement;
 function engineLayersOf(deps) {
   const full = deps?.getLayers?.();
   if (Array.isArray(full)) return full;
@@ -37694,13 +40242,13 @@ function toastForReason(api, reason) {
   const msgKey = reason === "unsupported_3dgs" ? "swipe.unsupported3dgs" : reason === "conflict" ? "swipe.conflict" : reason === "same_layer" ? "compare.sameLayer" : "swipe.unavailable";
   api.showToast?.(api.t?.(msgKey) ?? msgKey);
 }
-function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getViewer, getOverlayLayers, getLayers }) {
-  const [state, setState] = import_react69.default.useState(null);
-  const containerRef = import_react69.default.useRef(null);
-  const draggingRef = import_react69.default.useRef(false);
-  const depsRef = import_react69.default.useRef({});
-  depsRef.current = { t: t2, showToast, layers: layers2, overlays, getCesium, getViewer, getOverlayLayers, getLayers };
-  const sessionRef = import_react69.default.useRef(null);
+function useSwipe({ t: t2, showToast, layers: layers2, overlays: overlays2, getCesium, getViewer, getOverlayLayers, getLayers }) {
+  const [state, setState] = import_react73.default.useState(null);
+  const containerRef = import_react73.default.useRef(null);
+  const draggingRef = import_react73.default.useRef(false);
+  const depsRef = import_react73.default.useRef({});
+  depsRef.current = { t: t2, showToast, layers: layers2, overlays: overlays2, getCesium, getViewer, getOverlayLayers, getLayers };
+  const sessionRef = import_react73.default.useRef(null);
   if (!sessionRef.current) {
     sessionRef.current = createSwipeSession({
       getCesium: () => depsRef.current.getCesium?.(),
@@ -37709,11 +40257,11 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
       getOverlayLayers: () => depsRef.current.getOverlayLayers?.()
     });
   }
-  const stop = import_react69.default.useCallback(() => {
+  const stop = import_react73.default.useCallback(() => {
     sessionRef.current?.stop();
     setState(null);
   }, []);
-  const runAction = import_react69.default.useCallback((fn, { silent = false } = {}) => {
+  const runAction = import_react73.default.useCallback((fn, { silent = false } = {}) => {
     let res;
     try {
       res = fn(sessionRef.current);
@@ -37727,29 +40275,29 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
     setState(res.state);
     return res;
   }, []);
-  const startSplit = import_react69.default.useCallback(
+  const startSplit = import_react73.default.useCallback(
     (layerId, options) => runAction((session) => session.startSplit(layerId, options)),
     [runAction]
   );
-  const startPair = import_react69.default.useCallback(
+  const startPair = import_react73.default.useCallback(
     (leftLayerId, rightLayerId, options) => runAction((session) => session.startPair(leftLayerId, rightLayerId, options)),
     [runAction]
   );
-  const swapSides = import_react69.default.useCallback(() => runAction((session) => session.swapSides(), { silent: true }), [runAction]);
-  const setLeftLayer = import_react69.default.useCallback(
+  const swapSides = import_react73.default.useCallback(() => runAction((session) => session.swapSides(), { silent: true }), [runAction]);
+  const setLeftLayer = import_react73.default.useCallback(
     (leftLayerId) => runAction((session) => session.setLeftLayer(leftLayerId)),
     [runAction]
   );
-  const setRightLayer = import_react69.default.useCallback(
+  const setRightLayer = import_react73.default.useCallback(
     (rightLayerId) => runAction((session) => session.setRightLayer(rightLayerId)),
     [runAction]
   );
-  const setRatio = import_react69.default.useCallback((nextRatio) => {
+  const setRatio = import_react73.default.useCallback((nextRatio) => {
     const next = sessionRef.current?.setRatio(clampSwipeRatio(nextRatio));
     if (next) setState(next);
     return next;
   }, []);
-  const toggle3d = import_react69.default.useCallback(
+  const toggle3d = import_react73.default.useCallback(
     (layerId) => {
       const current = sessionRef.current?.getState();
       if (current && (current.kind === "3d" || current.kind === "split") && current.id === layerId) {
@@ -37761,7 +40309,7 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
     },
     [stop, startSplit]
   );
-  const toggleRaster = import_react69.default.useCallback(
+  const toggleRaster = import_react73.default.useCallback(
     (overlayId) => {
       const current = sessionRef.current?.getState();
       if (current && current.kind === "raster" && current.id === overlayId) {
@@ -37773,12 +40321,12 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
     },
     [stop, runAction]
   );
-  import_react69.default.useEffect(() => {
+  import_react73.default.useEffect(() => {
     if (!state) return;
-    if (sessionRef.current?.reconcile({ layers: engineLayersOf(depsRef.current), overlays: overlays ?? [] })) {
+    if (sessionRef.current?.reconcile({ layers: engineLayersOf(depsRef.current), overlays: overlays2 ?? [] })) {
       setState(null);
     }
-  }, [state, layers2, overlays]);
+  }, [state, layers2, overlays2]);
   useEscapeLayer(
     (event) => {
       event?.stopPropagation?.();
@@ -37788,7 +40336,7 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
     Boolean(state),
     ESCAPE_PRIORITIES.floating
   );
-  import_react69.default.useEffect(() => () => sessionRef.current?.stop(), []);
+  import_react73.default.useEffect(() => () => sessionRef.current?.stop(), []);
   const updateRatioFromClient = (clientX, clientY) => {
     const current = sessionRef.current?.getState();
     if (!current) return;
@@ -37842,21 +40390,21 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
   const rightCandidates = is3dLike ? visible3d.filter((item) => item.id !== activeLeftId) : [];
   const axisDisabled = !state || state.kind === "raster" || isPair || isSplit && state.layerKind === "3dgs";
   const axisTitle = state?.kind === "raster" ? t2("swipe.rasterVerticalOnly") : isPair || isSplit && state?.layerKind === "3dgs" ? t2("swipe.horizontalUnsupported3dgs") : t2("swipe.switchAxis");
-  const element = state ? h54(
+  const element = state ? h58(
     "div",
     {
       key: "swipe",
       ref: containerRef,
       className: `mv-swipe ${horiz ? "horiz" : "vert"}`
     },
-    h54(
+    h58(
       "div",
       {
         className: "mv-swipe-line",
         style: horiz ? { top: pct } : { left: pct }
       },
-      h54("span", { className: "mv-swipe-badge with" }, leftBadgeText),
-      h54(
+      h58("span", { className: "mv-swipe-badge with" }, leftBadgeText),
+      h58(
         "div",
         {
           className: "mv-swipe-handle",
@@ -37875,18 +40423,18 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
         },
         horiz ? "═" : "║"
       ),
-      h54("span", { className: "mv-swipe-badge without" }, rightBadgeText)
+      h58("span", { className: "mv-swipe-badge without" }, rightBadgeText)
     ),
-    h54(
+    h58(
       "div",
       { className: "mv-swipe-bar mv-glass" },
-      h54(
+      h58(
         "span",
         { className: "mv-swipe-title" },
         isPair ? `${state.leftName} ↔ ${state.rightName}` : `${t2("swipe.title")} · ${state.name}`
       ),
-      h54("span", { className: "mv-swipe-pct" }, pctInt),
-      rightCandidates.length > 0 ? h54(
+      h58("span", { className: "mv-swipe-pct" }, pctInt),
+      rightCandidates.length > 0 ? h58(
         "select",
         {
           className: "mv-swipe-select",
@@ -37895,10 +40443,10 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
           "aria-label": t2("swipe.rightPicker"),
           onChange: (event) => setRightLayer(event.target.value || null)
         },
-        h54("option", { value: "" }, t2("swipe.rightNone")),
-        ...rightCandidates.map((item) => h54("option", { key: item.id, value: item.id }, item.name))
+        h58("option", { value: "" }, t2("swipe.rightNone")),
+        ...rightCandidates.map((item) => h58("option", { key: item.id, value: item.id }, item.name))
       ) : null,
-      isPair || isSplit ? h54(
+      isPair || isSplit ? h58(
         "button",
         {
           type: "button",
@@ -37909,7 +40457,7 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
         },
         "⇄"
       ) : null,
-      !isPair ? h54(
+      !isPair ? h58(
         "button",
         {
           type: "button",
@@ -37920,7 +40468,7 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
         },
         horiz ? t2("swipe.vertical") : t2("swipe.horizontal")
       ) : null,
-      h54(
+      h58(
         "button",
         {
           type: "button",
@@ -37947,12 +40495,12 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
 }
 
 // src/client/ui/scene-details.js
-var import_react70 = __toESM(require("react"), 1);
-var h55 = import_react70.default.createElement;
+var import_react74 = __toESM(require("react"), 1);
+var h59 = import_react74.default.createElement;
 function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shaderActive, embedded = false }) {
-  const [focus, setFocus] = import_react70.default.useState(null);
-  const open = import_react70.default.useCallback((layerId) => setFocus({ layerId: typeof layerId === "string" ? layerId : null }), []);
-  const close = import_react70.default.useCallback(() => setFocus(null), []);
+  const [focus, setFocus] = import_react74.default.useState(null);
+  const open = import_react74.default.useCallback((layerId) => setFocus({ layerId: typeof layerId === "string" ? layerId : null }), []);
+  const close = import_react74.default.useCallback(() => setFocus(null), []);
   useEscapeLayer(() => {
     setFocus(null);
     return true;
@@ -37965,11 +40513,11 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
     restoreSaved: false
   });
   const sourceName = (list, id) => (Array.isArray(list) ? list.find((source) => source.id === id)?.name : null) ?? t2("sceneDetails.none");
-  const row2 = (label, value) => h55("div", { className: "mv-sd-row" }, h55("span", null, label), h55("b", null, value));
+  const row2 = (label, value) => h59("div", { className: "mv-sd-row" }, h59("span", null, label), h59("b", null, value));
   const layerRows = (stats?.layers ?? (layers2 ?? []).map((layer) => ({ id: layer.id, name: layer.name }))).filter(
     (layer) => focusedLayer === null || layer.id === focusedLayer.id
   );
-  const element = focus ? h55(
+  const element = focus ? h59(
     "div",
     {
       className: `mv-scene-details${embedded ? " in-dock" : ""} mv-glass ${embedded ? "" : floating.className}`,
@@ -37979,19 +40527,19 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
       "aria-label": focusedLayer ? t2("sceneDetails.layerTitle") : t2("sceneDetails.title"),
       ...embedded ? {} : floating.panelProps
     },
-    h55(
+    h59(
       "header",
       embedded ? { className: "mv-dock-card-head" } : floating.headerProps,
       embedded ? null : floating.dragHandle,
-      h55("b", { className: "title" }, focusedLayer ? t2("sceneDetails.layerTitle") : t2("sceneDetails.title")),
+      h59("b", { className: "title" }, focusedLayer ? t2("sceneDetails.layerTitle") : t2("sceneDetails.title")),
       embedded ? null : floating.resetButton,
-      h55("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: close }, "✕")
+      h59("button", { type: "button", className: "mv-icon-btn", title: t2("btn.close"), "aria-label": t2("btn.close"), onClick: close }, "✕")
     ),
     embedded ? null : floating.liveRegion,
-    h55(
+    h59(
       "div",
       { className: "mv-sd-section" },
-      h55("div", { className: "mv-sd-title" }, t2("sceneDetails.scene")),
+      h59("div", { className: "mv-sd-title" }, t2("sceneDetails.scene")),
       row2(t2("hud.camera"), stats?.height ?? "—"),
       row2(t2("hud.heading"), `${stats?.heading ?? "—"} / ${stats?.pitch ?? "—"}`),
       row2(t2("layers.imagery"), sourceName(config?.imagery, config?.settings?.imagery)),
@@ -38002,17 +40550,17 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
       ),
       row2(t2("sceneDetails.shader"), shaderActive?.length ? String(shaderActive.length) : t2("sceneDetails.none"))
     ),
-    focusedLayer?.georefIssue ? h55("p", { className: "mv-sd-warn" }, `⚠ ${t2("layers.georefWarning")}`) : null,
-    h55(
+    focusedLayer?.georefIssue ? h59("p", { className: "mv-sd-warn" }, `⚠ ${t2("layers.georefWarning")}`) : null,
+    h59(
       "div",
       { className: "mv-sd-section" },
-      h55("div", { className: "mv-sd-title" }, focusedLayer ? t2("sceneDetails.layer") : t2("sceneDetails.layers")),
-      layerRows.length === 0 ? h55("div", { className: "mv-sd-empty" }, t2("sceneDetails.none")) : layerRows.map(
-        (layer) => h55(
+      h59("div", { className: "mv-sd-title" }, focusedLayer ? t2("sceneDetails.layer") : t2("sceneDetails.layers")),
+      layerRows.length === 0 ? h59("div", { className: "mv-sd-empty" }, t2("sceneDetails.none")) : layerRows.map(
+        (layer) => h59(
           "div",
           { key: layer.id, className: "mv-sd-layer" },
-          h55("b", null, layer.name ?? "—"),
-          h55(
+          h59("b", null, layer.name ?? "—"),
+          h59(
             "span",
             null,
             `${t2("hud.tiles")} ${formatCount(layer.tiles)} · ${t2("hud.pending")} ${formatCount(layer.pending)} · ${t2("hud.triangles")} ${formatCount(layer.triangles)} · ${t2("hud.cache")} ${formatBytes(layer.memory)}`
@@ -38025,13 +40573,13 @@ function useSceneDetails({ t: t2, stats, config, layers: layers2, analysis, shad
 }
 
 // src/client/ui/use-workbench.js
-var import_react71 = __toESM(require("react"), 1);
+var import_react75 = __toESM(require("react"), 1);
 function useWorkbenchWiring(deps) {
-  const latest = import_react71.default.useRef(deps);
+  const latest = import_react75.default.useRef(deps);
   latest.current = deps;
-  const service2 = import_react71.default.useRef(null);
+  const service2 = import_react75.default.useRef(null);
   if (!service2.current) service2.current = createWorkbenchWiring(Object.fromEntries(Object.keys(deps).map((key) => [key, (...args) => latest.current[key]?.(...args)])));
-  import_react71.default.useEffect(() => {
+  import_react75.default.useEffect(() => {
     service2.current.activate();
     return () => service2.current.dispose();
   }, []);
@@ -38039,8 +40587,8 @@ function useWorkbenchWiring(deps) {
 }
 
 // src/client/ui/confirm-dialog.js
-var import_react72 = __toESM(require("react"), 1);
-var h56 = import_react72.default.createElement;
+var import_react76 = __toESM(require("react"), 1);
+var h60 = import_react76.default.createElement;
 function ConfirmDialog({
   open,
   title,
@@ -38054,18 +40602,18 @@ function ConfirmDialog({
   onCancel,
   onSecondary
 }) {
-  const cancelRef = import_react72.default.useRef(null);
-  const handlersRef = import_react72.default.useRef({ onCancel });
+  const cancelRef = import_react76.default.useRef(null);
+  const handlersRef = import_react76.default.useRef({ onCancel });
   handlersRef.current = { onCancel };
   const dialogRef = useDialogA11y({ open, onEscape: () => handlersRef.current.onCancel?.() });
-  import_react72.default.useEffect(() => {
+  import_react76.default.useEffect(() => {
     if (!open) return void 0;
     const timer = window.setTimeout(() => cancelRef.current?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, [open]);
   if (!open) return null;
   const titleId = "mv-confirm-title";
-  return h56(
+  return h60(
     "div",
     {
       className: "mv-modal mv-confirm-modal",
@@ -38073,7 +40621,7 @@ function ConfirmDialog({
         if (event.target === event.currentTarget) onCancel?.();
       }
     },
-    h56(
+    h60(
       "div",
       {
         ref: dialogRef,
@@ -38083,23 +40631,23 @@ function ConfirmDialog({
         "aria-labelledby": titleId,
         ...detail !== "" ? { "aria-describedby": "mv-confirm-detail" } : {}
       },
-      h56("header", null, h56("b", { id: titleId }, title)),
-      h56(
+      h60("header", null, h60("b", { id: titleId }, title)),
+      h60(
         "div",
         { className: "body" },
-        message2 !== "" ? h56("p", { className: "mv-confirm-message" }, message2) : null,
-        detail !== "" ? h56("p", { id: "mv-confirm-detail", className: "mv-note" }, detail) : null
+        message2 !== "" ? h60("p", { className: "mv-confirm-message" }, message2) : null,
+        detail !== "" ? h60("p", { id: "mv-confirm-detail", className: "mv-note" }, detail) : null
       ),
-      h56(
+      h60(
         "div",
         { className: "footer" },
-        h56("div", null),
-        h56(
+        h60("div", null),
+        h60(
           "div",
           { className: "right" },
-          secondaryLabel !== "" && typeof onSecondary === "function" ? h56("button", { type: "button", className: "mv-cta", onClick: onSecondary }, secondaryLabel) : null,
-          h56("button", { ref: cancelRef, type: "button", className: "mv-cta", onClick: onCancel }, cancelLabel),
-          h56(
+          secondaryLabel !== "" && typeof onSecondary === "function" ? h60("button", { type: "button", className: "mv-cta", onClick: onSecondary }, secondaryLabel) : null,
+          h60("button", { ref: cancelRef, type: "button", className: "mv-cta", onClick: onCancel }, cancelLabel),
+          h60(
             "button",
             { type: "button", className: `mv-cta${danger ? " danger" : " primary"}`, onClick: onConfirm },
             confirmLabel
@@ -38110,8 +40658,8 @@ function ConfirmDialog({
   );
 }
 function useConfirm() {
-  const [request, setRequest] = import_react72.default.useState(null);
-  const resolveRef = import_react72.default.useRef(null);
+  const [request, setRequest] = import_react76.default.useState(null);
+  const resolveRef = import_react76.default.useRef(null);
   const settle = (value) => {
     const resolve = resolveRef.current;
     resolveRef.current = null;
@@ -38123,7 +40671,7 @@ function useConfirm() {
     resolveRef.current = resolve;
     setRequest({ ...options, open: true });
   });
-  const dialog = request ? h56(ConfirmDialog, {
+  const dialog = request ? h60(ConfirmDialog, {
     ...request,
     onConfirm: () => settle(true),
     onCancel: () => settle(false),
@@ -40379,7 +42927,7 @@ function createProfileEdit({ getCesium, getViewer, getRoot, pickSurface, onRecom
 }
 
 // src/client/viewer/ViewerSurface.js
-var h57 = import_react73.default.createElement;
+var h61 = import_react77.default.createElement;
 var TOOL_WINDOW_OF_MODE = {
   distance: "measure",
   area: "measure",
@@ -40392,103 +42940,103 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   const t2 = typeof injectedT === "function" ? injectedT : fallbackT;
   const net = createNetwork({ t: t2 });
   const environmentDark = useEnvironmentDark();
-  const rootRef = import_react73.default.useRef(null);
+  const rootRef = import_react77.default.useRef(null);
   usePanelViewport(rootRef);
-  const globeRef = import_react73.default.useRef(null);
-  const creditRef = import_react73.default.useRef(null);
-  const menuRef = import_react73.default.useRef(null);
-  const viewerRef = import_react73.default.useRef(null);
-  const cesiumRef = import_react73.default.useRef(null);
-  const metaRef = import_react73.default.useRef(null);
-  const layersRef = import_react73.default.useRef([]);
-  const toolRef = import_react73.default.useRef("identify");
-  const profileToolRef = import_react73.default.useRef(null);
-  const measureRef = import_react73.default.useRef({ points: [], entities: [] });
-  const measurePreviewRef = import_react73.default.useRef(null);
-  const vectorRef = import_react73.default.useRef(null);
-  const handlerRef = import_react73.default.useRef(null);
-  const imageryRef = import_react73.default.useRef(null);
-  const overlayLayersRef = import_react73.default.useRef(null);
-  const sourcesRef = import_react73.default.useRef(null);
+  const globeRef = import_react77.default.useRef(null);
+  const creditRef = import_react77.default.useRef(null);
+  const menuRef = import_react77.default.useRef(null);
+  const viewerRef = import_react77.default.useRef(null);
+  const cesiumRef = import_react77.default.useRef(null);
+  const metaRef = import_react77.default.useRef(null);
+  const layersRef = import_react77.default.useRef([]);
+  const toolRef = import_react77.default.useRef("identify");
+  const profileToolRef = import_react77.default.useRef(null);
+  const measureRef = import_react77.default.useRef({ points: [], entities: [] });
+  const measurePreviewRef = import_react77.default.useRef(null);
+  const vectorRef = import_react77.default.useRef(null);
+  const handlerRef = import_react77.default.useRef(null);
+  const imageryRef = import_react77.default.useRef(null);
+  const overlayLayersRef = import_react77.default.useRef(null);
+  const sourcesRef = import_react77.default.useRef(null);
   const { toasts, showToast, dismissToast, stopToastTimer } = useToastQueue();
-  const removedLayerRef = import_react73.default.useRef(null);
-  const captureReadoutRef = import_react73.default.useRef(null);
-  const commandChainRef = import_react73.default.useRef(Promise.resolve());
-  const commandRef = import_react73.default.useRef(null);
-  const selectionApiRef = import_react73.default.useRef(null);
-  const accessRef = import_react73.default.useRef(null);
-  const analysisRef = import_react73.default.useRef({ operation: null, layerId: null, layerName: null, entities: [], restore: null });
-  const analysisCommandRef = import_react73.default.useRef(null);
-  const shaderEntriesRef = import_react73.default.useRef(/* @__PURE__ */ new Map());
-  const shaderTickRef = import_react73.default.useRef(null);
-  const readyGateRef = import_react73.default.useRef({ ready: false, error: null, waiters: [] });
-  const healthSeqRef = import_react73.default.useRef(0);
-  const sessionRef = import_react73.default.useRef(sessionId);
+  const removedLayerRef = import_react77.default.useRef(null);
+  const captureReadoutRef = import_react77.default.useRef(null);
+  const commandChainRef = import_react77.default.useRef(Promise.resolve());
+  const commandRef = import_react77.default.useRef(null);
+  const selectionApiRef = import_react77.default.useRef(null);
+  const accessRef = import_react77.default.useRef(null);
+  const analysisRef = import_react77.default.useRef({ operation: null, layerId: null, layerName: null, entities: [], restore: null });
+  const analysisCommandRef = import_react77.default.useRef(null);
+  const shaderEntriesRef = import_react77.default.useRef(/* @__PURE__ */ new Map());
+  const shaderTickRef = import_react77.default.useRef(null);
+  const readyGateRef = import_react77.default.useRef({ ready: false, error: null, waiters: [] });
+  const healthSeqRef = import_react77.default.useRef(0);
+  const sessionRef = import_react77.default.useRef(sessionId);
   sessionRef.current = sessionId;
-  const initialScenePropRef = import_react73.default.useRef(initialScene);
+  const initialScenePropRef = import_react77.default.useRef(initialScene);
   initialScenePropRef.current = initialScene;
-  const baseCatalogRef = import_react73.default.useRef(null);
-  const appliedInitSigRef = import_react73.default.useRef("");
-  const [phase, setPhase] = import_react73.default.useState("loading");
-  const [error, setError] = import_react73.default.useState("");
-  const [layers2, setLayers] = import_react73.default.useState([]);
-  const [sources, setSources] = import_react73.default.useState(null);
-  const [defaults, setDefaults] = import_react73.default.useState(null);
-  const [tool, setTool] = import_react73.default.useState("identify");
-  const [measureBasis, setMeasureBasis] = import_react73.default.useState(null);
-  const [fps, setFps] = import_react73.default.useState(null);
-  const fpsRef = import_react73.default.useRef(null);
-  const [fullscreen, setFullscreen] = import_react73.default.useState(false);
-  const [stats, setStats] = import_react73.default.useState(null);
-  const [measureInfo, setMeasureInfo] = import_react73.default.useState(null);
-  const [vectorSelection, setVectorSelection] = import_react73.default.useState(null);
-  const [scan, setScan] = import_react73.default.useState(null);
-  const [emptyDismissed, setEmptyDismissed] = import_react73.default.useState(() => {
+  const baseCatalogRef = import_react77.default.useRef(null);
+  const appliedInitSigRef = import_react77.default.useRef("");
+  const [phase, setPhase] = import_react77.default.useState("loading");
+  const [error, setError] = import_react77.default.useState("");
+  const [layers2, setLayers] = import_react77.default.useState([]);
+  const [sources, setSources] = import_react77.default.useState(null);
+  const [defaults, setDefaults] = import_react77.default.useState(null);
+  const [tool, setTool] = import_react77.default.useState("identify");
+  const [measureBasis, setMeasureBasis] = import_react77.default.useState(null);
+  const [fps, setFps] = import_react77.default.useState(null);
+  const fpsRef = import_react77.default.useRef(null);
+  const [fullscreen, setFullscreen] = import_react77.default.useState(false);
+  const [stats, setStats] = import_react77.default.useState(null);
+  const [measureInfo, setMeasureInfo] = import_react77.default.useState(null);
+  const [vectorSelection, setVectorSelection] = import_react77.default.useState(null);
+  const [scan, setScan] = import_react77.default.useState(null);
+  const [emptyDismissed, setEmptyDismissed] = import_react77.default.useState(() => {
     try {
       return globalThis.localStorage?.getItem("mv.addHint.dismissed") === "1";
     } catch {
       return false;
     }
   });
-  const dismissAddHint = import_react73.default.useCallback(() => {
+  const dismissAddHint = import_react77.default.useCallback(() => {
     setEmptyDismissed(true);
     try {
       globalThis.localStorage?.setItem("mv.addHint.dismissed", "1");
     } catch {
     }
   }, []);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     if (layers2.length) dismissAddHint();
   }, [layers2.length, dismissAddHint]);
-  const [restoringScene, setRestoringScene] = import_react73.default.useState(false);
-  const [urlBar, setUrlBar] = import_react73.default.useState(false);
-  const [urlInput, setUrlInput] = import_react73.default.useState("");
-  const [busy, setBusy] = import_react73.default.useState("");
-  const [openMenu, setOpenMenu] = import_react73.default.useState(null);
-  const [recentDirs, setRecentDirs] = import_react73.default.useState([]);
-  const [recentUrls, setRecentUrls] = import_react73.default.useState(() => readRecentUrls());
-  const recentUrlsRef = import_react73.default.useRef(recentUrls);
-  const [accessRequest, setAccessRequest] = import_react73.default.useState(null);
-  const [accessBusy, setAccessBusy] = import_react73.default.useState(false);
-  const [analysis, setAnalysis] = import_react73.default.useState(null);
-  const [profileHover, setProfileHover] = import_react73.default.useState(null);
-  const [shaderOpen, setShaderOpen] = import_react73.default.useState(false);
-  const [showTools, setShowTools] = import_react73.default.useState(true);
-  const [activePanelTab, setActivePanelTab] = import_react73.default.useState("layers");
-  const [dockUnread, setDockUnread] = import_react73.default.useState({ result: false, object: false });
-  const [toolIndexShown, setToolIndexShown] = import_react73.default.useState(false);
-  const [reportPreview, setReportPreview] = import_react73.default.useState(null);
-  const [dockRequest, setDockRequest] = import_react73.default.useState(null);
+  const [restoringScene, setRestoringScene] = import_react77.default.useState(false);
+  const [urlBar, setUrlBar] = import_react77.default.useState(false);
+  const [urlInput, setUrlInput] = import_react77.default.useState("");
+  const [busy, setBusy] = import_react77.default.useState("");
+  const [openMenu, setOpenMenu] = import_react77.default.useState(null);
+  const [recentDirs, setRecentDirs] = import_react77.default.useState([]);
+  const [recentUrls, setRecentUrls] = import_react77.default.useState(() => readRecentUrls());
+  const recentUrlsRef = import_react77.default.useRef(recentUrls);
+  const [accessRequest, setAccessRequest] = import_react77.default.useState(null);
+  const [accessBusy, setAccessBusy] = import_react77.default.useState(false);
+  const [analysis, setAnalysis] = import_react77.default.useState(null);
+  const [profileHover, setProfileHover] = import_react77.default.useState(null);
+  const [shaderOpen, setShaderOpen] = import_react77.default.useState(false);
+  const [showTools, setShowTools] = import_react77.default.useState(true);
+  const [activePanelTab, setActivePanelTab] = import_react77.default.useState("layers");
+  const [dockUnread, setDockUnread] = import_react77.default.useState({ result: false, object: false });
+  const [toolIndexShown, setToolIndexShown] = import_react77.default.useState(false);
+  const [reportPreview, setReportPreview] = import_react77.default.useState(null);
+  const [dockRequest, setDockRequest] = import_react77.default.useState(null);
   const requestDock = (kind, mode = "toggle") => setDockRequest((prev) => ({ kind, mode, seq: (prev?.seq ?? 0) + 1 }));
-  const [placeFocus, setPlaceFocus] = import_react73.default.useState(null);
-  const [toolRequest, setToolRequest] = import_react73.default.useState(null);
+  const [placeFocus, setPlaceFocus] = import_react77.default.useState(null);
+  const [toolRequest, setToolRequest] = import_react77.default.useState(null);
   const requestToolWindow = (id, extra = {}) => {
     setToolIndexShown(false);
     setToolRequest((prev) => ({ id, ...extra, seq: (prev?.seq ?? 0) + 1 }));
   };
   const workspace = useToolWorkspace(toolRequest);
-  const prevWindowsRef = import_react73.default.useRef(workspace.windows);
-  import_react73.default.useEffect(() => {
+  const prevWindowsRef = import_react77.default.useRef(workspace.windows);
+  import_react77.default.useEffect(() => {
     const prev = prevWindowsRef.current;
     prevWindowsRef.current = workspace.windows;
     const owner = TOOL_WINDOW_OF_MODE[tool];
@@ -40497,10 +43045,10 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     if (!prev.some((item) => item.id === owner)) return;
     setToolMode(null);
   }, [tool, workspace.windows]);
-  const [overlayRev, setOverlayRev] = import_react73.default.useState(0);
-  const [restoredSession, setRestoredSession] = import_react73.default.useState();
-  const [shaderActive, setShaderActive] = import_react73.default.useState([]);
-  const [shaderForm, setShaderForm] = import_react73.default.useState({
+  const [overlayRev, setOverlayRev] = import_react77.default.useState(0);
+  const [restoredSession, setRestoredSession] = import_react77.default.useState();
+  const [shaderActive, setShaderActive] = import_react77.default.useState([]);
+  const [shaderForm, setShaderForm] = import_react77.default.useState({
     layerId: "",
     preset: "height-false-color",
     minHeight: "",
@@ -40511,23 +43059,23 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     waterHeight: "",
     depthMax: ""
   });
-  const [settingsOpen, setSettingsOpen] = import_react73.default.useState(false);
-  const [health, setHealth] = import_react73.default.useState(null);
-  const [terrainBusy, setTerrainBusy] = import_react73.default.useState(false);
-  const [terrainError, setTerrainError] = import_react73.default.useState("");
-  const [imageryBusy, setImageryBusy] = import_react73.default.useState(false);
+  const [settingsOpen, setSettingsOpen] = import_react77.default.useState(false);
+  const [health, setHealth] = import_react77.default.useState(null);
+  const [terrainBusy, setTerrainBusy] = import_react77.default.useState(false);
+  const [terrainError, setTerrainError] = import_react77.default.useState("");
+  const [imageryBusy, setImageryBusy] = import_react77.default.useState(false);
   usePinnedStatus({
     text: busy || t2("toast.loadingData"),
     active: imageryBusy || terrainBusy,
     showToast,
     dismissToast
   });
-  const [rasterFrames, setRasterFrames] = import_react73.default.useState({});
-  const rasterFramesRef = import_react73.default.useRef({});
-  const [meta, setMeta] = import_react73.default.useState(null);
-  const [bridgeOn, setBridgeOn] = import_react73.default.useState(false);
-  const [bridgeReload, setBridgeReload] = import_react73.default.useState(false);
-  const [bridgeEpoch, setBridgeEpoch] = import_react73.default.useState(0);
+  const [rasterFrames, setRasterFrames] = import_react77.default.useState({});
+  const rasterFramesRef = import_react77.default.useRef({});
+  const [meta, setMeta] = import_react77.default.useState(null);
+  const [bridgeOn, setBridgeOn] = import_react77.default.useState(false);
+  const [bridgeReload, setBridgeReload] = import_react77.default.useState(false);
+  const [bridgeEpoch, setBridgeEpoch] = import_react77.default.useState(0);
   const { confirm, dialog: confirmDialog } = useConfirm();
   const themeMode = sources?.settings?.theme ?? "auto";
   const resolvedDark = themeMode === "auto" ? environmentDark : themeMode === "dark";
@@ -40536,7 +43084,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   const activeImageryId = sources?.settings?.imagery ?? null;
   const activeTerrainId = sources?.settings?.terrain ?? null;
   const activeImagery = sources?.imagery?.find((source) => source.id === activeImageryId) ?? null;
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     applyToolCursor(globeRef.current, tool);
   }, [tool]);
   useViewportKeys({ globeRef, viewerRef, label: t2("panel.title") });
@@ -40585,7 +43133,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     setLayers(layersRef.current.map((layer) => ({ id: layer.id, name: layer.name, visible: layer.visible, kind: layer.kind, georefIssue: layer.georefIssue, isGlobal: isGlobalTilesetLayer(layer) })));
     markSceneDirty();
   };
-  const persistCatalog = import_react73.default.useMemo(() => createCatalogWriter({
+  const persistCatalog = import_react77.default.useMemo(() => createCatalogWriter({
     base: baseCatalogRef,
     scene: sourcesRef,
     setScene: setSources,
@@ -40729,7 +43277,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       setBusy("");
     }
   }
-  const ionRequests = import_react73.default.useRef(/* @__PURE__ */ new Map());
+  const ionRequests = import_react77.default.useRef(/* @__PURE__ */ new Map());
   const openIon = (asset) => asset.assetId === ION_WORLD_TERRAIN.id ? openIonTerrain(asset, sourcesRef, commitSources, updateSettings, applyTerrain) : openIonLayer(asset, layersRef.current, ionRequests.current, loadTileset, setLayerVisible);
   async function addTileset(url, name, source = null) {
     try {
@@ -40772,11 +43320,11 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       showToast(t2("toast.reportFailed", { message: message(error2) }), { retry: openSceneReport });
     }
   }
-  const imagerySeqRef = import_react73.default.useRef(0);
-  const terrainSeqRef = import_react73.default.useRef(0);
-  const imageryErrorUnsubRef = import_react73.default.useRef(null);
-  const labelRef = import_react73.default.useRef(null);
-  const [mapIssue, setMapIssue] = import_react73.default.useState(null);
+  const imagerySeqRef = import_react77.default.useRef(0);
+  const terrainSeqRef = import_react77.default.useRef(0);
+  const imageryErrorUnsubRef = import_react77.default.useRef(null);
+  const labelRef = import_react77.default.useRef(null);
+  const [mapIssue, setMapIssue] = import_react77.default.useState(null);
   const applyImagery = createImagerySwitch({ cesiumRef, viewerRef, sourcesRef, rasterFramesRef, imageryRef, getTone: () => toneRef.current, net, setImageryBusy, showToast, t: t2, imagerySeqRef, imageryErrorUnsubRef, labelRef, setMapIssue });
   async function applyTerrain(id, notify2) {
     const Cesium = cesiumRef.current;
@@ -40826,8 +43374,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   }
   const changeImagery = (id) => {
     updateSettings({ imagery: id });
-    applyImagery(id, true);
     setOpenMenu(null);
+    return applyImagery(id, true);
   };
   const changeTerrain = (id) => {
     updateSettings({ terrain: id });
@@ -40922,7 +43470,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   function redrawMeasure2(mode) {
     return redrawMeasure(measureDeps(), mode);
   }
-  const agentOverlayRef = import_react73.default.useRef({
+  const agentOverlayRef = import_react77.default.useRef({
     draw: [],
     measure: [],
     drawnFeatures: 0,
@@ -40933,7 +43481,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     // Entities per command (WeakMap keeps snapshots JSON-clean).
     entityGroups: /* @__PURE__ */ new WeakMap()
   });
-  const [agentOverlayCount, setAgentOverlayCount] = import_react73.default.useState(0);
+  const [agentOverlayCount, setAgentOverlayCount] = import_react77.default.useState(0);
   const syncAgentOverlayCount = () => {
     const state = agentOverlayRef.current;
     setAgentOverlayCount(state.draw.length + state.measure.length);
@@ -40993,7 +43541,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     t: t2,
     onFinish: annotations.add
   });
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     if (tool !== "annotate") annotationTool.abort();
   }, [tool]);
   const annotationEditor = createAnnotationEditor({
@@ -41005,10 +43553,10 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     showToast,
     t: t2
   });
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     annotationEditor.focus(vectorSelection);
   }, [vectorSelection]);
-  import_react73.default.useEffect(() => () => annotationEditor.dispose(), []);
+  import_react77.default.useEffect(() => () => annotationEditor.dispose(), []);
   const vectorExport = createVectorExport({ stateRef: agentOverlayRef, getMeta: () => metaRef.current, getSession: () => sessionId, openConversation: () => service("layout")?.selectPanel?.(null), showToast, t: t2 });
   const vectorRenderer = createVectorRenderer({
     getState: () => agentOverlayRef.current,
@@ -41063,7 +43611,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       ...path ? { path } : {}
     }).catch((error2) => showToast(t2("profile.recomputeFailed", { message: error2?.message ?? String(error2) })))
   });
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     profileEdit.sync(analysis);
     return () => profileEdit.clear();
   }, [analysis]);
@@ -41083,9 +43631,9 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   const shaderActiveList = () => shaderEngine.activeList();
   const detachShaderForLayer = (id, restore) => shaderEngine.detachForLayer(id, restore);
   const releaseShaderTick = () => shaderEngine.releaseTick();
-  const sceneDirtyRef = import_react73.default.useRef(false);
-  const restoringRef = import_react73.default.useRef(false);
-  const sceneRestoredRef = import_react73.default.useRef(false);
+  const sceneDirtyRef = import_react77.default.useRef(false);
+  const restoringRef = import_react77.default.useRef(false);
+  const sceneRestoredRef = import_react77.default.useRef(false);
   const hostSceneStore = createHostSceneStore({
     getMeta: () => metaRef.current,
     loadMeta,
@@ -41125,7 +43673,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     } catch {
     }
   };
-  import_react73.default.useEffect(() => watchViewerConnections({
+  import_react77.default.useEffect(() => watchViewerConnections({
     viewerRef,
     cesiumRef,
     sourcesRef,
@@ -41407,7 +43955,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     drawVectorLabels: (context, width, height) => vectorRef.current?.drawLabels(context, width, height)
   });
   const { renderSnapshot, screenshot, captureScene } = capture;
-  const selectionController = import_react73.default.useMemo(() => createSelectionController({
+  const selectionController = import_react77.default.useMemo(() => createSelectionController({
     getViewer: () => viewerRef.current,
     getCesium: () => cesiumRef.current,
     getLayers: () => layersRef.current,
@@ -41434,7 +43982,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     ...(overlayLayersRef.current?.list() ?? []).filter((layer) => layer.visible).map((layer) => layer.name),
     ...buildAgentOverlayList(agentOverlayRef.current).filter((row2) => !row2.hidden).map((row2) => row2.label)
   ].filter(Boolean).slice(0, 60);
-  const [sceneDraft, setSceneDraft] = import_react73.default.useState(null);
+  const [sceneDraft, setSceneDraft] = import_react77.default.useState(null);
   const askAgentService = createAskAgent({
     getViewer: () => viewerRef.current,
     getLayers: getSceneLayerNames,
@@ -41745,7 +44293,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   });
   const runCommand = (action2, args = {}, session = null, signal) => commandBridge.runCommand(action2, args, session, signal);
   commandRef.current = runCommand;
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     if (!sessionId || !meta?.bridgeUrl) return void 0;
     const bridgeSession = sessionId;
     const endpoint = `${meta.bridgeUrl}?token=${encodeURIComponent(meta.token)}&session=${encodeURIComponent(bridgeSession)}`;
@@ -41863,7 +44411,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       }
     };
   }, [sessionId, meta, bridgeEpoch]);
-  import_react73.default.useEffect(
+  import_react77.default.useEffect(
     () => () => {
       const current = accessRef.current;
       if (!current) return;
@@ -41873,7 +44421,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     },
     []
   );
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
@@ -42028,7 +44576,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       layersRef.current = [];
     };
   }, []);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     return initialSceneCoordinator.registerViewer({
       getSessionId: () => sessionRef.current,
@@ -42036,7 +44584,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       apply: (normalized) => applyInitialScene(normalized)
     });
   }, [phase]);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     if (phase !== "ready" || initialScene === null || initialScene === void 0) return void 0;
     const normalized = normalizeInitialScene(initialScene, sessionRef.current);
     if (!normalized.active) return void 0;
@@ -42046,7 +44594,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     });
     return void 0;
   }, [phase, initialScene]);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     if (sceneRestoredRef.current) {
       if (restoredSession === null && sessionId) setRestoredSession(sessionId);
@@ -42086,7 +44634,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       cancelled = true;
     };
   }, [phase, sessionId]);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     const timer = setInterval(() => {
       if (sceneDirtyRef.current) saveSceneSnapshot();
     }, 3e3);
@@ -42104,7 +44652,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     if (!openMenu) return void 0;
     const close = (event) => {
       if (!menuRef.current?.contains(event.target)) setOpenMenu(null);
@@ -42112,10 +44660,10 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     document.addEventListener("pointerdown", close, true);
     return () => document.removeEventListener("pointerdown", close, true);
   }, [openMenu]);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     if (openMenu === "data" || showLayers) refreshRecentDirs();
   }, [openMenu, showLayers, meta?.directoriesUrl]);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     const element = globeRef.current;
     if (!element || typeof ResizeObserver === "undefined") return void 0;
@@ -42128,7 +44676,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     observer.observe(element);
     return () => observer.disconnect();
   }, [phase]);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     const onChange = () => {
       setFullscreen(document.fullscreenElement === rootRef.current);
       try {
@@ -42139,7 +44687,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     const viewer = viewerRef.current;
     if (!viewer) return void 0;
@@ -42204,7 +44752,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     finishMeasure();
     return true;
   }, measureMode);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     if (phase !== "ready") return void 0;
     let lastKey = "";
     const timer = setInterval(() => {
@@ -42217,7 +44765,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }, 1e3);
     return () => clearInterval(timer);
   }, [phase]);
-  import_react73.default.useEffect(() => {
+  import_react77.default.useEffect(() => {
     const viewer = viewerRef.current;
     const Cesium = cesiumRef.current;
     if (phase !== "ready" || !viewer || !Cesium) return;
@@ -42276,7 +44824,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
   });
   const objectPanel = vectorSelection ? {
     key: `vector:${vectorSelection.id ?? vectorSelection.feature?.id ?? vectorSelection.title ?? "selection"}`,
-    node: h57(VectorCard, {
+    node: h61(VectorCard, {
       embedded: true,
       selection: vectorSelection,
       onClose: () => vectorRef.current?.clearSelection(),
@@ -42314,8 +44862,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       saveSceneSnapshot(true);
     }
   });
-  const [addLayerRequest, setAddLayerRequest] = import_react73.default.useState(null);
-  const [layerProps, setLayerProps] = import_react73.default.useState(null);
+  const [addLayerRequest, setAddLayerRequest] = import_react77.default.useState(null);
+  const [layerProps, setLayerProps] = import_react77.default.useState(null);
   const [chromeHidden, toggleChrome] = useChromeVisibility();
   const openAddLayer = (kind) => setAddLayerRequest({ kind: kind ?? null, token: Date.now() });
   const openLayerShader = (layer, entry) => {
@@ -42351,7 +44899,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     onCloseReport: () => setReportPreview(null),
     onCloseObject: () => vectorSelection ? vectorRef.current?.clearSelection() : sceneDetails.close()
   });
-  return h57(
+  return h61(
     "div",
     {
       ref: rootRef,
@@ -42376,16 +44924,16 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         );
       }
     },
-    h57("style", { key: "css" }, CSS),
-    h57("div", { key: "globe", ref: globeRef, className: "mv-globe" }),
-    h57(CanvasOverlayHost, { key: "ext-overlay", surfaceId, sessionId, docked, t: t2 }),
-    h57(MapSetupHint, { key: "map-setup", t: t2, retry: () => applyImagery(activeImageryId, true), issue: mapIssue?.id === activeImageryId ? mapIssue : null, chooseRegion: activeImageryId === OFFLINE_ID && !sources?.settings?.region, open: (provider) => setSettingsOpen(provider ? { provider } : true) }),
-    h57("div", { key: "credits", ref: creditRef, className: "mv-credits" }),
-    h57(Compass, { key: "compass", getViewer: () => viewerRef.current, t: t2 }),
-    h57(
+    h61("style", { key: "css" }, CSS2),
+    h61("div", { key: "globe", ref: globeRef, className: "mv-globe" }),
+    h61(CanvasOverlayHost, { key: "ext-overlay", surfaceId, sessionId, docked, t: t2 }),
+    h61(MapSetupHint, { key: "map-setup", t: t2, retry: () => applyImagery(activeImageryId, true), issue: mapIssue?.id === activeImageryId ? mapIssue : null, chooseRegion: activeImageryId === OFFLINE_ID && !sources?.settings?.region, open: (provider) => setSettingsOpen(provider ? { provider } : true) }),
+    h61("div", { key: "credits", ref: creditRef, className: "mv-credits" }),
+    h61(Compass, { key: "compass", getViewer: () => viewerRef.current, t: t2 }),
+    h61(
       ChromeShell,
       { key: "chrome", hidden: chromeHidden },
-      h57(TopBar, {
+      h61(TopBar, {
         key: "top",
         t: t2,
         panelLabel: header.panelLabel,
@@ -42458,7 +45006,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         },
         onOpenSettings: () => setSettingsOpen(true)
       }),
-      h57(RightStack, {
+      h61(RightStack, {
         t: t2,
         surfaceId,
         sessionId,
@@ -42496,7 +45044,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         showTools,
         placesPanel: {
           placeFocus,
-          onSelectionChange: (listener) => subscribeSelection(viewerRef.current, listener),
+          sessionId,
+          ...placeMapActions({ viewerRef, cesiumRef, sourcesRef, changeImagery, dismissAddHint, withTimeout: net.withNetworkTimeout, onDraft: setSceneDraft, getSession: () => sessionRef.current }),
           onPickScope: (mode) => {
             const pick = mode === "around" ? "point" : "rect";
             setPlaceFocus(null);
@@ -42516,12 +45065,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
           getSelection: (mode) => mode === "around" ? selectionController.getPointEvidence() ?? (placeFocus ? { kind: "point", ...placeFocus } : peekLiveSelection()) : peekLiveSelection(),
           settingsOpen: Boolean(settingsOpen),
           onConfigure: (provider) => setSettingsOpen({ provider }),
-          url: meta?.placesUrl,
-          onFly: (place) => {
-            const started = focusPlace(viewerRef.current, cesiumRef.current, place);
-            if (started) dismissAddHint();
-            return started;
-          }
+          basemap: mapIssue && mapIssue.id === activeImagery?.id ? t2("places.nearbyBasemapFallback") : activeImagery?.name,
+          url: meta?.placesUrl
         },
         layersPanel: {
           config: sources,
@@ -42639,7 +45184,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         }
       })
     ),
-    urlBar ? h57(UrlBar, {
+    urlBar ? h61(UrlBar, {
       key: "urlbar",
       value: urlInput,
       placeholder: t2("urlbar.placeholder"),
@@ -42649,7 +45194,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       onSubmit: submitUrl,
       onClose: () => setUrlBar(false)
     }) : null,
-    shaderOpen ? h57(ShaderWorkbench, {
+    shaderOpen ? h61(ShaderWorkbench, {
       key: "shader-" + shaderOpen,
       initialSurface: shaderOpen === "terrain" ? "terrain" : void 0,
       imageryTone: toneRef.current,
@@ -42687,13 +45232,13 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     // v1.7 P0: 指认 card + corner brackets (panel-only) and the tour bar.
     // P0-1: `tool` is always a mode string, so `!tool` could never be true and the
     // bar never mounted. Identify is the mode that shows a picked object's actions.
-    !chromeHidden && tool === "identify" && h57(SelectionActions, {
+    !chromeHidden && tool === "identify" && h61(SelectionActions, {
       viewer: viewerRef.current,
       t: t2,
       onAdd: askAgentService.askSelection,
       onDetails: () => requestToolWindow("select")
     }),
-    h57(SelectionOverlay, {
+    h61(SelectionOverlay, {
       surfaceId,
       sessionId,
       key: "selection",
@@ -42723,25 +45268,25 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }),
     tour.element,
     swipe.element,
-    h57(ChromeA11y, { key: "chrome-a11y", t: t2, status, hidden: chromeHidden, onShow: toggleChrome }),
-    phase === "loading" ? h57("div", { key: "loading", className: "mv-overlay dim", role: "status" }, h57("div", { className: "mv-empty" }, h57(LoadingGlobe), h57("p", null, t2("panel.status.loading")))) : null,
-    phase === "error" ? h57(
+    h61(ChromeA11y, { key: "chrome-a11y", t: t2, status, hidden: chromeHidden, onShow: toggleChrome }),
+    phase === "loading" ? h61("div", { key: "loading", className: "mv-overlay dim", role: "status" }, h61("div", { className: "mv-empty" }, h61(LoadingGlobe), h61("p", null, t2("panel.status.loading")))) : null,
+    phase === "error" ? h61(
       "div",
       { key: "error", className: "mv-overlay dim" },
-      h57(
+      h61(
         "div",
         { className: "mv-empty" },
-        h57("h2", null, "⚠"),
-        h57("p", null, error),
-        h57("div", { className: "buttons" }, h57("button", { type: "button", className: "mv-cta", onClick: () => location.reload() }, t2("btn.retry")))
+        h61("h2", null, "⚠"),
+        h61("p", null, error),
+        h61("div", { className: "buttons" }, h61("button", { type: "button", className: "mv-cta", onClick: () => location.reload() }, t2("btn.retry")))
       )
     ) : null,
-    stats && showHud ? h57(StatusHud, { key: "hud", fps, stats, viewerRef, cesiumRef, labels: hudLabels, readoutRef: captureReadoutRef, detailed: hudDetailed }) : null,
-    measureInfo ? h57(
+    stats && showHud ? h61(StatusHud, { key: "hud", fps, stats, viewerRef, cesiumRef, labels: hudLabels, readoutRef: captureReadoutRef, detailed: hudDetailed }) : null,
+    measureInfo ? h61(
       "div",
       { key: "measure", className: "mv-measure mv-glass" },
-      h57("span", { className: "text" }, measureInfo.text),
-      h57(
+      h61("span", { className: "text" }, measureInfo.text),
+      h61(
         "button",
         {
           type: "button",
@@ -42753,7 +45298,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         measureMode ? t2("measure.end") : t2("tool.clear")
       )
     ) : null,
-    h57(ProfileBar, {
+    h61(ProfileBar, {
       key: "profile-bar",
       t: t2,
       analysis,
@@ -42765,8 +45310,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }),
     // C5: the keyed toast rows (markup, aria-live and the details-open timer
     // stop) live in viewer/toast-queue.js.
-    h57(ToastStack, { key: "toasts", toasts, t: t2, dismissToast, stopToastTimer }),
-    sceneDraft && sceneDraft.session === sessionId && h57(SceneDraft, {
+    h61(ToastStack, { key: "toasts", toasts, t: t2, dismissToast, stopToastTimer }),
+    sceneDraft && sceneDraft.session === sessionId && h61(SceneDraft, {
       draft: sceneDraft,
       policyUrl: meta?.imagePolicyUrl,
       t: t2,
@@ -42777,7 +45322,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       }
     }),
     // v1.8: one surface for adding data, one for per-layer properties.
-    h57(SceneDialogs, {
+    h61(SceneDialogs, {
       key: "scene-dialogs",
       t: t2,
       request: addLayerRequest,
@@ -42810,7 +45355,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     }),
     // Shared destructive-action confirmation (focus trap, Esc = cancel).
     confirmDialog,
-    h57(ViewerDialogs, {
+    h61(ViewerDialogs, {
       key: "viewer-dialogs",
       t: t2,
       scan,
@@ -42843,21 +45388,21 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
 }
 
 // src/client/ui/layout.js
-var h58 = import_react74.default.createElement;
+var h62 = import_react78.default.createElement;
 function ViewerPanel(props) {
   const initialScene = extractInitialSceneParam(props);
-  return h58(ViewerSurface, { t: props.t, sessionId: null, docked: false, initialScene });
+  return h62(ViewerSurface, { t: props.t, sessionId: null, docked: false, initialScene });
 }
 function EarthTabBody(props) {
   const info = typeof props.useTabInfo === "function" ? props.useTabInfo() : null;
   const sessionId = props.sessionId ?? info?.tab?.sessionId ?? info?.sessionId ?? null;
   const initialScene = extractInitialSceneParam(props, info);
-  return h58(ViewerSurface, { t: props.t, sessionId, docked: true, initialScene });
+  return h62(ViewerSurface, { t: props.t, sessionId, docked: true, initialScene });
 }
 
 // src/client/ui/selection-capsule.js
-var import_react75 = __toESM(require("react"), 1);
-var h59 = import_react75.default.createElement;
+var import_react79 = __toESM(require("react"), 1);
+var h63 = import_react79.default.createElement;
 var CAPSULE_STYLE_ID = "dsh-digital-earth-selection-capsule-css";
 var CAPSULE_CSS = `
 .de-sel-capsule-wrap{display:inline-flex;flex-direction:column;vertical-align:middle;max-width:100%;margin:2px 0}
@@ -42899,7 +45444,7 @@ function metricsLabel(t2, data) {
   return parts.join(" · ");
 }
 function SelectionCapsuleNode({ node, raw, t: t2 }) {
-  const [expanded, setExpanded] = import_react75.default.useState(false);
+  const [expanded, setExpanded] = import_react79.default.useState(false);
   const translate2 = typeof t2 === "function" ? t2 : (key) => key;
   const data = node?.data ?? {};
   const metrics = metricsLabel(translate2, data);
@@ -42908,10 +45453,10 @@ function SelectionCapsuleNode({ node, raw, t: t2 }) {
     `${translate2("capsule.meta.approximate")}: ${data.approximate ? "true" : "false"} · ${translate2("capsule.meta.complete")}: ${data.complete ? "true" : "false"} · ${data.height_reference || "ellipsoid"}`
   ];
   if (data.raw_json) detailLines.push(data.raw_json);
-  return h59(
+  return h63(
     "span",
     { className: "de-sel-capsule-wrap" },
-    h59(
+    h63(
       "button",
       {
         type: "button",
@@ -42921,11 +45466,11 @@ function SelectionCapsuleNode({ node, raw, t: t2 }) {
         title: typeof raw === "string" ? raw.slice(0, 240) : translate2("capsule.title"),
         onClick: () => setExpanded((prev) => !prev)
       },
-      h59("span", { className: "de-sel-capsule-badge" }, `${translate2("capsule.title")} · ${kindLabel(translate2, data.kind)}`),
-      metrics ? h59("span", { className: "de-sel-capsule-meta" }, metrics) : null,
-      data.approximate ? h59("span", { className: "de-sel-capsule-approx" }, translate2("capsule.approximate")) : null
+      h63("span", { className: "de-sel-capsule-badge" }, `${translate2("capsule.title")} · ${kindLabel(translate2, data.kind)}`),
+      metrics ? h63("span", { className: "de-sel-capsule-meta" }, metrics) : null,
+      data.approximate ? h63("span", { className: "de-sel-capsule-approx" }, translate2("capsule.approximate")) : null
     ),
-    expanded ? h59(
+    expanded ? h63(
       "span",
       { className: "de-sel-capsule-detail", role: "region", "aria-label": translate2("capsule.details") },
       detailLines.join("\n")
@@ -42934,7 +45479,7 @@ function SelectionCapsuleNode({ node, raw, t: t2 }) {
 }
 
 // src/client/plugin.js
-var h60 = import_react76.default.createElement;
+var h64 = import_react80.default.createElement;
 var plugin = {
   inject: ["slots", "uiWorkspace", "locale", "theme"],
   apply(ctx) {
@@ -42999,7 +45544,7 @@ var plugin = {
       "conversation.session.header.utilities",
       () => ctx.slots.register(
         { name: "conversation.session.header.utilities", id: "digital-earth-open", order: -1, locale: NS },
-        (props) => h60(HeaderButton, { ...props, onOpen: openEarthPanel })
+        (props) => h64(HeaderButton, { ...props, onOpen: openEarthPanel })
       )
     );
     ctx.inject(["betterSidebar"], (betterScope) => {
@@ -43010,7 +45555,7 @@ var plugin = {
           id: "dsh-digital-earth",
           title: () => translate2("panel.title"),
           description: () => translate2("panel.description"),
-          icon: (size) => h60(ViewerIcon, { size }),
+          icon: (size) => h64(ViewerIcon, { size }),
           order: 15,
           // One Digital Earth pane per session: clicking the start-page card
           // again should focus the existing tab, never stack duplicates.
@@ -43018,7 +45563,7 @@ var plugin = {
           component: (tabProps = {}) => {
             const tabScope = tabProps?.scope;
             const initialScene = extractInitialSceneParam(tabProps, tabScope);
-            return h60(EarthTabBody, { t: translate2, sessionId: tabScope?.sessionId ?? null, initialScene });
+            return h64(EarthTabBody, { t: translate2, sessionId: tabScope?.sessionId ?? null, initialScene });
           }
         }),
         "dsh-digital-earth: better-sidebar tab"
