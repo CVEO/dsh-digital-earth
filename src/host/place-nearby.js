@@ -134,7 +134,7 @@ async function osmPlaces(fetch, area, signal, language) {
   const selectors = filters => filters.map(filter => `nwr${filter}(${area.selector});`).join('')
   url.searchParams.set('data', `[out:json][timeout:7][maxsize:16777216];(${selectors(osmFacilities)});out body center qt 90;(${selectors(osmContext)});out body center qt 100;`)
   const response = await fetch(url, { redirect: 'error', signal,
-    headers: { 'User-Agent': 'DSH-Digital-Earth/2.0.1 (+https://github.com/CVEO/dsh-digital-earth)', Accept: 'application/json' } })
+    headers: { 'User-Agent': 'DSH-Digital-Earth/2.1.0 (+https://github.com/CVEO/dsh-digital-earth)', Accept: 'application/json' } })
   if (!response.ok) throw new Error('osm')
   const data = await response.json()
   if (data.remark || !Array.isArray(data.elements)) throw new Error('osm')

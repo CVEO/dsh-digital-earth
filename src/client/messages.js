@@ -884,7 +884,7 @@ import { DOCK_MESSAGES } from './messages-dock.js'
 
     /** About-tab fallbacks used before the Host meta payload arrives. */
     const FALLBACK_ABOUT = {
-      version: '2.0.1',
+      version: '2.1.0',
       homepage: 'https://github.com/CVEO/dsh-digital-earth',
       teamUrl: 'https://www.whu-cveo.com/',
     }
