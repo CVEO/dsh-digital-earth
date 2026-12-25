@@ -6,6 +6,7 @@
  * canvas cleanly. Dependencies are injected; no React state lives here.
  */
 import { routeMapInput } from './map-input.js'
+import { pickNearbyMarker } from './place-marker.js'
 import { pickVectorPreview } from './vector-preview.js'
 import { createPointerIntent, watchPointerCancellation } from './pointer-intent.js'
 
@@ -37,7 +38,7 @@ export function installCanvasInput({
       if (isSelectionActive?.() || !intent.allowsClick()) return
       const tool = getTool?.()
       if (!tool || tool === 'identify') {
-        if (routeMapInput(viewer,'point',event.position) || pickVectorPreview(viewer,event.position)) return
+        if (routeMapInput(viewer,'point',event.position) || pickNearbyMarker(viewer, event.position) || pickVectorPreview(viewer,event.position)) return
       }
       onCanvasClick(event.position)
     },

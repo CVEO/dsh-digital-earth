@@ -2503,7 +2503,7 @@ const TOOL_WINDOW_OF_MODE = {
           onCloseAnalysis: () => clearAnalysis(),
           showLayers,
           showTools,
-          placesPanel: { placeFocus, sessionId, ...placeMapActions({ viewerRef, cesiumRef, sourcesRef, changeImagery, dismissAddHint, withTimeout: net.withNetworkTimeout }),
+          placesPanel: { placeFocus, sessionId, ...placeMapActions({ viewerRef, cesiumRef, sourcesRef, changeImagery, dismissAddHint, withTimeout: net.withNetworkTimeout, onDraft: setSceneDraft, getSession: () => sessionRef.current }),
             onPickScope: mode => {
               const pick = mode === 'around' ? 'point' : 'rect'
               setPlaceFocus(null)

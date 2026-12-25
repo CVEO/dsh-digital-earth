@@ -80,7 +80,50 @@ function usePlaceSelection(onSelectionChange, selectedMode, selectionChanged, re
   }), [onSelectionChange, selectedMode])
 }
 
-export function PlaceSearchPanel({ t, url, onFly, onClearMarker, onConfigure, getSelection, onPickScope, onSelectionChange, placeFocus, getViewport, sessionId, settingsOpen, basemap, onTianditu, onNearbyMarkers, onLocateNearby, visible = true }) {
+function PlacePagination({ t, page, resultPage, rows, busy, pageTo }) {
+  if (!page || !(page.rows.length > 0 || page.nextPage)) return null
+  return h('div', { className: 'mv-place-pagination' },
+    h('span', null, resultPage.total !== null ? t('places.resultTotal', { n: rows.length, total: resultPage.total })
+      : page.limited ? t('places.resultLimited', { n: rows.length }) : t('places.resultCount', { n: rows.length }),
+      page.maxResults && page.total > page.maxResults ? ' · ' + t('places.resultCap', { n: page.maxResults }) : ''),
+    (resultPage.prev || resultPage.next) && h('div', { className: 'mv-place-actions', role: 'group', 'aria-label': t('places.pages') },
+      h('button', { type: 'button', className: 'mv-place-chip', disabled: busy || !resultPage.prev,
+        onClick: () => pageTo(resultPage.prev) }, t('places.previousPage')),
+      h('span', null, resultPage.pages ? t('places.pageProgress', { page: resultPage.number, pages: resultPage.pages })
+        : t('places.pageNumber', { page: resultPage.number })),
+      h('button', { type: 'button', className: 'mv-place-chip', disabled: busy || !resultPage.next,
+        onClick: () => pageTo(resultPage.next) }, t('places.nextPage'))))
+}
+
+function startNearbyPrefetch(ref, url, area, provider, language) {
+  const key = JSON.stringify([area, provider, language])
+  if (!provider || ref.current.key === key) return
+  ref.current.ctrl?.abort()
+  const ctrl = new AbortController()
+  ref.current = { key, ctrl }
+  void placeRequest(url, 'POST', { mode: 'nearbyAnalysis', ...area, provider, language }, ctrl.signal).catch(() => {})
+}
+
+function PlaceNearbyTrigger({ t, area, onWarm, onOpen }) {
+  return h('div', { className: 'mv-place-actions' },
+    h('button', { type: 'button', className: 'mv-places-submit', onPointerEnter: () => onWarm(area), onClick: onOpen },
+      `${t('places.nearbyOpen')} →`))
+}
+
+function PlaceAliasControl({ t, row, alias, aliasBusy, setAlias, saveAlias }) {
+  if (!row.coordinates) return null
+  if (alias === null) {
+    return h('div', { className: 'mv-place-related' },
+      h('button', { type: 'button', className: 'mv-place-link', onClick: () => setAlias('') }, t('places.addAlias')),
+      row.saved_alias && h('button', { type: 'button', className: 'mv-place-link', disabled: aliasBusy, onClick: () => void saveAlias(row, true) }, t('places.removeAlias')))
+  }
+  return h('form', { className: 'mv-places-query', onSubmit: event => { event.preventDefault(); void saveAlias(row) } },
+    h('input', { type: 'text', 'aria-label': t('places.aliasInput'), placeholder: t('places.aliasInput'), value: alias, maxLength: 80, onChange: event => setAlias(event.target.value) }),
+    h('button', { type: 'submit', className: 'mv-places-submit', disabled: aliasBusy || !alias.trim() }, t('places.saveAlias')),
+    h('button', { type: 'button', className: 'mv-place-link', onClick: () => setAlias(null) }, t('btn.cancel')))
+}
+
+export function PlaceSearchPanel({ t, url, onFly, onClearMarker, onConfigure, getSelection, onPickScope, onSelectionChange, placeFocus, getViewport, sessionId, settingsOpen, basemap, onTianditu, onNearbyMarkers, onLocateNearby, onSubscribeNearbyPick, onSampleElevations, onAskNearby, visible = true }) {
   const [config, setConfig] = React.useState(null)
   const [provider, setProvider] = React.useState(preferred)
   const [aiEnabled, setAiEnabled] = React.useState(preferredAi)
@@ -98,6 +141,7 @@ export function PlaceSearchPanel({ t, url, onFly, onClearMarker, onConfigure, ge
   const [tips, setTips] = React.useState([])
   const [focused, setFocused] = React.useState(-1)
   const [selected, setSelected] = React.useState(null)
+  const [nearbyTarget, setNearbyTarget] = React.useState(null)
   const [related, setRelated] = React.useState([])
   const [childLocated, setChildLocated] = React.useState(false)
   const [alias, setAlias] = React.useState(null)
@@ -112,6 +156,8 @@ export function PlaceSearchPanel({ t, url, onFly, onClearMarker, onConfigure, ge
   const lastLocation = React.useRef(null)
   const choiceSequence = React.useRef(0)
   const pickCleanup = React.useRef(null)
+  const prefetch = React.useRef({ key: '', ctrl: null })
+  const warmNearby = area => startNearbyPrefetch(prefetch, url, area, usable, language)
   React.useEffect(()=>{
     if (!placeFocus) return
     reset()
@@ -152,6 +198,7 @@ export function PlaceSearchPanel({ t, url, onFly, onClearMarker, onConfigure, ge
     setBusy(false)
     setError('')
     setSelected(null)
+    setNearbyTarget(null)
     setRelated([])
     setAlias(null)
     setNotice('')
@@ -396,6 +443,14 @@ export function PlaceSearchPanel({ t, url, onFly, onClearMarker, onConfigure, ge
   const keyword = placeQuery(visibleTips ? query : page?.request.query ?? query)
   const rowContent = row => renderPlaceRow(t, row, keyword, sourceOf(row) && sourceLabel(sourceOf(row)))
   const modeLabels = placeModeLabels(t)
+  if (nearbyTarget) {
+    return h('div', { className: 'mv-places is-nearby', 'aria-label': t('places.title') },
+      h(NearbyPlaces, {
+        ...nearbyTarget, t, url, provider: usable, language, basemap, onTianditu, onNearbyMarkers, onSubscribeNearbyPick, onSampleElevations, onAskNearby,
+        onBack: () => setNearbyTarget(null),
+        onLocate: onLocateNearby ?? (item => moveTo(item, true)),
+      }))
+  }
   return h('div', { className: 'mv-places', 'aria-label': t('places.title') },
     h('form', { onSubmit: event => { event.preventDefault(); if (ready && !busy && !composing) search() } },
       h('div', { className: 'mv-places-query' },
@@ -421,7 +476,10 @@ export function PlaceSearchPanel({ t, url, onFly, onClearMarker, onConfigure, ge
     !visibleTips && wikiRetry && h('p', { className: 'mv-note' }, t('places.wikidataResults')),
     !visibleTips && page?.ai && h(PlaceAiDetails, { t, ai: page.ai, query: page.request.query, source: providerLabel(t, wikiRetry ? 'wikidata' : entry), onQuery: term => { setQuery(term); void run({ ...page.request, query: term, page: 1 }) } }),
     !visibleTips && h(PendingLocations, { t, page, keyword }),
-    !selected && ['around', 'polygon'].includes(selectedMode) && scope && h(NearbyPlaces, { key: JSON.stringify(scope), t, url, scope, provider: usable, language, onLocate: onLocateNearby ?? (item => moveTo(item, true)), onNearbyMarkers, onTianditu, basemap }),
+    !selected && ['around', 'polygon'].includes(selectedMode) && scope && h(PlaceNearbyTrigger, {
+      t, area: scope.mode === 'polygon' ? { ring: scope.ring } : { center: scope.center, radius: 3000 },
+      onWarm: warmNearby, onOpen: () => setNearbyTarget({ scope }),
+    }),
     needsSetup ? h('div', { className: 'mv-place-recovery' },
       h('button', { type: 'button', className: 'mv-place-link', onClick: () => onConfigure?.(usable) }, t('places.configure', { name: providerLabel(t, entry) })),
       other && h('button', { type: 'button', className: 'mv-place-link', onClick: () => chooseProvider(other.id) },
@@ -445,32 +503,19 @@ export function PlaceSearchPanel({ t, url, onFly, onClearMarker, onConfigure, ge
           h(PlaceRelatedResults, { t, page, parent: row, selectedKey, onChoose: choose, onSearch: term => { setQuery(term); search(term) } }),
           placeKey(row) === selectedKey && h('div', { className: 'mv-place-related' },
             placeDetails(t, row),
-            row.coordinates && h(NearbyPlaces, { t, url, row, provider: usable, language, onLocate: onLocateNearby ?? (item => moveTo(item, true)), onNearbyMarkers, onTianditu, basemap }),
+            row.coordinates && h(PlaceNearbyTrigger, {
+              t, area: { center: row.coordinates, radius: 3000 },
+              onWarm: warmNearby, onOpen: () => setNearbyTarget({ row }),
+            }),
             related.map(item => h('button', { key: item.query, type: 'button', className: 'mv-place-link', onClick: () => {
               reset(); setMode('text'); setRegion(null); setQuery(item.query)
               void run({ provider: usable, query: item.query, language, page: 1 })
             } }, `${t(`places.relation.${item.relation}`)} · ${item.name}`)),
             (!page?.sourceOnly || row.children?.length > 0) && h(PlaceChildren, { t, url, provider: usable, language, row, selected, enhanced: !page?.sourceOnly, onLocate: child => moveTo(child, true) }),
-            row.coordinates && (alias === null ? h('div', { className: 'mv-place-related' },
-              h('button', { type: 'button', className: 'mv-place-link', onClick: () => setAlias('') }, t('places.addAlias')),
-              row.saved_alias && h('button', { type: 'button', className: 'mv-place-link', disabled: aliasBusy, onClick: () => void saveAlias(row, true) }, t('places.removeAlias')))
-              : h('form', { className: 'mv-places-query', onSubmit: event => { event.preventDefault(); void saveAlias(row) } },
-                h('input', { type: 'text', 'aria-label': t('places.aliasInput'), placeholder: t('places.aliasInput'), value: alias, maxLength: 80, onChange: event => setAlias(event.target.value) }),
-                h('button', { type: 'submit', className: 'mv-places-submit', disabled: aliasBusy || !alias.trim() }, t('places.saveAlias')),
-                h('button', { type: 'button', className: 'mv-place-link', onClick: () => setAlias(null) }, t('btn.cancel'))))),
+            h(PlaceAliasControl, { t, row, alias, aliasBusy, setAlias, saveAlias })),
           selectedMode === 'district' && row.adcode && h('button', { type: 'button', className: 'mv-place-link', onClick: () => within(row) },
             t('places.searchDistrict'))))),
-    page && (page.rows.length > 0 || page.nextPage) && !visibleTips && h('div', { className: 'mv-place-pagination' },
-      h('span', null, resultPage.total !== null ? t('places.resultTotal', { n: rows.length, total: resultPage.total }) :
-        page.limited ? t('places.resultLimited', { n: rows.length }) : t('places.resultCount', { n: rows.length }),
-        page.maxResults && page.total > page.maxResults ? ' · ' + t('places.resultCap', { n: page.maxResults }) : ''),
-      (resultPage.prev || resultPage.next) && h('div', { className: 'mv-place-actions', role: 'group', 'aria-label': t('places.pages') },
-        h('button', { type: 'button', className: 'mv-place-chip', disabled: busy || !resultPage.prev,
-          onClick: () => pageTo(resultPage.prev) }, t('places.previousPage')),
-        h('span', null, resultPage.pages ? t('places.pageProgress', { page: resultPage.number, pages: resultPage.pages })
-          : t('places.pageNumber', { page: resultPage.number })),
-        h('button', { type: 'button', className: 'mv-place-chip', disabled: busy || !resultPage.next,
-          onClick: () => pageTo(resultPage.next) }, t('places.nextPage')))),
+    !visibleTips && h(PlacePagination, { t, page, resultPage, rows, busy, pageTo }),
     (meta.osm && usable || rows?.some(row => ['photon', 'nominatim', 'osm'].includes(row.source?.type))) ? h('footer', null,
       h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noreferrer' }, t('places.attribution')),
       meta.policy && h('a', { href: meta.policy, target: '_blank', rel: 'noreferrer' }, t('places.policy'))) : null,

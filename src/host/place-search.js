@@ -169,6 +169,24 @@ async function lookupInternational({ entry, query, country, key, language, signa
   return { results: rows.map(row => placeInfo(row, { id: entry.id, type: entry.type, name: entry.name })) }
 }
 
+async function sendNearbyAnalysis(res, body, nearbyAnalysis, lookup, signal) {
+  if (body.preview !== true) return sendJson(res, 200, await nearbyAnalysis(body, lookup, signal))
+  let streaming = false
+  const publish = preview => {
+    if (signal?.aborted) return
+    if (!streaming) res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' })
+    streaming = true
+    res.write(JSON.stringify({ preview }) + '\n')
+  }
+  try {
+    const result = await nearbyAnalysis(body, lookup, signal, publish)
+    return streaming ? res.end(JSON.stringify(result) + '\n') : sendJson(res, 200, result)
+  } catch (err) {
+    if (!streaming) throw err
+    return res.end(JSON.stringify({ error: err.code || 'provider' }) + '\n')
+  }
+}
+
 export function createPlaceService(options = {}) {
   const { fetchImpl = fetch, now = Date.now, aliasFile = PLACE_ALIAS_FILE, rewrite, aiModels, externalModels, sourceOnly = true } = options
   let aliasesWrite = Promise.resolve()
@@ -457,8 +475,8 @@ export function createPlaceService(options = {}) {
         const amap = config.providers.find(entry => entry.id === body.provider && eligible(entry)) ?? config.providers.find(eligible)
         const lookup = amap && ((query, scope, deadline, page) => amapSupplements(() => searchSingle({
           query, scope, provider: amap.id, enhanced: true, page, pageSize: 25, language: body.language,
-        }, deadline, true, config), deadline, { spacing: 500, waitForCooldown: true }))
-        return sendJson(res, 200, await nearbyAnalysis(body, lookup, requestSignal))
+        }, deadline, true, config), deadline, { spacing: 300, waitForCooldown: true }))
+        return await sendNearbyAnalysis(res, body, nearbyAnalysis, lookup, requestSignal)
       }
 
       if (body?.mode === 'spatialChildren') {

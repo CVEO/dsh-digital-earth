@@ -3165,38 +3165,88 @@ var PLACE_MESSAGES = {
     "places.historicalSeat": "历史治所",
     "places.crossingGeometry": "桥梁几何 · © OpenStreetMap 贡献者",
     "places.nearby": "周边分析",
-    "places.nearbySearch": "查找周边地物",
-    "places.nearbyClose": "收起分析",
+    "places.nearbyOpen": "进入周边分析",
+    "places.nearbyBack": "返回",
+    "places.nearbyAreaTitle": "框选范围周边分析",
+    "places.nearbyPointTitle": "选点周边分析",
+    "places.nearbySearch": "重新查找",
+    "places.nearbyStreaming": "正在补充…",
     "places.nearbyRadius": "半径",
-    "places.nearbyImagery": "尝试切换到天地图影像",
+    "places.nearbyImagery": "切天地图影像",
+    "places.nearbyImageryActive": "已用天地图影像",
     "places.nearbyAttribution": "© OpenStreetMap 贡献者",
-    "places.nearbyCaution": "公司、工厂及其他周边地物会自动上图，点列表可跳转。距离为直线距离，地物可供核查。",
-    "places.nearbyImageryDate": "此操作尝试切换底图，不表示当前正在使用天地图；瓦片加载失败时会回退至离线底图。",
-    "places.nearbyEmpty": "本次数据源未返回符合类别的地物，不代表附近不存在。",
-    "places.nearbyLimited": "部分来源达到返回上限。缩小范围可查看更细的结果。",
-    "places.nearbyFailed": "分析未完成。请检查网络，或缩小框选范围后重试。",
-    "places.nearbyPartial": "{source}部分查询未完成，已显示返回的 {n} 条。",
-    "places.nearbyUnavailable": "{source}暂未返回数据，可重试。",
-    "places.nearbyUnconfigured": "尚未配置高德地图。",
-    "places.nearbyCount": "{source}返回 {n} 条",
+    "places.nearbyCaution": "距离为相对分析中心的直线距离，非沿路或沿河实际路径，结果仅供参考核实。",
+    "places.nearbyImageryDate": "优先尝试切换带注记的天地图影像；若瓦片不可用将自动回退。",
+    "places.nearbyEmpty": "当前范围内未检索到符合类别的地物，不代表附近不存在。",
+    "places.nearbyLimited": "已达上限",
+    "places.nearbyLimitedHint": "部分数据源达到返回上限，可缩小半径或框选更细区域查看。",
+    "places.nearbyFailed": "分析未完成，请检查网络或缩小范围后重试。",
+    "places.nearbyPartial": "{source} {n}（部分完成）",
+    "places.nearbyUnavailable": "{source} 暂不可用",
+    "places.nearbyUnconfigured": "高德未配置",
+    "places.nearbyCount": "{source} {n}",
     "places.nearbyFeature": "未命名地物",
-    "places.nearbyFeatureSource": "查看地图记录",
+    "places.nearbyFeatureSource": "查看原始记录",
     "places.nearbyIndustrial": "工业与仓储",
-    "places.nearbyWaste": "污水与废物处理相关设施",
+    "places.nearbyIndustrialShort": "工业",
+    "places.nearbyWaste": "污水与固废设施",
+    "places.nearbyWasteShort": "环保/污水",
     "places.nearbyWater": "水利设施",
-    "places.nearbyContext": "参照地物（非污染线索）",
-    "places.nearbyOutfall": "排污口／排水口（待核查）",
+    "places.nearbyWaterShort": "水利",
+    "places.nearbyContext": "村落与背景参照",
+    "places.nearbyContextShort": "参照",
+    "places.nearbyOutfall": "排污口／排水口",
+    "places.nearbyOutfallShort": "排口",
     "places.nearbyFarm": "农业与养殖",
-    "places.nearbyTransport": "道路与桥梁",
+    "places.nearbyFarmShort": "农牧/养殖",
+    "places.nearbyTransport": "桥梁与交通",
+    "places.nearbyTransportShort": "交通",
     "places.nearbyBuilt": "建筑与公共设施",
+    "places.nearbyBuiltShort": "公共建筑",
     "places.nearbyCompany": "企业与机构",
-    "places.nearbyLegend": "地图标记图例",
-    "places.nearbyOverview": "查看全部标记",
-    "places.nearbyBasemap": "底图 · {name}",
+    "places.nearbyCompanyShort": "企业",
+    "places.nearbyLegend": "按类别筛选地物与地图标记",
+    "places.nearbyOverview": "全览",
+    "places.nearbyInfo": "查看坐标与说明",
+    "places.nearbyFilterPlaceholder": "筛选名称、行业或地址…",
+    "places.nearbyPresetLabel": "分析视角",
+    "places.nearbyPresetGeneral": "通用设施",
+    "places.nearbyPresetWater": "沿河排查",
+    "places.nearbySortGroup": "按类别",
+    "places.nearbySortRiver": "距河最近",
+    "places.nearbySortDistance": "按距离",
+    "places.nearbyCorridor": "沿河",
+    "places.nearbyCorridorTitle": "沿参考河段左右各 800m 带状检索",
+    "places.nearbyRiverDist": "距河 {dist}",
+    "places.nearbyElevHigh": "高程 {n}m",
+    "places.nearbyElevLow": "高程 {n}m",
+    "places.nearbyElevFlat": "≈ 高程持平",
+    "places.nearbyStar": "标记待核查",
+    "places.nearbyUnstar": "取消待核查标记",
+    "places.nearbyStarredFilter": "已标记 {n}",
+    "places.nearbyAskAi": "发给 AI 梳理",
+    "places.nearbyBucketFacilities": "工业与环保设施",
+    "places.nearbyBucketPublic": "公共建筑与交通",
+    "places.nearbyBucketWater": "水利与水文设施",
+    "places.nearbyBucketCompany": "企业与机构",
+    "places.nearbyBucketContext": "交通与背景参照",
+    "places.nearbyFilterEmpty": "当前筛选条件下暂无匹配地物。",
+    "places.nearbyShowAllGroups": "显示全部类别",
+    "places.nearbyExportCsv": "导出 CSV",
+    "places.nearbyHiddenNote": "已隐藏 {n} 条已折叠类别",
+    "places.nearbyBasemap": "底图 {name}",
     "places.nearbyBasemapFallback": "备用底图",
-    "places.nearbyImageryUnavailable": "天地图影像当前无法加载",
-    "places.nearbyApprox": "图形中心点",
+    "places.nearbyImageryUnavailable": "天地图不可用",
+    "places.nearbyApprox": "几何中心",
     "places.nearbyBearing": "方位 {n}°",
+    "places.nearbyDirN": "正北",
+    "places.nearbyDirNE": "东北",
+    "places.nearbyDirE": "正东",
+    "places.nearbyDirSE": "东南",
+    "places.nearbyDirS": "正南",
+    "places.nearbyDirSW": "西南",
+    "places.nearbyDirW": "正西",
+    "places.nearbyDirNW": "西北",
     "places.amapOverseasInvalidKey": "高德海外接口未接受当前 Key（10001）。",
     "places.amapKeyDailyLimit": "高德 Key 日调用量已达到限制（10003）。",
     "places.amapAccountDailyLimit": "高德提示账号日调用量超限（10044）。",
@@ -3456,38 +3506,88 @@ var PLACE_MESSAGES = {
     "places.historicalSeat": "Historic administrative seat",
     "places.crossingGeometry": "Bridge geometry · © OpenStreetMap contributors",
     "places.nearby": "Analyze surroundings",
-    "places.nearbySearch": "Find nearby features",
-    "places.nearbyClose": "Close analysis",
+    "places.nearbyOpen": "Analyze surroundings",
+    "places.nearbyBack": "Back",
+    "places.nearbyAreaTitle": "Area surroundings",
+    "places.nearbyPointTitle": "Point surroundings",
+    "places.nearbySearch": "Refresh",
+    "places.nearbyStreaming": "Loading more…",
     "places.nearbyRadius": "Radius",
-    "places.nearbyImagery": "Try switching to Tianditu imagery",
+    "places.nearbyImagery": "Tianditu imagery",
+    "places.nearbyImageryActive": "Tianditu active",
     "places.nearbyAttribution": "© OpenStreetMap contributors",
-    "places.nearbyCaution": "Features are shown on the map. Select a list entry to fly there. Distances are straight-line from the search center, not along the river.",
-    "places.nearbyImageryDate": "Attempts to switch the base map. If tiles fail to load, the view falls back to an offline base map.",
+    "places.nearbyCaution": "Distances are straight-line from the analysis center, not along roads or rivers. Verify results independently.",
+    "places.nearbyImageryDate": "Prefers Tianditu imagery with labels and falls back automatically if tiles are unavailable.",
     "places.nearbyEmpty": "No features were returned for these categories.",
-    "places.nearbyLimited": "A data source reached its result limit. Narrow the area to see more detail.",
-    "places.nearbyFailed": "Analysis could not finish. Check the connection or draw a smaller area and try again.",
-    "places.nearbyPartial": "{source} completed some queries and returned {n} records.",
-    "places.nearbyUnavailable": "{source} did not respond. You can try again.",
-    "places.nearbyUnconfigured": "Amap has not been configured.",
-    "places.nearbyCount": "{source} returned {n} records",
+    "places.nearbyLimited": "Limit reached",
+    "places.nearbyLimitedHint": "A data source reached its result limit. Narrow the radius or area for finer detail.",
+    "places.nearbyFailed": "Analysis could not finish. Check the connection or narrow the area and try again.",
+    "places.nearbyPartial": "{source} {n} (partial)",
+    "places.nearbyUnavailable": "{source} unavailable",
+    "places.nearbyUnconfigured": "Amap unconfigured",
+    "places.nearbyCount": "{source} {n}",
     "places.nearbyFeature": "Unnamed feature",
     "places.nearbyFeatureSource": "View map record",
-    "places.nearbyIndustrial": "Industry and storage",
-    "places.nearbyWaste": "Wastewater and waste facilities",
+    "places.nearbyIndustrial": "Industry & storage",
+    "places.nearbyIndustrialShort": "Industrial",
+    "places.nearbyWaste": "Wastewater & waste facilities",
+    "places.nearbyWasteShort": "Env / Waste",
     "places.nearbyWater": "Water infrastructure",
-    "places.nearbyContext": "Context feature (not a pollution lead)",
-    "places.nearbyOutfall": "Outfall (unverified)",
-    "places.nearbyFarm": "Agriculture and aquaculture",
-    "places.nearbyTransport": "Roads and bridges",
-    "places.nearbyBuilt": "Buildings and public facilities",
-    "places.nearbyCompany": "Companies and organizations",
-    "places.nearbyLegend": "Map marker legend",
-    "places.nearbyOverview": "Show all markers",
-    "places.nearbyBasemap": "Basemap · {name}",
-    "places.nearbyBasemapFallback": "Fallback basemap",
-    "places.nearbyImageryUnavailable": "Tianditu imagery is unavailable",
-    "places.nearbyApprox": "Geometry center",
+    "places.nearbyWaterShort": "Water",
+    "places.nearbyContext": "Settlements & context",
+    "places.nearbyContextShort": "Context",
+    "places.nearbyOutfall": "Outfall / drain",
+    "places.nearbyOutfallShort": "Outfall",
+    "places.nearbyFarm": "Agriculture & aquaculture",
+    "places.nearbyFarmShort": "Agri / Farm",
+    "places.nearbyTransport": "Bridges & transport",
+    "places.nearbyTransportShort": "Transport",
+    "places.nearbyBuilt": "Buildings & public facilities",
+    "places.nearbyBuiltShort": "Public",
+    "places.nearbyCompany": "Companies & organizations",
+    "places.nearbyCompanyShort": "Companies",
+    "places.nearbyLegend": "Filter features and map markers by category",
+    "places.nearbyOverview": "Fit all",
+    "places.nearbyInfo": "Location & source notes",
+    "places.nearbyFilterPlaceholder": "Filter name, type, or address…",
+    "places.nearbyPresetLabel": "Analysis view",
+    "places.nearbyPresetGeneral": "General",
+    "places.nearbyPresetWater": "River check",
+    "places.nearbySortGroup": "Grouped",
+    "places.nearbySortRiver": "By river",
+    "places.nearbySortDistance": "Nearest",
+    "places.nearbyCorridor": "River",
+    "places.nearbyCorridorTitle": "800m corridor along the river reach",
+    "places.nearbyRiverDist": "{dist} to river",
+    "places.nearbyElevHigh": "Elev {n}m",
+    "places.nearbyElevLow": "Elev {n}m",
+    "places.nearbyElevFlat": "≈ level",
+    "places.nearbyStar": "Mark for follow-up",
+    "places.nearbyUnstar": "Remove follow-up mark",
+    "places.nearbyStarredFilter": "Marked {n}",
+    "places.nearbyAskAi": "Send to AI",
+    "places.nearbyBucketFacilities": "Industry & environmental",
+    "places.nearbyBucketPublic": "Public & transport",
+    "places.nearbyBucketWater": "Water infrastructure",
+    "places.nearbyBucketCompany": "Companies & organizations",
+    "places.nearbyBucketContext": "Transport & context",
+    "places.nearbyFilterEmpty": "No features match the current filter.",
+    "places.nearbyShowAllGroups": "Show all categories",
+    "places.nearbyExportCsv": "Export CSV",
+    "places.nearbyHiddenNote": "{n} hidden by category filter",
+    "places.nearbyBasemap": "Map {name}",
+    "places.nearbyBasemapFallback": "Fallback",
+    "places.nearbyImageryUnavailable": "Tianditu unavailable",
+    "places.nearbyApprox": "Center point",
     "places.nearbyBearing": "Bearing {n}°",
+    "places.nearbyDirN": "N",
+    "places.nearbyDirNE": "NE",
+    "places.nearbyDirE": "E",
+    "places.nearbyDirSE": "SE",
+    "places.nearbyDirS": "S",
+    "places.nearbyDirSW": "SW",
+    "places.nearbyDirW": "W",
+    "places.nearbyDirNW": "NW",
     "places.amapOverseasInvalidKey": "Amap did not accept the API key (10001).",
     "places.amapKeyDailyLimit": "Amap reported a daily limit for the API key (10003).",
     "places.amapAccountDailyLimit": "Amap reported a daily limit for the account (10044).",
@@ -10264,10 +10364,10 @@ function normalizeView(raw, ignored) {
 }
 function normalizeLayers(raw, ignored) {
   let imagery = null;
-  const overlays = [];
+  const overlays2 = [];
   const seenOverlayIds = /* @__PURE__ */ new Set();
   const pushOverlay = (item, target, index) => {
-    if (overlays.length >= MAX_INITIAL_RASTER_OVERLAYS) {
+    if (overlays2.length >= MAX_INITIAL_RASTER_OVERLAYS) {
       ignored.push({
         target,
         ...item && typeof item === "object" && typeof item.id === "string" && item.id.trim() ? { id: item.id.trim() } : {},
@@ -10290,7 +10390,7 @@ function normalizeLayers(raw, ignored) {
     }
     normalized.id = id;
     seenOverlayIds.add(id);
-    overlays.push(normalized);
+    overlays2.push(normalized);
   };
   if (Array.isArray(raw)) {
     raw.forEach((item, index) => {
@@ -10316,7 +10416,7 @@ function normalizeLayers(raw, ignored) {
       }
       pushOverlay(item, target, index);
     });
-    return { imagery, rasterOverlays: overlays };
+    return { imagery, rasterOverlays: overlays2 };
   }
   if (raw !== null && typeof raw === "object") {
     if (raw.imagery !== void 0 && raw.imagery !== null) {
@@ -10341,7 +10441,7 @@ function normalizeLayers(raw, ignored) {
         });
       }
     }
-    return { imagery, rasterOverlays: overlays };
+    return { imagery, rasterOverlays: overlays2 };
   }
   ignored.push({ target: "layers", reason: "invalid_entry", message: "layers must be an object or array." });
   return { imagery: null, rasterOverlays: [] };
@@ -11130,19 +11230,74 @@ var A11Y_CSS = `
 // src/client/ui/place-results-css.js
 var PLACE_RESULTS_CSS = `
 .mv-places ul{list-style:none;margin:0;padding:6px 0 0;border-top:.5px solid var(--mv-line);display:flex;flex-direction:column;gap:2px}
+.mv-places.is-nearby{padding:0;gap:0;overflow:hidden}
 .mv-places-row{gap:2px;width:100%;min-height:var(--mv-h-touch);text-align:left;padding:7px 8px;color:inherit;background:none;border:0;border-radius:var(--mv-r-md);font:inherit;cursor:pointer;overflow-wrap:anywhere;transition:background-color var(--mv-dur-1) var(--mv-ease);--mv-place-match:light-dark(#1d4ed8,#9fd7ff)}
 .mv-places-row strong{font-size:var(--mv-fs-xl);font-weight:500;color:var(--mv-text)}
 .mv-places-row mark{background:none;color:var(--mv-place-match);font-weight:700}
 .mv-places-row:hover,.mv-places-row:focus-visible{background:var(--mv-lift)}
 .mv-places-row[aria-current="location"]{background:var(--mv-lift);box-shadow:inset 2px 0 var(--mv-accent)}
 .mv-place-related{display:flex;flex-wrap:wrap;gap:4px;padding:3px 8px 6px}
-.mv-nearby{flex:1 0 100%;display:grid;gap:6px}
-.mv-nearby .mv-places-row{padding:4px 6px}
-.mv-nearby-entry{display:flex;align-items:center;gap:4px}
-.mv-nearby-entry .mv-places-row{min-width:0;flex:1}
-.mv-nearby-legend{font-size:var(--mv-fs-md);color:var(--mv-text)}
-.mv-nearby-legend span{display:inline-flex;align-items:center;gap:4px;padding:2px 4px}
-.mv-nearby-legend i{width:9px;height:9px;border-radius:50%}
+.mv-nearby-view{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
+.mv-nearby-head{flex:none;display:flex;flex-direction:column;gap:7px;padding:9px 10px 8px;border-bottom:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-glass-strong) 88%,transparent)}
+.mv-nearby-top{display:flex;align-items:center;gap:6px;min-width:0}
+.mv-nearby-title{flex:1;min-width:0;font-size:var(--mv-fs-xl);font-weight:600;color:var(--mv-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-nearby-top-actions{display:flex;align-items:center;gap:4px;flex:none}
+.mv-nearby-tool{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;padding:0 8px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-sm);background:color-mix(in srgb,var(--mv-glass-strong) 72%,transparent);color:var(--mv-text);font:inherit;font-size:var(--mv-fs-sm);font-weight:500;cursor:pointer;white-space:nowrap;transition:border-color var(--mv-dur-1) var(--mv-ease),background-color var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-tool.is-icon{width:26px;padding:0}
+.mv-nearby-tool:hover,.mv-nearby-tool[aria-expanded="true"]{border-color:color-mix(in srgb,var(--mv-accent) 55%,var(--mv-line));background:var(--mv-lift)}
+.mv-nearby-row{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.mv-nearby-seg{display:inline-flex;align-items:center;padding:2px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-sm);background:var(--mv-input);flex:none}
+.mv-nearby-seg button{height:22px;padding:0 7px;border:.5px solid transparent;border-radius:calc(var(--mv-r-sm) - 2px);background:transparent;color:var(--mv-dim);font:inherit;font-size:var(--mv-fs-sm);cursor:pointer;white-space:nowrap;transition:background-color var(--mv-dur-1) var(--mv-ease),color var(--mv-dur-1) var(--mv-ease),border-color var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-seg button[aria-pressed="true"]{background:var(--mv-glass-strong);color:var(--mv-text);border-color:var(--mv-line);font-weight:600}
+.mv-nearby-seg.is-primary button[aria-pressed="true"]{background:var(--mv-accent);color:var(--mv-on-accent);border-color:transparent;font-weight:600}
+.mv-nearby-seg button:disabled{opacity:.45;cursor:default}
+.mv-nearby-filter{flex:1;min-width:0;height:26px!important;border-radius:var(--mv-r-sm)!important;font-size:var(--mv-fs-md)!important;padding:0 8px!important}
+.mv-nearby-chips{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.mv-nearby-chip{display:inline-flex;align-items:center;gap:4px;height:23px;padding:0 7px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-pill);background:var(--mv-input);color:var(--mv-dim);font:inherit;font-size:var(--mv-fs-sm);cursor:pointer;opacity:.55;transition:opacity var(--mv-dur-1) var(--mv-ease),border-color var(--mv-dur-1) var(--mv-ease),background-color var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-chip[aria-pressed="true"]{opacity:1;color:var(--mv-text);border-color:color-mix(in srgb,var(--mv-swatch) 48%,var(--mv-line));background:color-mix(in srgb,var(--mv-swatch) 11%,var(--mv-glass-strong))}
+.mv-nearby-chip i{width:7px;height:7px;border-radius:50%;background:var(--mv-swatch);flex:none}
+.mv-nearby-chip b{font-weight:600;font-variant-numeric:tabular-nums}
+.mv-nearby-status{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:var(--mv-fs-sm);color:var(--mv-dim)}
+.mv-nearby-status-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.mv-nearby-warn{color:var(--mv-warn);font-weight:500}
+.mv-nearby-info{display:grid;gap:4px;padding:7px 9px;border-radius:var(--mv-r-md);border:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-lift) 62%,transparent);font-size:var(--mv-fs-sm);color:var(--mv-dim);line-height:1.45}
+.mv-nearby-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:7px 9px 58px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+.mv-nearby-skeleton{display:flex;flex-direction:column;gap:6px;padding:2px 0}
+.mv-nearby-skel-card{display:flex;flex-direction:column;gap:6px;padding:9px 10px;border-radius:var(--mv-r-md);border:.5px solid color-mix(in srgb,var(--mv-line) 55%,transparent);background:color-mix(in srgb,var(--mv-lift) 45%,transparent)}
+.mv-nearby-skel-line{display:block;border-radius:var(--mv-r-xs);background:color-mix(in srgb,var(--mv-dim) 18%,transparent);animation:mv-skel-pulse 1.4s ease-in-out infinite}
+.mv-nearby-skel-line.is-title{height:12px;width:62%}
+.mv-nearby-skel-line.is-sub{height:9px;width:44%}
+@keyframes mv-skel-pulse{0%,100%{opacity:.45}50%{opacity:.9}}
+.mv-nearby-bucket{display:flex;flex-direction:column;gap:4px}
+.mv-nearby-bucket-head{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:4px 7px;border:0;border-radius:var(--mv-r-sm);background:color-mix(in srgb,var(--mv-lift) 60%,transparent);color:var(--mv-text);font:inherit;font-size:var(--mv-fs-md);font-weight:600;cursor:pointer;text-align:left}
+.mv-nearby-bucket-head span{color:var(--mv-dim);font-weight:500;font-variant-numeric:tabular-nums}
+.mv-nearby-list{list-style:none!important;margin:0!important;padding:0!important;border-top:0!important;display:flex;flex-direction:column;gap:4px}
+.mv-nearby-entry{display:flex;align-items:stretch;gap:2px;border-radius:var(--mv-r-md);border:.5px solid color-mix(in srgb,var(--mv-line) 68%,transparent);background:color-mix(in srgb,var(--mv-glass-strong) 56%,transparent);overflow:hidden;transition:border-color var(--mv-dur-1) var(--mv-ease),background-color var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-entry:hover{border-color:color-mix(in srgb,var(--mv-accent) 32%,var(--mv-line));background:var(--mv-lift)}
+.mv-nearby-entry.is-selected{border-color:var(--mv-accent);background:color-mix(in srgb,var(--mv-accent) 10%,var(--mv-glass-strong))}
+.mv-nearby-swatch{width:3px;flex:none;background:var(--mv-swatch);transition:width var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-entry.is-selected .mv-nearby-swatch{width:4px}
+.mv-nearby-card{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:6px 8px;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.mv-nearby-card-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.mv-nearby-card-top strong{flex:1;min-width:0;font-size:var(--mv-fs-lg);font-weight:600;color:var(--mv-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-nearby-dist{flex:none;font-size:var(--mv-fs-sm);color:var(--mv-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mv-nearby-card-sub{display:flex;align-items:center;gap:5px;min-width:0;font-size:var(--mv-fs-sm);color:var(--mv-dim)}
+.mv-nearby-card-sub span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-nearby-badge{flex:none;display:inline-flex;align-items:center;gap:3px;padding:1px 5px;border-radius:var(--mv-r-xs);font-size:var(--mv-fs-xs);font-weight:500;white-space:nowrap}
+.mv-nearby-badge.is-up{background:var(--mv-input);color:var(--mv-text)}
+.mv-nearby-badge.is-down{background:var(--mv-input);color:var(--mv-dim)}
+.mv-nearby-badge.is-river{background:color-mix(in srgb,var(--mv-accent) 12%,transparent);color:var(--mv-accent)}
+.mv-nearby-audit-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:2px}
+.mv-nearby-star{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;border:0;background:none;color:var(--mv-dim);font-size:var(--mv-fs-xl);cursor:pointer;transition:color var(--mv-dur-1) var(--mv-ease),background-color var(--mv-dur-1) var(--mv-ease)}
+.mv-nearby-star:hover{color:var(--mv-text);background:var(--mv-lift)}
+.mv-nearby-star[aria-pressed="true"]{color:var(--mv-warn)}
+.mv-nearby-tool.is-accent{background:var(--mv-accent);color:var(--mv-on-accent);border-color:transparent}
+.mv-nearby-tool.is-accent:hover{filter:brightness(1.06);background:var(--mv-accent)}
+.mv-nearby-tag{flex:none;padding:0 5px;border-radius:var(--mv-r-xs);background:color-mix(in srgb,var(--mv-swatch) 13%,transparent);color:var(--mv-text);font-size:var(--mv-fs-xs)}
+.mv-nearby-ext{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;color:var(--mv-dim);text-decoration:none}
+.mv-nearby-ext:hover{color:var(--mv-accent);background:var(--mv-lift)}
+.mv-nearby-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 12px;text-align:center;color:var(--mv-dim);font-size:var(--mv-fs-md)}
+.mv-nearby-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;border-top:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-glass-strong) 92%,transparent);font-size:var(--mv-fs-sm);color:var(--mv-dim)}
 .mv-place-child-chips .mv-place-chip{font-size:.9em}
 .mv-place-related .mv-places-query{display:flex;flex:1;min-width:0}
 .mv-place-related .mv-place-related{padding:0}
@@ -11158,11 +11313,32 @@ var PLACE_RESULTS_CSS = `
 .mv-place-chip{display:inline-flex;align-items:center;gap:4px;min-height:var(--mv-h-md);padding:2px 7px;border:1px solid var(--mv-line);border-radius:var(--mv-r-pill);background:var(--mv-glass-strong);color:var(--mv-text);font:inherit;cursor:pointer}
 .mv-place-chip[aria-pressed="true"]{border-color:var(--mv-accent);background:var(--mv-lift)}
 .mv-place-chip:disabled{opacity:.45;cursor:default}
+.mv-place-overlay{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+.mv-place-anchor{position:absolute;top:0;left:0;z-index:3;will-change:transform;pointer-events:none}
+.mv-place-reticle{position:absolute;top:0;left:0;box-sizing:border-box;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--mv-swatch);border:2.5px solid #f8fafc;box-shadow:var(--mv-shadow)}
+.mv-place-reticle::before{content:'';position:absolute;inset:-6px;border-radius:50%;background:color-mix(in srgb,var(--mv-swatch) 26%,transparent);pointer-events:none}
+.mv-place-anchor.is-ref .mv-place-reticle{width:14px;height:14px;margin:-7px 0 0 -7px}
+.mv-place-pill{position:absolute;left:0;bottom:14px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--mv-r-md);border:1px solid color-mix(in srgb,#f8fafc 22%,transparent);background:color-mix(in srgb,#0f172a 88%,transparent);color:#f8fafc;font:600 var(--mv-fs-xl)/1.25 var(--mv-font-stack);white-space:nowrap;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--mv-shadow)}
+.mv-place-pill i{width:7px;height:7px;border-radius:50%;background:var(--mv-swatch);flex:none}
+.mv-place-scope-tag{position:absolute;top:0;left:0;z-index:2;transform:translate(-50%,-100%);padding:3px 9px;border-radius:var(--mv-r-pill);border:1px solid color-mix(in srgb,#f8fafc 20%,transparent);background:color-mix(in srgb,#0f172a 84%,transparent);color:#f8fafc;font:600 var(--mv-fs-xs)/1.3 var(--mv-font-stack);white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--mv-shadow)}
+.mv-place-pin{position:absolute;top:0;left:0;z-index:1;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;padding:0;border:2px solid #f8fafc;border-radius:50%;background:var(--mv-swatch);color:#f8fafc;cursor:pointer;pointer-events:auto;will-change:transform;box-shadow:var(--mv-shadow);transition:width var(--mv-dur-1) var(--mv-ease),height var(--mv-dur-1) var(--mv-ease),margin var(--mv-dur-1) var(--mv-ease)}
+.mv-place-pin.is-badge{width:26px;height:26px;margin:-13px 0 0 -13px}
+.mv-place-pin.is-badge svg{width:15px;height:15px;display:block}
+.mv-place-pin.is-dot{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-width:1.5px}
+.mv-place-overlay.is-far .mv-place-pin.is-badge{width:20px;height:20px;margin:-10px 0 0 -10px;border-width:1.5px}
+.mv-place-overlay.is-far .mv-place-pin.is-badge svg{width:12px;height:12px}
+.mv-place-overlay.is-far .mv-place-pin.is-dot{width:9px;height:9px;margin:-4.5px 0 0 -4.5px}
+.mv-place-pin.is-hovered,.mv-place-pin.is-selected{z-index:5}
+.mv-place-pin.is-hovered::before,.mv-place-pin.is-selected::before{content:'';position:absolute;inset:-6px;border-radius:50%;background:color-mix(in srgb,var(--mv-swatch) 30%,transparent);pointer-events:none}
+.mv-place-pin.is-badge.is-selected,.mv-place-pin.is-badge.is-hovered,.mv-place-overlay.is-far .mv-place-pin.is-badge.is-selected,.mv-place-overlay.is-far .mv-place-pin.is-badge.is-hovered{width:32px;height:32px;margin:-16px 0 0 -16px;border-width:2px}
+.mv-place-pin.is-badge.is-selected svg,.mv-place-pin.is-badge.is-hovered svg{width:17px;height:17px}
+.mv-place-pin.is-dot.is-selected,.mv-place-pin.is-dot.is-hovered,.mv-place-overlay.is-far .mv-place-pin.is-dot.is-selected,.mv-place-overlay.is-far .mv-place-pin.is-dot.is-hovered{width:16px;height:16px;margin:-8px 0 0 -8px}
+.mv-place-pin-label{position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);padding:4px 9px;border-radius:var(--mv-r-sm);border:1px solid color-mix(in srgb,#f8fafc 20%,transparent);background:color-mix(in srgb,#0f172a 88%,transparent);color:#f8fafc;font:600 var(--mv-fs-sm)/1.25 var(--mv-font-stack);white-space:nowrap;pointer-events:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--mv-shadow)}
 @media(pointer:coarse){.mv-place-chip{min-height:var(--mv-h-touch)}}
 `;
 
 // src/client/ui/css.js
-var CSS = `
+var CSS2 = `
 .mv-root{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--mv-bg);color:var(--mv-text);font:12px/1.5 var(--mv-font-stack);--mv-console-top:10px;--mv-console-right:10px;--mv-console-gap:4px;--mv-console-width:max-content;--mv-bg:var(--dsw-alias-bg-base,#fff);--mv-text:var(--dsw-alias-label-primary,#0f1115);--mv-dim:var(--dsw-alias-label-secondary,#5b6068);--mv-line:var(--dsw-alias-border-l2,#0000001a);--mv-accent:var(--dsw-alias-state-business-primary,#4176e6);--mv-profile-line:#1d4ed8;--mv-profile-design:#c2610a;--mv-lift:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#fff);--mv-input:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-danger:var(--dsw-alias-state-error-primary,#d33b3b);--mv-fg:var(--mv-text);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#0f172a);--mv-line-strong:var(--dsw-alias-border-l1,#7dd3fc);--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(24,34,50,.28);
 --mv-font-stack:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mv-fs-2xs:9.5px;--mv-fs-xs:10px;--mv-fs-sm:10.5px;--mv-fs-md:11px;--mv-fs-lg:11.5px;--mv-fs-xl:12px;--mv-fs-2xl:13px;--mv-r-xs:4px;--mv-r-sm:7px;--mv-r-md:9px;--mv-r-lg:12px;--mv-r-xl:14px;--mv-r-pill:999px;--mv-h-sm:24px;--mv-h-md:30px;--mv-h-lg:32px;--mv-h-touch:44px;--mv-dur-1:.12s;--mv-dur-2:.16s;--mv-dur-3:.18s;--mv-dur-4:.24s;--mv-ease-out:cubic-bezier(.16,1,.3,1);--mv-ease:cubic-bezier(.4,0,.2,1);--mv-ring:var(--mv-accent);
 --mv-shadow-lift:0 24px 64px rgba(15,23,42,.22);--mv-shadow-soft:0 6px 18px rgba(15,23,42,.14);--mv-on-accent:#fff;--mv-warn:light-dark(#8a5208,#f0be65);--mv-ok:light-dark(#167344,#76e0a4);--mv-error:light-dark(#b52b35,#ffadb4);--mv-warn-fill:color-mix(in srgb,var(--mv-warn) 14%,transparent);--mv-warn-line:color-mix(in srgb,var(--mv-warn) 38%,transparent);--mv-error-fill:color-mix(in srgb,var(--mv-error) 12%,transparent);--mv-error-line:color-mix(in srgb,var(--mv-error) 46%,transparent);--mv-paper:#fff;--mv-z-scene:3;--mv-z-rail:9;--mv-z-panel:12;--mv-z-float:13;--mv-z-tool:14;--mv-z-overlay:20;--mv-z-details:30;--mv-z-popover:40;--mv-z-menu:41;--mv-z-toast:60;--mv-z-modal:100;--mv-z-modal-top:110;--mv-toast-bottom:64px;--mv-toast-index:0}
@@ -12795,7 +12971,7 @@ function summarizeSelectionContext(context, rawJson = null) {
   const minH = Number.isFinite(heightBand?.min) ? Number(heightBand.min) : null;
   const maxH = Number.isFinite(heightBand?.max) ? Number(heightBand.max) : null;
   const ring = Array.isArray(context?.ring) ? context.ring : null;
-  const overlays = Array.isArray(context?.overlays) ? context.overlays : Array.isArray(context?.rows) ? context.rows : null;
+  const overlays2 = Array.isArray(context?.overlays) ? context.overlays : Array.isArray(context?.rows) ? context.rows : null;
   return {
     kind,
     approximate: context?.approximate === true,
@@ -12810,7 +12986,7 @@ function summarizeSelectionContext(context, rawJson = null) {
     boundary_height_min: minH,
     boundary_height_max: maxH,
     ring_points: ring ? Math.max(0, ring.length - 1) : 0,
-    overlays_count: overlays ? overlays.length : 0,
+    overlays_count: overlays2 ? overlays2.length : 0,
     thumbnail: typeof context?.frame?.image === "string" ? context.frame.image : null,
     raw_json: rawJson
   };
@@ -13432,13 +13608,13 @@ function watchViewerConnections(deps) {
     }
     const terrain = catalog.terrain.find((s) => s.id === catalog.settings.terrain);
     if (terrain?.connectionId === id) void deps.applyTerrain(terrain.id, true);
-    const overlays = overlayLayersRef.current;
-    if (overlays) {
+    const overlays2 = overlayLayersRef.current;
+    if (overlays2) {
       for (const src of catalog.rasterOverlays || []) {
-        const index = overlays.getFrame(src.id);
+        const index = overlays2.getFrame(src.id);
         if (resolveFrameSource(src, index).connectionId !== id) continue;
-        if (overlays.getLayer(src.id)) void overlays.setFrame(src.id, index, true);
-        else void overlays.add(src, index);
+        if (overlays2.getLayer(src.id)) void overlays2.setFrame(src.id, index, true);
+        else void overlays2.add(src, index);
       }
     }
     for (const layer of layersRef.current) {
@@ -13832,7 +14008,7 @@ function MapSetupHint({ issue, chooseRegion, open, retry, t: t2 }) {
 }
 
 // src/client/scene/serialize-scene.js
-function serializeScene(Cesium, viewer, { layers: layers2, overlays, surface, analysis, terrainEffect, imageryTone, shaders, frames }) {
+function serializeScene(Cesium, viewer, { layers: layers2, overlays: overlays2, surface, analysis, terrainEffect, imageryTone, shaders, frames }) {
   const carto = viewer.camera.positionCartographic;
   const round4 = (value) => Math.round(value * 1e6) / 1e6;
   return {
@@ -13848,8 +14024,8 @@ function serializeScene(Cesium, viewer, { layers: layers2, overlays, surface, an
       (layer) => layer.source !== null && typeof layer.source === "object" && redactSourceUrl(layer.source.url) === layer.source.url && (typeof layer.source.path === "string" || typeof layer.source.url === "string")
     ).map((layer) => ({ name: layer.name, source: layer.source, visible: layer.visible !== false })),
     annotations: {
-      draw: overlays.drawCommands,
-      measure: overlays.measureCommands
+      draw: overlays2.drawCommands,
+      measure: overlays2.measureCommands
     },
     analysis,
     ...Object.keys(imageryTone ?? {}).length ? { imageryTone } : {},
@@ -16442,10 +16618,10 @@ function createRasterFrameController({
 }) {
   const catalogSources = () => {
     const config = getSources?.() ?? {};
-    const overlays = Array.isArray(config.rasterOverlays) ? config.rasterOverlays : [];
+    const overlays2 = Array.isArray(config.rasterOverlays) ? config.rasterOverlays : [];
     const activeImageryId = config.settings?.imagery ?? null;
     const activeImagery = activeImageryId && Array.isArray(config.imagery) ? config.imagery.find((item) => item.id === activeImageryId) ?? null : null;
-    return { overlays, activeImagery };
+    return { overlays: overlays2, activeImagery };
   };
   const updateFrameState = (id, index) => {
     const current = getFrameMap?.() ?? {};
@@ -16453,9 +16629,9 @@ function createRasterFrameController({
     setFrameMap?.({ ...current, [id]: index });
   };
   const findTarget = (token) => {
-    const { overlays, activeImagery } = catalogSources();
+    const { overlays: overlays2, activeImagery } = catalogSources();
     const candidates = [
-      ...overlays.map((source) => ({ kind: "raster_overlay", source })),
+      ...overlays2.map((source) => ({ kind: "raster_overlay", source })),
       ...activeImagery ? [{ kind: "imagery", source: activeImagery }] : []
     ];
     if (!token) {
@@ -16470,8 +16646,8 @@ function createRasterFrameController({
     return { target: byName ?? null, temporal: candidates };
   };
   async function selectFrame(id, nextIndex, { persist = true } = {}) {
-    const { overlays, activeImagery } = catalogSources();
-    const overlay = overlays.find((item) => item.id === id) ?? null;
+    const { overlays: overlays2, activeImagery } = catalogSources();
+    const overlay = overlays2.find((item) => item.id === id) ?? null;
     const target = overlay ? { kind: "raster_overlay", source: overlay } : activeImagery && activeImagery.id === id ? { kind: "imagery", source: activeImagery } : null;
     if (!target) return { ok: false, reason: "unknown_layer" };
     const frames = resolveSourceFrames(target.source);
@@ -16527,7 +16703,7 @@ function createRasterFrameController({
     };
   }
   function snapshotFrames() {
-    const { overlays, activeImagery } = catalogSources();
+    const { overlays: overlays2, activeImagery } = catalogSources();
     const current = getFrameMap?.() ?? {};
     const out = {};
     const record = (source) => {
@@ -16537,14 +16713,14 @@ function createRasterFrameController({
       const active = frames[index];
       out[source.id] = active?.time ? { frame: index, time: active.time } : { frame: index };
     };
-    for (const overlay of overlays) record(overlay);
+    for (const overlay of overlays2) record(overlay);
     if (activeImagery) record(activeImagery);
     return out;
   }
   async function restoreFrames(savedFrames) {
     if (!savedFrames || typeof savedFrames !== "object") return;
-    const { overlays, activeImagery } = catalogSources();
-    for (const overlay of overlays) {
+    const { overlays: overlays2, activeImagery } = catalogSources();
+    for (const overlay of overlays2) {
       if (!Object.hasOwn(savedFrames, overlay.id)) continue;
       const frames = resolveSourceFrames(overlay);
       if (frames.length < 2) continue;
@@ -16915,18 +17091,24 @@ function flyToPlace3D(viewer, Cesium, place, duration = 1.2) {
 
 // src/client/scene/map-probe.js
 async function switchNearbyImagery(catalog, center, switchImagery, withTimeout2) {
-  const source = catalog?.imagery?.find((layer) => layer.id === "tianditu-imagery-plain");
-  if (!source) return "missing";
+  const candidates = ["tianditu-imagery-labels", "tianditu-imagery-plain"].map((id) => catalog?.imagery?.find((layer) => layer.id === id)).filter(Boolean);
+  if (!candidates.length) return "missing";
   try {
     const Cesium = await loadCesium();
     const point = Cesium.Cartographic.fromDegrees(center[0], center[1]);
-    const provider = await withTimeout2(imageryProvider(Cesium, source));
-    const level = Math.min(15, provider.maximumLevel ?? 15);
-    const tile = provider.tilingScheme.positionToTileXY(point, level);
-    const image = tile && await withTimeout2(provider.requestImage(tile.x, tile.y, level));
-    if (!(image?.width > 0 && image?.height > 0)) return "unavailable";
-    image.close?.();
-    return (await switchImagery(source.id))?.ok ? "ok" : "unavailable";
+    for (const source of candidates) {
+      try {
+        const provider = await withTimeout2(imageryProvider(Cesium, source));
+        const level = Math.min(15, provider.maximumLevel ?? 15);
+        const tile = provider.tilingScheme.positionToTileXY(point, level);
+        const image = tile && await withTimeout2(provider.requestImage(tile.x, tile.y, level));
+        if (!(image?.width > 0 && image?.height > 0)) continue;
+        image.close?.();
+        if ((await switchImagery(source.id))?.ok) return "ok";
+      } catch {
+      }
+    }
+    return "unavailable";
   } catch {
     return "unavailable";
   }
@@ -16954,76 +17136,589 @@ async function probeTiandituConnection(entry, kind) {
 }
 
 // src/client/nearby-appearance.js
-var nearbyGroups = {
-  industrial: { label: (t2) => t2("places.nearbyIndustrial"), color: "#275cad" },
-  waste: { label: (t2) => t2("places.nearbyWaste"), color: "#8b3cc2" },
-  water: { label: (t2) => t2("places.nearbyWater"), color: "#067e8b" },
-  outfall: { label: (t2) => t2("places.nearbyOutfall"), color: "#b94c13" },
-  farm: { label: (t2) => t2("places.nearbyFarm"), color: "#007c58" },
-  context: { label: (t2) => t2("places.nearbyContext"), color: "#536478" },
-  transport: { label: (t2) => t2("places.nearbyTransport"), color: "#ad2458" },
-  built: { label: (t2) => t2("places.nearbyBuilt"), color: "#70563d" },
-  company: { label: (t2) => t2("places.nearbyCompany"), color: "#776216" }
+var WATER_NAME_RE = /河|江|湖|溪|渠|水库|排污|水源/u;
+var NEARBY_PRESETS = {
+  general: {
+    id: "general",
+    label: (t2) => t2("places.nearbyPresetGeneral"),
+    order: ["industrial", "water", "waste", "outfall", "farm", "company", "built", "transport", "context"],
+    defaultVisible: /* @__PURE__ */ new Set(["industrial", "water", "waste", "outfall", "farm", "company", "built", "transport"]),
+    badgeGroups: /* @__PURE__ */ new Set(["industrial", "water", "waste", "outfall", "farm", "built", "transport"]),
+    buckets: [
+      { id: "facilities", label: (t2) => t2("places.nearbyBucketFacilities"), groups: ["industrial", "waste", "outfall", "farm"], defaultOpen: true },
+      { id: "water", label: (t2) => t2("places.nearbyBucketWater"), groups: ["water"], defaultOpen: true },
+      { id: "company", label: (t2) => t2("places.nearbyBucketCompany"), groups: ["company"], defaultOpen: true },
+      { id: "public", label: (t2) => t2("places.nearbyBucketPublic"), groups: ["built", "transport", "context"], defaultOpen: true }
+    ]
+  },
+  water: {
+    id: "water",
+    label: (t2) => t2("places.nearbyPresetWater"),
+    order: ["outfall", "waste", "industrial", "farm", "water", "company", "built", "transport", "context"],
+    defaultVisible: /* @__PURE__ */ new Set(["outfall", "waste", "industrial", "farm", "water", "company"]),
+    badgeGroups: /* @__PURE__ */ new Set(["outfall", "waste", "industrial", "farm", "water"]),
+    buckets: [
+      { id: "facilities", label: (t2) => t2("places.nearbyBucketFacilities"), groups: ["outfall", "waste", "industrial", "farm"], defaultOpen: true },
+      { id: "water", label: (t2) => t2("places.nearbyBucketWater"), groups: ["water"], defaultOpen: true },
+      { id: "company", label: (t2) => t2("places.nearbyBucketCompany"), groups: ["company"], defaultOpen: false },
+      { id: "context", label: (t2) => t2("places.nearbyBucketContext"), groups: ["built", "transport", "context"], defaultOpen: false }
+    ]
+  }
 };
-function nearbyAppearance(group) {
-  return nearbyGroups[group] ?? nearbyGroups.context;
+var nearbyGroups = {
+  outfall: { label: (t2) => t2("places.nearbyOutfall"), short: (t2) => t2("places.nearbyOutfallShort"), color: "#dc2626", size: 28 },
+  waste: { label: (t2) => t2("places.nearbyWaste"), short: (t2) => t2("places.nearbyWasteShort"), color: "#9333ea", size: 28 },
+  industrial: { label: (t2) => t2("places.nearbyIndustrial"), short: (t2) => t2("places.nearbyIndustrialShort"), color: "#2563eb", size: 26 },
+  farm: { label: (t2) => t2("places.nearbyFarm"), short: (t2) => t2("places.nearbyFarmShort"), color: "#059669", size: 26 },
+  water: { label: (t2) => t2("places.nearbyWater"), short: (t2) => t2("places.nearbyWaterShort"), color: "#0891b2", size: 26 },
+  company: { label: (t2) => t2("places.nearbyCompany"), short: (t2) => t2("places.nearbyCompanyShort"), color: "#d97706", size: 13 },
+  built: { label: (t2) => t2("places.nearbyBuilt"), short: (t2) => t2("places.nearbyBuiltShort"), color: "#78716c", size: 24 },
+  transport: { label: (t2) => t2("places.nearbyTransport"), short: (t2) => t2("places.nearbyTransportShort"), color: "#db2777", size: 24 },
+  context: { label: (t2) => t2("places.nearbyContext"), short: (t2) => t2("places.nearbyContextShort"), color: "#64748b", size: 11 }
+};
+var COMPASS_LABELS = [
+  (t2) => t2("places.nearbyDirN"),
+  (t2) => t2("places.nearbyDirNE"),
+  (t2) => t2("places.nearbyDirE"),
+  (t2) => t2("places.nearbyDirSE"),
+  (t2) => t2("places.nearbyDirS"),
+  (t2) => t2("places.nearbyDirSW"),
+  (t2) => t2("places.nearbyDirW"),
+  (t2) => t2("places.nearbyDirNW")
+];
+function nearbyPresetConfig(presetId) {
+  return NEARBY_PRESETS[presetId] ?? NEARBY_PRESETS.general;
+}
+function defaultNearbyPreset(row2) {
+  if (row2?.reference_point === "mapped_crossing" || WATER_NAME_RE.test(row2?.name ?? "")) return "water";
+  return "general";
+}
+function nearbyAppearance(group, presetId = "water") {
+  const base = nearbyGroups[group] ?? nearbyGroups.context;
+  const preset = nearbyPresetConfig(presetId);
+  const isBadge = preset.badgeGroups.has(group);
+  const tier = isBadge ? group === "water" ? "water" : "high" : "low";
+  return { ...base, tier, size: isBadge ? base.size : Math.min(base.size, 13) };
+}
+function nearbyCompass(t2, bearing) {
+  if (!Number.isFinite(bearing)) return "";
+  const index = Math.round((bearing % 360 + 360) % 360 / 45) % 8;
+  return COMPASS_LABELS[index](t2);
+}
+function nearbyDistanceText(meters) {
+  if (!Number.isFinite(meters)) return "";
+  return meters >= 1e3 ? `${(meters / 1e3).toFixed(1)} km` : `${meters} m`;
+}
+function shortNearbyAddress(detail, regionLabel) {
+  if (!detail) return "";
+  let text2 = detail.trim();
+  if (regionLabel) {
+    const prefix = regionLabel.trim();
+    if (text2.startsWith(prefix)) text2 = text2.slice(prefix.length).replace(/^\s*·\s*/u, "");
+  }
+  const parts = text2.split(/\s*·\s*/u).filter(Boolean);
+  return parts.length > 2 ? parts.slice(-2).join(" · ") : text2;
+}
+
+// src/client/scene/place-marker-svg.js
+var svgUri = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+var escapeXml = (text2) => String(text2 ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+var GROUP_GLYPHS = {
+  industrial: '<path d="M16 37V25l8 5v-5l8 5V19h6v18z"/>',
+  waste: '<path d="M28 16c-5 6.5-8 10.2-8 14a8 8 0 0 0 16 0c0-3.8-3-7.5-8-14z"/><path d="M24.5 31.5a3.5 3.5 0 0 0 3.5 3.5"/>',
+  outfall: '<path d="M16 23h13v10H16z"/><path d="M29 28h10"/><path d="M35 24l4 4-4 4"/>',
+  farm: '<path d="M16 28c4-6 11-7 17-2l5-3v10l-5-3c-6 5-13 4-17-2z"/><circle cx="22.5" cy="27.5" r="1.3" fill="#fff" stroke="none"/>',
+  water: '<path d="M15 24c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 5-2.5 7.5 0 3.5 1.8 3.5 1.8"/><path d="M15 32c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 5-2.5 7.5 0 3.5 1.8 3.5 1.8"/>',
+  transport: '<path d="M15 33h26"/><path d="M18 33a10 10 0 0 1 20 0"/><path d="M18 25h20"/>',
+  built: '<path d="M19 37V19h18v18"/><path d="M25 37v-5h6v5"/><path d="M24 24h2m4 0h2m-8 4h2m4 0h2"/>',
+  company: '<path d="M18 37V21h11v16m0-11h9v11"/><path d="M22 25h3m-3 4h3m7 0h3"/>',
+  context: '<circle cx="28" cy="28" r="7"/><circle cx="28" cy="28" r="2.2" fill="#fff" stroke="none"/>'
+};
+function nearbyBadgeUri(group, color2, size, isBadge) {
+  if (!isBadge) {
+    const dim = Math.max(20, size * 2);
+    const c = dim / 2;
+    const r = Math.max(6, c - 4);
+    return svgUri(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${dim}" height="${dim}" viewBox="0 0 ${dim} ${dim}"><circle cx="${c}" cy="${c + 1}" r="${r + 2}" fill="#0f172a" fill-opacity="0.32"/><circle cx="${c}" cy="${c}" r="${r}" fill="${color2}" stroke="#ffffff" stroke-width="3"/></svg>`
+    );
+  }
+  const glyph = GROUP_GLYPHS[group] ?? GROUP_GLYPHS.context;
+  return svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="29.5" r="22.5" fill="#0f172a" fill-opacity="0.34"/><circle cx="28" cy="28" r="21" fill="${color2}" stroke="#ffffff" stroke-width="3.6"/><path d="M14 21a16 16 0 0 1 28 0" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2.2" stroke-linecap="round"/><g fill="none" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></svg>`
+  );
+}
+function anchorReticleUri(isReference = false) {
+  const coreOpacity = isReference ? "0.88" : "1";
+  return svgUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="#e11d48" fill-opacity="0.18"/><circle cx="36" cy="36" r="20" fill="#0f172a" fill-opacity="0.28" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.92"/><path d="M36 9v7m0 40v7M9 36h7m40 0h7" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.88"/><circle cx="36" cy="36" r="9.5" fill="#e11d48" fill-opacity="${coreOpacity}" stroke="#ffffff" stroke-width="3"/></svg>`
+  );
+}
+function estimateTextWidth(text2) {
+  let width = 0;
+  for (const ch of String(text2 ?? "")) {
+    width += ch.codePointAt(0) > 11904 ? 12.6 : 7.3;
+  }
+  return Math.max(44, Math.min(280, Math.ceil(width)));
+}
+function glassLabelPillUri(text2, accentColor = "#38bdf8") {
+  const safe = String(text2 ?? "").trim().slice(0, 28);
+  const textW = estimateTextWidth(safe);
+  const w = textW + 34;
+  const h65 = 30;
+  const totalH = h65 + 8;
+  const cx = Math.round(w / 2);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 2}" height="${totalH * 2}" viewBox="0 0 ${w} ${totalH}"><rect x="1" y="2" width="${w - 2}" height="${h65 - 2}" rx="8" fill="#020617" fill-opacity="0.32"/><rect x="1" y="1" width="${w - 2}" height="${h65 - 2}" rx="8" fill="#0f172a" fill-opacity="0.88" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1"/><path d="M${cx - 5} ${h65 - 1}L${cx} ${h65 + 5}L${cx + 5} ${h65 - 1}Z" fill="#0f172a" fill-opacity="0.9"/><circle cx="12" cy="${Math.round(h65 / 2)}" r="3.6" fill="${accentColor}"/><text x="21" y="${Math.round(h65 / 2) + 4}" fill="#f8fafc" font-family="system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif" font-size="12" font-weight="600">${escapeXml(safe)}</text></svg>`;
+  return { uri: svgUri(svg), width: w, height: totalH };
+}
+function smoothPolylineCoords(pairs, subdivisions = 5) {
+  if (!Array.isArray(pairs) || pairs.length < 3) return pairs ?? [];
+  const out = [];
+  const last = pairs.length - 1;
+  for (let i = 0; i < last; i += 1) {
+    const p0 = pairs[Math.max(0, i - 1)];
+    const p1 = pairs[i];
+    const p2 = pairs[i + 1];
+    const p3 = pairs[Math.min(last, i + 2)];
+    for (let step = 0; step < subdivisions; step += 1) {
+      const t2 = step / subdivisions;
+      const t22 = t2 * t2;
+      const t3 = t22 * t2;
+      const lon = 0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t2 + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t22 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+      const lat = 0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t2 + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t22 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+      out.push([lon, lat]);
+    }
+  }
+  out.push(pairs[last]);
+  return out;
+}
+
+// src/client/scene/place-overlay.js
+var overlays = /* @__PURE__ */ new WeakMap();
+function svgEl(doc, tag, attrs = {}) {
+  const el = doc.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  return el;
+}
+function buildBadgeSvg(doc, group, isBadge) {
+  if (!isBadge) return null;
+  const svg = svgEl(doc, "svg", { viewBox: "0 0 56 56", "aria-hidden": "true" });
+  const g = svgEl(doc, "g", { fill: "none", stroke: "currentColor", "stroke-width": "3.4", "stroke-linecap": "round", "stroke-linejoin": "round" });
+  g.innerHTML = GROUP_GLYPHS[group] ?? GROUP_GLYPHS.context;
+  svg.append(g);
+  return svg;
+}
+function createOverlay(viewer, Cesium) {
+  const container = viewer?.container;
+  const doc = container?.ownerDocument;
+  if (!container || !doc || !Cesium?.SceneTransforms?.worldToWindowCoordinates) return null;
+  const root = doc.createElement("div");
+  root.className = "mv-place-overlay";
+  container.append(root);
+  let anchor = null;
+  let scopeTag = null;
+  let nearbyItems = [];
+  let selectedId = null;
+  let hoveredId = null;
+  let pickHandler = null;
+  const occluder = Cesium.EllipsoidalOccluder && viewer.scene?.globe?.ellipsoid ? new Cesium.EllipsoidalOccluder(viewer.scene.globe.ellipsoid, viewer.camera.positionWC) : null;
+  function groundPosition(position) {
+    if (!position || !Cesium.Cartographic?.fromCartesian || !viewer.scene?.globe?.getHeight) return position;
+    try {
+      const carto = Cesium.Cartographic.fromCartesian(position);
+      const h65 = viewer.scene.globe.getHeight(carto);
+      if (Number.isFinite(h65)) return Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, h65);
+    } catch {
+    }
+    return position;
+  }
+  function project(position, width, height) {
+    if (!position) return null;
+    const world = groundPosition(position);
+    if (occluder) {
+      occluder.cameraPosition = viewer.camera.positionWC;
+      if (!occluder.isPointVisible(world)) return null;
+    }
+    const pt = Cesium.SceneTransforms.worldToWindowCoordinates(viewer.scene, world);
+    if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return null;
+    if (pt.x < -40 || pt.y < -40 || pt.x > width + 40 || pt.y > height + 40) return null;
+    return pt;
+  }
+  function update() {
+    if (viewer.isDestroyed?.()) return dispose();
+    const width = viewer.canvas?.clientWidth || container.clientWidth || 0;
+    const height = viewer.canvas?.clientHeight || container.clientHeight || 0;
+    if (!width || !height) return;
+    if (anchor) {
+      const pt = project(anchor.position, width, height);
+      if (pt) {
+        anchor.el.hidden = false;
+        anchor.el.style.transform = `translate3d(${Math.round(pt.x)}px, ${Math.round(pt.y)}px, 0)`;
+      } else {
+        anchor.el.hidden = true;
+      }
+    }
+    if (scopeTag) {
+      const pt = project(scopeTag.position, width, height);
+      if (pt) {
+        scopeTag.el.hidden = false;
+        scopeTag.el.style.transform = `translate3d(${Math.round(pt.x)}px, ${Math.round(pt.y)}px, 0)`;
+      } else {
+        scopeTag.el.hidden = true;
+      }
+    }
+    const camHeight = viewer.camera?.positionCartographic?.height ?? 5e3;
+    root.classList.toggle("is-far", camHeight > 4200);
+    const occupied = [];
+    const ordered = [...nearbyItems].sort((a, b) => Number(b.id === selectedId || b.id === hoveredId) - Number(a.id === selectedId || a.id === hoveredId));
+    for (const item of ordered) {
+      const pt = project(item.position, width, height);
+      if (!pt) {
+        item.el.hidden = true;
+        continue;
+      }
+      const x = Math.round(pt.x);
+      const y = Math.round(pt.y);
+      item.el.hidden = false;
+      item.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      const active = item.id === selectedId || item.id === hoveredId;
+      item.el.classList.toggle("is-selected", item.id === selectedId);
+      item.el.classList.toggle("is-hovered", item.id === hoveredId);
+      let showLabel = active;
+      if (!showLabel && item.showDefault && camHeight <= item.labelMaxHeight) {
+        const box = { left: x - 64, right: x + 64, top: y - 40, bottom: y - 10 };
+        const overlaps = occupied.some((o) => box.left < o.right && box.right > o.left && box.top < o.bottom && box.bottom > o.top);
+        if (!overlaps && occupied.length < 18) {
+          occupied.push(box);
+          showLabel = true;
+        }
+      }
+      if (item.labelEl) item.labelEl.hidden = !showLabel;
+    }
+  }
+  const removeListener = viewer.scene?.postRender?.addEventListener?.(update);
+  function setAnchor(data) {
+    anchor?.el.remove();
+    anchor = null;
+    if (!data) return;
+    const wrap = doc.createElement("div");
+    wrap.className = `mv-place-anchor${data.isReference ? " is-ref" : ""}`;
+    wrap.style.setProperty("--mv-swatch", data.accent);
+    const dot = doc.createElement("span");
+    dot.className = "mv-place-reticle";
+    const pill = doc.createElement("span");
+    pill.className = "mv-place-pill";
+    const swatch = doc.createElement("i");
+    const text2 = doc.createElement("span");
+    text2.textContent = data.text;
+    pill.append(swatch, text2);
+    wrap.append(pill, dot);
+    root.append(wrap);
+    anchor = { el: wrap, position: data.position };
+    update();
+  }
+  function setScopeTag(data) {
+    scopeTag?.el.remove();
+    scopeTag = null;
+    if (!data) return;
+    const pill = doc.createElement("span");
+    pill.className = "mv-place-scope-tag";
+    pill.textContent = data.text;
+    root.append(pill);
+    scopeTag = { el: pill, position: data.position };
+    update();
+  }
+  function setNearby(items, onPick) {
+    for (const item of nearbyItems) item.el.remove();
+    nearbyItems = [];
+    selectedId = null;
+    hoveredId = null;
+    pickHandler = onPick ?? null;
+    const frag = doc.createDocumentFragment();
+    for (const entry of items) {
+      const btn = doc.createElement("button");
+      btn.type = "button";
+      btn.className = `mv-place-pin ${entry.isBadge ? "is-badge" : "is-dot"}`;
+      btn.style.setProperty("--mv-swatch", entry.color);
+      btn.setAttribute("aria-label", entry.name);
+      const icon = buildBadgeSvg(doc, entry.group, entry.isBadge);
+      if (icon) btn.append(icon);
+      let labelEl = null;
+      if (entry.name) {
+        labelEl = doc.createElement("span");
+        labelEl.className = "mv-place-pin-label";
+        labelEl.textContent = entry.name;
+        labelEl.hidden = true;
+        btn.append(labelEl);
+      }
+      btn.addEventListener("pointerdown", (event) => event.stopPropagation());
+      btn.addEventListener("pointerenter", () => {
+        hoveredId = entry.id;
+        update();
+      });
+      btn.addEventListener("pointerleave", () => {
+        if (hoveredId === entry.id) {
+          hoveredId = null;
+          update();
+        }
+      });
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        selectedId = entry.id;
+        update();
+        pickHandler?.(entry.id);
+      });
+      frag.append(btn);
+      nearbyItems.push({ ...entry, el: btn, labelEl });
+    }
+    root.append(frag);
+    update();
+  }
+  function setSelected(id) {
+    selectedId = id ?? null;
+    update();
+  }
+  function dispose() {
+    if (typeof removeListener === "function") removeListener();
+    root.remove();
+    overlays.delete(viewer);
+  }
+  const api = { setAnchor, setScopeTag, setNearby, setSelected, update, dispose };
+  overlays.set(viewer, api);
+  return api;
+}
+function getPlaceOverlay(viewer, Cesium) {
+  if (!viewer || viewer.isDestroyed?.()) return null;
+  return overlays.get(viewer) ?? createOverlay(viewer, Cesium);
 }
 
 // src/client/scene/place-marker.js
 var markerId = "digital-earth-selected-place";
+var markerLabelId = "digital-earth-selected-place-label";
 var referenceLineId = "digital-earth-place-reference-line";
+var referenceLineCasingId = "digital-earth-place-reference-line-glow";
+var nearbyPrefix = "digital-earth-nearby:";
+var nearbyScopeId = "digital-earth-nearby-scope";
+var nearbyScopeTagId = "digital-earth-nearby-scope-tag";
 var nearbyByViewer = /* @__PURE__ */ new WeakMap();
+var nearbyPickListeners = /* @__PURE__ */ new WeakMap();
 function clearReferenceLine(viewer) {
-  if (viewer?.entities?.removeById(referenceLineId)) viewer.scene.requestRender();
+  const removedCasing = viewer?.entities?.removeById(referenceLineCasingId);
+  const removedCore = viewer?.entities?.removeById(referenceLineId);
+  if (removedCasing || removedCore) viewer.scene.requestRender();
 }
-function showNearbyMarkers(viewer, Cesium, rows = []) {
+function colorWithAlpha(Cesium, hex, alpha) {
+  const base = Cesium.Color?.fromCssColorString?.(hex);
+  return base?.withAlpha ? base.withAlpha(alpha) : base;
+}
+function circleDegrees([lon, lat], radiusMeters, steps = 72) {
+  const latRad = lat * Math.PI / 180;
+  const dLat = radiusMeters / 110574;
+  const dLon = dLat / Math.max(0.05, Math.cos(latRad));
+  const coords = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const theta = i / steps * Math.PI * 2;
+    coords.push(lon + Math.cos(theta) * dLon, lat + Math.sin(theta) * dLat);
+  }
+  return { coords, north: [lon, lat + dLat] };
+}
+function drawNearbyScope(viewer, Cesium, area, overlay) {
+  viewer.entities.removeById(nearbyScopeId);
+  viewer.entities.removeById(nearbyScopeTagId);
+  overlay?.setScopeTag(null);
+  if (!area || !Cesium.Cartesian3?.fromDegreesArray) return;
+  let flat = null;
+  let radiusTag = null;
+  if (Array.isArray(area.center) && Number.isFinite(area.radius) && area.radius > 0) {
+    const ring = circleDegrees(area.center, area.radius);
+    flat = ring.coords;
+    const km = area.radius >= 1e3 ? `${area.radius / 1e3} km` : `${area.radius} m`;
+    radiusTag = { pos: ring.north, text: `R = ${km}` };
+  } else if (Array.isArray(area.ring) && area.ring.length >= 3) {
+    const ring = area.ring.slice();
+    const [firstLon, firstLat] = ring[0];
+    const [lastLon, lastLat] = ring[ring.length - 1];
+    if (firstLon !== lastLon || firstLat !== lastLat) ring.push(ring[0]);
+    flat = ring.flat();
+  }
+  if (!flat?.length) return;
+  const positions = Cesium.Cartesian3.fromDegreesArray(flat);
+  const strokeColor = colorWithAlpha(Cesium, "#38bdf8", 0.78);
+  const strokeMaterial = typeof Cesium.PolylineDashMaterialProperty === "function" ? new Cesium.PolylineDashMaterialProperty({ color: strokeColor, dashLength: 14 }) : strokeColor;
+  const fill = colorWithAlpha(Cesium, "#38bdf8", 0.035);
+  viewer.entities.add({
+    id: nearbyScopeId,
+    polyline: { positions, width: 1.8, clampToGround: true, material: strokeMaterial },
+    ...Cesium.PolygonHierarchy && {
+      polygon: {
+        hierarchy: new Cesium.PolygonHierarchy(positions),
+        material: fill,
+        ...Cesium.ClassificationType && { classificationType: Cesium.ClassificationType.BOTH }
+      }
+    }
+  });
+  if (radiusTag && Cesium.Cartesian3?.fromDegrees) {
+    const tagPosition = Cesium.Cartesian3.fromDegrees(radiusTag.pos[0], radiusTag.pos[1]);
+    if (overlay) {
+      overlay.setScopeTag({ position: tagPosition, text: radiusTag.text });
+    } else {
+      const pill = glassLabelPillUri(radiusTag.text, "#38bdf8");
+      viewer.entities.add({
+        id: nearbyScopeTagId,
+        position: tagPosition,
+        billboard: {
+          image: pill.uri,
+          width: pill.width,
+          height: pill.height,
+          verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+          heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY
+        }
+      });
+    }
+  }
+}
+function notifyNearbyPick(viewer, rowId) {
+  for (const listener of nearbyPickListeners.get(viewer) ?? []) listener(rowId);
+}
+function highlightNearbyEntity(viewer, state, entityId) {
+  const previous = state?.selection && viewer.entities.getById(state.selection);
+  if (previous) {
+    if (previous.billboard) previous.billboard.scale = 1;
+    if (previous.label) {
+      previous.label.show = Boolean(state.defaultShow?.get(state.selection));
+      previous.label.distanceDisplayCondition = state.defaultRange?.get(state.selection);
+    }
+  }
+  const current = entityId && viewer.entities.getById(entityId);
+  if (current && state) {
+    if (current.billboard) current.billboard.scale = 1.45;
+    if (current.label) {
+      current.label.show = true;
+      current.label.distanceDisplayCondition = void 0;
+    }
+    state.selection = entityId;
+  }
+  const rowId = entityId?.startsWith(nearbyPrefix) ? entityId.slice(nearbyPrefix.length) : null;
+  state?.overlay?.setSelected(rowId);
+}
+function subscribeNearbyPick(viewer, listener) {
+  if (!viewer || typeof listener !== "function") return () => {
+  };
+  let set = nearbyPickListeners.get(viewer);
+  if (!set) {
+    set = /* @__PURE__ */ new Set();
+    nearbyPickListeners.set(viewer, set);
+  }
+  set.add(listener);
+  return () => {
+    set.delete(listener);
+  };
+}
+function pickNearbyMarker(viewer, position) {
+  if (!viewer?.scene?.pick || !position) return false;
+  const picked = viewer.scene.pick(position);
+  const entityId = picked?.id?.id;
+  if (typeof entityId !== "string" || !entityId.startsWith(nearbyPrefix)) return false;
+  const state = nearbyByViewer.get(viewer);
+  highlightNearbyEntity(viewer, state, entityId);
+  viewer.scene.requestRender?.();
+  notifyNearbyPick(viewer, entityId.slice(nearbyPrefix.length));
+  return true;
+}
+function showNearbyMarkers(viewer, Cesium, rows = [], options = {}) {
   if (!viewer?.entities || !Cesium || viewer.isDestroyed?.()) return;
+  const overlay = getPlaceOverlay(viewer, Cesium);
   const state = nearbyByViewer.get(viewer);
   for (const id of state?.ids ?? []) viewer.entities.removeById(id);
-  const ids = /* @__PURE__ */ new Set(), images = /* @__PURE__ */ new Map(), points = [];
-  const nameRange = Cesium.DistanceDisplayCondition && new Cesium.DistanceDisplayCondition(0, 1550);
+  drawNearbyScope(viewer, Cesium, options.area ?? null, overlay);
+  const preset = options.preset ?? "water";
+  const ids = /* @__PURE__ */ new Set();
+  const images = /* @__PURE__ */ new Map();
+  const defaultShow = /* @__PURE__ */ new Map();
+  const defaultRange = /* @__PURE__ */ new Map();
+  const points = [];
+  const overlayItems = [];
+  const highRange = Cesium.DistanceDisplayCondition && new Cesium.DistanceDisplayCondition(0, 2600);
+  const waterRange = Cesium.DistanceDisplayCondition && new Cesium.DistanceDisplayCondition(0, 1800);
+  const labelBg = colorWithAlpha(Cesium, "#0f172a", 0.88);
   for (const row2 of rows) {
     if (!row2.id || !Number.isFinite(row2.lon) || !Number.isFinite(row2.lat) || Math.abs(row2.lon) > 180 || Math.abs(row2.lat) > 90) continue;
-    const id = "digital-earth-nearby:" + row2.id;
+    const id = nearbyPrefix + row2.id;
     if (ids.has(id)) continue;
-    const { color: color2 } = nearbyAppearance(row2.group);
-    if (!images.has(color2)) images.set(
-      color2,
-      new Cesium.PinBuilder().fromColor(Cesium.Color.fromCssColorString(color2), 30)
-    );
+    const { color: color2, tier, size } = nearbyAppearance(row2.group, preset);
+    const isBadge = tier !== "low";
     const position = Cesium.Cartesian3.fromDegrees(row2.lon, row2.lat);
     points.push(position);
-    const name = row2.name || row2.id;
-    const showName = Boolean(nameRange && row2.name && ["company", "industrial"].includes(row2.group));
-    const anchor = {
-      verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-      heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-      disableDepthTestDistance: Number.POSITIVE_INFINITY
-    };
-    viewer.entities.add({
-      id,
-      name,
-      position,
-      billboard: { ...anchor, image: images.get(color2) },
-      ...showName && { label: {
-        ...anchor,
-        text: name,
-        font: "500 12px system-ui, sans-serif",
-        showBackground: true,
-        pixelOffset: new Cesium.Cartesian2(0, -34),
-        distanceDisplayCondition: nameRange
-      } }
-    });
-    ids.add(id);
+    const name = row2.name || row2.category || row2.id;
+    const showDefault = Boolean(row2.name && (tier === "high" || tier === "water"));
+    const range = tier === "high" ? highRange : tier === "water" ? waterRange : void 0;
+    if (overlay) {
+      overlayItems.push({
+        id: row2.id,
+        group: row2.group,
+        color: color2,
+        isBadge,
+        name,
+        position,
+        showDefault,
+        labelMaxHeight: tier === "high" ? 2400 : 1700
+      });
+    } else {
+      const imageKey = `${row2.group}:${color2}:${size}:${isBadge}`;
+      if (!images.has(imageKey)) images.set(imageKey, nearbyBadgeUri(row2.group, color2, size, isBadge));
+      const verticalOrigin = Cesium.VerticalOrigin?.CENTER != null ? Cesium.VerticalOrigin.CENTER : Cesium.VerticalOrigin.BOTTOM;
+      const offsetY = isBadge ? -(Math.round(size / 2) + 6) : -12;
+      viewer.entities.add({
+        id,
+        name,
+        position,
+        billboard: {
+          image: images.get(imageKey),
+          width: size,
+          height: size,
+          verticalOrigin,
+          heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY
+        },
+        ...Cesium.Cartesian2 && {
+          label: {
+            verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            show: showDefault,
+            text: name,
+            font: '600 12px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif',
+            ...Cesium.Color?.WHITE && { fillColor: Cesium.Color.WHITE },
+            showBackground: true,
+            ...labelBg && { backgroundColor: labelBg },
+            backgroundPadding: new Cesium.Cartesian2(8, 5),
+            pixelOffset: new Cesium.Cartesian2(0, offsetY),
+            distanceDisplayCondition: range
+          }
+        }
+      });
+      ids.add(id);
+      defaultShow.set(id, showDefault);
+      defaultRange.set(id, range);
+    }
   }
-  nearbyByViewer.set(viewer, { ids, nameRange, selection: null });
-  if (points.length && viewer.camera?.flyToBoundingSphere && Cesium.BoundingSphere && Cesium.HeadingPitchRange) {
+  overlay?.setNearby(overlayItems, (rowId) => notifyNearbyPick(viewer, rowId));
+  nearbyByViewer.set(viewer, { ids, defaultShow, defaultRange, selection: null, overlay });
+  const shouldFit = options.fit !== false;
+  if (shouldFit && points.length && viewer.camera?.flyToBoundingSphere && Cesium.BoundingSphere && Cesium.HeadingPitchRange) {
     const anchor = viewer.entities.getById(markerId)?.position?.getValue?.(viewer.clock?.currentTime);
     if (anchor) points.push(anchor);
-    const bounds = Cesium.BoundingSphere.fromPoints(points);
+    let bounds = Cesium.BoundingSphere.fromPoints(points);
+    if (viewer.canvas?.clientWidth > 640 && Cesium.Transforms?.eastNorthUpToFixedFrame && Cesium.Matrix4?.multiplyByPoint) {
+      const enu = Cesium.Transforms.eastNorthUpToFixedFrame(bounds.center);
+      const shiftEast = Math.max(120, bounds.radius * 0.28);
+      const shifted = Cesium.Matrix4.multiplyByPoint(enu, new Cesium.Cartesian3(shiftEast, 0, 0), new Cesium.Cartesian3());
+      bounds = new Cesium.BoundingSphere(shifted, bounds.radius);
+    }
     viewer.camera.flyToBoundingSphere(bounds, {
       duration: motionDuration(0.65),
-      offset: new Cesium.HeadingPitchRange(viewer.camera.heading || 0, -Math.PI * 0.43, Math.max(850, bounds.radius * 3))
+      offset: new Cesium.HeadingPitchRange(viewer.camera.heading || 0, -Math.PI * 0.43, Math.max(950, bounds.radius * 3.1))
     });
   }
   viewer.scene.requestRender();
@@ -17031,24 +17726,36 @@ function showNearbyMarkers(viewer, Cesium, rows = []) {
 function focusNearbyMarker(viewer, Cesium, row2) {
   if (!flyToPlace3D(viewer, Cesium, row2)) return false;
   const state = nearbyByViewer.get(viewer);
-  const previous = state?.selection && viewer.entities.getById(state.selection);
-  if (previous) {
-    previous.billboard.scale = 1;
-    if (previous.label) previous.label.distanceDisplayCondition = state.nameRange;
-  }
-  const id = "digital-earth-nearby:" + row2.id;
-  const current = viewer.entities.getById(id);
-  if (current) {
-    current.billboard.scale = 1.45;
-    if (current.label) current.label.distanceDisplayCondition = void 0;
-    state.selection = id;
-  }
+  highlightNearbyEntity(viewer, state, nearbyPrefix + row2.id);
   viewer.scene.requestRender();
   return true;
 }
 function clearPlaceMarker(viewer) {
   clearReferenceLine(viewer);
-  if (viewer?.entities?.removeById(markerId)) viewer.scene.requestRender();
+  getPlaceOverlay(viewer)?.setAnchor(null);
+  const removedMarker = viewer?.entities?.removeById(markerId);
+  const removedLabel = viewer?.entities?.removeById(markerLabelId);
+  if (removedMarker || removedLabel) viewer.scene.requestRender();
+}
+function drawReferenceLine(viewer, Cesium, place) {
+  clearReferenceLine(viewer);
+  if (!Array.isArray(place.reference_line) || place.reference_line.length < 2 || place.reference_line.length > 100 || !place.reference_line.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite) && Math.abs(pair[0]) <= 180 && Math.abs(pair[1]) <= 90)) return;
+  const smooth = smoothPolylineCoords(place.reference_line, 5);
+  const positions = Cesium.Cartesian3.fromDegreesArray(smooth.flat());
+  const haloColor = colorWithAlpha(Cesium, "#0ea5e9", 0.24);
+  const coreColor = colorWithAlpha(Cesium, "#38bdf8", 0.88);
+  const outlineColor = colorWithAlpha(Cesium, "#082f49", 0.62);
+  const coreMaterial = typeof Cesium.PolylineOutlineMaterialProperty === "function" ? new Cesium.PolylineOutlineMaterialProperty({ color: coreColor, outlineColor, outlineWidth: 0.9 }) : coreColor;
+  viewer.entities.add({
+    id: referenceLineCasingId,
+    name: place.name,
+    polyline: { positions, width: 6.5, clampToGround: true, material: haloColor }
+  });
+  viewer.entities.add({
+    id: referenceLineId,
+    name: place.name,
+    polyline: { positions, width: 2.2, clampToGround: true, material: coreMaterial }
+  });
 }
 function focusPlace(viewer, Cesium, place) {
   if (!flyToPlace3D(viewer, Cesium, place)) return false;
@@ -17057,58 +17764,45 @@ function focusPlace(viewer, Cesium, place) {
     clearPlaceMarker(viewer);
     return true;
   }
-  clearReferenceLine(viewer);
-  if (Array.isArray(place.reference_line) && place.reference_line.length >= 2 && place.reference_line.length <= 100 && place.reference_line.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite) && Math.abs(pair[0]) <= 180 && Math.abs(pair[1]) <= 90)) {
-    viewer.entities.add({ id: referenceLineId, name: place.name, polyline: {
-      positions: Cesium.Cartesian3.fromDegreesArray(place.reference_line.flat()),
-      width: 4,
-      clampToGround: true,
-      material: Cesium.Color.fromCssColorString("#00dbe1")
-    } });
-  }
+  drawReferenceLine(viewer, Cesium, place);
+  const overlay = getPlaceOverlay(viewer, Cesium);
   const text2 = place.place_name || place.name;
   const position = Cesium.Cartesian3.fromDegrees(lon, lat);
   const isReference = place.reference_point === "mapped_crossing";
-  const marker = viewer.entities.getById(markerId);
-  if (marker) {
-    marker.position = position;
-    marker.name = text2;
-    marker.label.text = text2;
-    marker.billboard.show = !isReference;
-    marker.point.show = isReference;
+  viewer.entities.removeById(markerId);
+  viewer.entities.removeById(markerLabelId);
+  if (overlay) {
+    viewer.entities.add({ id: markerId, name: text2, position });
+    overlay.setAnchor({ position, text: text2, isReference, accent: isReference ? "#38bdf8" : "#e11d48" });
   } else {
-    const size = 40;
-    const anchored = {
-      verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-      heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-      disableDepthTestDistance: Number.POSITIVE_INFINITY
-    };
+    const reticle = anchorReticleUri(isReference);
+    const pill = glassLabelPillUri(text2, isReference ? "#38bdf8" : "#e11d48");
+    const centerOrigin = Cesium.VerticalOrigin?.CENTER != null ? Cesium.VerticalOrigin.CENTER : Cesium.VerticalOrigin.BOTTOM;
     viewer.entities.add({
       id: markerId,
       name: text2,
       position,
       billboard: {
-        ...anchored,
-        show: !isReference,
-        image: new Cesium.PinBuilder().fromText("●", Cesium.Color.fromCssColorString("#c82d3e"), size)
-      },
-      point: {
-        ...anchored,
-        show: isReference,
-        pixelSize: 12,
-        color: Cesium.Color.fromCssColorString("#c82d3e"),
-        outlineColor: Cesium.Color.WHITE,
-        outlineWidth: 2
-      },
-      label: {
-        ...anchored,
-        text: text2,
-        font: "600 13px system-ui, sans-serif",
-        fillColor: Cesium.Color.WHITE,
-        showBackground: true,
-        backgroundColor: Cesium.Color.fromCssColorString("#171d2b").withAlpha(0.94),
-        backgroundPadding: new Cesium.Cartesian2(9, 6),
-        pixelOffset: new Cesium.Cartesian2(0, -size - 4)
+        image: reticle,
+        width: 34,
+        height: 34,
+        verticalOrigin: centerOrigin,
+        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY
+      }
+    });
+    viewer.entities.add({
+      id: markerLabelId,
+      name: text2,
+      position,
+      billboard: {
+        image: pill.uri,
+        width: pill.width,
+        height: pill.height,
+        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        ...Cesium.Cartesian2 && { pixelOffset: new Cesium.Cartesian2(0, -22) }
       }
     });
   }
@@ -17203,13 +17897,52 @@ function searchViewport(viewer) {
 }
 
 // src/client/viewer/viewer-place-actions.js
-function placeMapActions({ viewerRef, cesiumRef, sourcesRef, changeImagery, dismissAddHint, withTimeout: withTimeout2 }) {
+async function sampleNearbyElevations(viewer, Cesium, center, rows) {
+  const result = /* @__PURE__ */ new Map();
+  if (!viewer || !Cesium?.Cartographic?.fromDegrees || !Array.isArray(center) || !rows?.length) return result;
+  const targetRows = rows.slice(0, 60);
+  const cartos = [
+    Cesium.Cartographic.fromDegrees(center[0], center[1]),
+    ...targetRows.map((row2) => Cesium.Cartographic.fromDegrees(row2.lon, row2.lat))
+  ];
+  let heights = null;
+  const provider = viewer.terrainProvider;
+  if (provider && typeof Cesium.sampleTerrainMostDetailed === "function" && provider.availability) {
+    try {
+      const sampled = await Promise.race([
+        Cesium.sampleTerrainMostDetailed(provider, cartos.map((c) => c.clone())),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 2500))
+      ]);
+      if (Array.isArray(sampled) && Number.isFinite(sampled[0]?.height)) {
+        heights = sampled.map((c) => c?.height);
+      }
+    } catch {
+    }
+  }
+  if (!heights && typeof viewer.scene?.globe?.getHeight === "function") {
+    heights = cartos.map((c) => viewer.scene.globe.getHeight(c));
+  }
+  const base = heights?.[0];
+  if (!Number.isFinite(base)) return result;
+  for (let i = 0; i < targetRows.length; i += 1) {
+    const h65 = heights[i + 1];
+    if (Number.isFinite(h65)) result.set(targetRows[i].id, Math.round((h65 - base) * 10) / 10);
+  }
+  return result;
+}
+function placeMapActions({ viewerRef, cesiumRef, sourcesRef, changeImagery, dismissAddHint, withTimeout: withTimeout2, onDraft, getSession }) {
   return {
     getViewport: () => searchViewport(viewerRef.current),
     onClearMarker: () => clearPlaceMarker(viewerRef.current),
     onSelectionChange: (listener) => subscribeSelection(viewerRef.current, listener),
-    onNearbyMarkers: (rows) => showNearbyMarkers(viewerRef.current, cesiumRef.current, rows),
+    onNearbyMarkers: (rows, options) => showNearbyMarkers(viewerRef.current, cesiumRef.current, rows, options),
     onLocateNearby: (row2) => focusNearbyMarker(viewerRef.current, cesiumRef.current, row2),
+    onSubscribeNearbyPick: (listener) => subscribeNearbyPick(viewerRef.current, listener),
+    onSampleElevations: (center, rows) => sampleNearbyElevations(viewerRef.current, cesiumRef.current, center, rows),
+    onAskNearby: (text2) => {
+      const frame = captureSelectionFrame(viewerRef.current);
+      onDraft?.({ session: getSession?.(), text: text2, image: frame?.image });
+    },
     onTianditu: (center) => switchNearbyImagery(sourcesRef.current, center, changeImagery, withTimeout2),
     onFly: (place) => {
       const started = focusPlace(viewerRef.current, cesiumRef.current, place);
@@ -21043,7 +21776,7 @@ function installCanvasInput({
       if (isSelectionActive2?.() || !intent.allowsClick()) return;
       const tool = getTool?.();
       if (!tool || tool === "identify") {
-        if (routeMapInput(viewer, "point", event.position) || pickVectorPreview(viewer, event.position)) return;
+        if (routeMapInput(viewer, "point", event.position) || pickNearbyMarker(viewer, event.position) || pickVectorPreview(viewer, event.position)) return;
       }
       onCanvasClick(event.position);
     },
@@ -21091,8 +21824,8 @@ function agentOverlayEntities(state) {
   }
   return entities;
 }
-function pickViewportPoints({ viewer, Cesium, size, points, overlays, pickResult }) {
-  const agentEntities = agentOverlayEntities(overlays);
+function pickViewportPoints({ viewer, Cesium, size, points, overlays: overlays2, pickResult }) {
+  const agentEntities = agentOverlayEntities(overlays2);
   const deferred = [];
   function resultAt(position, hit, u, v, agent = null) {
     const read = surfaceReadAt(viewer, position, hit ?? null);
@@ -23738,7 +24471,7 @@ function profileCsv(metrics) {
   return `${rows.join("\r\n")}\r
 `;
 }
-var escapeXml = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+var escapeXml2 = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 function profileSvg(metrics, labels = {}) {
   const width = 900;
   const height = 400;
@@ -23836,8 +24569,8 @@ function profileSvg(metrics, labels = {}) {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" font-family="system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif">`,
     '<rect width="100%" height="100%" fill="#ffffff"/>',
-    `<text x="${pad.left}" y="26" font-size="17" font-weight="600" fill="#111827">${escapeXml(title)}</text>`,
-    `<text x="${pad.left}" y="44" fill="#9ca3af" font-size="10">${escapeXml(labels.note ?? "")}</text>`,
+    `<text x="${pad.left}" y="26" font-size="17" font-weight="600" fill="#111827">${escapeXml2(title)}</text>`,
+    `<text x="${pad.left}" y="44" fill="#9ca3af" font-size="10">${escapeXml2(labels.note ?? "")}</text>`,
     ...ticks,
     ...areaPolygons,
     ...polygons,
@@ -23845,10 +24578,10 @@ function profileSvg(metrics, labels = {}) {
     ...extremaMarkers,
     designRows.length >= 2 ? `<line x1="${x(designRows[0].distance_m).toFixed(1)}" y1="${y(designRows[0].design_m).toFixed(1)}" x2="${x(designRows[designRows.length - 1].distance_m).toFixed(1)}" y2="${y(designRows[designRows.length - 1].design_m).toFixed(1)}" stroke="#c2610a" stroke-width="2.8" stroke-dasharray="8 5"/>` : "",
     `<line x1="${pad.left}" y1="${height - 34}" x2="${pad.left + 20}" y2="${height - 34}" stroke="#1d4ed8" stroke-width="3.2"/>`,
-    `<text x="${pad.left + 26}" y="${height - 30}" fill="#6b7280" font-size="11">${escapeXml(terrain)}</text>`,
-    showDesign ? `<line x1="${pad.left + 100}" y1="${height - 34}" x2="${pad.left + 120}" y2="${height - 34}" stroke="#c2610a" stroke-width="2.8" stroke-dasharray="8 5"/><text x="${pad.left + 126}" y="${height - 30}" fill="#6b7280" font-size="11">${escapeXml(design)}</text>` : "",
-    `<text x="${width - pad.right}" y="${height - 12}" text-anchor="end" fill="#6b7280" font-size="11">${escapeXml(labels.distance ?? "Distance (m)")}</text>`,
-    `<text x="${width - pad.right}" y="40" text-anchor="end" fill="#9ca3af" font-size="11">${escapeXml(summaryRight)}</text>`,
+    `<text x="${pad.left + 26}" y="${height - 30}" fill="#6b7280" font-size="11">${escapeXml2(terrain)}</text>`,
+    showDesign ? `<line x1="${pad.left + 100}" y1="${height - 34}" x2="${pad.left + 120}" y2="${height - 34}" stroke="#c2610a" stroke-width="2.8" stroke-dasharray="8 5"/><text x="${pad.left + 126}" y="${height - 30}" fill="#6b7280" font-size="11">${escapeXml2(design)}</text>` : "",
+    `<text x="${width - pad.right}" y="${height - 12}" text-anchor="end" fill="#6b7280" font-size="11">${escapeXml2(labels.distance ?? "Distance (m)")}</text>`,
+    `<text x="${width - pad.right}" y="40" text-anchor="end" fill="#9ca3af" font-size="11">${escapeXml2(summaryRight)}</text>`,
     "</svg>"
   ].join("");
 }
@@ -30883,11 +31616,11 @@ function choiceRow(key, label, active, onClick, busy = false) {
   );
 }
 function surfaceLists(config, importedOverlays) {
-  const overlays = Array.isArray(config?.rasterOverlays) ? config.rasterOverlays : [];
+  const overlays2 = Array.isArray(config?.rasterOverlays) ? config.rasterOverlays : [];
   const imports = Array.isArray(importedOverlays) ? importedOverlays : [];
   const imagerySources = Array.isArray(config?.imagery) ? config.imagery : [];
   const terrainSources2 = Array.isArray(config?.terrain) ? config.terrain : [];
-  return { overlays, imports, imagerySources, terrainSources: terrainSources2 };
+  return { overlays: overlays2, imports, imagerySources, terrainSources: terrainSources2 };
 }
 function LayersSurface({
   surfaceId,
@@ -30935,7 +31668,7 @@ function LayersSurface({
   const [openRaster, toggleRaster] = useGroupOpen("raster");
   const [openImagery, toggleImagery] = useGroupOpen("imagery", false);
   const [openTerrain, toggleTerrain] = useGroupOpen("terrain");
-  const { overlays, imports, imagerySources, terrainSources: terrainSources2 } = surfaceLists(config, importedOverlays);
+  const { overlays: overlays2, imports, imagerySources, terrainSources: terrainSources2 } = surfaceLists(config, importedOverlays);
   const activeImagerySource = settings?.imagery != null ? imagerySources.find((source) => source.id === settings.imagery) ?? null : null;
   const imagerySummary = settings?.imagery == null ? t2("layers.imageryNone") : activeImagerySource?.name ?? String(settings.imagery);
   const activeTerrainSource = terrainActive == null ? null : terrainSources2.find((source) => source.id === terrainActive) ?? null;
@@ -30959,14 +31692,14 @@ function LayersSurface({
       }
     }
   });
-  const anyRasterVisible = overlays.some((overlay) => overlay.visible !== false);
+  const anyRasterVisible = overlays2.some((overlay) => overlay.visible !== false);
   const rasterGroupEye = h34(RowEye, {
     t: t2,
-    visible: overlays.length === 0 ? true : anyRasterVisible,
-    disabled: overlays.length === 0 || !onOverlayVisible,
+    visible: overlays2.length === 0 ? true : anyRasterVisible,
+    disabled: overlays2.length === 0 || !onOverlayVisible,
     onToggle: () => {
       const nextVisible = !anyRasterVisible;
-      for (const overlay of overlays) {
+      for (const overlay of overlays2) {
         if (overlay.visible !== false !== nextVisible) {
           onOverlayVisible?.(overlay.id, nextVisible);
         }
@@ -31186,8 +31919,8 @@ function LayersSurface({
               className: "mv-icon-btn mv-row-order",
               title: t2("layers.overlayDown"),
               "aria-label": t2("layers.overlayDown"),
-              disabled: index === overlays.length - 1,
-              onClick: index === overlays.length - 1 ? void 0 : () => onOverlayMove?.(overlay.id, 1)
+              disabled: index === overlays2.length - 1,
+              onClick: index === overlays2.length - 1 ? void 0 : () => onOverlayMove?.(overlay.id, 1)
             },
             h34(LayerActionIcon, { kind: "down", size: 14 })
           )
@@ -31195,7 +31928,7 @@ function LayersSurface({
         menu: [
           { key: "props", label: t2("layers.properties"), onClick: () => onOpenLayerProperties?.({ kind: "raster", id: overlay.id }) },
           { key: "up", label: t2("layers.overlayUp"), disabled: index === 0, onClick: () => onOverlayMove?.(overlay.id, -1) },
-          { key: "down", label: t2("layers.overlayDown"), disabled: index === overlays.length - 1, onClick: () => onOverlayMove?.(overlay.id, 1) },
+          { key: "down", label: t2("layers.overlayDown"), disabled: index === overlays2.length - 1, onClick: () => onOverlayMove?.(overlay.id, 1) },
           onOverlaySwipe ? {
             key: "swipe",
             label: t2("swipe.toggle"),
@@ -31259,7 +31992,7 @@ function LayersSurface({
         t: t2,
         id: "raster",
         title: t2("layers.raster"),
-        count: groupCount(overlays),
+        count: groupCount(overlays2),
         open: openRaster,
         onToggle: toggleRaster,
         actions: h34(
@@ -31270,7 +32003,7 @@ function LayersSurface({
         ),
         empty: t2("layers.emptyRaster")
       },
-      overlays.length > 0 ? overlays.map(overlayRow) : null
+      overlays2.length > 0 ? overlays2.map(overlayRow) : null
     ),
     h34(
       LayerGroup,
@@ -32071,9 +32804,121 @@ function PlaceAiDetails({ t: t2, ai, source, query, onQuery }) {
 
 // src/client/ui/place-nearby.js
 var import_react51 = __toESM(require("react"), 1);
+
+// src/client/nearby-water-audit.js
+function distanceToRiverMeters(point, line) {
+  if (!point || !Array.isArray(line) || line.length < 2) return null;
+  const [lon, lat] = point;
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+  const cosLat = Math.max(0.05, Math.cos(lat * Math.PI / 180));
+  const toXY = ([x, y]) => [(x - lon) * 111320 * cosLat, (y - lat) * 110574];
+  let best = Infinity;
+  for (let i = 0; i < line.length - 1; i += 1) {
+    const [ax, ay] = toXY(line[i]);
+    const [bx, by] = toXY(line[i + 1]);
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    const t2 = lenSq > 0 ? Math.max(0, Math.min(1, (-ax * dx - ay * dy) / lenSq)) : 0;
+    const px = ax + t2 * dx;
+    const py = ay + t2 * dy;
+    const dist = Math.hypot(px, py);
+    if (dist < best) best = dist;
+  }
+  return Number.isFinite(best) ? Math.round(best) : null;
+}
+function buildRiverCorridorRing(line, halfWidthMeters = 800, extendMeters = 1200) {
+  if (!Array.isArray(line) || line.length < 2) return null;
+  const start = line[0];
+  const end = line[line.length - 1];
+  const midLon = (start[0] + end[0]) / 2;
+  const midLat = (start[1] + end[1]) / 2;
+  const cosLat = Math.max(0.05, Math.cos(midLat * Math.PI / 180));
+  const sx = (start[0] - midLon) * 111320 * cosLat;
+  const sy = (start[1] - midLat) * 110574;
+  const ex = (end[0] - midLon) * 111320 * cosLat;
+  const ey = (end[1] - midLat) * 110574;
+  const vx = ex - sx;
+  const vy = ey - sy;
+  const len = Math.hypot(vx, vy);
+  if (len < 1) return null;
+  const ux = vx / len;
+  const uy = vy / len;
+  const nx = -uy;
+  const ny = ux;
+  const a = [sx - ux * extendMeters, sy - uy * extendMeters];
+  const b = [ex + ux * extendMeters, ey + uy * extendMeters];
+  const toLonLat = ([x, y]) => [
+    Number((midLon + x / (111320 * cosLat)).toFixed(6)),
+    Number((midLat + y / 110574).toFixed(6))
+  ];
+  return [
+    toLonLat([a[0] + nx * halfWidthMeters, a[1] + ny * halfWidthMeters]),
+    toLonLat([b[0] + nx * halfWidthMeters, b[1] + ny * halfWidthMeters]),
+    toLonLat([b[0] - nx * halfWidthMeters, b[1] - ny * halfWidthMeters]),
+    toLonLat([a[0] - nx * halfWidthMeters, a[1] - ny * halfWidthMeters])
+  ];
+}
+function formatElevationDiff(t2, deltaH) {
+  if (!Number.isFinite(deltaH)) return null;
+  if (deltaH >= 1.5) return { kind: "up", text: t2("places.nearbyElevHigh", { n: `+${deltaH.toFixed(1)}` }) };
+  if (deltaH <= -1.5) return { kind: "down", text: t2("places.nearbyElevLow", { n: deltaH.toFixed(1) }) };
+  return { kind: "flat", text: t2("places.nearbyElevFlat") };
+}
+function buildNearbySpatialBrief({ title, center, areaLabel, rows, starredIds, elevations, riverLine, compassOf, groupLabelOf, en = false }) {
+  const starredSet = starredIds ?? /* @__PURE__ */ new Set();
+  const ranked = rows.map((item) => ({
+    item,
+    starred: starredSet.has(item.id),
+    riverMeters: distanceToRiverMeters([item.lon, item.lat], riverLine),
+    deltaH: elevations?.get(item.id)
+  })).sort((a, b) => {
+    if (a.starred !== b.starred) return Number(b.starred) - Number(a.starred);
+    if (Number.isFinite(a.riverMeters) && Number.isFinite(b.riverMeters)) return a.riverMeters - b.riverMeters;
+    return (a.item.meters ?? Infinity) - (b.item.meters ?? Infinity);
+  });
+  const sample = ranked.slice(0, 18);
+  const coordText = Array.isArray(center) ? `${center[0].toFixed(5)}, ${center[1].toFixed(5)} (WGS84)` : "—";
+  if (en) {
+    return [
+      `[Nearby Spatial Features Summary]`,
+      `Reference location: ${title} · ${coordText}`,
+      `Scope: ${areaLabel} · ${rows.length} visible features${starredSet.size ? ` (${starredSet.size} manually marked for follow-up)` : ""}`,
+      "",
+      "Objective spatial proximity list (public map POIs & terrain relief):",
+      ...sample.map(({ item, starred, riverMeters, deltaH }, i) => {
+        const dist = item.meters >= 1e3 ? `${(item.meters / 1e3).toFixed(1)} km` : `${item.meters} m`;
+        const river = Number.isFinite(riverMeters) ? `, ${riverMeters} m to river` : "";
+        const elev = Number.isFinite(deltaH) ? `, Δh ${deltaH >= 0 ? "+" : ""}${deltaH.toFixed(1)} m` : "";
+        const tag = item.category || groupLabelOf(item.group);
+        return `${i + 1}. ${starred ? "[Marked] " : ""}[${tag}] ${item.name || tag} (${dist} ${compassOf(item.bearing)}${river}${elev}) — ${item.detail || item.source}`;
+      }),
+      "",
+      "Note: These entries reflect spatial proximity from public map sources only and contain no discharge, permit, or pipe-network evidence. Please do not infer wrongdoing for any entity; help organize follow-up public-record checks and field/hydrologic observation priorities."
+    ].join("\n");
+  }
+  return [
+    `【周边地物客观空间分布摘要】`,
+    `参考位置：${title}（${coordText}）`,
+    `分析范围：${areaLabel} · 当前显示 ${rows.length} 条${starredSet.size ? `（人工标记待核查 ${starredSet.size} 条）` : ""}`,
+    "",
+    "按空间邻近关系整理的周边地物（来源：公开地图 POI 与地形高程）：",
+    ...sample.map(({ item, starred, riverMeters, deltaH }, i) => {
+      const dist = item.meters >= 1e3 ? `${(item.meters / 1e3).toFixed(1)} km` : `${item.meters} m`;
+      const river = Number.isFinite(riverMeters) ? ` · 距河 ${riverMeters} m` : "";
+      const elev = Number.isFinite(deltaH) ? ` · 高程差 ${deltaH >= 0 ? "+" : ""}${deltaH.toFixed(1)} m` : "";
+      const tag = item.category || groupLabelOf(item.group);
+      return `${i + 1}. ${starred ? "★[待核查] " : ""}[${tag}] ${item.name || tag}（${dist} ${compassOf(item.bearing)}${river}${elev}）｜${item.detail || item.source}`;
+    }),
+    "",
+    "说明：以上仅为公开地图空间邻近信息与相对高程差，不包含工艺、排污许可或排放证据，请勿据此推定任何具体企业存在排污问题。请协助梳理公开资料核查建议与水文采样/现场观察优先方向。"
+  ].join("\n");
+}
+
+// src/client/ui/place-nearby.js
 var h39 = import_react51.default.createElement;
 function sourceSummary(t2, source, info) {
-  const name = source === "osm" ? "OpenStreetMap" : providerLabel(t2, "amap");
+  const name = source === "osm" ? "OSM" : providerLabel(t2, "amap");
   const messages = {
     ok: "places.nearbyCount",
     partial: "places.nearbyPartial",
@@ -32082,172 +32927,618 @@ function sourceSummary(t2, source, info) {
   };
   return t2(messages[info.status], { source: name, n: info.count });
 }
-function NearbyEvidence({ t: t2, data, onLocate, selected }) {
-  const counts = /* @__PURE__ */ new Map();
-  for (const row2 of data.rows) counts.set(row2.group, 1 + (counts.get(row2.group) ?? 0));
-  const osmUsable = data.sources.osm.status === "ok";
+function presetEnabledGroups(rows, presetId) {
+  const present = new Set(rows.map((row2) => row2.group));
+  const config = nearbyPresetConfig(presetId);
+  const preferred2 = new Set([...present].filter((group) => config.defaultVisible.has(group)));
+  return preferred2.size > 0 ? preferred2 : present;
+}
+function presetOpenBuckets(presetId) {
+  const config = nearbyPresetConfig(presetId);
+  return Object.fromEntries(config.buckets.map((bucket) => [bucket.id, bucket.defaultOpen]));
+}
+function itemDisplayName(t2, item, presetId) {
+  const { label } = nearbyAppearance(item.group, presetId);
+  return item.name || `${t2("places.nearbyFeature")} · ${item.category || label(t2)}`;
+}
+function itemSourceText(t2, item) {
+  const amap = providerLabel(t2, "amap");
+  if (item.mergedSources?.length === 2) return `${amap} + OSM`;
+  return item.source === "osm" ? "OSM" : amap;
+}
+function exportNearbyCsv(t2, title, rows, presetId, { starredIds, elevations, riverLine }) {
+  const esc = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  const isRiver = presetId === "water";
+  const header = isRiver ? ["名称", "待核查标记", "类别", "行业/子类型", "直线距离(m)", "方位", "距河距离(m)", "高程差Δh(m)", "WGS84经度", "WGS84纬度", "地址", "来源", "链接"] : ["名称", "类别", "行业/子类型", "直线距离(m)", "方位角(°)", "方位", "WGS84经度", "WGS84纬度", "地址", "来源", "链接"];
+  const lines = [header.map(esc).join(","), ...rows.map((item) => {
+    const name = itemDisplayName(t2, item, presetId);
+    const groupLabel = nearbyAppearance(item.group, presetId).label(t2);
+    const compass = nearbyCompass(t2, item.bearing);
+    if (isRiver) {
+      const riverDist = distanceToRiverMeters([item.lon, item.lat], riverLine);
+      const deltaH = elevations?.get(item.id);
+      const marked = starredIds?.has(item.id) ? "★" : "";
+      return [
+        name,
+        marked,
+        groupLabel,
+        item.category || "",
+        item.meters ?? "",
+        compass,
+        riverDist ?? "",
+        deltaH ?? "",
+        item.lon,
+        item.lat,
+        item.detail || "",
+        itemSourceText(t2, item),
+        item.sourceUrl || ""
+      ].map(esc).join(",");
+    }
+    return [
+      name,
+      groupLabel,
+      item.category || "",
+      item.meters ?? "",
+      item.bearing ?? "",
+      compass,
+      item.lon,
+      item.lat,
+      item.detail || "",
+      itemSourceText(t2, item),
+      item.sourceUrl || ""
+    ].map(esc).join(",");
+  })];
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const href = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = `${(title || "nearby").replace(/[\\/:*?"<>|]+/g, "_")}_${isRiver ? "沿河地物" : "周边地物"}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(href), 1e3);
+}
+function NearbySkeleton() {
   return h39(
-    import_react51.default.Fragment,
-    null,
-    h39(
+    "div",
+    { className: "mv-nearby-skeleton", "aria-hidden": true },
+    [0, 1, 2, 3, 4].map((index) => h39(
       "div",
-      { className: "mv-place-details", role: "status" },
-      Object.entries(data.sources).map(([source, info]) => h39("span", { key: source }, sourceSummary(t2, source, info))),
-      data.limited && h39("span", null, t2("places.nearbyLimited")),
-      !data.rows.length && Object.values(data.sources).every((info) => info.status === "ok") && h39("span", null, t2("places.nearbyEmpty"))
-    ),
-    counts.size > 0 && h39(
-      "div",
-      { className: "mv-place-actions mv-nearby-legend", "aria-label": t2("places.nearbyLegend") },
-      [...counts].map(([group, count]) => {
-        const { color: color2, label } = nearbyAppearance(group);
-        return h39("span", { key: group }, h39("i", { style: { background: color2 }, "aria-hidden": true }), label(t2), " ", count);
-      })
-    ),
-    h39("ul", { "aria-label": t2("places.nearby") }, data.rows.map((item) => {
-      const { label } = nearbyAppearance(item.group);
-      const name = item.name ?? `${t2("places.nearbyFeature")} · ${label(t2)}`;
-      const summary = [
-        label(t2),
-        item.meters >= 1e3 ? `${(item.meters / 1e3).toFixed(1)} km` : `${item.meters} m`,
-        item.bearing != null && t2("places.nearbyBearing", { n: item.bearing }),
-        item.source === "osm" ? "OpenStreetMap" : providerLabel(t2, "amap"),
-        item.centerPoint && t2("places.nearbyApprox")
-      ].filter(Boolean).join(" · ");
-      return h39(
-        "li",
-        { key: item.id, className: "mv-nearby-entry" },
-        h39("button", {
-          type: "button",
-          className: "mv-places-row",
-          title: item.detail,
-          "aria-current": selected === item.id ? "location" : void 0,
-          onClick: () => onLocate({ ...item, name })
-        }, h39("strong", null, name), h39("span", null, summary)),
-        item.sourceUrl && h39("a", {
-          className: "mv-place-link",
-          href: item.sourceUrl,
-          target: "_blank",
-          rel: "noreferrer",
-          "aria-label": `${t2("places.nearbyFeatureSource")} · ${name}`
-        }, "↗")
-      );
-    })),
-    osmUsable && h39(
-      "a",
-      { className: "mv-place-link", href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" },
-      t2("places.nearbyAttribution")
-    )
+      { key: index, className: "mv-nearby-skel-card" },
+      h39("span", { className: "mv-nearby-skel-line is-title" }),
+      h39("span", { className: "mv-nearby-skel-line is-sub" })
+    ))
   );
 }
-function NearbyPlaces({ t: t2, url, row: row2, scope, provider, language, onLocate, onNearbyMarkers, onTianditu, basemap }) {
-  const [open, setOpen] = import_react51.default.useState(false);
+function NearbyRow({ t: t2, entry, presetId, selected, starred, regionLabel, onLocate, onToggleStar }) {
+  const { item, riverMeters, deltaH } = entry;
+  const isRiver = presetId === "water";
+  const { color: color2, short } = nearbyAppearance(item.group, presetId);
+  const name = itemDisplayName(t2, item, presetId);
+  const compass = nearbyCompass(t2, item.bearing);
+  const dist = [nearbyDistanceText(item.meters), compass].filter(Boolean).join(" · ");
+  const subType = item.category || short(t2);
+  const addr = shortNearbyAddress(item.detail, regionLabel);
+  const sub = [addr, itemSourceText(t2, item), item.centerPoint && t2("places.nearbyApprox")].filter(Boolean).join(" · ");
+  const bearingTitle = item.bearing != null ? t2("places.nearbyBearing", { n: item.bearing }) : void 0;
+  const elevBadge = isRiver ? formatElevationDiff(t2, deltaH) : null;
+  const showSpatialRow = isRiver && (Number.isFinite(riverMeters) || elevBadge);
+  return h39(
+    "li",
+    {
+      className: `mv-nearby-entry${selected ? " is-selected" : ""}`,
+      style: { "--mv-swatch": color2 },
+      "data-nearby-id": item.id
+    },
+    h39("span", { className: "mv-nearby-swatch", "aria-hidden": true }),
+    h39(
+      "button",
+      {
+        type: "button",
+        className: "mv-nearby-card",
+        title: [item.detail, bearingTitle].filter(Boolean).join(" · ") || void 0,
+        "aria-current": selected ? "location" : void 0,
+        onClick: () => onLocate({ ...item, name })
+      },
+      h39(
+        "div",
+        { className: "mv-nearby-card-top" },
+        h39("strong", null, name),
+        h39("span", { className: "mv-nearby-dist", title: bearingTitle }, dist)
+      ),
+      h39(
+        "div",
+        { className: "mv-nearby-card-sub" },
+        h39("span", { className: "mv-nearby-tag" }, subType),
+        sub && h39("span", null, sub)
+      ),
+      showSpatialRow && h39(
+        "div",
+        { className: "mv-nearby-audit-row" },
+        Number.isFinite(riverMeters) && h39(
+          "span",
+          { className: "mv-nearby-badge is-river" },
+          t2("places.nearbyRiverDist", { dist: nearbyDistanceText(riverMeters) })
+        ),
+        elevBadge && h39("span", { className: `mv-nearby-badge is-${elevBadge.kind === "up" ? "up" : "down"}` }, elevBadge.text)
+      )
+    ),
+    isRiver && h39("button", {
+      type: "button",
+      className: "mv-nearby-star",
+      "aria-pressed": starred,
+      title: t2(starred ? "places.nearbyUnstar" : "places.nearbyStar"),
+      "aria-label": `${t2(starred ? "places.nearbyUnstar" : "places.nearbyStar")} · ${name}`,
+      onClick: () => onToggleStar(item.id)
+    }, starred ? "★" : "☆"),
+    item.sourceUrl && h39("a", {
+      className: "mv-nearby-ext",
+      href: item.sourceUrl,
+      target: "_blank",
+      rel: "noreferrer",
+      title: t2("places.nearbyFeatureSource"),
+      "aria-label": `${t2("places.nearbyFeatureSource")} · ${name}`
+    }, "↗")
+  );
+}
+function NearbyList({ t: t2, entries, totalCount, hiddenByGroup, presetId, sortMode, openBuckets, onToggleBucket, selected, starredIds, regionLabel, onLocate, onToggleStar, onShowAll }) {
+  if (!totalCount) return h39("div", { className: "mv-nearby-empty", role: "status" }, t2("places.nearbyEmpty"));
+  if (!entries.length) {
+    return h39(
+      "div",
+      { className: "mv-nearby-empty", role: "status" },
+      h39("span", null, t2("places.nearbyFilterEmpty")),
+      hiddenByGroup > 0 && h39(
+        "button",
+        { type: "button", className: "mv-nearby-tool", onClick: onShowAll },
+        t2("places.nearbyShowAllGroups")
+      )
+    );
+  }
+  const sortEntry = (a, b) => {
+    if (sortMode === "river" && Number.isFinite(a.riverMeters) && Number.isFinite(b.riverMeters)) {
+      return a.riverMeters - b.riverMeters;
+    }
+    return a.item.meters - b.item.meters;
+  };
+  if (sortMode === "distance" || sortMode === "river") {
+    const ordered = [...entries].sort(sortEntry);
+    return h39(
+      "ul",
+      { className: "mv-nearby-list", "aria-label": t2("places.nearby") },
+      ordered.map((entry) => h39(NearbyRow, {
+        key: entry.item.id,
+        t: t2,
+        entry,
+        presetId,
+        selected: selected === entry.item.id,
+        starred: starredIds.has(entry.item.id),
+        regionLabel,
+        onLocate,
+        onToggleStar
+      }))
+    );
+  }
+  const buckets = nearbyPresetConfig(presetId).buckets;
+  return h39(import_react51.default.Fragment, null, buckets.map((bucket) => {
+    const bucketEntries = entries.filter((entry) => bucket.groups.includes(entry.item.group));
+    if (!bucketEntries.length) return null;
+    const expanded = openBuckets[bucket.id] ?? bucket.defaultOpen;
+    return h39(
+      "div",
+      { key: bucket.id, className: "mv-nearby-bucket" },
+      h39("button", {
+        type: "button",
+        className: "mv-nearby-bucket-head",
+        "aria-expanded": expanded,
+        onClick: () => onToggleBucket(bucket.id)
+      }, bucket.label(t2), h39("span", null, `${bucketEntries.length} ${expanded ? "▾" : "▸"}`)),
+      expanded && h39(
+        "ul",
+        { className: "mv-nearby-list", "aria-label": bucket.label(t2) },
+        bucketEntries.map((entry) => h39(NearbyRow, {
+          key: entry.item.id,
+          t: t2,
+          entry,
+          presetId,
+          selected: selected === entry.item.id,
+          starred: starredIds.has(entry.item.id),
+          regionLabel,
+          onLocate,
+          onToggleStar
+        }))
+      )
+    );
+  }));
+}
+function NearbyPlaces({
+  t: t2,
+  url,
+  row: row2,
+  scope,
+  provider,
+  language,
+  onBack,
+  onLocate,
+  onNearbyMarkers,
+  onSubscribeNearbyPick,
+  onSampleElevations,
+  onAskNearby,
+  onTianditu,
+  basemap
+}) {
+  const initialPreset = defaultNearbyPreset(row2);
+  const [preset, setPreset] = import_react51.default.useState(initialPreset);
   const [radius, setRadius] = import_react51.default.useState(3e3);
-  const [state, setState] = import_react51.default.useState(null);
+  const [state, setState] = import_react51.default.useState({ busy: true });
   const [selected, setSelected] = import_react51.default.useState(null);
+  const [sortMode, setSortMode] = import_react51.default.useState("group");
+  const [filterText, setFilterText] = import_react51.default.useState("");
+  const [starredIds, setStarredIds] = import_react51.default.useState(() => /* @__PURE__ */ new Set());
+  const [starredOnly, setStarredOnly] = import_react51.default.useState(false);
+  const [enabledGroups, setEnabledGroups] = import_react51.default.useState(() => /* @__PURE__ */ new Set());
+  const [openBuckets, setOpenBuckets] = import_react51.default.useState(() => presetOpenBuckets(initialPreset));
+  const [elevations, setElevations] = import_react51.default.useState(() => /* @__PURE__ */ new Map());
+  const [infoOpen, setInfoOpen] = import_react51.default.useState(false);
   const [imagery, setImagery] = import_react51.default.useState(null);
   const active = import_react51.default.useRef(null);
+  const bodyRef = import_react51.default.useRef(null);
   const markers = import_react51.default.useRef(onNearbyMarkers);
   markers.current = onNearbyMarkers;
-  import_react51.default.useEffect(() => () => {
-    active.current?.abort();
-    markers.current?.([]);
-  }, []);
-  function clearResults() {
-    markers.current?.([]);
-    setSelected(null);
-  }
-  function toggle() {
-    if (open) {
-      active.current?.abort();
-      clearResults();
-      setState(null);
-    }
-    setOpen(!open);
-  }
-  async function search() {
+  const presetRef = import_react51.default.useRef(preset);
+  presetRef.current = preset;
+  const fitPending = import_react51.default.useRef(true);
+  const userTouchedGroups = import_react51.default.useRef(false);
+  const en = language === "en";
+  const isRiver = preset === "water";
+  const riverLine = Array.isArray(row2?.reference_line) && row2.reference_line.length >= 2 ? row2.reference_line : null;
+  const corridorRing = import_react51.default.useMemo(() => riverLine ? buildRiverCorridorRing(riverLine, 800, 1200) : null, [riverLine]);
+  const title = row2?.name || t2(scope?.mode === "polygon" ? "places.nearbyAreaTitle" : "places.nearbyPointTitle");
+  const centerPoint = scope?.center ?? row2?.coordinates;
+  const area = import_react51.default.useMemo(() => {
+    if (scope?.mode === "polygon") return { ring: scope.ring };
+    if (radius === "corridor" && corridorRing) return { ring: corridorRing };
+    return { center: centerPoint, radius: typeof radius === "number" ? radius : 3e3 };
+  }, [scope, centerPoint, radius, corridorRing]);
+  const areaKey = JSON.stringify(area);
+  const runSearch = import_react51.default.useCallback(async () => {
+    if (!area.ring && !area.center) return;
     active.current?.abort();
     const controller = new AbortController();
     active.current = controller;
-    clearResults();
+    setSelected(null);
+    setElevations(/* @__PURE__ */ new Map());
     setState({ busy: true });
-    const area = scope?.mode === "polygon" ? { ring: scope.ring } : { center: scope?.center ?? row2.coordinates, radius };
+    fitPending.current = true;
+    userTouchedGroups.current = false;
     try {
-      const data = await placeRequest(url, "POST", { mode: "nearbyAnalysis", ...area, provider, language }, controller.signal);
-      if (!controller.signal.aborted) {
-        setState({ data });
-        markers.current?.(data.rows);
-      }
+      const data = await placeRequest(
+        url,
+        "POST",
+        { mode: "nearbyAnalysis", preview: true, ...area, provider, language },
+        controller.signal,
+        (partial) => {
+          if (controller.signal.aborted) return;
+          if (!userTouchedGroups.current) setEnabledGroups(presetEnabledGroups(partial.rows, presetRef.current));
+          setState({ data: partial, streaming: true });
+        }
+      );
+      if (controller.signal.aborted) return;
+      if (!userTouchedGroups.current) setEnabledGroups(presetEnabledGroups(data.rows, presetRef.current));
+      setState({ data, streaming: false });
     } catch {
-      if (!controller.signal.aborted) setState({ failed: true });
+      if (!controller.signal.aborted) {
+        markers.current?.([], { area: null });
+        setState({ failed: true });
+      }
     }
+  }, [url, areaKey, provider, language]);
+  import_react51.default.useEffect(() => {
+    void runSearch();
+    return () => {
+      active.current?.abort();
+    };
+  }, [runSearch]);
+  import_react51.default.useEffect(() => () => {
+    active.current?.abort();
+    markers.current?.([], { area: null });
+  }, []);
+  const allRows = state.data?.rows ?? [];
+  import_react51.default.useEffect(() => {
+    if (!isRiver || state.streaming || !allRows.length || !centerPoint || !onSampleElevations) return;
+    let cancelled = false;
+    const targets = allRows.filter((item) => ["outfall", "waste", "industrial", "farm", "water"].includes(item.group));
+    if (!targets.length) return;
+    void onSampleElevations(centerPoint, targets).then((map) => {
+      if (!cancelled && map?.size) setElevations(map);
+    }).catch(() => {
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isRiver, state.streaming, allRows, centerPoint, onSampleElevations]);
+  const presetConfig = nearbyPresetConfig(preset);
+  const groupCounts = import_react51.default.useMemo(() => {
+    const map = /* @__PURE__ */ new Map();
+    for (const item of allRows) map.set(item.group, 1 + (map.get(item.group) ?? 0));
+    return presetConfig.order.filter((g) => map.has(g)).map((g) => [g, map.get(g)]);
+  }, [allRows, presetConfig]);
+  const enrichedAll = import_react51.default.useMemo(() => allRows.map((item) => ({
+    item,
+    riverMeters: isRiver ? distanceToRiverMeters([item.lon, item.lat], riverLine) : null,
+    deltaH: isRiver ? elevations.get(item.id) : void 0
+  })), [allRows, isRiver, riverLine, elevations]);
+  const filteredEntries = import_react51.default.useMemo(() => {
+    const needle = filterText.trim().toLowerCase();
+    return enrichedAll.filter(({ item }) => {
+      if (!enabledGroups.has(item.group)) return false;
+      if (starredOnly && !starredIds.has(item.id)) return false;
+      if (!needle) return true;
+      const hay = `${item.name ?? ""} ${item.category ?? ""} ${item.detail ?? ""} ${nearbyAppearance(item.group, preset).label(t2)}`.toLowerCase();
+      return hay.includes(needle);
+    });
+  }, [enrichedAll, enabledGroups, starredOnly, starredIds, filterText, preset, t2]);
+  const filteredRows = import_react51.default.useMemo(() => filteredEntries.map((e) => e.item), [filteredEntries]);
+  import_react51.default.useEffect(() => {
+    if (!state.data) return;
+    const fit = fitPending.current && (filteredRows.length > 0 || !state.streaming);
+    if (fit) fitPending.current = false;
+    markers.current?.(filteredRows, { area, fit, preset });
+  }, [state.data, state.streaming, filteredRows, areaKey, preset]);
+  import_react51.default.useEffect(() => onSubscribeNearbyPick?.((id) => {
+    const match = allRows.find((item) => item.id === id);
+    if (!match) return;
+    setSelected(id);
+    setStarredOnly(false);
+    setEnabledGroups((prev) => prev.has(match.group) ? prev : /* @__PURE__ */ new Set([...prev, match.group]));
+    const bucket = nearbyPresetConfig(presetRef.current).buckets.find((b) => b.groups.includes(match.group));
+    if (bucket) setOpenBuckets((prev) => ({ ...prev, [bucket.id]: true }));
+    requestAnimationFrame(() => {
+      bodyRef.current?.querySelector(`[data-nearby-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }), [onSubscribeNearbyPick, allRows]);
+  function changePreset(nextId) {
+    if (nextId === preset) return;
+    setPreset(nextId);
+    setStarredOnly(false);
+    if (nextId !== "water" && radius === "corridor") setRadius(3e3);
+    if (nextId !== "water" && sortMode === "river") setSortMode("group");
+    setOpenBuckets(presetOpenBuckets(nextId));
+    if (allRows.length) setEnabledGroups(presetEnabledGroups(allRows, nextId));
   }
   async function showImagery() {
     setImagery("busy");
     const center = scope?.ring ? [0, 1].map((index) => {
       const axis = scope.ring.map((point) => point[index]);
       return (Math.min(...axis) + Math.max(...axis)) / 2;
-    }) : scope?.center ?? row2.coordinates;
+    }) : centerPoint;
     setImagery(await onTianditu(center));
   }
+  const toggleGroup = (group) => {
+    userTouchedGroups.current = true;
+    setEnabledGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(group)) next.delete(group);
+      else next.add(group);
+      return next;
+    });
+  };
+  const toggleStar = (id) => setStarredIds((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    if (next.size === 0) setStarredOnly(false);
+    return next;
+  });
+  const showAllGroups = () => {
+    setStarredOnly(false);
+    setEnabledGroups(new Set(groupCounts.map(([group]) => group)));
+  };
+  const hiddenByGroup = allRows.filter((item) => !enabledGroups.has(item.group)).length;
+  const isTianditu = Boolean(basemap && /天地图|tianditu/iu.test(basemap));
+  const osmUsable = state.data?.sources?.osm?.status === "ok";
+  const anySourceWarn = state.data && Object.values(state.data.sources).some((info) => info.status !== "ok");
+  const areaLabel = scope?.mode === "polygon" ? t2("places.nearbyAreaTitle") : radius === "corridor" ? t2("places.nearbyCorridorTitle") : `${radius / 1e3} km`;
   return h39(
     "section",
-    { className: "mv-nearby" },
-    h39("div", null, h39(
-      "button",
-      { type: "button", className: "mv-place-chip", onClick: toggle, "aria-expanded": open },
-      t2(open ? "places.nearbyClose" : "places.nearby")
-    )),
-    open && h39(
-      import_react51.default.Fragment,
-      null,
+    { className: "mv-nearby-view", "aria-label": t2("places.nearby") },
+    h39(
+      "div",
+      { className: "mv-nearby-head" },
       h39(
         "div",
-        { className: "mv-place-actions" },
+        { className: "mv-nearby-top" },
+        onBack && h39("button", { type: "button", className: "mv-nearby-tool", onClick: onBack }, `← ${t2("places.nearbyBack")}`),
+        h39("span", { className: "mv-nearby-title", title }, title),
+        h39(
+          "div",
+          { className: "mv-nearby-top-actions" },
+          filteredRows.length > 0 && onNearbyMarkers && h39("button", {
+            type: "button",
+            className: "mv-nearby-tool",
+            onClick: () => {
+              setSelected(null);
+              onNearbyMarkers(filteredRows, { area, fit: true, preset });
+            }
+          }, t2("places.nearbyOverview")),
+          h39("button", {
+            type: "button",
+            className: "mv-nearby-tool is-icon",
+            "aria-expanded": infoOpen,
+            title: t2("places.nearbyInfo"),
+            "aria-label": t2("places.nearbyInfo"),
+            onClick: () => setInfoOpen((open) => !open)
+          }, "ⓘ")
+        )
+      ),
+      infoOpen && h39(
+        "div",
+        { className: "mv-nearby-info" },
+        row2 && placeDetails(t2, row2),
+        h39("span", null, t2("places.nearbyCaution")),
+        state.data?.limited && h39("span", { className: "mv-nearby-warn" }, t2("places.nearbyLimitedHint")),
+        osmUsable && h39(
+          "a",
+          { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noreferrer" },
+          t2("places.nearbyAttribution")
+        )
+      ),
+      h39(
+        "div",
+        { className: "mv-nearby-row" },
         scope?.mode !== "polygon" && h39(
-          "label",
-          { className: "mv-place-control" },
-          t2("places.nearbyRadius"),
-          h39(
-            "select",
-            { value: radius, disabled: state?.busy, onChange: (event) => {
-              setRadius(Number(event.target.value));
-              clearResults();
-              setState(null);
-            } },
-            [1e3, 3e3, 5e3].map((value) => h39("option", { key: value, value }, `${value / 1e3} km`))
+          "div",
+          { className: "mv-nearby-seg", role: "group", "aria-label": t2("places.nearbyRadius") },
+          [1e3, 3e3, 5e3].map((value) => h39("button", {
+            key: value,
+            type: "button",
+            "aria-pressed": radius === value,
+            disabled: state.busy,
+            onClick: () => setRadius(value)
+          }, `${value / 1e3}km`)),
+          isRiver && corridorRing && h39("button", {
+            key: "corridor",
+            type: "button",
+            "aria-pressed": radius === "corridor",
+            disabled: state.busy,
+            title: t2("places.nearbyCorridorTitle"),
+            onClick: () => setRadius("corridor")
+          }, t2("places.nearbyCorridor"))
+        ),
+        h39(
+          "div",
+          { className: "mv-nearby-seg is-primary", role: "group", "aria-label": t2("places.nearbyPresetLabel") },
+          Object.values(NEARBY_PRESETS).map((item) => h39("button", {
+            key: item.id,
+            type: "button",
+            "aria-pressed": preset === item.id,
+            onClick: () => changePreset(item.id)
+          }, item.label(t2)))
+        )
+      ),
+      h39(
+        "div",
+        { className: "mv-nearby-row" },
+        h39("input", {
+          type: "search",
+          className: "mv-nearby-filter",
+          value: filterText,
+          placeholder: t2("places.nearbyFilterPlaceholder"),
+          "aria-label": t2("places.nearbyFilterPlaceholder"),
+          onChange: (event) => setFilterText(event.target.value)
+        }),
+        h39(
+          "div",
+          { className: "mv-nearby-seg", role: "group" },
+          h39("button", { type: "button", "aria-pressed": sortMode === "group", onClick: () => setSortMode("group") }, t2("places.nearbySortGroup")),
+          isRiver && riverLine ? h39("button", { type: "button", "aria-pressed": sortMode === "river", onClick: () => setSortMode("river") }, t2("places.nearbySortRiver")) : h39("button", { type: "button", "aria-pressed": sortMode === "distance", onClick: () => setSortMode("distance") }, t2("places.nearbySortDistance"))
+        )
+      ),
+      groupCounts.length > 0 && h39(
+        "div",
+        { className: "mv-nearby-chips", role: "group", "aria-label": t2("places.nearbyLegend") },
+        groupCounts.map(([group, count]) => {
+          const { color: color2, short, label } = nearbyAppearance(group, preset);
+          const activeGroup = enabledGroups.has(group);
+          return h39("button", {
+            key: group,
+            type: "button",
+            className: "mv-nearby-chip",
+            style: { "--mv-swatch": color2 },
+            "aria-pressed": activeGroup,
+            title: label(t2),
+            onClick: () => toggleGroup(group)
+          }, h39("i", { "aria-hidden": true }), short(t2), h39("b", null, count));
+        }),
+        isRiver && starredIds.size > 0 && h39("button", {
+          type: "button",
+          className: "mv-nearby-chip",
+          style: { "--mv-swatch": "#d97706" },
+          "aria-pressed": starredOnly,
+          onClick: () => setStarredOnly((flag) => !flag)
+        }, "★ ", t2("places.nearbyStarredFilter", { n: starredIds.size }))
+      ),
+      h39(
+        "div",
+        { className: "mv-nearby-status", role: "status" },
+        h39(
+          "div",
+          { className: "mv-nearby-status-meta" },
+          state.busy && h39("span", null, t2("places.busy")),
+          state.streaming && h39("span", null, t2("places.nearbyStreaming")),
+          state.failed && h39("span", { className: "mv-nearby-warn" }, t2("places.nearbyFailed")),
+          state.data && Object.entries(state.data.sources).map(([source, info]) => h39("span", {
+            key: source,
+            className: info.status !== "ok" ? "mv-nearby-warn" : void 0
+          }, sourceSummary(t2, source, info))),
+          state.data?.limited && h39("span", { className: "mv-nearby-warn", title: t2("places.nearbyLimitedHint") }, `⚠ ${t2("places.nearbyLimited")}`),
+          (state.failed || anySourceWarn) && h39(
+            "button",
+            { type: "button", className: "mv-place-link", disabled: state.busy || state.streaming, onClick: () => void runSearch() },
+            t2("places.nearbySearch")
           )
         ),
-        h39("button", { type: "button", className: "mv-place-chip", onClick: search, disabled: state?.busy }, t2("places.nearbySearch")),
-        Boolean(state?.data?.rows.length) && onNearbyMarkers && h39("button", {
-          type: "button",
-          className: "mv-place-link",
-          onClick: () => {
-            setSelected(null);
-            onNearbyMarkers(state.data.rows);
-          }
-        }, t2("places.nearbyOverview")),
         onTianditu && h39("button", {
           type: "button",
           className: "mv-place-link",
-          onClick: showImagery,
-          disabled: imagery === "busy",
-          title: t2("places.nearbyImageryDate")
-        }, t2("places.nearbyImagery"))
+          disabled: imagery === "busy" || isTianditu,
+          title: [basemap && t2("places.nearbyBasemap", { name: basemap }), t2("places.nearbyImageryDate")].filter(Boolean).join(" · "),
+          onClick: showImagery
+        }, imagery === "busy" ? t2("places.busy") : ["unavailable", "missing"].includes(imagery) ? t2("places.nearbyImageryUnavailable") : isTianditu ? t2("places.nearbyImageryActive") : t2("places.nearbyImagery"))
+      )
+    ),
+    h39(
+      "div",
+      { className: "mv-nearby-body", ref: bodyRef },
+      state.busy && h39(NearbySkeleton),
+      !state.busy && state.data && h39(NearbyList, {
+        t: t2,
+        entries: filteredEntries,
+        totalCount: allRows.length,
+        hiddenByGroup,
+        presetId: preset,
+        sortMode,
+        openBuckets,
+        onToggleBucket: (id) => setOpenBuckets((prev) => ({ ...prev, [id]: !(prev[id] ?? true) })),
+        selected,
+        starredIds,
+        regionLabel: row2?.regionLabel,
+        onLocate: (item) => {
+          setSelected(item.id);
+          onLocate(item);
+        },
+        onToggleStar: toggleStar,
+        onShowAll: showAllGroups
+      })
+    ),
+    state.data && allRows.length > 0 && h39(
+      "div",
+      { className: "mv-nearby-foot" },
+      h39(
+        "div",
+        { className: "mv-nearby-top-actions" },
+        isRiver && onAskNearby && filteredRows.length > 0 && h39("button", {
+          type: "button",
+          className: "mv-nearby-tool is-accent",
+          onClick: () => onAskNearby(buildNearbySpatialBrief({
+            title,
+            center: centerPoint,
+            areaLabel,
+            rows: filteredRows,
+            starredIds,
+            elevations,
+            riverLine,
+            compassOf: (bearing) => nearbyCompass(t2, bearing),
+            groupLabelOf: (g) => nearbyAppearance(g, preset).label(t2),
+            en
+          }))
+        }, t2("places.nearbyAskAi")),
+        filteredRows.length > 0 && h39("button", {
+          type: "button",
+          className: "mv-nearby-tool",
+          onClick: () => exportNearbyCsv(t2, title, filteredRows, preset, { starredIds, elevations, riverLine })
+        }, t2("places.nearbyExportCsv")),
+        (hiddenByGroup > 0 || starredOnly) && h39("button", { type: "button", className: "mv-place-link", onClick: showAllGroups }, t2("places.nearbyShowAllGroups"))
       ),
-      (basemap || imagery) && h39(
-        "span",
-        { className: "mv-place-summary", role: "status" },
-        basemap && t2("places.nearbyBasemap", { name: basemap }),
-        imagery === "busy" ? " · " + t2("places.busy") : ["unavailable", "missing"].includes(imagery) ? " · " + t2("places.nearbyImageryUnavailable") : ""
-      ),
-      h39("span", { className: "mv-place-summary" }, t2("places.nearbyCaution")),
-      state?.busy && h39("span", { role: "status" }, t2("places.busy")),
-      state?.failed && h39("span", { role: "status" }, t2("places.nearbyFailed")),
-      state?.data && h39(NearbyEvidence, { t: t2, data: state.data, selected, onLocate: (item) => {
-        setSelected(item.id);
-        onLocate(item);
-      } })
+      h39("span", null, hiddenByGroup > 0 ? t2("places.nearbyHiddenNote", { n: hiddenByGroup }) : `${filteredRows.length} / ${allRows.length}`)
     )
   );
 }
@@ -32341,7 +33632,78 @@ function usePlaceSelection(onSelectionChange, selectedMode, selectionChanged, re
     if (event?.type === "commit" || event?.type === "clear") reset();
   }), [onSelectionChange, selectedMode]);
 }
-function PlaceSearchPanel({ t: t2, url, onFly, onClearMarker, onConfigure, getSelection, onPickScope, onSelectionChange, placeFocus, getViewport, sessionId, settingsOpen, basemap, onTianditu, onNearbyMarkers, onLocateNearby, visible = true }) {
+function PlacePagination({ t: t2, page, resultPage, rows, busy, pageTo }) {
+  if (!page || !(page.rows.length > 0 || page.nextPage)) return null;
+  return h40(
+    "div",
+    { className: "mv-place-pagination" },
+    h40(
+      "span",
+      null,
+      resultPage.total !== null ? t2("places.resultTotal", { n: rows.length, total: resultPage.total }) : page.limited ? t2("places.resultLimited", { n: rows.length }) : t2("places.resultCount", { n: rows.length }),
+      page.maxResults && page.total > page.maxResults ? " · " + t2("places.resultCap", { n: page.maxResults }) : ""
+    ),
+    (resultPage.prev || resultPage.next) && h40(
+      "div",
+      { className: "mv-place-actions", role: "group", "aria-label": t2("places.pages") },
+      h40("button", {
+        type: "button",
+        className: "mv-place-chip",
+        disabled: busy || !resultPage.prev,
+        onClick: () => pageTo(resultPage.prev)
+      }, t2("places.previousPage")),
+      h40("span", null, resultPage.pages ? t2("places.pageProgress", { page: resultPage.number, pages: resultPage.pages }) : t2("places.pageNumber", { page: resultPage.number })),
+      h40("button", {
+        type: "button",
+        className: "mv-place-chip",
+        disabled: busy || !resultPage.next,
+        onClick: () => pageTo(resultPage.next)
+      }, t2("places.nextPage"))
+    )
+  );
+}
+function startNearbyPrefetch(ref, url, area, provider, language) {
+  const key = JSON.stringify([area, provider, language]);
+  if (!provider || ref.current.key === key) return;
+  ref.current.ctrl?.abort();
+  const ctrl = new AbortController();
+  ref.current = { key, ctrl };
+  void placeRequest(url, "POST", { mode: "nearbyAnalysis", ...area, provider, language }, ctrl.signal).catch(() => {
+  });
+}
+function PlaceNearbyTrigger({ t: t2, area, onWarm, onOpen }) {
+  return h40(
+    "div",
+    { className: "mv-place-actions" },
+    h40(
+      "button",
+      { type: "button", className: "mv-places-submit", onPointerEnter: () => onWarm(area), onClick: onOpen },
+      `${t2("places.nearbyOpen")} →`
+    )
+  );
+}
+function PlaceAliasControl({ t: t2, row: row2, alias, aliasBusy, setAlias, saveAlias }) {
+  if (!row2.coordinates) return null;
+  if (alias === null) {
+    return h40(
+      "div",
+      { className: "mv-place-related" },
+      h40("button", { type: "button", className: "mv-place-link", onClick: () => setAlias("") }, t2("places.addAlias")),
+      row2.saved_alias && h40("button", { type: "button", className: "mv-place-link", disabled: aliasBusy, onClick: () => void saveAlias(row2, true) }, t2("places.removeAlias"))
+    );
+  }
+  return h40(
+    "form",
+    { className: "mv-places-query", onSubmit: (event) => {
+      event.preventDefault();
+      void saveAlias(row2);
+    } },
+    h40("input", { type: "text", "aria-label": t2("places.aliasInput"), placeholder: t2("places.aliasInput"), value: alias, maxLength: 80, onChange: (event) => setAlias(event.target.value) }),
+    h40("button", { type: "submit", className: "mv-places-submit", disabled: aliasBusy || !alias.trim() }, t2("places.saveAlias")),
+    h40("button", { type: "button", className: "mv-place-link", onClick: () => setAlias(null) }, t2("btn.cancel"))
+  );
+}
+function PlaceSearchPanel({ t: t2, url, onFly, onClearMarker, onConfigure, getSelection, onPickScope, onSelectionChange, placeFocus, getViewport, sessionId, settingsOpen, basemap, onTianditu, onNearbyMarkers, onLocateNearby, onSubscribeNearbyPick, onSampleElevations, onAskNearby, visible = true }) {
   const [config, setConfig] = import_react52.default.useState(null);
   const [provider, setProvider] = import_react52.default.useState(preferred);
   const [aiEnabled, setAiEnabled] = import_react52.default.useState(preferredAi);
@@ -32359,6 +33721,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onClearMarker, onConfigure, getSe
   const [tips, setTips] = import_react52.default.useState([]);
   const [focused, setFocused] = import_react52.default.useState(-1);
   const [selected, setSelected] = import_react52.default.useState(null);
+  const [nearbyTarget, setNearbyTarget] = import_react52.default.useState(null);
   const [related, setRelated] = import_react52.default.useState([]);
   const [childLocated, setChildLocated] = import_react52.default.useState(false);
   const [alias, setAlias] = import_react52.default.useState(null);
@@ -32373,6 +33736,8 @@ function PlaceSearchPanel({ t: t2, url, onFly, onClearMarker, onConfigure, getSe
   const lastLocation = import_react52.default.useRef(null);
   const choiceSequence = import_react52.default.useRef(0);
   const pickCleanup = import_react52.default.useRef(null);
+  const prefetch = import_react52.default.useRef({ key: "", ctrl: null });
+  const warmNearby = (area) => startNearbyPrefetch(prefetch, url, area, usable, language);
   import_react52.default.useEffect(() => {
     if (!placeFocus) return;
     reset();
@@ -32412,6 +33777,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onClearMarker, onConfigure, getSe
     setBusy(false);
     setError("");
     setSelected(null);
+    setNearbyTarget(null);
     setRelated([]);
     setAlias(null);
     setNotice("");
@@ -32693,6 +34059,27 @@ function PlaceSearchPanel({ t: t2, url, onFly, onClearMarker, onConfigure, getSe
   const keyword = placeQuery(visibleTips ? query : page?.request.query ?? query);
   const rowContent = (row2) => renderPlaceRow(t2, row2, keyword, sourceOf(row2) && sourceLabel(sourceOf(row2)));
   const modeLabels = placeModeLabels(t2);
+  if (nearbyTarget) {
+    return h40(
+      "div",
+      { className: "mv-places is-nearby", "aria-label": t2("places.title") },
+      h40(NearbyPlaces, {
+        ...nearbyTarget,
+        t: t2,
+        url,
+        provider: usable,
+        language,
+        basemap,
+        onTianditu,
+        onNearbyMarkers,
+        onSubscribeNearbyPick,
+        onSampleElevations,
+        onAskNearby,
+        onBack: () => setNearbyTarget(null),
+        onLocate: onLocateNearby ?? ((item) => moveTo(item, true))
+      })
+    );
+  }
   return h40(
     "div",
     { className: "mv-places", "aria-label": t2("places.title") },
@@ -32767,7 +34154,12 @@ function PlaceSearchPanel({ t: t2, url, onFly, onClearMarker, onConfigure, getSe
       void run({ ...page.request, query: term, page: 1 });
     } }),
     !visibleTips && h40(PendingLocations, { t: t2, page, keyword }),
-    !selected && ["around", "polygon"].includes(selectedMode) && scope && h40(NearbyPlaces, { key: JSON.stringify(scope), t: t2, url, scope, provider: usable, language, onLocate: onLocateNearby ?? ((item) => moveTo(item, true)), onNearbyMarkers, onTianditu, basemap }),
+    !selected && ["around", "polygon"].includes(selectedMode) && scope && h40(PlaceNearbyTrigger, {
+      t: t2,
+      area: scope.mode === "polygon" ? { ring: scope.ring } : { center: scope.center, radius: 3e3 },
+      onWarm: warmNearby,
+      onOpen: () => setNearbyTarget({ scope })
+    }),
     needsSetup ? h40(
       "div",
       { className: "mv-place-recovery" },
@@ -32826,7 +34218,12 @@ function PlaceSearchPanel({ t: t2, url, onFly, onClearMarker, onConfigure, getSe
         "div",
         { className: "mv-place-related" },
         placeDetails(t2, row2),
-        row2.coordinates && h40(NearbyPlaces, { t: t2, url, row: row2, provider: usable, language, onLocate: onLocateNearby ?? ((item) => moveTo(item, true)), onNearbyMarkers, onTianditu, basemap }),
+        row2.coordinates && h40(PlaceNearbyTrigger, {
+          t: t2,
+          area: { center: row2.coordinates, radius: 3e3 },
+          onWarm: warmNearby,
+          onOpen: () => setNearbyTarget({ row: row2 })
+        }),
         related.map((item) => h40("button", { key: item.query, type: "button", className: "mv-place-link", onClick: () => {
           reset();
           setMode("text");
@@ -32835,21 +34232,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onClearMarker, onConfigure, getSe
           void run({ provider: usable, query: item.query, language, page: 1 });
         } }, `${t2(`places.relation.${item.relation}`)} · ${item.name}`)),
         (!page?.sourceOnly || row2.children?.length > 0) && h40(PlaceChildren, { t: t2, url, provider: usable, language, row: row2, selected, enhanced: !page?.sourceOnly, onLocate: (child) => moveTo(child, true) }),
-        row2.coordinates && (alias === null ? h40(
-          "div",
-          { className: "mv-place-related" },
-          h40("button", { type: "button", className: "mv-place-link", onClick: () => setAlias("") }, t2("places.addAlias")),
-          row2.saved_alias && h40("button", { type: "button", className: "mv-place-link", disabled: aliasBusy, onClick: () => void saveAlias(row2, true) }, t2("places.removeAlias"))
-        ) : h40(
-          "form",
-          { className: "mv-places-query", onSubmit: (event) => {
-            event.preventDefault();
-            void saveAlias(row2);
-          } },
-          h40("input", { type: "text", "aria-label": t2("places.aliasInput"), placeholder: t2("places.aliasInput"), value: alias, maxLength: 80, onChange: (event) => setAlias(event.target.value) }),
-          h40("button", { type: "submit", className: "mv-places-submit", disabled: aliasBusy || !alias.trim() }, t2("places.saveAlias")),
-          h40("button", { type: "button", className: "mv-place-link", onClick: () => setAlias(null) }, t2("btn.cancel"))
-        ))
+        h40(PlaceAliasControl, { t: t2, row: row2, alias, aliasBusy, setAlias, saveAlias })
       ),
       selectedMode === "district" && row2.adcode && h40(
         "button",
@@ -32857,33 +34240,7 @@ function PlaceSearchPanel({ t: t2, url, onFly, onClearMarker, onConfigure, getSe
         t2("places.searchDistrict")
       )
     ))),
-    page && (page.rows.length > 0 || page.nextPage) && !visibleTips && h40(
-      "div",
-      { className: "mv-place-pagination" },
-      h40(
-        "span",
-        null,
-        resultPage.total !== null ? t2("places.resultTotal", { n: rows.length, total: resultPage.total }) : page.limited ? t2("places.resultLimited", { n: rows.length }) : t2("places.resultCount", { n: rows.length }),
-        page.maxResults && page.total > page.maxResults ? " · " + t2("places.resultCap", { n: page.maxResults }) : ""
-      ),
-      (resultPage.prev || resultPage.next) && h40(
-        "div",
-        { className: "mv-place-actions", role: "group", "aria-label": t2("places.pages") },
-        h40("button", {
-          type: "button",
-          className: "mv-place-chip",
-          disabled: busy || !resultPage.prev,
-          onClick: () => pageTo(resultPage.prev)
-        }, t2("places.previousPage")),
-        h40("span", null, resultPage.pages ? t2("places.pageProgress", { page: resultPage.number, pages: resultPage.pages }) : t2("places.pageNumber", { page: resultPage.number })),
-        h40("button", {
-          type: "button",
-          className: "mv-place-chip",
-          disabled: busy || !resultPage.next,
-          onClick: () => pageTo(resultPage.next)
-        }, t2("places.nextPage"))
-      )
-    ),
+    !visibleTips && h40(PlacePagination, { t: t2, page, resultPage, rows, busy, pageTo }),
     meta.osm && usable || rows?.some((row2) => ["photon", "nominatim", "osm"].includes(row2.source?.type)) ? h40(
       "footer",
       null,
@@ -38768,7 +40125,7 @@ function createSwipeSession({ getCesium, getViewer, getLayers, getOverlayLayers 
     requestRender();
     return getState();
   }
-  function reconcile({ layers: layers2 = [], overlays = [] } = {}) {
+  function reconcile({ layers: layers2 = [], overlays: overlays2 = [] } = {}) {
     if (!active) return false;
     if (active.kind === "3d") {
       const found = layers2.find((item) => item.id === active.id);
@@ -38782,7 +40139,7 @@ function createSwipeSession({ getCesium, getViewer, getLayers, getOverlayLayers 
         return true;
       }
     } else if (active.kind === "raster") {
-      const found = overlays.find((item) => item.id === active.id);
+      const found = overlays2.find((item) => item.id === active.id);
       if (!found || found.visible === false) {
         stop();
         return true;
@@ -38830,12 +40187,12 @@ function toastForReason(api, reason) {
   const msgKey = reason === "unsupported_3dgs" ? "swipe.unsupported3dgs" : reason === "conflict" ? "swipe.conflict" : reason === "same_layer" ? "compare.sameLayer" : "swipe.unavailable";
   api.showToast?.(api.t?.(msgKey) ?? msgKey);
 }
-function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getViewer, getOverlayLayers, getLayers }) {
+function useSwipe({ t: t2, showToast, layers: layers2, overlays: overlays2, getCesium, getViewer, getOverlayLayers, getLayers }) {
   const [state, setState] = import_react73.default.useState(null);
   const containerRef = import_react73.default.useRef(null);
   const draggingRef = import_react73.default.useRef(false);
   const depsRef = import_react73.default.useRef({});
-  depsRef.current = { t: t2, showToast, layers: layers2, overlays, getCesium, getViewer, getOverlayLayers, getLayers };
+  depsRef.current = { t: t2, showToast, layers: layers2, overlays: overlays2, getCesium, getViewer, getOverlayLayers, getLayers };
   const sessionRef = import_react73.default.useRef(null);
   if (!sessionRef.current) {
     sessionRef.current = createSwipeSession({
@@ -38911,10 +40268,10 @@ function useSwipe({ t: t2, showToast, layers: layers2, overlays, getCesium, getV
   );
   import_react73.default.useEffect(() => {
     if (!state) return;
-    if (sessionRef.current?.reconcile({ layers: engineLayersOf(depsRef.current), overlays: overlays ?? [] })) {
+    if (sessionRef.current?.reconcile({ layers: engineLayersOf(depsRef.current), overlays: overlays2 ?? [] })) {
       setState(null);
     }
-  }, [state, layers2, overlays]);
+  }, [state, layers2, overlays2]);
   useEscapeLayer(
     (event) => {
       event?.stopPropagation?.();
@@ -43512,7 +44869,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         );
       }
     },
-    h61("style", { key: "css" }, CSS),
+    h61("style", { key: "css" }, CSS2),
     h61("div", { key: "globe", ref: globeRef, className: "mv-globe" }),
     h61(CanvasOverlayHost, { key: "ext-overlay", surfaceId, sessionId, docked, t: t2 }),
     h61(MapSetupHint, { key: "map-setup", t: t2, retry: () => applyImagery(activeImageryId, true), issue: mapIssue?.id === activeImageryId ? mapIssue : null, chooseRegion: activeImageryId === OFFLINE_ID && !sources?.settings?.region, open: (provider) => setSettingsOpen(provider ? { provider } : true) }),
@@ -43633,7 +44990,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
         placesPanel: {
           placeFocus,
           sessionId,
-          ...placeMapActions({ viewerRef, cesiumRef, sourcesRef, changeImagery, dismissAddHint, withTimeout: net.withNetworkTimeout }),
+          ...placeMapActions({ viewerRef, cesiumRef, sourcesRef, changeImagery, dismissAddHint, withTimeout: net.withNetworkTimeout, onDraft: setSceneDraft, getSession: () => sessionRef.current }),
           onPickScope: (mode) => {
             const pick = mode === "around" ? "point" : "rect";
             setPlaceFocus(null);

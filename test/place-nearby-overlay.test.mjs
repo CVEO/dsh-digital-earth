@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { showNearbyMarkers, focusNearbyMarker } from '../src/client/scene/place-marker.js'
+import { showNearbyMarkers, focusNearbyMarker, pickNearbyMarker, subscribeNearbyPick } from '../src/client/scene/place-marker.js'
+import { smoothPolylineCoords } from '../src/client/scene/place-marker-svg.js'
+import {
+  buildNearbySpatialBrief, buildRiverCorridorRing, distanceToRiverMeters,
+} from '../src/client/nearby-water-audit.js'
 import { createNearbyAnalysis } from '../src/host/place-nearby.js'
 import { includePlaceReferences } from '../src/host/place-reference.js'
 
@@ -11,7 +15,8 @@ test('enterprise result pages survive rate limits and the former global display 
   const streets = Array.from({ length: 70 }, (_, index) => ({ type: 'node', id: index + 1,
     lon: center[0] + index / 100000, lat: center[1], tags: { place: 'hamlet' } }))
   const analyze = createNearbyAnalysis(async () => Response.json({ elements: streets }), Date.now)
-  const company = { name: '样本纺织有限公司', poiId: 'company', lon: center[0], lat: center[1] + 0.012 }
+  const company = { name: '样本商贸有限公司', poiId: 'company', lon: center[0], lat: center[1] + 0.012 }
+  const textile = { name: '样本纺织有限公司', poiId: 'textile', lon: center[0], lat: center[1] + 0.0125 }
   const factory = { name: '样本工厂', poiId: 'factory', lon: center[0], lat: center[1] + 0.013 }
   const result = await analyze({ center, radius: 3000 }, async (_, scope, signal, page) => {
     if (scope.types === '170300') return { results: [factory] }
@@ -19,12 +24,13 @@ test('enterprise result pages survive rate limits and the former global display 
     requestPages.push(page)
     if (++attempts === 1) throw Object.assign(new Error('rate'), { code: 'rate' })
     if (page === 1) return { results: [], nextPage: 2 }
-    return { results: [company, company] }
+    return { results: [company, company, textile] }
   })
   assert.deepEqual(requestPages, [1, 1, 2])
   assert.equal(result.sources.amap.status, 'ok')
-  assert.equal(result.rows.length, 72)
-  assert.deepEqual(result.rows.slice(-2).map(row => [row.name, row.group]), [[company.name, 'company'], [factory.name, 'industrial']])
+  assert.equal(result.rows.length, 73)
+  assert.deepEqual(result.rows.slice(-3).map(row => [row.name, row.group]),
+    [[company.name, 'company'], [textile.name, 'industrial'], [factory.name, 'industrial']])
 })
 
 test('Danshui is kept separate from the Henan hit and has a mapped channel line', () => {
@@ -100,4 +106,97 @@ test('nearby analysis keeps factories, outfalls, farms, villages and bridges dis
   }))
   assert.deepEqual(data.rows.map(row => row.group), ['outfall','farm','context','transport','industrial'])
   assert.match(query, /bridge=yes/)
+})
+
+test('nearby analysis filters intersection noise while keeping parking for general view, classifies water-risk industries, merges near duplicates, and labels unnamed OSM', async () => {
+  const center = [112.28446, 30.01097]
+  const run = createNearbyAnalysis(async () => Response.json({
+    elements: [
+      { type: 'way', id: 901, center: { lon: center[0] + 0.0009, lat: center[1] + 0.0001 }, tags: { man_made: 'wastewater_plant' } },
+      { type: 'way', id: 902, center: { lon: center[0] + 0.002, lat: center[1] }, tags: { waterway: 'drain' } },
+      { type: 'way', id: 903, center: { lon: center[0] + 0.003, lat: center[1] }, tags: { bridge: 'yes', highway: 'motorway', name: '沙公高速' } },
+      { type: 'way', id: 904, center: { lon: center[0] + 0.0035, lat: center[1] }, tags: { bridge: 'yes', highway: 'motorway', name: '沙公高速' } },
+    ],
+  }), Date.now)
+  const data = await run({ center, radius: 1000, language: 'zh' }, async (term, scope) => {
+    if (term === '污水处理厂') {
+      return { results: [{ poiId: 'w1', name: '某污水处理厂', typeLabel: '生活服务;污水处理厂', lon: center[0] + 0.00015, lat: center[1] + 0.0001 }] }
+    }
+    if (scope.types === '170200') {
+      return {
+        results: [
+          { poiId: 'i1', name: '湖北小弟钒业有限公司', typeLabel: '公司企业;公司;冶炼', lon: center[0] + 0.001, lat: center[1] },
+          { poiId: 'i2', name: '湖北齐力聚合材料有限公司', typeLabel: '公司企业;公司', lon: center[0] + 0.0011, lat: center[1] },
+          { poiId: 'n1', name: '湖北齐力聚合材料有限公司地上停车场', typeLabel: '交通设施服务;停车场;公共停车场', lon: center[0] + 0.0012, lat: center[1] },
+          { poiId: 'n2', name: '观绿路与民生四路交叉口', typeLabel: '地名地址信息;交通地名;路口名', lon: center[0] + 0.0005, lat: center[1] },
+        ],
+      }
+    }
+    return { results: [] }
+  })
+  assert.equal(data.rows.length, 6)
+  assert.equal(data.rows.some(r => r.name?.includes('交叉口')), false)
+  assert.equal(data.rows.find(r => r.id === 'amap:n1').group, 'transport')
+  assert.equal(data.rows.filter(r => r.name === '沙公高速').length, 1)
+  const waste = data.rows.find(r => r.group === 'waste')
+  assert.equal(waste.name, '某污水处理厂')
+  assert.deepEqual(waste.mergedSources, ['amap', 'osm'])
+  assert.equal(waste.sourceUrl, 'https://www.openstreetmap.org/way/901')
+  assert.equal(data.rows.find(r => r.id === 'amap:i1').group, 'industrial')
+  assert.equal(data.rows.find(r => r.id === 'amap:i2').group, 'industrial')
+  assert.equal(data.rows.find(r => r.id === 'osm:way:902').category, '排水沟渠')
+  const curved = smoothPolylineCoords([[112.28, 30.01], [112.281, 30.011], [112.283, 30.0115]], 4)
+  assert.equal(curved.length, 9)
+})
+
+test('picking a nearby marker notifies listener and highlights the entity', () => {
+  const layer = new Map()
+  const viewer = {
+    entities: { add: e => layer.set(e.id, e), getById: id => layer.get(id), removeById: id => layer.delete(id) },
+    scene: {
+      requestRender() {},
+      pick: () => ({ id: layer.get('digital-earth-nearby:amap:1') }),
+    },
+  }
+  const Cesium = {
+    Cartesian3: { fromDegrees: (...x) => x, fromDegreesArray: arr => arr },
+    Cartesian2: class { constructor(x, y) { this.x = x; this.y = y } },
+    VerticalOrigin: { BOTTOM: 1, CENTER: 0 }, HeightReference: { CLAMP_TO_GROUND: 1 },
+    Color: { fromCssColorString: color => color, WHITE: '#fff' }, PinBuilder: class { fromColor(color) { return color } },
+  }
+  const picked = []
+  const off = subscribeNearbyPick(viewer, id => picked.push(id))
+  showNearbyMarkers(viewer, Cesium, [{ id: 'amap:1', name: '齐力化学', lon: 112.28, lat: 30.01, group: 'industrial' }],
+    { area: { center: [112.28, 30.01], radius: 1000 }, fit: false })
+  assert.ok(layer.has('digital-earth-nearby-scope'))
+  assert.equal(pickNearbyMarker(viewer, { x: 10, y: 10 }), true)
+  assert.deepEqual(picked, ['amap:1'])
+  assert.equal(layer.get('digital-earth-nearby:amap:1').billboard.scale, 1.45)
+  assert.equal(layer.get('digital-earth-nearby:amap:1').label.show, true)
+  off()
+  showNearbyMarkers(viewer, Cesium, [], { area: null })
+  assert.equal(layer.has('digital-earth-nearby-scope'), false)
+})
+
+test('river-corridor helpers compute objective river distance, corridor ring, and neutral spatial brief without risk labels', () => {
+  const river = [[112.2842, 30.0130], [112.2845, 30.0110], [112.2846, 30.0098]]
+  const chem = { id: 'a1', name: '湖北齐力化学有限公司', group: 'industrial', category: '化工', meters: 770, bearing: 321, lon: 112.279, lat: 30.015, detail: '青吉工业园', source: 'amap' }
+  const office = { id: 'a2', name: '某商贸有限公司', group: 'company', meters: 200, bearing: 90, lon: 112.286, lat: 30.011, source: 'amap' }
+
+  const riverDist = distanceToRiverMeters([112.2855, 30.0110], river)
+  assert.ok(riverDist > 60 && riverDist < 130)
+
+  const corridor = buildRiverCorridorRing(river, 800, 1200)
+  assert.equal(corridor.length, 4)
+
+  const brief = buildNearbySpatialBrief({
+    title: '丹水河（民生四路河段）', center: [112.28446, 30.01097],
+    areaLabel: '3 km', rows: [chem, office], starredIds: new Set(['a1']),
+    elevations: new Map([['a1', 3.6]]), riverLine: river,
+    compassOf: () => '西北', groupLabelOf: g => g, en: false,
+  })
+  assert.match(brief, /★\[待核查\] \[化工\] 湖北齐力化学有限公司/)
+  assert.match(brief, /高程差 \+3\.6 m/)
+  assert.match(brief, /请勿据此推定任何具体企业存在排污问题/)
+  assert.doesNotMatch(brief, /高关注|含铬|嫌疑/)
 })
