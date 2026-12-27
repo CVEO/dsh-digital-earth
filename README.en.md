@@ -23,7 +23,7 @@ After opening Digital Earth in DSH, the 3D scene panel appears beside the conver
 
 The 3D engine and UI assets ship with the plugin, so no additional GIS server is required; local layers need not be uploaded, while online imagery and terrain use the selected sources.
 
-**Upgrading to 2.0** Digital Earth supports the DeepSeek Harness 0.3 series starting with 0.3.0-rc.1 and retains its previous 0.2 compatibility range. Feature extraction and model settings have moved out of the main package. See the upgrade notes below if you automate extraction.
+**Upgrading to 2.0** Digital Earth supports the DeepSeek Harness 0.4 series starting with 0.4.0-rc.1 while retaining its previous 0.3 and 0.2 compatibility ranges. Feature extraction and model settings have moved out of the main package. See the upgrade notes below if you automate extraction.
 
 ## Quick start
 

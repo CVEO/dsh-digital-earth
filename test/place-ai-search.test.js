@@ -136,6 +136,24 @@ test('AI rewrite caches by local viewport grid and accepts reasoning within its 
   assert.equal((await rewrite({ query: '慢推理' })).status, 'used')
 })
 
+test('AI rewrite falls back to first declared reasoning effort when off/low are unsupported', async () => {
+  let seenEffort
+  const services = {
+    agentDefaultModel: { currentSelection: () => ({ provider: 'radius', model: 'mistral-large-4' }) },
+    llm: {
+      resolveModelInfo: async () => ({ reasoning: { efforts: [{ id: 'medium' }, { id: 'high' }] } }),
+      async *stream({ reasoningEffort }) {
+        seenEffort = reasoningEffort
+        yield { type: 'text-delta', text: '{"intent":"lookup","canonicalQueries":["武汉东湖"]}' }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      },
+    },
+  }
+  const rewrite = createPlaceRewriter({}, name => services[name])
+  assert.equal((await rewrite({ query: '东湖' })).status, 'used')
+  assert.equal(seenEffort, 'medium')
+})
+
 test('exact preview remains stable when AI changes score and supplies additional rows', async () => {
   const asPlace = (name, city, lon) => placeInfo({ name, city, lon, lat: 30 }, { id: 'amap', type: 'amap' })
   const original = [asPlace('青云湖', '甲市', 114), asPlace('青云湖', '乙市', 118)]

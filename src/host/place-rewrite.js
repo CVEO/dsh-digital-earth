@@ -107,7 +107,7 @@ export function createPlaceRewriter(ctx, getService, { selectModel, externalMode
         ]) : null
         const efforts = metadata?.reasoning?.efforts ?? []
         const preferred = ['off', 'none', 'disabled', 'minimal', 'low']
-        const reasoningEffort = preferred.find(id => efforts.some(effort => effort.id === id)) ?? 'off'
+        const reasoningEffort = preferred.find(id => efforts.some(effort => effort.id === id)) ?? efforts[0]?.id ?? 'off'
         signal.throwIfAborted()
         const maxTokens = evidence ? 256 : modelTokens
         const text = config ? await requestExternalPlaceRewrite(config, { system, ...input, signal, fetchImpl, maxTokens }) :
