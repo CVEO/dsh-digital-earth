@@ -4727,7 +4727,7 @@ var MESSAGES = {
   }
 };
 var FALLBACK_ABOUT = {
-  version: "2.1.0",
+  version: "2.1.1",
   homepage: "https://github.com/CVEO/dsh-digital-earth",
   teamUrl: "https://www.whu-cveo.com/"
 };
