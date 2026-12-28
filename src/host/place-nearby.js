@@ -87,6 +87,26 @@ function evidence(row, group, area) {
   return { ...row, group, meters, bearing: meters < 5 ? null : (Math.round(angle / radians) + 360) % 360 }
 }
 
+const OSM_DETAIL_KEYS = [
+  'operator', 'brand', 'website', 'contact:website', 'phone', 'contact:phone',
+  'addr:full', 'addr:street', 'industrial', 'man_made', 'waterway', 'landuse',
+  'building', 'office', 'amenity', 'description', 'note', 'wikidata',
+]
+
+function pickOsmTags(tags) {
+  const out = {}
+  let count = 0
+  for (const key of OSM_DETAIL_KEYS) {
+    const val = tags?.[key]
+    if (typeof val !== 'string') continue
+    const clean = val.trim().slice(0, 160)
+    if (!clean) continue
+    out[key] = clean
+    if (++count >= 10) break
+  }
+  return count ? out : null
+}
+
 function osmSubType(tags, en) {
   const pick = (zh, label) => (en ? label : zh)
   if (tags.man_made === 'outfall') return pick('排污口', 'Outfall')
@@ -161,7 +181,9 @@ async function osmPlaces(fetch, area, signal, language) {
         : tags.office === 'company' ? 'company' : tags.place ? 'context' : 'built'
     const name = [tags[`name:${en ? 'en' : 'zh'}`], tags.name].find(value => typeof value === 'string' && value.trim())
     const subType = osmSubType(tags, en)
-    const row = evidence({ id: objectId, name: name?.trim().slice(0, 160), category: subType, lon, lat, source: 'osm',
+    const osmTags = pickOsmTags(tags)
+    const row = evidence({ id: objectId, name: name?.trim().slice(0, 160), category: subType,
+      ...(osmTags && { osmTags }), lon, lat, source: 'osm',
       centerPoint: Boolean(item.center), sourceUrl: `https://www.openstreetmap.org/${type}/${id}` }, group, area)
     return row ? [row] : []
   })
@@ -204,8 +226,10 @@ function collectAmapRows(unique, batch, area, en) {
     const id = `amap:${row.poiId ?? `${canonical(row.name)}:${row.lon}:${row.lat}`}`
     if (unique.has(id)) continue
     const category = amapCategoryLabel(row.typeLabel, row.name, group, en)
-    const item = evidence({ id, name: row.name, detail: row.detail, ...(category && { category }),
-      lon: row.lon, lat: row.lat, source: 'amap' }, group, area)
+    const item = evidence({ id, name: row.name, detail: row.detail,
+      ...(row.poiId && { poiId: row.poiId, sourceUrl: `https://ditu.amap.com/place/${row.poiId}` }),
+      ...(row.typeLabel && { typeLabel: row.typeLabel }),
+      ...(category && { category }), lon: row.lon, lat: row.lat, source: 'amap' }, group, area)
     if (item) { unique.set(id, item); added += 1 }
   }
   return added
@@ -246,7 +270,9 @@ function mergeNearbyRows(amapRows, osmRows) {
     const match = merged.find(item => item.group === osm.group &&
       distanceKm(item, osm) <= maxKm && (!osmKey || canonical(item.name) === osmKey))
     if (match) {
+      if (osm.sourceUrl) match.osmUrl = osm.sourceUrl
       if (!match.sourceUrl && osm.sourceUrl) match.sourceUrl = osm.sourceUrl
+      if (osm.osmTags && !match.osmTags) match.osmTags = osm.osmTags
       match.mergedSources = ['amap', 'osm']
     } else {
       remainingOsm.push(osm)
@@ -297,6 +323,7 @@ export function createNearbyAnalysis(fetch, now) {
           amap: { status: lookup ? 'ok' : 'unconfigured', count: partialAmap.length },
           osm: { status: 'ok', count: partialOsm.length },
         },
+        ...(lookup?.providerId && { amapProvider: lookup.providerId }),
         rows, limited: false,
       }
       entry.latest = snapshot
@@ -322,6 +349,7 @@ export function createNearbyAnalysis(fetch, now) {
       const rows = mergeNearbyRows(amap.rows, osm.rows)
       const result = {
         sources: { amap: { status: amap.status, count: amap.rows.length }, osm: { status: osm.status, count: osm.rows.length } },
+        ...(lookup?.providerId && { amapProvider: lookup.providerId }),
         rows, limited: Boolean(amap.limited || osm.limited),
       }
       if (['ok', 'unconfigured'].includes(amap.status) && osm.status === 'ok') {

@@ -484,9 +484,9 @@ export function createPlaceService(options = {}) {
         const config = await store.get()
         const eligible = entry => entry.enabled && entry.type === 'amap' && standardPlaceProvider(entry) && keyOf(entry)
         const amap = config.providers.find(entry => entry.id === body.provider && eligible(entry)) ?? config.providers.find(eligible)
-        const lookup = amap && ((query, scope, deadline, page) => amapSupplements(() => searchSingle({
+        const lookup = amap && Object.assign((query, scope, deadline, page) => amapSupplements(() => searchSingle({
           query, scope, provider: amap.id, enhanced: true, page, pageSize: 25, language: body.language,
-        }, deadline, true, config), deadline, { spacing: 300, waitForCooldown: true }))
+        }, deadline, true, config), deadline, { spacing: 300, waitForCooldown: true }), { providerId: amap.id })
         return await sendNearbyAnalysis(res, body, nearbyAnalysis, lookup, requestSignal)
       }
 

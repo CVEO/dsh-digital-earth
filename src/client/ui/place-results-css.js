@@ -61,6 +61,22 @@ export const PLACE_RESULTS_CSS = `
 .mv-nearby-star{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;border:0;background:none;color:var(--mv-dim);font-size:var(--mv-fs-xl);cursor:pointer;transition:color var(--mv-dur-1) var(--mv-ease),background-color var(--mv-dur-1) var(--mv-ease)}
 .mv-nearby-star:hover{color:var(--mv-text);background:var(--mv-lift)}
 .mv-nearby-star[aria-pressed="true"]{color:var(--mv-warn)}
+.mv-nearby-detail{flex:none;display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-bottom:.5px solid var(--mv-line);background:color-mix(in srgb,var(--mv-swatch) 7%,var(--mv-glass-strong))}
+.mv-nearby-detail-head{display:flex;align-items:center;gap:6px;min-width:0}
+.mv-nearby-detail-dot{width:8px;height:8px;border-radius:50%;background:var(--mv-swatch);flex:none}
+.mv-nearby-detail-head strong{flex:1;min-width:0;font-size:var(--mv-fs-lg);font-weight:600;color:var(--mv-text);overflow-wrap:anywhere}
+.mv-nearby-detail-loading{font-size:var(--mv-fs-xs);color:var(--mv-dim)}
+.mv-nearby-detail-grid{margin:0;display:grid;gap:3px;font-size:var(--mv-fs-sm)}
+.mv-nearby-detail-row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px;align-items:baseline}
+.mv-nearby-detail-row dt{color:var(--mv-dim);font-size:var(--mv-fs-xs);white-space:nowrap}
+.mv-nearby-detail-row dd{margin:0;color:var(--mv-text);overflow-wrap:anywhere;line-height:1.4}
+.mv-nearby-detail-osm{display:flex;flex-wrap:wrap;gap:3px 8px}
+.mv-nearby-detail-kv a{color:var(--mv-accent);text-decoration:none}
+.mv-nearby-detail-kv a:hover{text-decoration:underline}
+.mv-nearby-detail-coord{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mv-nearby-detail-coord code{font-size:var(--mv-fs-xs);color:var(--mv-text);font-variant-numeric:tabular-nums}
+.mv-nearby-detail-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding-top:2px}
+.mv-nearby-detail-actions a.mv-nearby-tool{text-decoration:none}
 .mv-nearby-tool.is-accent{background:var(--mv-accent);color:var(--mv-on-accent);border-color:transparent}
 .mv-nearby-tool.is-accent:hover{filter:brightness(1.06);background:var(--mv-accent)}
 .mv-nearby-tag{flex:none;padding:0 5px;border-radius:var(--mv-r-xs);background:color-mix(in srgb,var(--mv-swatch) 13%,transparent);color:var(--mv-text);font-size:var(--mv-fs-xs)}

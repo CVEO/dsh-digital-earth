@@ -3,9 +3,10 @@ import { test } from 'node:test'
 import { showNearbyMarkers, focusNearbyMarker, pickNearbyMarker, subscribeNearbyPick } from '../src/client/scene/place-marker.js'
 import { smoothPolylineCoords } from '../src/client/scene/place-marker-svg.js'
 import {
-  buildNearbySpatialBrief, buildRiverCorridorRing, distanceToRiverMeters,
+  buildEntityLookupBrief, buildNearbySpatialBrief, buildRiverCorridorRing, distanceToRiverMeters,
 } from '../src/client/nearby-water-audit.js'
 import { createNearbyAnalysis } from '../src/host/place-nearby.js'
+import { scopedAmapRequest } from '../src/host/amap-scope.js'
 import { includePlaceReferences } from '../src/host/place-reference.js'
 
 test('enterprise result pages survive rate limits and the former global display cap', async () => {
@@ -141,8 +142,12 @@ test('nearby analysis filters intersection noise while keeping parking for gener
   const waste = data.rows.find(r => r.group === 'waste')
   assert.equal(waste.name, '某污水处理厂')
   assert.deepEqual(waste.mergedSources, ['amap', 'osm'])
-  assert.equal(waste.sourceUrl, 'https://www.openstreetmap.org/way/901')
+  assert.equal(waste.poiId, 'w1')
+  assert.equal(waste.sourceUrl, 'https://ditu.amap.com/place/w1')
+  assert.equal(waste.osmUrl, 'https://www.openstreetmap.org/way/901')
+  assert.equal(waste.osmTags?.man_made, 'wastewater_plant')
   assert.equal(data.rows.find(r => r.id === 'amap:i1').group, 'industrial')
+  assert.equal(data.rows.find(r => r.id === 'amap:i1').typeLabel, '公司企业;公司;冶炼')
   assert.equal(data.rows.find(r => r.id === 'amap:i2').group, 'industrial')
   assert.equal(data.rows.find(r => r.id === 'osm:way:902').category, '排水沟渠')
   const curved = smoothPolylineCoords([[112.28, 30.01], [112.281, 30.011], [112.283, 30.0115]], 4)
@@ -199,4 +204,49 @@ test('river-corridor helpers compute objective river distance, corridor ring, an
   assert.match(brief, /高程差 \+3\.6 m/)
   assert.match(brief, /请勿据此推定任何具体企业存在排污问题/)
   assert.doesNotMatch(brief, /高关注|含铬|嫌疑/)
+})
+
+test('Amap POI detail requests business fields and builds neutral entity public-info lookup briefs', () => {
+  const entry = { id: 'amap', type: 'amap', url: 'https://restapi.amap.com/v3/place/text' }
+  const { url, parse } = scopedAmapRequest(entry, '', { mode: 'poi', poiId: 'B0FFTEST1' }, 'k-test', 1)
+  assert.equal(url.pathname, '/v5/place/detail')
+  assert.equal(url.searchParams.get('id'), 'B0FFTEST1')
+  assert.equal(url.searchParams.get('show_fields'), 'business')
+  const parsed = parse({
+    status: '1',
+    pois: [{
+      id: 'B0FFTEST1',
+      name: '湖北三科灯具制造有限公司',
+      type: '公司企业;工厂;工厂',
+      pname: '湖北省', cityname: '荆州市', adname: '公安县', address: '青吉工业园民生四路',
+      location: '112.281,30.012',
+      business: { tel: '0716-5123456', business_area: '青吉工业园', opentime_today: '08:00-17:30', tag: '照明制造' },
+    }],
+  })
+  assert.equal(parsed.length, 1)
+  assert.equal(parsed[0].tel, '0716-5123456')
+  assert.equal(parsed[0].businessArea, '青吉工业园')
+  assert.equal(parsed[0].openHours, '08:00-17:30')
+  assert.equal(parsed[0].tags, '照明制造')
+
+  const lookup = buildEntityLookupBrief({
+    item: {
+      id: 'amap:B0FFTEST1', name: '湖北三科灯具制造有限公司', group: 'industrial',
+      category: '制造工厂', meters: 420, bearing: 270, lon: 112.281, lat: 30.012,
+      sourceUrl: 'https://ditu.amap.com/place/B0FFTEST1',
+    },
+    detail: parsed[0],
+    refTitle: '丹水河（民生四路河段）',
+    riverMeters: 210,
+    deltaH: 1.8,
+    compass: '正西',
+    groupLabel: '工业与仓储',
+    en: false,
+  })
+  assert.match(lookup, /湖北三科灯具制造有限公司/)
+  assert.match(lookup, /青吉工业园/)
+  assert.match(lookup, /0716-5123456/)
+  assert.match(lookup, /距河 210 m/)
+  assert.match(lookup, /联网检索该实体的公开资料/)
+  assert.doesNotMatch(lookup, /高关注|嫌疑|含铬/)
 })

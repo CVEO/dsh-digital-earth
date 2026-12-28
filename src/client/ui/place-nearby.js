@@ -9,6 +9,7 @@ import {
   buildNearbySpatialBrief, buildRiverCorridorRing,
   distanceToRiverMeters, formatElevationDiff,
 } from '../nearby-water-audit.js'
+import { NearbyEntityDetail } from './place-nearby-detail.js'
 
 const h = React.createElement
 
@@ -353,6 +354,8 @@ export function NearbyPlaces({
   const anySourceWarn = state.data && Object.values(state.data.sources).some(info => info.status !== 'ok')
   const areaLabel = scope?.mode === 'polygon' ? t('places.nearbyAreaTitle')
     : radius === 'corridor' ? t('places.nearbyCorridorTitle') : `${radius / 1000} km`
+  const selectedEntry = selected ? enrichedAll.find(entry => entry.item.id === selected) : null
+  const amapProvider = state.data?.amapProvider || (provider === 'amap' ? provider : 'amap')
 
   return h('section', { className: 'mv-nearby-view', 'aria-label': t('places.nearby') },
     h('div', { className: 'mv-nearby-head' },
@@ -411,7 +414,7 @@ export function NearbyPlaces({
             onClick: () => toggleGroup(group),
           }, h('i', { 'aria-hidden': true }), short(t), h('b', null, count))
         }),
-        isRiver && starredIds.size > 0 && h('button', {
+        starredIds.size > 0 && h('button', {
           type: 'button', className: 'mv-nearby-chip',
           style: { '--mv-swatch': '#d97706' }, 'aria-pressed': starredOnly,
           onClick: () => setStarredOnly(flag => !flag),
@@ -434,6 +437,15 @@ export function NearbyPlaces({
         }, imagery === 'busy' ? t('places.busy')
           : ['unavailable', 'missing'].includes(imagery) ? t('places.nearbyImageryUnavailable')
           : isTianditu ? t('places.nearbyImageryActive') : t('places.nearbyImagery')))),
+    selectedEntry && h(NearbyEntityDetail, {
+      t, url, item: selectedEntry.item, riverMeters: selectedEntry.riverMeters, deltaH: selectedEntry.deltaH,
+      refTitle: title, presetId: preset, amapProvider, language,
+      starred: starredIds.has(selectedEntry.item.id),
+      onToggleStar: toggleStar,
+      onLocate: item => onLocate(item),
+      onAskNearby,
+      onClose: () => setSelected(null),
+    }),
     h('div', { className: 'mv-nearby-body', ref: bodyRef },
       state.busy && h(NearbySkeleton),
       !state.busy && state.data && h(NearbyList, {

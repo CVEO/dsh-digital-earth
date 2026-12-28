@@ -123,3 +123,53 @@ export function buildNearbySpatialBrief({ title, center, areaLabel, rows, starre
     '说明：以上仅为公开地图空间邻近信息与相对高程差，不包含工艺、排污许可或排放证据，请勿据此推定任何具体企业存在排污问题。请协助梳理公开资料核查建议与水文采样/现场观察优先方向。',
   ].join('\n')
 }
+
+export function buildEntityLookupBrief({ item, detail, refTitle, riverMeters, deltaH, compass, groupLabel, en = false }) {
+  const merged = { ...item, ...detail }
+  const name = merged.name || merged.category || groupLabel || '—'
+  const coord = [merged.lon, merged.lat].every(Number.isFinite) ? `${merged.lon.toFixed(5)}, ${merged.lat.toFixed(5)} (WGS84)` : '—'
+  const dist = Number.isFinite(merged.meters)
+    ? (merged.meters >= 1000 ? `${(merged.meters / 1000).toFixed(1)} km` : `${merged.meters} m`) : ''
+  const spatial = [
+    dist && (compass ? `${dist} · ${compass}` : dist),
+    Number.isFinite(riverMeters) && (en ? `${riverMeters} m to river` : `距河 ${riverMeters} m`),
+    Number.isFinite(deltaH) && (en ? `Δh ${deltaH >= 0 ? '+' : ''}${deltaH.toFixed(1)} m` : `高程差 ${deltaH >= 0 ? '+' : ''}${deltaH.toFixed(1)} m`),
+  ].filter(Boolean).join(' · ')
+  const typeText = merged.typeLabel ? [...new Set(merged.typeLabel.split(';').map(s => s.trim()).filter(Boolean))].join(' / ') : (merged.category || groupLabel)
+  const extra = [
+    merged.businessArea && (en ? `Area: ${merged.businessArea}` : `所属区域/园区：${merged.businessArea}`),
+    merged.tel && (en ? `Phone: ${merged.tel}` : `公开电话：${merged.tel}`),
+    merged.tags && (en ? `Map tags: ${merged.tags}` : `地图标签：${merged.tags}`),
+    merged.osmTags && (en
+      ? `OSM tags: ${Object.entries(merged.osmTags).map(([k, v]) => `${k}=${v}`).join(', ')}`
+      : `OSM 属性：${Object.entries(merged.osmTags).map(([k, v]) => `${k}=${v}`).join('，')}`),
+  ].filter(Boolean)
+
+  if (en) {
+    return [
+      `[Public Information Lookup Request]`,
+      `Entity: ${name}`,
+      typeText && `Map category: ${typeText}`,
+      merged.detail && `Address: ${merged.detail}`,
+      `Coordinates: ${coord}`,
+      refTitle && spatial && `Relative to ${refTitle}: ${spatial}`,
+      ...extra,
+      merged.sourceUrl && `Map source: ${merged.sourceUrl}`,
+      '',
+      'Please look up publicly available information for this entity (registered business scope, main products/operations, facility overview, and any public announcements or news) with verifiable source links. Report verified public details only and do not assume any violation without direct evidence.',
+    ].filter(Boolean).join('\n')
+  }
+
+  return [
+    `【地图实体公开信息查询】`,
+    `名称：${name}`,
+    typeText && `地图分类：${typeText}`,
+    merged.detail && `地址：${merged.detail}`,
+    `坐标：${coord}`,
+    refTitle && spatial && `相对参考点（${refTitle}）：${spatial}`,
+    ...extra,
+    merged.sourceUrl && `地图来源：${merged.sourceUrl}`,
+    '',
+    '请帮我联网检索该实体的公开资料，包括：工商经营范围、主营产品或设施用途、公开环评/排污许可或相关新闻报道，并尽量附上可核查的出处链接。请仅陈述客观公开信息，不要在缺乏直接证据时推断其存在违法或排污行为。',
+  ].filter(Boolean).join('\n')
+}

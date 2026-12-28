@@ -32,8 +32,12 @@ function amapRow(poi, allowMissingPoint = false, countryCode) {
   const detail = [...new Set([poi.pname, poi.cityname, district, address].map(text).filter(Boolean))].join(' · ')
   const city = text(poi.cityname)
   const regionLabel = [...new Set([text(poi.pname), city, district].filter(Boolean))].join(' · ')
-  const aliases = providerAliases(poi.alias, poi.short_name)
+  const aliases = providerAliases(poi.alias, poi.short_name, poi.business?.alias)
   const category = text(poi.type)
+  const tel = text(poi.business?.tel || poi.tel)
+  const businessArea = text(poi.business?.business_area || poi.business_area)
+  const openHours = text(poi.business?.opentime_today || poi.business?.opentime_week)
+  const tags = text(poi.business?.tag || poi.business?.keytag || poi.business?.rectag)
   const placeType = /(?:^|;\s*)(?:城市级地名|city)(?:;|$)/iu.test(category) ? 'city'
     : /(?:^|;\s*)(?:(?:区县|乡镇|村庄)级地名|town|village|county|district)(?:;|$)/iu.test(category) ? 'locality' : undefined
   return {
@@ -45,6 +49,8 @@ function amapRow(poi, allowMissingPoint = false, countryCode) {
     ...(/^\d{6}$/.test(text(poi.adcode)) && { adcode: poi.adcode }),
     ...(category && { typeLabel: category }), ...(placeType && { placeType }),
     ...(text(poi.level) && { level: text(poi.level) }),
+    ...(tel && { tel }), ...(businessArea && { businessArea }),
+    ...(openHours && { openHours }), ...(tags && { tags }),
   }
 }
 
@@ -86,6 +92,7 @@ export function scopedAmapRequest(entry, query, scope, key, limit, parsePois = a
   if (mode === 'poi') {
     if (!poiIdPattern.test(text(scope.poiId))) throw invalid()
     url.searchParams.set('id', scope.poiId)
+    url.searchParams.set('show_fields', 'business')
   } else if (mode === 'address') {
     url.searchParams.set('address', query)
     // County-level adcodes are not accepted by this geocoder's city field.
