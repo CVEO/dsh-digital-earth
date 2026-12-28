@@ -114,9 +114,10 @@ export function normalizeInspectRuntime(raw) {
  */
 export async function inspectAllowedLocalPath(path, allowedDirs, { derived = false } = {}) {
   const target = resolve(path)
-  if (derived && isUncPath(target)) return null
+  const allowedList = Array.from(allowedDirs ?? [])
+  if (derived && isUncPath(target) && !allowedList.some((allowed) => isUncPath(allowed))) return null
   const realTarget = await realPathOr(target)
-  for (const allowed of allowedDirs) {
+  for (const allowed of allowedList) {
     const realAllowed = await realPathOr(allowed)
     const lexical = isWithinDirectory(target, allowed) || isWithinDirectory(target, realAllowed)
     if (lexical && isWithinDirectory(realTarget, realAllowed)) return target

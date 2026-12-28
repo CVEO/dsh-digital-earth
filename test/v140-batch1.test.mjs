@@ -160,7 +160,7 @@ test('resolveLocalTileset：不存在且没有近祖先时快速 path_not_found'
   )
 })
 
-test('resolveLocalTileset：空/相对/文件系统根/UNC 一律 invalid_local_path', async () => {
+test('resolveLocalTileset：空/相对/文件系统根/UNC 共享根与设备路径一律 invalid_local_path', async () => {
   await rejectsWithCode(resolveLocalTileset(''), 'invalid_local_path', /empty/)
   await rejectsWithCode(resolveLocalTileset('   '), 'invalid_local_path', /empty/)
   await rejectsWithCode(resolveLocalTileset(123), 'invalid_local_path', /empty/)
@@ -169,10 +169,8 @@ test('resolveLocalTileset：空/相对/文件系统根/UNC 一律 invalid_local_
   const filesystemRoot = parse(resolve(process.cwd())).root
   await rejectsWithCode(resolveLocalTileset(filesystemRoot), 'invalid_local_path', /root/)
 
-  const unc = process.platform === 'win32'
-    ? '\\\\server\\share\\tileset.json'
-    : '\\\\server\\share\\tileset.json'
-  await rejectsWithCode(resolveLocalTileset(unc), 'invalid_local_path', /UNC|not an absolute path/)
+  await rejectsWithCode(resolveLocalTileset('\\\\server\\share'), 'invalid_local_path', /UNC|share root|not an absolute path/)
+  await rejectsWithCode(resolveLocalTileset('\\\\?\\C:\\data\\tileset.json'), 'invalid_local_path', /device path|not an absolute path/)
 })
 
 test('resolveLocalTileset：allowedDirs 之外返回 access_denied，之内放行', async () => {

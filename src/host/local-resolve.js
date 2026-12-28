@@ -5,7 +5,7 @@
  */
 import { promises as fs } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
-import { isFilesystemRoot, isUncPath, isWithinDirectory, realPathOr } from './paths.js'
+import { isDevicePath, isFilesystemRoot, isSafeOpenedDirectory, isUncShareRoot, isWithinDirectory, realPathOr } from './paths.js'
 import { scanTilesets } from './fs-util.js'
 
 // ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ function ambiguousLocalPath(base, files) {
 
 /** A real search base must never be a drive/share root reached through a junction. */
 function assertSearchBase(base, requested) {
-  if (isUncPath(base) || isFilesystemRoot(base)) {
+  if (isDevicePath(base) || isUncShareRoot(base) || isFilesystemRoot(base)) {
     throw localPathError(
       'invalid_local_path',
       `"${requested}" resolves to a filesystem or share root.`,
@@ -99,15 +99,18 @@ export async function resolveLocalTileset(rawPath, allowedDirs = null) {
   if (requested === '') {
     throw localPathError('invalid_local_path', 'the local path is empty.', 'pass an absolute path to a tileset.json.')
   }
+  if (isDevicePath(requested)) {
+    throw localPathError('invalid_local_path', `"${requested}" is an unsupported Windows device path.`, 'pass a normal local or UNC subfolder path.')
+  }
   if (!isAbsolute(requested)) {
     throw localPathError('invalid_local_path', `"${requested}" is not an absolute path.`, 'pass an absolute path, not a relative one.')
   }
   const resolved = resolve(requested)
-  if (isUncPath(resolved)) {
-    throw localPathError('invalid_local_path', 'UNC network paths are not supported.', 'copy the data to a local drive and pass that path.')
+  if (isDevicePath(resolved)) {
+    throw localPathError('invalid_local_path', `"${resolved}" is an unsupported Windows device path.`, 'pass a normal local or UNC subfolder path.')
   }
-  if (isFilesystemRoot(resolved)) {
-    throw localPathError('invalid_local_path', `"${resolved}" is a filesystem or share root.`, 'pass a folder below a root, not the root itself.')
+  if (isUncShareRoot(resolved) || isFilesystemRoot(resolved)) {
+    throw localPathError('invalid_local_path', `"${resolved}" is a filesystem or UNC share root.`, 'pass a subfolder below a root, not the root itself.')
   }
   let stat = null
   try {
@@ -140,7 +143,7 @@ export async function resolveLocalTileset(rawPath, allowedDirs = null) {
     let ancestor = null
     let candidate = dirname(resolved)
     for (let hop = 0; hop < LOCAL_ANCESTOR_HOPS && candidate !== '' && candidate !== null; hop += 1) {
-      if (isUncPath(candidate) || isFilesystemRoot(candidate)) break
+      if (isDevicePath(candidate) || isUncShareRoot(candidate) || isFilesystemRoot(candidate)) break
       let ancestorStat = null
       try {
         ancestorStat = await fs.stat(candidate)
@@ -172,8 +175,8 @@ export async function resolveLocalTileset(rawPath, allowedDirs = null) {
     files = await insideFolder(searched.found, base)
     truncated = searched.truncated
   }
-  if (target !== null && (isUncPath(target) || isFilesystemRoot(target))) {
-    throw localPathError('invalid_local_path', `"${resolved}" resolves to an unsupported network path.`, 'copy the data to a local drive and pass that path.')
+  if (target !== null && (isDevicePath(target) || isUncShareRoot(target) || isFilesystemRoot(target) || !isSafeOpenedDirectory(dirname(target)))) {
+    throw localPathError('invalid_local_path', `"${resolved}" resolves to a filesystem or UNC share root.`, 'place the tileset inside a subfolder below the root and pass that path.')
   }
   if (target === null) {
     if (files.length === 0) {

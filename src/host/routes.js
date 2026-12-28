@@ -144,11 +144,11 @@ export async function scanHandler(req, res, allowedDirs, onOpened) {
   // Check the raw spelling too: `\\?\C:\` and junctions only reveal their real
   // target after realpath, which is checked below before anything is added.
   if (!isSafeOpenedDirectory(dir) || !isSafeOpenedDirectory(resolvedDir)) {
-    return sendText(res, 400, 'scanning a filesystem root, UNC path or non-absolute path is not allowed')
+    return sendText(res, 400, 'scanning a filesystem root, UNC share root, device path or non-absolute path is not allowed')
   }
   const realDir = await realPathOr(resolvedDir)
   if (!isSafeOpenedDirectory(realDir)) {
-    return sendText(res, 400, 'the folder resolves to a filesystem root or network share; open a subfolder instead')
+    return sendText(res, 400, 'the folder resolves to a filesystem root or network share root; open a subfolder instead')
   }
   let stat
   try {

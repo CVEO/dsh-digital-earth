@@ -103,14 +103,22 @@ test('H1: streamRemoteBody stops an oversized upstream body', async () => {
   assert.equal(source.destroyed, true, 'body above the byte budget must be destroyed')
 })
 
-test('H2: isSafeOpenedDirectory rejects roots, UNC and extended spellings', () => {
-  const windowsRoots = ['C:\\', 'C:/', '\\\\server\\share', '\\\\.\\C:', '\\\\?\\C:\\data']
+test('H2: isSafeOpenedDirectory rejects roots, UNC share roots and extended spellings while allowing UNC subfolders', () => {
+  const windowsRoots = [
+    'C:\\', 'C:/', '\\\\server', '\\\\server\\share', '\\\\server\\share\\',
+    '\\\\.\\C:', '\\\\?\\C:\\data', '\\\\?\\UNC\\server\\share\\data',
+  ]
   for (const value of windowsRoots) assert.equal(isSafeOpenedDirectory(value), false, `${value} must be rejected`)
   assert.equal(isSafeOpenedDirectory('relative\\folder'), false)
   assert.equal(isSafeOpenedDirectory(''), false)
   // A normal subfolder and the current repo folder are safe on every platform.
   const normal = process.platform === 'win32' ? 'C:\\Users' : '/tmp'
   assert.equal(isSafeOpenedDirectory(normal), true)
+  // Specific dataset subfolders under a NAS/UNC share are allowed on Windows.
+  if (process.platform === 'win32') {
+    assert.equal(isSafeOpenedDirectory('\\\\server\\share\\dataset'), true)
+    assert.equal(isSafeOpenedDirectory('\\\\192.168.1.10\\nas\\3dtiles\\block1'), true)
+  }
 })
 
 test('H2: scanHandler refuses a junction to a drive root and widens nothing', { skip: process.platform !== 'win32' }, async (t) => {

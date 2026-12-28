@@ -73,21 +73,34 @@ export function isUncPath(value) {
   return text.startsWith('\\\\') || /^\/\/[^/]/.test(text)
 }
 
+/** Windows extended-length or device paths (`\\?\...`, `\\.\...`). */
+export function isDevicePath(value) {
+  const text = typeof value === 'string' ? value : ''
+  return /^[\\/]{2}[?.][\\/]/.test(text)
+}
+
+/** True when a UNC path stops at the host or share root (`\\host`, `\\host\share`). */
+export function isUncShareRoot(value) {
+  if (!isUncPath(value)) return false
+  const parts = value.replace(/^[\\/]+/, '').split(/[\\/]+/).filter(Boolean)
+  return parts.length < 3
+}
+
 /**
- * A folder the panel may open or serve: absolute, not a filesystem/share root
- * and not a UNC / extended-length / device path.
+ * A folder the panel may open or serve: absolute, not a filesystem or UNC share
+ * root, and not an extended-length / device path (`\\?\`, `\\.\`).
  *
+ * Specific dataset subfolders under a NAS/UNC share (e.g. `\\nas\share\model`)
+ * are allowed, while the share root itself (`\\nas\share`) is still refused.
  * Junction and symlink targets are checked with this too, so a harmless-looking
- * folder name that resolves to `C:\` (or to a share) never enters the allowlist.
+ * folder name that resolves to `C:\` (or to a share root) never enters the allowlist.
  */
 export function isSafeOpenedDirectory(value) {
   if (typeof value !== 'string' || value.trim() === '') return false
+  if (isDevicePath(value) || isUncShareRoot(value)) return false
   if (!isAbsolute(value)) return false
   const resolved = resolve(value)
-  if (isFilesystemRoot(resolved) || isUncPath(resolved)) return false
-  // `\\?\C:\` and `\\.\C:` resolve to a drive root / UNC spelling on Windows;
-  // reject the raw spelling as well so no parser difference can slip through.
-  if (/^\\\\[?.]\\/.test(value) || /^\\\\[?.]\\/.test(resolved)) return false
+  if (isDevicePath(resolved) || isFilesystemRoot(resolved) || isUncShareRoot(resolved)) return false
   return true
 }
 
