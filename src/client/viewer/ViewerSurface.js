@@ -96,6 +96,7 @@ import { useWorkbenchWiring } from '../ui/use-workbench.js'
 import { createLocalDirectoryWiring, formatScanFailure } from '../ui/workbench-wiring.js'
 import { useConfirm } from '../ui/confirm-dialog.js'
 import { readRecentUrls, recentUrlLabel, recordRecentTilesetUrl, rememberRecentUrl, writeRecentUrls } from '../ui/recent-urls.js'
+import { deriveTilesetLabel, layerSourceLocation } from '../scene/tileset-label.js'
 import { hasVectorFile, isVectorDrag, readVectorFiles } from '../scene/vector-file.js'
 import { vectorErrorText } from '../scene/vector-errors.js'
 import { runVectorImport } from '../scene/vector-import-transaction.js'
@@ -360,7 +361,7 @@ const TOOL_WINDOW_OF_MODE = {
 
       const syncLayers = () => {
         // `kind` lets the row disable swipe for 3DGS; the tileset stays in layersRef.
-        setLayers(layersRef.current.map((layer) => ({ id: layer.id, name: layer.name, visible: layer.visible, kind: layer.kind, georefIssue: layer.georefIssue, isGlobal: isGlobalTilesetLayer(layer) })))
+        setLayers(layersRef.current.map((layer) => ({ id: layer.id, name: layer.name, visible: layer.visible, kind: layer.kind, georefIssue: layer.georefIssue, isGlobal: isGlobalTilesetLayer(layer), ...layerSourceLocation(layer) })))
         markSceneDirty()
       }
 
@@ -501,7 +502,7 @@ const TOOL_WINDOW_OF_MODE = {
         const Cesium = cesiumRef.current
         const viewer = viewerRef.current
         if (!Cesium || !viewer) throw new Error(t('agent.notReady'))
-        const label = name || decodeURIComponent(redactUrl(url).split('/').filter(Boolean).slice(-2).join('/'))
+        const label = deriveTilesetLabel({ url, name, source, existingLayers: layersRef.current })
         // The tier decides the photogrammetry LOD; both direct & proxy use it
         // (`enableDebugWireframe` is added in tileset-diagnostics for wireframe mode).
         const tilesetOptions = buildTilesetLoadOptions({
@@ -1558,7 +1559,7 @@ const TOOL_WINDOW_OF_MODE = {
         setUrlInput('')
         const local = /^[a-zA-Z]:[\\/]/.test(value) || value.startsWith('\\\\')
         const source = local ? { kind: 'local', path: value } : { kind: 'remote', url: value }
-        await addTileset(url, value.split(/[\\/]/).filter(Boolean).slice(-2).join('/'), source)
+        await addTileset(url, '', source)
       }
 
       const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -2781,7 +2782,7 @@ const TOOL_WINDOW_OF_MODE = {
           scan,
           onCloseScan: () => setScan(null),
           onSelectScanItem: (item) =>
-            addTileset(item.url, item.name.split(/[\\/]/).filter(Boolean).slice(-2).join('/'), {
+            addTileset(item.url, '', {
               kind: 'local',
               path: net.joinLocalPath(scan.dir, item.name),
             }),

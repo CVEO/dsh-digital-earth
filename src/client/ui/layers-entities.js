@@ -19,6 +19,7 @@ import { GlyphIcon, LayerActionIcon } from './icons.js'
 import { useRowMenu } from './use-row-menu.js'
 import { LayerGroup, groupCount, useGroupOpen } from './layer-group.js'
 import { shaderEntrySummary } from './workbench-wiring.js'
+import { formatLayerTooltip } from '../scene/tileset-label.js'
 import { VECTOR_COLORS } from '../scene/vector-style.js'
 
 const h = React.createElement
@@ -342,7 +343,7 @@ export function LayersEntities({
       meta: [is3dgs ? t('layers.kindSplats') : t('layers.kindTiles'), shader ? shaderPresetLabel(shader) : '']
         .filter(Boolean)
         .join(' · '),
-      title: summary ? `${layer.name} — ${summary}` : layer.name,
+      title: formatLayerTooltip(layer, summary),
       warn: Boolean(layer.georefIssue),
       warnTitle: t('layers.georefWarning'),
       off: !layer.visible,

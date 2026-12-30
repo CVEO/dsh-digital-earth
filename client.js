@@ -25086,7 +25086,6 @@ function createLocalDirectoryWiring({
   showToast,
   t: t2
 }) {
-  const itemLabel = (name) => String(name ?? "").split(/[\\/]/).filter(Boolean).slice(-2).join("/");
   const handleScannedItems = async (dir, data) => {
     const items = Array.isArray(data?.items) ? data.items : [];
     if (items.length === 0) {
@@ -25095,7 +25094,7 @@ function createLocalDirectoryWiring({
     }
     if (items.length === 1 && (!data?.truncated || String(items[0]?.name ?? "").toLowerCase() === "tileset.json")) {
       const [item] = items;
-      await addTileset(item.url, itemLabel(item.name), {
+      await addTileset(item.url, "", {
         kind: "local",
         path: joinLocalPath2(dir, item.name)
       });
@@ -31071,6 +31070,147 @@ function LayerGroup({ t: t2, id, title, count, open, onToggle, actions: actions2
   );
 }
 
+// src/client/scene/tileset-label.js
+var GENERIC_MANIFEST = /^(?:tileset|root)\.json$/i;
+var WINDOWS_DRIVE = /^[a-zA-Z]:$/;
+var GENERIC_FOLDERS = /* @__PURE__ */ new Set([
+  "tiles",
+  "3dtiles",
+  "3d-tiles",
+  "3d_tiles",
+  "tileset",
+  "tilesets",
+  "data",
+  "output",
+  "outputs",
+  "export",
+  "exports",
+  "dist",
+  "build",
+  "model",
+  "models",
+  "scene",
+  "scenes",
+  "cesium",
+  "mesh",
+  "splat",
+  "splats",
+  "3dgs",
+  "b3dm",
+  "pnts",
+  "i3dm",
+  "cmpt",
+  "v1",
+  "v2",
+  "v3",
+  "latest",
+  "release",
+  "public",
+  "static",
+  "assets"
+]);
+function safeDecode(segment) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+function extractLocationParts(url, source) {
+  if (source?.kind === "local" && typeof source.path === "string" && source.path.trim() !== "") {
+    const raw = source.path.trim().split(/[\\/]+/).filter(Boolean);
+    const drive = raw.length > 1 && WINDOWS_DRIVE.test(raw[0]) ? raw[0] : "";
+    const segments2 = drive ? raw.slice(1) : raw;
+    if (segments2.length > 1 && GENERIC_MANIFEST.test(segments2[segments2.length - 1])) {
+      segments2.pop();
+    }
+    return { host: "", drive, segments: segments2 };
+  }
+  const rawUrl = source?.kind === "remote" && typeof source.url === "string" && source.url.trim() || (typeof url === "string" ? url.trim() : "");
+  if (!rawUrl) return { host: "", drive: "", segments: [] };
+  const redacted = redactSourceUrl(rawUrl);
+  if (/^https?:\/\//i.test(redacted)) {
+    try {
+      const parsed = new URL(redacted);
+      const segments2 = parsed.pathname.split("/").filter(Boolean).map(safeDecode);
+      if (segments2.length > 0 && GENERIC_MANIFEST.test(segments2[segments2.length - 1])) {
+        segments2.pop();
+      }
+      return { host: parsed.host, drive: "", segments: segments2 };
+    } catch {
+    }
+  }
+  const cleanPath = redacted.split(/[?#]/, 1)[0];
+  const segments = cleanPath.split(/[\\/]+/).filter(Boolean).map(safeDecode);
+  if (segments.length > 1 && GENERIC_MANIFEST.test(segments[segments.length - 1])) {
+    segments.pop();
+  }
+  return { host: "", drive: "", segments };
+}
+function buildLabelCandidates({ host, drive, segments }) {
+  const candidates = [];
+  const push = (value) => {
+    if (value && !candidates.includes(value)) candidates.push(value);
+  };
+  if (segments.length === 0) {
+    push(host);
+    return candidates;
+  }
+  const tail = segments[segments.length - 1];
+  const isGenericTail = GENERIC_FOLDERS.has(tail.toLowerCase());
+  if (isGenericTail && segments.length === 1 && host) {
+    push(`${host}/${tail}`);
+  }
+  const startDepth = isGenericTail && segments.length >= 2 ? 2 : 1;
+  for (let depth = startDepth; depth <= segments.length; depth += 1) {
+    push(segments.slice(-depth).join("/"));
+  }
+  if (host) {
+    for (let depth = 1; depth <= segments.length; depth += 1) {
+      push(`${host}/${segments.slice(-depth).join("/")}`);
+    }
+  }
+  if (drive) {
+    push(`${drive}/${segments.join("/")}`);
+  }
+  return candidates;
+}
+function deriveTilesetLabel({ url = "", name = "", source = null, existingLayers = [] } = {}) {
+  const explicit = typeof name === "string" ? name.trim() : "";
+  if (explicit !== "" && !GENERIC_MANIFEST.test(explicit)) {
+    return explicit;
+  }
+  const candidates = buildLabelCandidates(extractLocationParts(url, source));
+  if (candidates.length === 0) {
+    return explicit || "tileset.json";
+  }
+  const used = new Set(
+    (Array.isArray(existingLayers) ? existingLayers : []).map((entry) => typeof entry === "string" ? entry : entry?.name).filter((entry) => typeof entry === "string" && entry !== "")
+  );
+  for (const candidate of candidates) {
+    if (!used.has(candidate)) return candidate;
+  }
+  const base = candidates[0];
+  let index = 2;
+  while (used.has(`${base} (${index})`)) index += 1;
+  return `${base} (${index})`;
+}
+function layerSourceLocation(layer) {
+  if (layer?.source?.kind === "local" && typeof layer.source.path === "string" && layer.source.path.trim() !== "") {
+    return { path: layer.source.path.trim(), url: "" };
+  }
+  const rawUrl = layer?.source?.kind === "remote" && typeof layer.source.url === "string" && layer.source.url.trim() || (typeof layer?.url === "string" ? layer.url.trim() : "");
+  return { path: "", url: rawUrl ? redactSourceUrl(rawUrl) : "" };
+}
+function formatLayerTooltip(layer, summary = "") {
+  const name = typeof layer?.name === "string" ? layer.name : "";
+  const headline = summary ? `${name} — ${summary}` : name;
+  const location2 = typeof layer?.path === "string" && layer.path || typeof layer?.url === "string" && layer.url || "";
+  if (!location2 || location2 === name) return headline;
+  return headline ? `${headline}
+${location2}` : location2;
+}
+
 // src/client/ui/layers-entities.js
 var h32 = import_react44.default.createElement;
 function splitEntityRows(agentOverlays) {
@@ -31343,7 +31483,7 @@ function LayersEntities({
       id: `layer-${layer.id}`,
       name: layer.name,
       meta: [is3dgs ? t2("layers.kindSplats") : t2("layers.kindTiles"), shader ? shaderPresetLabel(shader) : ""].filter(Boolean).join(" · "),
-      title: summary ? `${layer.name} — ${summary}` : layer.name,
+      title: formatLayerTooltip(layer, summary),
       warn: Boolean(layer.georefIssue),
       warnTitle: t2("layers.georefWarning"),
       off: !layer.visible,
@@ -43479,7 +43619,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     gate.waiters.push(waiter);
   });
   const syncLayers = () => {
-    setLayers(layersRef.current.map((layer) => ({ id: layer.id, name: layer.name, visible: layer.visible, kind: layer.kind, georefIssue: layer.georefIssue, isGlobal: isGlobalTilesetLayer(layer) })));
+    setLayers(layersRef.current.map((layer) => ({ id: layer.id, name: layer.name, visible: layer.visible, kind: layer.kind, georefIssue: layer.georefIssue, isGlobal: isGlobalTilesetLayer(layer), ...layerSourceLocation(layer) })));
     markSceneDirty();
   };
   const persistCatalog = import_react78.default.useMemo(() => createCatalogWriter({
@@ -43576,7 +43716,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     const Cesium = cesiumRef.current;
     const viewer = viewerRef.current;
     if (!Cesium || !viewer) throw new Error(t2("agent.notReady"));
-    const label = name || decodeURIComponent(redactUrl(url).split("/").filter(Boolean).slice(-2).join("/"));
+    const label = deriveTilesetLabel({ url, name, source, existingLayers: layersRef.current });
     const tilesetOptions = buildTilesetLoadOptions({
       maximumScreenSpaceError: qualityProfile(sourcesRef.current?.settings?.quality).tilesetMaximumScreenSpaceError
     });
@@ -44529,7 +44669,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     setUrlInput("");
     const local = /^[a-zA-Z]:[\\/]/.test(value) || value.startsWith("\\\\");
     const source = local ? { kind: "local", path: value } : { kind: "remote", url: value };
-    await addTileset(url, value.split(/[\\/]/).filter(Boolean).slice(-2).join("/"), source);
+    await addTileset(url, "", source);
   }
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const clampNumber = (value, fallback, minimum, maximum) => {
@@ -45709,7 +45849,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       t: t2,
       scan,
       onCloseScan: () => setScan(null),
-      onSelectScanItem: (item) => addTileset(item.url, item.name.split(/[\\/]/).filter(Boolean).slice(-2).join("/"), {
+      onSelectScanItem: (item) => addTileset(item.url, "", {
         kind: "local",
         path: net.joinLocalPath(scan.dir, item.name)
       }),

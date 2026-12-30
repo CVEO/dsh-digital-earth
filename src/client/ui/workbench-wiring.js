@@ -471,8 +471,6 @@ export function createLocalDirectoryWiring({
   showToast,
   t,
 }) {
-  const itemLabel = (name) => String(name ?? '').split(/[\\/]/).filter(Boolean).slice(-2).join('/')
-
   const handleScannedItems = async (dir, data) => {
     const items = Array.isArray(data?.items) ? data.items : []
     if (items.length === 0) {
@@ -481,7 +479,7 @@ export function createLocalDirectoryWiring({
     }
     if (items.length === 1 && (!data?.truncated || String(items[0]?.name ?? '').toLowerCase() === 'tileset.json')) {
       const [item] = items
-      await addTileset(item.url, itemLabel(item.name), {
+      await addTileset(item.url, '', {
         kind: 'local',
         path: joinLocalPath(dir, item.name),
       })
