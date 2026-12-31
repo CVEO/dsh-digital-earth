@@ -362,11 +362,11 @@ test('client showLayers/showHud：默认可见、工具栏切换、收起、设�
   )
   // 隐藏 HUD 时不渲染组件（timer 随卸载清理）。
   assert.match(client, /stats && showHud/)
-  // 设置对话框与 sources 持久化往返。
-  assert.match(client, /draft\.settings\.showLayers !== false/)
-  assert.match(client, /draft\.settings\.showHud !== false/)
-  assert.match(client, /settings: \{ \.\.\.current\.settings, showLayers: event\.target\.checked \}/)
-  assert.match(client, /settings: \{ \.\.\.current\.settings, showHud: event\.target\.checked \}/)
+  // 设置对话框与 sources 即时持久化往返。
+  assert.match(client, /checked: prefs\.showLayers !== false/)
+  assert.match(client, /checked: showHudEnabled/)
+  assert.match(client, /setPreference\(\{ showLayers: checked \}\)/)
+  assert.match(client, /setPreference\(\{ showHud: checked \}\)/)
   const update = block(client, 'const updateSettings = (patch, notify) => {', '\n      }')
   assert.match(update, /commitSources\(\{ \.\.\.current, settings: \{ \.\.\.current\.settings, \.\.\.patch \} \}, notify\)/)
 })

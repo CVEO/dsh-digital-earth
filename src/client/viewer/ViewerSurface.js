@@ -692,9 +692,10 @@ const TOOL_WINDOW_OF_MODE = {
         setOpenMenu(null)
       }
 
-      const setTheme = (mode) => {
-        updateSettings({ theme: mode })
-        setOpenMenu(null)
+      const updatePreference = (patch) => {
+        updateSettings(patch)
+        if ('quality' in patch) applyQuality(viewerRef.current, patch.quality, layersRef.current.map(layer => layer.tileset))
+        if ('terrainDepthTest' in patch) applyGlobeDepthTest()
       }
 
       /** Close the immersive panel (if any) and open the session globe tab. */
@@ -2209,16 +2210,16 @@ const TOOL_WINDOW_OF_MODE = {
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [phase])
 
-      // Keep the bare globe (no imagery) and its atmosphere in step with the
-      // resolved light/dark scheme, so an explicit override tints the whole panel.
+      // Keep the bare globe (no imagery) in step with the resolved light/dark
+      // scheme, while preserving the atmosphere whenever imagery is loaded.
       React.useEffect(() => {
         const viewer = viewerRef.current
         const Cesium = cesiumRef.current
         if (phase !== 'ready' || !viewer || !Cesium) return
         const bareLight = !resolvedDark && !activeImageryId
         viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString(bareLight ? '#dde6f2' : '#05080f')
-        viewer.scene.globe.showGroundAtmosphere = resolvedDark
-        if (viewer.scene.skyAtmosphere) viewer.scene.skyAtmosphere.show = resolvedDark
+        viewer.scene.globe.showGroundAtmosphere = !bareLight
+        if (viewer.scene.skyAtmosphere) viewer.scene.skyAtmosphere.show = !bareLight
         viewer.scene.requestRender?.()
       }, [phase, resolvedDark, activeImageryId])
 
@@ -2370,6 +2371,7 @@ const TOOL_WINDOW_OF_MODE = {
           ref: rootRef,
           className: `mv-root${docked ? ' mv-docked' : ''}${chromeHidden ? ' mv-chrome-hidden' : ''}`,
           'data-mv-scheme': resolvedDark ? 'dark' : 'light',
+          'data-mv-theme-override': themeMode === 'auto' ? undefined : 'true',
           onDragOver: (event) => {
             if (!isVectorDrag(event.dataTransfer)) return
             event.preventDefault()
@@ -2791,6 +2793,7 @@ const TOOL_WINDOW_OF_MODE = {
           notify: showToast,
           settingsOpen,
           sources: baseCatalogRef.current?.config ?? sources,
+          liveSettings: sources?.settings ?? {},
           defaults,
           environmentDark,
           themeMode,
@@ -2798,6 +2801,7 @@ const TOOL_WINDOW_OF_MODE = {
           bridgeOn,
           bridgeReload,
           onPickLocalTiles: pickLocalTiles,
+          onUpdatePreference: updatePreference,
           onSaveSources: saveSources,
           onCloseSettings: () => setSettingsOpen(false),
           askConfirm: confirm,

@@ -77,9 +77,22 @@ export function mapSourceChanged(a, b) {
 export async function saveMapSettings(draft, { scene, commit, onClose, applyImagery, applyTerrain, setQuality, applyDepth, syncOverlays }) {
   const before = scene.current
   if (!before) return false
-  const setup = !before.settings.region && draft.settings.region && before.settings.imagery === 'natural-earth'
-  const selection = setup ? { ...before.settings, imagery: draft.settings.imagery } : before.settings
-  if (!await commit(withSurface(draft, selection), true, draft.settings)) return false
+  // Merge resource-level defaults onto the latest live settings so instant
+  // workspace preferences (theme, HUD, quality, etc.) are never overwritten by
+  // an older dialog snapshot when saving Map Resources.
+  const merged = {
+    ...draft,
+    settings: {
+      ...before.settings,
+      region: draft.settings.region,
+      imagery: draft.settings.imagery,
+      terrain: draft.settings.terrain,
+      tiandituLabels: draft.settings.tiandituLabels,
+    },
+  }
+  const setup = !before.settings.region && merged.settings.region && before.settings.imagery === 'natural-earth'
+  const selection = setup ? { ...before.settings, imagery: merged.settings.imagery } : before.settings
+  if (!await commit(withSurface(merged, selection), true, merged.settings)) return false
   const after = scene.current
   onClose()
   if (changedSurface(before, after, 'imagery') || before.settings.tiandituLabels !== after.settings.tiandituLabels) applyImagery(after.settings.imagery, false)

@@ -32,6 +32,18 @@ import { getAppCtx, service } from './runtime.js'
         const theme = service('theme')
         const disposers = []
         if (theme && typeof getAppCtx()?.on === 'function') disposers.push(getAppCtx().on('theme/change', callback))
+        if (typeof MutationObserver === 'function' && typeof document !== 'undefined') {
+          if (document.body) {
+            const bodyObs = new MutationObserver(callback)
+            bodyObs.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] })
+            disposers.push(() => bodyObs.disconnect())
+          }
+          if (document.documentElement) {
+            const docObs = new MutationObserver(callback)
+            docObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ds-theme-source'] })
+            disposers.push(() => docObs.disconnect())
+          }
+        }
         if (typeof matchMedia === 'function') {
           const media = matchMedia('(prefers-color-scheme: dark)')
           media.addEventListener('change', callback)

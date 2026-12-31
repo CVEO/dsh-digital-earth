@@ -1914,7 +1914,14 @@ var UI_MESSAGES = {
     "tools.openCount": "已开 {n}",
     "layers.imageryCurrent": "当前底图",
     "analysis.redrawProfile": "重画剖面",
-    "analysis.redrawProfileHint": "绘制下一条高程剖面。"
+    "analysis.redrawProfileHint": "绘制下一条高程剖面。",
+    "theme.label": "主题模式",
+    "theme.statusAuto": "当前跟随 DSH / 系统：{scheme}",
+    "theme.statusOverride": "已覆盖为{mode}（当前系统为{scheme}）",
+    "settings.group.appearance": "外观",
+    "settings.group.workspace": "界面与交互",
+    "settings.group.rendering": "三维渲染",
+    "settings.autoSaved": "偏好修改即时生效"
   },
   en: {
     "btn.select": "Select",
@@ -1927,7 +1934,14 @@ var UI_MESSAGES = {
     "tools.openCount": "{n} open",
     "layers.imageryCurrent": "Active",
     "analysis.redrawProfile": "Draw another profile",
-    "analysis.redrawProfileHint": "Draw another elevation profile."
+    "analysis.redrawProfileHint": "Draw another elevation profile.",
+    "theme.label": "Theme",
+    "theme.statusAuto": "Following DSH / system ({scheme})",
+    "theme.statusOverride": "Overridden to {mode} (system is {scheme})",
+    "settings.group.appearance": "Appearance",
+    "settings.group.workspace": "Interface & behavior",
+    "settings.group.rendering": "3D rendering",
+    "settings.autoSaved": "Preferences apply immediately"
   }
 };
 
@@ -11396,15 +11410,42 @@ var PLACE_RESULTS_CSS = `
 @media(pointer:coarse){.mv-place-chip{min-height:var(--mv-h-touch)}}
 `;
 
+// src/client/ui/theme-css.js
+var THEME_CSS = `
+/* Explicit light/dark overrides must bypass host --dsw-alias-* tokens; otherwise a
+   light host keeps feeding light values when the user picks dark (and vice versa). */
+.mv-root[data-mv-scheme="dark"][data-mv-theme-override="true"]{--mv-bg:#0b1119;--mv-text:#edf5ff;--mv-dim:#a8b6c6;--mv-line:#ffffff26;--mv-line-strong:#3c4d63;--mv-lift:#ffffff14;--mv-input:#ffffff14;--mv-glass:color-mix(in srgb,#0e1620 88%,transparent);--mv-glass-strong:#0e1620;--mv-surface-hi:#17212f;--mv-accent:#79b6e8;--mv-danger:#f87171}
+.mv-root[data-mv-scheme="light"][data-mv-theme-override="true"]{--mv-bg:#fff;--mv-text:#0f1115;--mv-dim:#5b6068;--mv-line:#0000001a;--mv-line-strong:#d0d4da;--mv-lift:#2631480f;--mv-input:#2631480f;--mv-glass:color-mix(in srgb,#fff 88%,transparent);--mv-glass-strong:#fff;--mv-surface-hi:#f8fafc;--mv-accent:#4176e6;--mv-danger:#d33b3b;--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-shadow-lift:0 24px 64px rgba(15,23,42,.22)}
+.mv-seg{display:flex;gap:2px;padding:3px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-md);background:var(--mv-input)}
+.mv-seg.compact{display:inline-flex;flex:none}
+.mv-seg button{appearance:none;border:0;background:transparent;color:var(--mv-dim);font:inherit;font-size:var(--mv-fs-lg);font-weight:500;padding:5px 12px;border-radius:var(--mv-r-sm);cursor:pointer;flex:1;white-space:nowrap;transition:background-color var(--mv-dur-1),color var(--mv-dur-1),box-shadow var(--mv-dur-1)}
+.mv-seg button:hover:not(.on):not(:disabled){color:var(--mv-text);background:color-mix(in srgb,var(--mv-lift) 65%,transparent)}
+.mv-seg button.on{background:var(--mv-glass-strong);color:var(--mv-text);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.14)}
+.mv-root[data-mv-scheme="dark"] .mv-seg button.on{background:var(--mv-surface-hi);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.mv-seg button:focus-visible,.mv-icon-btn:focus-visible{outline:2px solid var(--mv-ring);outline-offset:1px}
+.mv-prefs{display:flex;flex-direction:column;gap:14px}
+.mv-pref-group{display:flex;flex-direction:column;gap:8px}
+.mv-pref-title{margin:0;font-size:var(--mv-fs-sm);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mv-dim)}
+.mv-pref-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 12px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-md);background:color-mix(in srgb,var(--mv-bg) 55%,transparent)}
+.mv-pref-row .text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 220px}
+.mv-pref-row .text b{font-size:var(--mv-fs-xl);font-weight:600;color:var(--mv-text)}
+.mv-pref-row .text span{color:var(--mv-dim);font-size:var(--mv-fs-sm);line-height:1.5}
+.mv-pref-row select{flex:none;min-width:160px;background:var(--mv-input);border:.5px solid var(--mv-line);color:var(--mv-text);border-radius:var(--mv-r-sm);padding:5px 8px;font:inherit;font-size:var(--mv-fs-lg);outline:none;cursor:pointer}
+.mv-pref-row select:focus{border-color:var(--mv-accent)}
+.mv-pref-row select option{color:var(--mv-text);background:var(--mv-glass-strong)}
+.mv-toggle.is-disabled{opacity:.52;cursor:default}
+`;
+
 // src/client/ui/css.js
 var CSS2 = `
-.mv-root{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--mv-bg);color:var(--mv-text);font:12px/1.5 var(--mv-font-stack);--mv-console-top:10px;--mv-console-right:10px;--mv-console-gap:4px;--mv-console-width:max-content;--mv-bg:var(--dsw-alias-bg-base,#fff);--mv-text:var(--dsw-alias-label-primary,#0f1115);--mv-dim:var(--dsw-alias-label-secondary,#5b6068);--mv-line:var(--dsw-alias-border-l2,#0000001a);--mv-accent:var(--dsw-alias-state-business-primary,#4176e6);--mv-profile-line:#1d4ed8;--mv-profile-design:#c2610a;--mv-lift:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#fff);--mv-input:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-danger:var(--dsw-alias-state-error-primary,#d33b3b);--mv-fg:var(--mv-text);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#0f172a);--mv-line-strong:var(--dsw-alias-border-l1,#7dd3fc);--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(24,34,50,.28);
+.mv-root{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:var(--mv-bg);color:var(--mv-text);font:12px/1.5 var(--mv-font-stack);--mv-console-top:10px;--mv-console-right:10px;--mv-console-gap:4px;--mv-console-width:max-content;--mv-bg:var(--dsw-alias-bg-base,#fff);--mv-text:var(--dsw-alias-label-primary,#0f1115);--mv-dim:var(--dsw-alias-label-secondary,#5b6068);--mv-line:var(--dsw-alias-border-l2,#0000001a);--mv-accent:var(--dsw-alias-state-business-primary,#4176e6);--mv-profile-line:light-dark(#1d4ed8,#79b6e8);--mv-profile-design:light-dark(#c2610a,#f0b84b);--mv-lift:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#fff) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#fff);--mv-input:var(--dsw-alias-interactive-bg-hover,#2631480f);--mv-shadow:0 8px 28px rgba(15,23,42,.18);--mv-danger:var(--dsw-alias-state-error-primary,#d33b3b);--mv-fg:var(--mv-text);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#f8fafc);--mv-line-strong:var(--dsw-alias-border-l1,#d0d4da);--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(24,34,50,.28);
 --mv-font-stack:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mv-fs-2xs:9.5px;--mv-fs-xs:10px;--mv-fs-sm:10.5px;--mv-fs-md:11px;--mv-fs-lg:11.5px;--mv-fs-xl:12px;--mv-fs-2xl:13px;--mv-r-xs:4px;--mv-r-sm:7px;--mv-r-md:9px;--mv-r-lg:12px;--mv-r-xl:14px;--mv-r-pill:999px;--mv-h-sm:24px;--mv-h-md:30px;--mv-h-lg:32px;--mv-h-touch:44px;--mv-dur-1:.12s;--mv-dur-2:.16s;--mv-dur-3:.18s;--mv-dur-4:.24s;--mv-ease-out:cubic-bezier(.16,1,.3,1);--mv-ease:cubic-bezier(.4,0,.2,1);--mv-ring:var(--mv-accent);
 --mv-shadow-lift:0 24px 64px rgba(15,23,42,.22);--mv-shadow-soft:0 6px 18px rgba(15,23,42,.14);--mv-on-accent:#fff;--mv-warn:light-dark(#8a5208,#f0be65);--mv-ok:light-dark(#167344,#76e0a4);--mv-error:light-dark(#b52b35,#ffadb4);--mv-warn-fill:color-mix(in srgb,var(--mv-warn) 14%,transparent);--mv-warn-line:color-mix(in srgb,var(--mv-warn) 38%,transparent);--mv-error-fill:color-mix(in srgb,var(--mv-error) 12%,transparent);--mv-error-line:color-mix(in srgb,var(--mv-error) 46%,transparent);--mv-paper:#fff;--mv-z-scene:3;--mv-z-rail:9;--mv-z-panel:12;--mv-z-float:13;--mv-z-tool:14;--mv-z-overlay:20;--mv-z-details:30;--mv-z-popover:40;--mv-z-menu:41;--mv-z-toast:60;--mv-z-modal:100;--mv-z-modal-top:110;--mv-toast-bottom:64px;--mv-toast-index:0}
 /* The dark branch carries the full semantic set so a host without dark aliases
    still gets dark surfaces; light-dark() above resolves against this color-scheme. */
 .mv-root[data-mv-scheme="dark"]{color-scheme:dark;--mv-attrib:rgba(255,255,255,.62);--mv-attrib-shadow:0 1px 2px rgba(0,0,0,.6);--mv-overlay:transparent;--mv-scrim:rgba(3,7,13,.62);--mv-paper:#e9eef5;--mv-bg:var(--dsw-alias-bg-base,#0b1119);--mv-text:var(--dsw-alias-label-primary,#edf5ff);--mv-dim:var(--dsw-alias-label-secondary,#a8b6c6);--mv-line:var(--dsw-alias-border-l2,#ffffff26);--mv-line-strong:var(--dsw-alias-border-l1,#3c4d63);--mv-lift:var(--dsw-alias-interactive-bg-hover,#ffffff14);--mv-input:var(--dsw-alias-interactive-bg-hover,#ffffff14);--mv-glass:color-mix(in srgb,var(--dsw-alias-bg-layer-1,#0e1620) 88%,transparent);--mv-glass-strong:var(--dsw-alias-bg-layer-1,#0e1620);--mv-surface-hi:var(--dsw-alias-bg-layer-2,#17212f);--mv-shadow:0 8px 28px rgba(0,0,0,.55);--mv-shadow-lift:0 24px 64px rgba(0,0,0,.6)}
 .mv-root[data-mv-scheme="light"]{color-scheme:light;--mv-scrim:rgba(24,34,50,.28);--mv-paper:#fff}
+${THEME_CSS}
 /* Confirmation dialog: narrow, explains the scope, safe default focused. */
 .mv-dialog.mv-confirm{width:min(430px,94%)}
 .mv-confirm .body{padding:14px}
@@ -11703,7 +11744,7 @@ ${PLACE_RESULTS_CSS}
 .mv-shader .preset:hover{border-color:color-mix(in srgb,var(--shader-mint) 40%,var(--mv-line));color:var(--mv-text)}
 .mv-shader .preset.on{border-color:var(--shader-mint);background:color-mix(in srgb,var(--shader-mint) 12%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--shader-mint) 55%,transparent),0 6px 18px rgba(0,0,0,.25);color:var(--mv-text)}
 .mv-shader .preset.on .preset-name{color:var(--mv-text);font-weight:600}
-.mv-shader .order-badge{position:absolute;top:6px;right:6px;min-width:16px;height:16px;padding:0 3px;border-radius:var(--mv-r-xs);background:var(--shader-mint);color:#04241a;font-size:var(--mv-fs-xs);font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.mv-shader .order-badge{position:absolute;top:6px;right:6px;min-width:16px;height:16px;padding:0 3px;border-radius:var(--mv-r-xs);background:var(--shader-mint);color:var(--mv-on-accent);font-size:var(--mv-fs-xs);font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .mv-shader .order{display:flex;flex-direction:column;gap:3px;border:.5px dashed color-mix(in srgb,var(--mv-line) 70%,transparent);border-radius:var(--mv-r-md);padding:6px 7px}
 .mv-shader .order-item{display:flex;align-items:center;gap:5px;font-size:var(--mv-fs-md);color:var(--mv-text)}
 .mv-shader .order-item .index{width:15px;height:15px;border-radius:var(--mv-r-xs);background:color-mix(in srgb,var(--shader-mint) 22%,transparent);color:var(--shader-mint);font-size:var(--mv-fs-xs);display:flex;align-items:center;justify-content:center;flex:none}
@@ -11724,7 +11765,7 @@ ${PLACE_RESULTS_CSS}
 .mv-shader .active .item .mv-shader-load span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mv-shader .active .item .mv-shader-load:hover{color:var(--shader-mint)}
 .mv-shader .active .item .mv-icon-btn{width:20px;height:20px;font-size:var(--mv-fs-md)}
-.mv-shader .applied-tag{flex:none;font-size:var(--mv-fs-2xs);letter-spacing:.04em;color:#04241a;background:color-mix(in srgb,var(--shader-mint) 80%,transparent);border-radius:var(--mv-r-xs);padding:1px 4px}
+.mv-shader .applied-tag{flex:none;font-size:var(--mv-fs-2xs);letter-spacing:.04em;color:var(--mv-on-accent);background:color-mix(in srgb,var(--shader-mint) 86%,transparent);border-radius:var(--mv-r-xs);padding:1px 4px}
 .mv-shader .active .item em{flex:1;min-width:0;font-style:normal;color:var(--mv-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 .mv-shader .empty{color:var(--mv-dim);font-size:var(--mv-fs-md)}
 .mv-shader .hint{margin:0;color:var(--mv-dim);font-size:var(--mv-fs-sm);line-height:1.5}
@@ -11923,11 +11964,6 @@ ${PLACE_RESULTS_CSS}
 .mv-field.check input{appearance:auto;width:13px;height:13px;padding:0;margin:0}
 .mv-dialog .footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-top:.5px solid var(--mv-line)}
 .mv-dialog .footer .right{display:flex;gap:8px}
-
-.mv-seg{display:flex;gap:2px;padding:3px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-md);background:var(--mv-input)}
-.mv-seg button{appearance:none;border:0;background:transparent;color:var(--mv-dim);font:inherit;font-size:var(--mv-fs-lg);padding:6px 12px;border-radius:var(--mv-r-sm);cursor:pointer;flex:1}
-.mv-seg button.on{background:color-mix(in srgb,var(--mv-accent) 22%,transparent);color:var(--mv-text)}
-.mv-seg button:focus-visible,.mv-icon-btn:focus-visible{outline:2px solid var(--mv-ring);outline-offset:1px}
 /* docked inside the session right sidebar: fill the tab body, tighten chrome. */
 /* The host already draws the tab strip right above this body, so the floating
    toolbar keeps a visible gap instead of hugging it; the layer card follows the
@@ -11975,11 +12011,11 @@ ${PLACE_RESULTS_CSS}
 .mv-about a:hover{text-decoration:underline}
 .mv-about .team{display:flex;flex-direction:column;gap:1px}
 .mv-about .team small{color:var(--mv-dim);font-size:var(--mv-fs-sm)}
-.mv-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-md);background:color-mix(in srgb,var(--mv-bg) 55%,transparent)}
+.mv-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:.5px solid var(--mv-line);border-radius:var(--mv-r-md);background:color-mix(in srgb,var(--mv-bg) 55%,transparent);cursor:pointer}
 .mv-toggle .text{display:flex;flex-direction:column;gap:2px;min-width:0}
 .mv-toggle .text b{font-size:var(--mv-fs-xl);font-weight:600}
 .mv-toggle .text span{color:var(--mv-dim);font-size:var(--mv-fs-sm);line-height:1.5}
-.mv-toggle input{appearance:auto;width:15px;height:15px;flex:none;margin:0;cursor:pointer}
+.mv-toggle input:not(.mv-switch){appearance:auto;width:15px;height:15px;flex:none;margin:0;cursor:pointer}
 /* Local path authorisation dialog: narrower than the settings dialog, with
    labelled path rows so the user sees exactly which folder is granted. */
 .mv-access{width:min(560px,94%)}
@@ -12205,9 +12241,9 @@ ${PLACE_RESULTS_CSS}
 .mv-swipe-line{position:absolute;background:var(--mv-accent,#38bdf8);box-shadow:0 0 8px rgba(0,0,0,.45)}
 .mv-swipe.vert .mv-swipe-line{top:0;bottom:0;width:2px;transform:translateX(-1px)}
 .mv-swipe.horiz .mv-swipe-line{left:0;right:0;height:2px;transform:translateY(-1px)}
-.mv-swipe-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:32px;height:var(--mv-h-lg);border-radius:var(--mv-r-pill);background:var(--mv-surface-hi);border:1.5px solid var(--mv-accent);color:var(--mv-paper);display:flex;align-items:center;justify-content:center;font-size:var(--mv-fs-2xl);cursor:ew-resize;pointer-events:auto;user-select:none;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.mv-swipe-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:32px;height:var(--mv-h-lg);border-radius:var(--mv-r-pill);background:var(--mv-glass-strong);border:1.5px solid var(--mv-accent);color:var(--mv-text);display:flex;align-items:center;justify-content:center;font-size:var(--mv-fs-2xl);cursor:ew-resize;pointer-events:auto;user-select:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .mv-swipe.horiz .mv-swipe-handle{cursor:ns-resize}
-.mv-swipe-badge{position:absolute;padding:3px 8px;border-radius:var(--mv-r-pill);background:color-mix(in srgb,var(--mv-surface-hi) 86%,transparent);color:var(--mv-paper);font-size:var(--mv-fs-md);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;border:.5px solid color-mix(in srgb,var(--mv-paper) 18%,transparent)}
+.mv-swipe-badge{position:absolute;padding:3px 8px;border-radius:var(--mv-r-pill);background:color-mix(in srgb,var(--mv-glass-strong) 90%,transparent);color:var(--mv-text);font-size:var(--mv-fs-md);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;border:.5px solid var(--mv-line-strong);box-shadow:var(--mv-shadow)}
 .mv-swipe.vert .mv-swipe-badge.with{top:56px;right:10px}
 .mv-swipe.vert .mv-swipe-badge.without{top:56px;left:10px}
 .mv-swipe.horiz .mv-swipe-badge.with{left:16px;bottom:10px}
@@ -13386,9 +13422,19 @@ function mapSourceChanged(a, b) {
 async function saveMapSettings(draft, { scene, commit, onClose, applyImagery, applyTerrain, setQuality, applyDepth, syncOverlays }) {
   const before = scene.current;
   if (!before) return false;
-  const setup = !before.settings.region && draft.settings.region && before.settings.imagery === "natural-earth";
-  const selection = setup ? { ...before.settings, imagery: draft.settings.imagery } : before.settings;
-  if (!await commit(withSurface(draft, selection), true, draft.settings)) return false;
+  const merged = {
+    ...draft,
+    settings: {
+      ...before.settings,
+      region: draft.settings.region,
+      imagery: draft.settings.imagery,
+      terrain: draft.settings.terrain,
+      tiandituLabels: draft.settings.tiandituLabels
+    }
+  };
+  const setup = !before.settings.region && merged.settings.region && before.settings.imagery === "natural-earth";
+  const selection = setup ? { ...before.settings, imagery: merged.settings.imagery } : before.settings;
+  if (!await commit(withSurface(merged, selection), true, merged.settings)) return false;
   const after = scene.current;
   onClose();
   if (changedSurface(before, after, "imagery") || before.settings.tiandituLabels !== after.settings.tiandituLabels) applyImagery(after.settings.imagery, false);
@@ -24024,6 +24070,18 @@ function useEnvironmentDark() {
     const theme = service("theme");
     const disposers = [];
     if (theme && typeof getAppCtx()?.on === "function") disposers.push(getAppCtx().on("theme/change", callback));
+    if (typeof MutationObserver === "function" && typeof document !== "undefined") {
+      if (document.body) {
+        const bodyObs = new MutationObserver(callback);
+        bodyObs.observe(document.body, { attributes: true, attributeFilter: ["data-ds-dark-theme"] });
+        disposers.push(() => bodyObs.disconnect());
+      }
+      if (document.documentElement) {
+        const docObs = new MutationObserver(callback);
+        docObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ds-theme-source"] });
+        disposers.push(() => docObs.disconnect());
+      }
+    }
     if (typeof matchMedia === "function") {
       const media = matchMedia("(prefers-color-scheme: dark)");
       media.addEventListener("change", callback);
@@ -27919,10 +27977,19 @@ function SettingsTabs({ t: t2, tab, onChange, sections }) {
     )
   );
 }
-function SourcesDialog({ initialProvider, config, defaults, environmentDark, themeMode, onPickLocal, onSave, onClose, messages, meta, bridgeOn, bridgeReload, askConfirm, notify: notify2 }) {
+var resourceSnapshot = (config) => JSON.stringify({
+  imagery: config?.imagery ?? [],
+  terrain: config?.terrain ?? [],
+  region: config?.settings?.region ?? null,
+  defaultImagery: config?.settings?.imagery ?? null,
+  defaultTerrain: config?.settings?.terrain ?? null,
+  tiandituLabels: config?.settings?.tiandituLabels ?? null
+});
+function SourcesDialog({ initialProvider, config, liveSettings, defaults, environmentDark, themeMode, onPickLocal, onUpdatePreference, onSave, onClose, messages, meta, bridgeOn, bridgeReload, askConfirm, notify: notify2 }) {
   const t2 = messages;
   const dialogRef = useDialogA11y({ open: true, onEscape: onClose });
   const [draft, setDraft] = import_react28.default.useState(() => clone(config));
+  const [localPrefs, setLocalPrefs] = import_react28.default.useState(null);
   const { tab, setTab, section, sections } = useSettingsTab(initialProvider === void 0 ? "resources" : "places");
   const [kind, setKind] = import_react28.default.useState("imagery");
   const [editing, setEditing] = import_react28.default.useState(null);
@@ -27930,9 +27997,15 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
   const [autoOpen, setAutoOpen] = import_react28.default.useState(readAutoOpen);
   const kindLabel2 = (kind2) => kind2 === "imagery" ? t2("settings.tab.imagery") : t2("settings.tab.terrain");
   const activeId = (kind2) => draft.settings[kind2];
-  const opening = import_react28.default.useRef({ draft, autoOpen });
-  const dirty = Boolean(editing || draft !== opening.current.draft || autoOpen !== opening.current.autoOpen);
+  const openingSnapshot = import_react28.default.useRef(resourceSnapshot(draft));
+  const resourcesDirty = Boolean(editing || resourceSnapshot(draft) !== openingSnapshot.current);
   const [saving, setSaving] = import_react28.default.useState(false);
+  const prefs = { ...config?.settings ?? {}, ...liveSettings ?? {}, ...localPrefs ?? {} };
+  const activeTheme = prefs.theme ?? themeMode ?? "auto";
+  const setPreference = (patch) => {
+    setLocalPrefs((current) => ({ ...current ?? {}, ...patch }));
+    onUpdatePreference?.(patch);
+  };
   const setSources = (kind2, list) => setDraft((current) => ({ ...current, [kind2]: list }));
   const selectSource = (kind2, id) => setDraft((current) => ({
     ...current,
@@ -27973,7 +28046,7 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
     if (!next) return;
     setSaving(true);
     try {
-      if (await onSave(next) !== false) writeAutoOpen(autoOpen);
+      await onSave(next);
     } finally {
       setSaving(false);
     }
@@ -28039,171 +28112,131 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
       )
     )
   );
+  const envSchemeLabel = environmentDark ? t2("theme.dark") : t2("theme.light");
+  const themeStatusText = activeTheme === "auto" ? t2("theme.statusAuto", { scheme: envSchemeLabel }) : t2("theme.statusOverride", { mode: activeTheme === "dark" ? t2("theme.dark") : t2("theme.light"), scheme: envSchemeLabel });
+  const showHudEnabled = prefs.showHud !== false;
+  const prefSwitch = ({ title, hint, checked, disabled = false, onChange }) => h18(
+    "label",
+    { className: `mv-toggle${disabled ? " is-disabled" : ""}` },
+    h18("span", { className: "text" }, h18("b", null, title), h18("span", null, hint)),
+    h18("input", {
+      type: "checkbox",
+      className: "mv-switch",
+      checked,
+      disabled,
+      onChange: (event) => onChange(event.target.checked)
+    })
+  );
   const appearance = h18(
     "div",
-    { style: { display: "flex", flexDirection: "column", gap: "10px" } },
-    h18("p", { className: "mv-note" }, t2("theme.appearanceHint")),
+    { className: "mv-prefs" },
     h18(
-      "div",
-      { className: "mv-seg", role: "radiogroup" },
-      segments.map(
-        ([value, key]) => h18(
-          "button",
-          {
-            key: value,
-            type: "button",
-            className: (draft.settings.theme ?? themeMode) === value ? "on" : "",
-            role: "radio",
-            "aria-checked": (draft.settings.theme ?? themeMode) === value,
-            onClick: () => setDraft((current) => ({ ...current, settings: { ...current.settings, theme: value } }))
-          },
-          t2(key)
+      "section",
+      { className: "mv-pref-group" },
+      h18("h4", { className: "mv-pref-title" }, t2("settings.group.appearance")),
+      h18(
+        "div",
+        { className: "mv-pref-row" },
+        h18(
+          "span",
+          { className: "text" },
+          h18("b", null, t2("theme.label")),
+          h18("span", null, themeStatusText)
+        ),
+        h18(
+          "div",
+          { className: "mv-seg compact", role: "radiogroup", "aria-label": t2("theme.label") },
+          segments.map(
+            ([value, key]) => h18(
+              "button",
+              {
+                key: value,
+                type: "button",
+                className: activeTheme === value ? "on" : "",
+                role: "radio",
+                "aria-checked": activeTheme === value,
+                onClick: () => setPreference({ theme: value })
+              },
+              t2(key)
+            )
+          )
         )
       )
     ),
-    h18("p", { className: "mv-note" }, `${t2("theme.auto")} · ${environmentDark ? t2("theme.dark") : t2("theme.light")}`),
     h18(
-      "label",
-      { className: "mv-toggle" },
-      h18(
-        "span",
-        { className: "text" },
-        h18("b", null, t2("settings.autoOpenPanel")),
-        h18("span", null, t2("settings.autoOpenPanelHint"))
-      ),
-      h18("input", {
-        type: "checkbox",
+      "section",
+      { className: "mv-pref-group" },
+      h18("h4", { className: "mv-pref-title" }, t2("settings.group.workspace")),
+      prefSwitch({
+        title: t2("settings.autoOpenPanel"),
+        hint: t2("settings.autoOpenPanelHint"),
         checked: autoOpen,
-        onChange: (event) => {
-          setAutoOpen(event.target.checked);
+        onChange: (checked) => {
+          setAutoOpen(checked);
+          writeAutoOpen(checked);
         }
+      }),
+      prefSwitch({
+        title: t2("settings.showLayers"),
+        hint: t2("settings.showLayersHint"),
+        checked: prefs.showLayers !== false,
+        onChange: (checked) => setPreference({ showLayers: checked })
+      }),
+      prefSwitch({
+        title: t2("settings.showHud"),
+        hint: t2("settings.showHudHint"),
+        checked: showHudEnabled,
+        onChange: (checked) => setPreference({ showHud: checked })
+      }),
+      prefSwitch({
+        title: t2("settings.hudDetailed"),
+        hint: t2("settings.hudDetailedHint"),
+        checked: prefs.hudDetailed === true,
+        disabled: !showHudEnabled,
+        onChange: (checked) => setPreference({ hudDetailed: checked })
+      }),
+      prefSwitch({
+        title: t2("settings.screenshotHud"),
+        hint: t2("settings.screenshotHudHint"),
+        checked: prefs.screenshotHud === true,
+        onChange: (checked) => setPreference({ screenshotHud: checked })
+      }),
+      prefSwitch({
+        title: t2("settings.agentSelect"),
+        hint: t2("settings.agentSelectHint"),
+        checked: prefs.agentSelect === true,
+        onChange: (checked) => setPreference({ agentSelect: checked })
       })
     ),
     h18(
-      "label",
-      { className: "mv-toggle" },
+      "section",
+      { className: "mv-pref-group" },
+      h18("h4", { className: "mv-pref-title" }, t2("settings.group.rendering")),
       h18(
-        "span",
-        { className: "text" },
-        h18("b", null, t2("settings.screenshotHud")),
-        h18("span", null, t2("settings.screenshotHudHint"))
+        "div",
+        { className: "mv-pref-row" },
+        h18(
+          "span",
+          { className: "text" },
+          h18("b", null, t2("settings.quality")),
+          h18("span", null, t2("settings.qualityHint"))
+        ),
+        h18(
+          "select",
+          {
+            "aria-label": t2("settings.quality"),
+            value: prefs.quality === "high" ? "high" : "balanced",
+            onChange: (event) => setPreference({ quality: event.target.value })
+          },
+          h18("option", { value: "balanced" }, t2("settings.qualityBalanced")),
+          h18("option", { value: "high" }, t2("settings.qualityHigh"))
+        )
       ),
-      h18("input", {
-        type: "checkbox",
-        checked: draft.settings.screenshotHud === true,
-        onChange: (event) => setDraft((current) => ({
-          ...current,
-          settings: { ...current.settings, screenshotHud: event.target.checked }
-        }))
-      })
-    ),
-    h18(
-      "label",
-      { className: "mv-toggle" },
-      h18(
-        "span",
-        { className: "text" },
-        h18("b", null, t2("settings.agentSelect")),
-        h18("span", null, t2("settings.agentSelectHint"))
-      ),
-      h18("input", {
-        type: "checkbox",
-        checked: draft.settings.agentSelect === true,
-        onChange: (event) => {
-          const agentSelect = event.target.checked;
-          setDraft((current) => ({ ...current, settings: { ...current.settings, agentSelect } }));
-        }
-      })
-    ),
-    field(
-      t2("settings.quality"),
-      h18(
-        "select",
-        {
-          value: draft.settings.quality === "high" ? "high" : "balanced",
-          onChange: (event) => setDraft((current) => ({
-            ...current,
-            settings: { ...current.settings, quality: event.target.value }
-          }))
-        },
-        h18("option", { value: "balanced" }, t2("settings.qualityBalanced")),
-        h18("option", { value: "high" }, t2("settings.qualityHigh"))
-      )
-    ),
-    h18("p", { className: "mv-note" }, t2("settings.qualityHint")),
-    h18(
-      "label",
-      { className: "mv-toggle" },
-      h18(
-        "span",
-        { className: "text" },
-        h18("b", null, t2("settings.terrainDepthTest")),
-        h18("span", null, t2("settings.terrainDepthTestHint"))
-      ),
-      h18("input", {
-        type: "checkbox",
-        // Missing/false = off: underground content stays visible, matching the
-        // Cesium default and the documented behaviour before v1.5.
-        checked: draft.settings.terrainDepthTest === true,
-        onChange: (event) => setDraft((current) => ({
-          ...current,
-          settings: { ...current.settings, terrainDepthTest: event.target.checked }
-        }))
-      })
-    ),
-    h18(
-      "label",
-      { className: "mv-toggle" },
-      h18(
-        "span",
-        { className: "text" },
-        h18("b", null, t2("settings.showLayers")),
-        h18("span", null, t2("settings.showLayersHint"))
-      ),
-      h18("input", {
-        type: "checkbox",
-        checked: draft.settings.showLayers !== false,
-        onChange: (event) => setDraft((current) => ({
-          ...current,
-          settings: { ...current.settings, showLayers: event.target.checked }
-        }))
-      })
-    ),
-    h18(
-      "label",
-      { className: "mv-toggle" },
-      h18(
-        "span",
-        { className: "text" },
-        h18("b", null, t2("settings.showHud")),
-        h18("span", null, t2("settings.showHudHint"))
-      ),
-      h18("input", {
-        type: "checkbox",
-        checked: draft.settings.showHud !== false,
-        onChange: (event) => setDraft((current) => ({
-          ...current,
-          settings: { ...current.settings, showHud: event.target.checked }
-        }))
-      })
-    ),
-    h18(
-      "label",
-      { className: "mv-toggle" },
-      h18(
-        "span",
-        { className: "text" },
-        h18("b", null, t2("settings.hudDetailed")),
-        h18("span", null, t2("settings.hudDetailedHint"))
-      ),
-      h18("input", {
-        type: "checkbox",
-        // Off by default: the instrument keeps five numbers unless asked.
-        checked: draft.settings.hudDetailed === true,
-        onChange: (event) => setDraft((current) => ({
-          ...current,
-          settings: { ...current.settings, hudDetailed: event.target.checked }
-        }))
+      prefSwitch({
+        title: t2("settings.terrainDepthTest"),
+        hint: t2("settings.terrainDepthTestHint"),
+        checked: prefs.terrainDepthTest === true,
+        onChange: (checked) => setPreference({ terrainDepthTest: checked })
       })
     )
   );
@@ -28332,14 +28365,13 @@ function SourcesDialog({ initialProvider, config, defaults, environmentDark, the
         h18(
           "div",
           { style: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 } },
-          // The places tab saves on its own, so source restore/save do not apply there.
-          tab === "resources" && !editing ? h18("button", { type: "button", className: "mv-cta", onClick: restore }, t2("btn.restore")) : null
+          tab === "resources" && !editing ? h18("button", { type: "button", className: "mv-cta", onClick: restore }, t2("btn.restore")) : tab === "appearance" ? h18("span", { className: "mv-note" }, t2("settings.autoSaved")) : null
         ),
         h18(
           "div",
           { className: "right" },
-          h18("button", { type: "button", className: "mv-cta", onClick: onClose }, t2(!dirty && (section || tab === "places" || tab === "about") ? "btn.close" : "btn.cancel")),
-          dirty || tab === "resources" || tab === "appearance" ? h18("button", { type: "button", className: "mv-cta primary", disabled: saving, onClick: save }, t2("btn.save")) : null
+          h18("button", { type: "button", className: "mv-cta", onClick: onClose }, t2(tab === "resources" && resourcesDirty ? "btn.cancel" : "btn.close")),
+          tab === "resources" ? h18("button", { type: "button", className: "mv-cta primary", disabled: saving || !resourcesDirty, onClick: save }, t2("btn.save")) : null
         )
       )
     )
@@ -28537,6 +28569,7 @@ function ViewerDialogs({
   notify: notify2,
   settingsOpen,
   sources,
+  liveSettings,
   defaults,
   environmentDark,
   themeMode,
@@ -28544,6 +28577,7 @@ function ViewerDialogs({
   bridgeOn,
   bridgeReload,
   onPickLocalTiles,
+  onUpdatePreference,
   onSaveSources,
   onCloseSettings,
   askConfirm,
@@ -28582,6 +28616,7 @@ function ViewerDialogs({
       key: "settings",
       initialProvider: settingsOpen?.provider,
       config: sources,
+      liveSettings,
       defaults,
       environmentDark,
       themeMode,
@@ -28590,6 +28625,7 @@ function ViewerDialogs({
       bridgeOn,
       bridgeReload,
       onPickLocal: onPickLocalTiles,
+      onUpdatePreference,
       onSave: onSaveSources,
       onClose: onCloseSettings,
       askConfirm,
@@ -43871,9 +43907,10 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     applyTerrain(id, true);
     setOpenMenu(null);
   };
-  const setTheme = (mode) => {
-    updateSettings({ theme: mode });
-    setOpenMenu(null);
+  const updatePreference = (patch) => {
+    updateSettings(patch);
+    if ("quality" in patch) applyQuality(viewerRef.current, patch.quality, layersRef.current.map((layer) => layer.tileset));
+    if ("terrainDepthTest" in patch) applyGlobeDepthTest();
   };
   const openBeside = () => {
     const rightbar = service("sidebarRight");
@@ -45260,8 +45297,8 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
     if (phase !== "ready" || !viewer || !Cesium) return;
     const bareLight = !resolvedDark && !activeImageryId;
     viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString(bareLight ? "#dde6f2" : "#05080f");
-    viewer.scene.globe.showGroundAtmosphere = resolvedDark;
-    if (viewer.scene.skyAtmosphere) viewer.scene.skyAtmosphere.show = resolvedDark;
+    viewer.scene.globe.showGroundAtmosphere = !bareLight;
+    if (viewer.scene.skyAtmosphere) viewer.scene.skyAtmosphere.show = !bareLight;
     viewer.scene.requestRender?.();
   }, [phase, resolvedDark, activeImageryId]);
   const status = busy || (phase === "loading" ? t2("panel.status.loading") : "");
@@ -45394,6 +45431,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       ref: rootRef,
       className: `mv-root${docked ? " mv-docked" : ""}${chromeHidden ? " mv-chrome-hidden" : ""}`,
       "data-mv-scheme": resolvedDark ? "dark" : "light",
+      "data-mv-theme-override": themeMode === "auto" ? void 0 : "true",
       onDragOver: (event) => {
         if (!isVectorDrag(event.dataTransfer)) return;
         event.preventDefault();
@@ -45858,6 +45896,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       notify: showToast,
       settingsOpen,
       sources: baseCatalogRef.current?.config ?? sources,
+      liveSettings: sources?.settings ?? {},
       defaults,
       environmentDark,
       themeMode,
@@ -45865,6 +45904,7 @@ function ViewerSurface({ t: injectedT, sessionId = null, docked = false, initial
       bridgeOn,
       bridgeReload,
       onPickLocalTiles: pickLocalTiles,
+      onUpdatePreference: updatePreference,
       onSaveSources: saveSources,
       onCloseSettings: () => setSettingsOpen(false),
       askConfirm: confirm,

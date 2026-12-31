@@ -162,3 +162,40 @@ test('数据源表单、健康检查、路径授权对话框都可渲染', () =>
     ) >= 3,
   )
 })
+
+test('显式浅/深色覆盖绕过宿主 --dsw-alias-*，且地图资源保存不覆盖实时偏好', async () => {
+  const themeCss = readRepoFile('src/client/ui/theme-css.js')
+  const darkOverride = themeCss.match(/\.mv-root\[data-mv-scheme="dark"\]\[data-mv-theme-override="true"\]\{([^}]+)\}/)
+  const lightOverride = themeCss.match(/\.mv-root\[data-mv-scheme="light"\]\[data-mv-theme-override="true"\]\{([^}]+)\}/)
+  assert.ok(darkOverride, '缺少深色显式覆盖规则')
+  assert.ok(lightOverride, '缺少浅色显式覆盖规则')
+  assert.doesNotMatch(darkOverride[1], /--dsw-alias-/, '深色覆盖不能引用宿主变量，否则浅色宿主下失效')
+  assert.doesNotMatch(lightOverride[1], /--dsw-alias-/, '浅色覆盖不能引用宿主变量，否则深色宿主下失效')
+
+  const { saveMapSettings } = await import('../src/client/scene/catalog-state.js')
+  const live = {
+    imagery: [{ id: 'a', name: 'A', type: 'xyz', url: 'https://a/{z}/{x}/{y}' }],
+    terrain: [],
+    settings: { region: 'global', imagery: 'a', terrain: null, theme: 'dark', showHud: false, quality: 'high' },
+  }
+  const staleDraft = {
+    imagery: [{ id: 'a', name: 'A', type: 'xyz', url: 'https://a/{z}/{x}/{y}' }],
+    terrain: [],
+    settings: { region: 'cn', imagery: 'a', terrain: null, theme: 'auto', showHud: true, quality: 'balanced' },
+  }
+  let committed = null
+  const scene = { current: live }
+  await saveMapSettings(staleDraft, {
+    scene,
+    commit: async (next) => { committed = next; scene.current = next; return true },
+    onClose: () => {},
+    applyImagery: () => {},
+    applyTerrain: () => {},
+    setQuality: () => {},
+    applyDepth: () => {},
+  })
+  assert.equal(committed.settings.region, 'cn')
+  assert.equal(committed.settings.theme, 'dark')
+  assert.equal(committed.settings.showHud, false)
+  assert.equal(committed.settings.quality, 'high')
+})

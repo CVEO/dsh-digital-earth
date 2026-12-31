@@ -249,10 +249,21 @@ const sourceFrameCount = (source) =>
       )
     }
 
-    function SourcesDialog({ initialProvider, config, defaults, environmentDark, themeMode, onPickLocal, onSave, onClose, messages, meta, bridgeOn, bridgeReload, askConfirm, notify }) {
+    const resourceSnapshot = (config) =>
+      JSON.stringify({
+        imagery: config?.imagery ?? [],
+        terrain: config?.terrain ?? [],
+        region: config?.settings?.region ?? null,
+        defaultImagery: config?.settings?.imagery ?? null,
+        defaultTerrain: config?.settings?.terrain ?? null,
+        tiandituLabels: config?.settings?.tiandituLabels ?? null,
+      })
+
+    function SourcesDialog({ initialProvider, config, liveSettings, defaults, environmentDark, themeMode, onPickLocal, onUpdatePreference, onSave, onClose, messages, meta, bridgeOn, bridgeReload, askConfirm, notify }) {
       const t = messages
       const dialogRef = useDialogA11y({ open: true, onEscape: onClose })
       const [draft, setDraft] = React.useState(() => clone(config))
+      const [localPrefs, setLocalPrefs] = React.useState(null)
       const { tab, setTab, section, sections } = useSettingsTab(initialProvider === undefined ? 'resources' : 'places')
       const [kind, setKind] = React.useState('imagery')
       const [editing, setEditing] = React.useState(null)
@@ -261,9 +272,15 @@ const sourceFrameCount = (source) =>
       const [autoOpen, setAutoOpen] = React.useState(readAutoOpen)
       const kindLabel = kind => kind === 'imagery' ? t('settings.tab.imagery') : t('settings.tab.terrain')
       const activeId = (kind) => draft.settings[kind]
-      const opening = React.useRef({ draft, autoOpen })
-      const dirty = Boolean(editing || draft !== opening.current.draft || autoOpen !== opening.current.autoOpen)
+      const openingSnapshot = React.useRef(resourceSnapshot(draft))
+      const resourcesDirty = Boolean(editing || resourceSnapshot(draft) !== openingSnapshot.current)
       const [saving, setSaving] = React.useState(false)
+      const prefs = { ...(config?.settings ?? {}), ...(liveSettings ?? {}), ...(localPrefs ?? {}) }
+      const activeTheme = prefs.theme ?? themeMode ?? 'auto'
+      const setPreference = (patch) => {
+        setLocalPrefs((current) => ({ ...(current ?? {}), ...patch }))
+        onUpdatePreference?.(patch)
+      }
 
       const setSources = (kind, list) => setDraft((current) => ({ ...current, [kind]: list }))
       const selectSource = (kind, id) =>
@@ -310,7 +327,7 @@ const sourceFrameCount = (source) =>
         if (!next) return
         setSaving(true)
         try {
-          if (await onSave(next) !== false) writeAutoOpen(autoOpen)
+          await onSave(next)
         } finally {
           setSaving(false)
         }
@@ -380,172 +397,135 @@ const sourceFrameCount = (source) =>
               ),
         )
 
+      const envSchemeLabel = environmentDark ? t('theme.dark') : t('theme.light')
+      const themeStatusText = activeTheme === 'auto'
+        ? t('theme.statusAuto', { scheme: envSchemeLabel })
+        : t('theme.statusOverride', { mode: activeTheme === 'dark' ? t('theme.dark') : t('theme.light'), scheme: envSchemeLabel })
+      const showHudEnabled = prefs.showHud !== false
+      const prefSwitch = ({ title, hint, checked, disabled = false, onChange }) =>
+        h(
+          'label',
+          { className: `mv-toggle${disabled ? ' is-disabled' : ''}` },
+          h('span', { className: 'text' }, h('b', null, title), h('span', null, hint)),
+          h('input', {
+            type: 'checkbox',
+            className: 'mv-switch',
+            checked,
+            disabled,
+            onChange: (event) => onChange(event.target.checked),
+          }),
+        )
+
       const appearance = h(
         'div',
-        { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
-        h('p', { className: 'mv-note' }, t('theme.appearanceHint')),
+        { className: 'mv-prefs' },
         h(
-          'div',
-          { className: 'mv-seg', role: 'radiogroup' },
-          segments.map(([value, key]) =>
+          'section',
+          { className: 'mv-pref-group' },
+          h('h4', { className: 'mv-pref-title' }, t('settings.group.appearance')),
+          h(
+            'div',
+            { className: 'mv-pref-row' },
             h(
-              'button',
-              {
-                key: value,
-                type: 'button',
-                className: (draft.settings.theme ?? themeMode) === value ? 'on' : '',
-                role: 'radio',
-                'aria-checked': (draft.settings.theme ?? themeMode) === value,
-                onClick: () => setDraft((current) => ({ ...current, settings: { ...current.settings, theme: value } })),
-              },
-              t(key),
+              'span',
+              { className: 'text' },
+              h('b', null, t('theme.label')),
+              h('span', null, themeStatusText),
+            ),
+            h(
+              'div',
+              { className: 'mv-seg compact', role: 'radiogroup', 'aria-label': t('theme.label') },
+              segments.map(([value, key]) =>
+                h(
+                  'button',
+                  {
+                    key: value,
+                    type: 'button',
+                    className: activeTheme === value ? 'on' : '',
+                    role: 'radio',
+                    'aria-checked': activeTheme === value,
+                    onClick: () => setPreference({ theme: value }),
+                  },
+                  t(key),
+                ),
+              ),
             ),
           ),
         ),
-        h('p', { className: 'mv-note' }, `${t('theme.auto')} · ${environmentDark ? t('theme.dark') : t('theme.light')}`),
         h(
-          'label',
-          { className: 'mv-toggle' },
-          h(
-            'span',
-            { className: 'text' },
-            h('b', null, t('settings.autoOpenPanel')),
-            h('span', null, t('settings.autoOpenPanelHint')),
-          ),
-          h('input', {
-            type: 'checkbox',
+          'section',
+          { className: 'mv-pref-group' },
+          h('h4', { className: 'mv-pref-title' }, t('settings.group.workspace')),
+          prefSwitch({
+            title: t('settings.autoOpenPanel'),
+            hint: t('settings.autoOpenPanelHint'),
             checked: autoOpen,
-            onChange: (event) => {
-              setAutoOpen(event.target.checked)
+            onChange: (checked) => {
+              setAutoOpen(checked)
+              writeAutoOpen(checked)
             },
           }),
-        ),
-        h(
-          'label',
-          { className: 'mv-toggle' },
-          h(
-            'span',
-            { className: 'text' },
-            h('b', null, t('settings.screenshotHud')),
-            h('span', null, t('settings.screenshotHudHint')),
-          ),
-          h('input', {
-            type: 'checkbox',
-            checked: draft.settings.screenshotHud === true,
-            onChange: (event) =>
-              setDraft((current) => ({
-                ...current,
-                settings: { ...current.settings, screenshotHud: event.target.checked },
-              })),
+          prefSwitch({
+            title: t('settings.showLayers'),
+            hint: t('settings.showLayersHint'),
+            checked: prefs.showLayers !== false,
+            onChange: (checked) => setPreference({ showLayers: checked }),
           }),
-        ),
-        h('label', { className: 'mv-toggle' },
-          h('span', { className: 'text' },
-            h('b', null, t('settings.agentSelect')),
-            h('span', null, t('settings.agentSelectHint'))),
-          h('input', {
-            type: 'checkbox',
-            checked: draft.settings.agentSelect === true,
-            onChange: (event) => {
-              const agentSelect = event.target.checked
-              setDraft((current) => ({ ...current, settings: { ...current.settings, agentSelect } }))
-            },
+          prefSwitch({
+            title: t('settings.showHud'),
+            hint: t('settings.showHudHint'),
+            checked: showHudEnabled,
+            onChange: (checked) => setPreference({ showHud: checked }),
           }),
-        ),
-        field(
-          t('settings.quality'),
-          h(
-            'select',
-            {
-              value: draft.settings.quality === 'high' ? 'high' : 'balanced',
-              onChange: (event) =>
-                setDraft((current) => ({
-                  ...current,
-                  settings: { ...current.settings, quality: event.target.value },
-                })),
-            },
-            h('option', { value: 'balanced' }, t('settings.qualityBalanced')),
-            h('option', { value: 'high' }, t('settings.qualityHigh')),
-          ),
-        ),
-        h('p', { className: 'mv-note' }, t('settings.qualityHint')),
-        h(
-          'label',
-          { className: 'mv-toggle' },
-          h(
-            'span',
-            { className: 'text' },
-            h('b', null, t('settings.terrainDepthTest')),
-            h('span', null, t('settings.terrainDepthTestHint')),
-          ),
-          h('input', {
-            type: 'checkbox',
-            // Missing/false = off: underground content stays visible, matching the
-            // Cesium default and the documented behaviour before v1.5.
-            checked: draft.settings.terrainDepthTest === true,
-            onChange: (event) =>
-              setDraft((current) => ({
-                ...current,
-                settings: { ...current.settings, terrainDepthTest: event.target.checked },
-              })),
+          prefSwitch({
+            title: t('settings.hudDetailed'),
+            hint: t('settings.hudDetailedHint'),
+            checked: prefs.hudDetailed === true,
+            disabled: !showHudEnabled,
+            onChange: (checked) => setPreference({ hudDetailed: checked }),
+          }),
+          prefSwitch({
+            title: t('settings.screenshotHud'),
+            hint: t('settings.screenshotHudHint'),
+            checked: prefs.screenshotHud === true,
+            onChange: (checked) => setPreference({ screenshotHud: checked }),
+          }),
+          prefSwitch({
+            title: t('settings.agentSelect'),
+            hint: t('settings.agentSelectHint'),
+            checked: prefs.agentSelect === true,
+            onChange: (checked) => setPreference({ agentSelect: checked }),
           }),
         ),
         h(
-          'label',
-          { className: 'mv-toggle' },
+          'section',
+          { className: 'mv-pref-group' },
+          h('h4', { className: 'mv-pref-title' }, t('settings.group.rendering')),
           h(
-            'span',
-            { className: 'text' },
-            h('b', null, t('settings.showLayers')),
-            h('span', null, t('settings.showLayersHint')),
+            'div',
+            { className: 'mv-pref-row' },
+            h(
+              'span',
+              { className: 'text' },
+              h('b', null, t('settings.quality')),
+              h('span', null, t('settings.qualityHint')),
+            ),
+            h(
+              'select',
+              {
+                'aria-label': t('settings.quality'),
+                value: prefs.quality === 'high' ? 'high' : 'balanced',
+                onChange: (event) => setPreference({ quality: event.target.value }),
+              },
+              h('option', { value: 'balanced' }, t('settings.qualityBalanced')),
+              h('option', { value: 'high' }, t('settings.qualityHigh')),
+            ),
           ),
-          h('input', {
-            type: 'checkbox',
-            checked: draft.settings.showLayers !== false,
-            onChange: (event) =>
-              setDraft((current) => ({
-                ...current,
-                settings: { ...current.settings, showLayers: event.target.checked },
-              })),
-          }),
-        ),
-        h(
-          'label',
-          { className: 'mv-toggle' },
-          h(
-            'span',
-            { className: 'text' },
-            h('b', null, t('settings.showHud')),
-            h('span', null, t('settings.showHudHint')),
-          ),
-          h('input', {
-            type: 'checkbox',
-            checked: draft.settings.showHud !== false,
-            onChange: (event) =>
-              setDraft((current) => ({
-                ...current,
-                settings: { ...current.settings, showHud: event.target.checked },
-              })),
-          }),
-        ),
-        h(
-          'label',
-          { className: 'mv-toggle' },
-          h(
-            'span',
-            { className: 'text' },
-            h('b', null, t('settings.hudDetailed')),
-            h('span', null, t('settings.hudDetailedHint')),
-          ),
-          h('input', {
-            type: 'checkbox',
-            // Off by default: the instrument keeps five numbers unless asked.
-            checked: draft.settings.hudDetailed === true,
-            onChange: (event) =>
-              setDraft((current) => ({
-                ...current,
-                settings: { ...current.settings, hudDetailed: event.target.checked },
-              })),
+          prefSwitch({
+            title: t('settings.terrainDepthTest'),
+            hint: t('settings.terrainDepthTestHint'),
+            checked: prefs.terrainDepthTest === true,
+            onChange: (checked) => setPreference({ terrainDepthTest: checked }),
           }),
         ),
       )
@@ -659,15 +639,19 @@ const sourceFrameCount = (source) =>
             h(
               'div',
               { style: { display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 } },
-              // The places tab saves on its own, so source restore/save do not apply there.
-              tab === 'resources' && !editing ? h('button', { type: 'button', className: 'mv-cta', onClick: restore }, t('btn.restore')) : null,
+              tab === 'resources' && !editing
+                ? h('button', { type: 'button', className: 'mv-cta', onClick: restore }, t('btn.restore'))
+                : tab === 'appearance'
+                  ? h('span', { className: 'mv-note' }, t('settings.autoSaved'))
+                  : null,
             ),
             h(
               'div',
               { className: 'right' },
-              h('button', { type: 'button', className: 'mv-cta', onClick: onClose }, t(!dirty && (section || tab === 'places' || tab === 'about') ? 'btn.close' : 'btn.cancel')),
-              (dirty || tab === 'resources' || tab === 'appearance')
-                ? h('button', { type: 'button', className: 'mv-cta primary', disabled: saving, onClick: save }, t('btn.save')) : null,
+              h('button', { type: 'button', className: 'mv-cta', onClick: onClose }, t(tab === 'resources' && resourcesDirty ? 'btn.cancel' : 'btn.close')),
+              tab === 'resources'
+                ? h('button', { type: 'button', className: 'mv-cta primary', disabled: saving || !resourcesDirty, onClick: save }, t('btn.save'))
+                : null,
             ),
           ),
         ),

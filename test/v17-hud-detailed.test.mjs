@@ -57,8 +57,8 @@ test('HUD 默认 5 个数字，详细模式才渲染朝向与逐层统计', () =
 test('设置面板有「HUD 详细模式」开关，且写回 settings.hudDetailed', () => {
   const dialogs = readRepoFile('src/client/ui/dialogs.js')
   assert.match(dialogs, /t\('settings\.hudDetailed'\)/)
-  assert.match(dialogs, /settings: \{ \.\.\.current\.settings, hudDetailed: event\.target\.checked \}/)
-  assert.match(dialogs, /checked: draft\.settings\.hudDetailed === true/)
+  assert.match(dialogs, /setPreference\(\{ hudDetailed: checked \}\)/)
+  assert.match(dialogs, /checked: prefs\.hudDetailed === true/)
 
   for (const locale of ['zh', 'en']) {
     assert.equal(typeof MESSAGES[locale]['settings.hudDetailed'], 'string', `缺少 ${locale} 标题`)
